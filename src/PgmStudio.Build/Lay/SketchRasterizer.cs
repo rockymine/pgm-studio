@@ -132,7 +132,7 @@ public static class SketchRasterizer
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
 
-    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch)
+    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch, List<int>? changed = null)
     {
         var all = new List<IReadOnlyList<Enclosure>>();
         foreach (var layer in sketch.Layers)
@@ -148,7 +148,15 @@ public static class SketchRasterizer
             if (stated.Count == 0) continue;
             var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
-            foreach (var enclosure in EnclosureReader.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
+            var baseY = (int)Math.Round(layer.BaseY);
+            var statedHigh = stated.ToDictionary(member => member.shape.Id, member => member.Item2.Values.Max(), StringComparer.Ordinal);
+            var shaped = SketchTerraform.ShapeFloors(sketch,
+                [.. stated.Select(member => (member.shape.Id, (IReadOnlyDictionary<Column, int>)member.Item2.ToDictionary(cell => cell.Key, cell => cell.Value + baseY)))],
+                stated.ToDictionary(member => member.shape.Id, member => baseY + (int)Math.Round(Math.Max(0, member.shape.Floor ?? 0)), StringComparer.Ordinal),
+                changed);
+            stated = [.. stated.Select(member => (member.shape,
+                (IReadOnlyDictionary<Column, int>)member.Item2.Keys.ToDictionary(cell => cell, cell => shaped[cell] - baseY)))];
+            foreach (var enclosure in EnclosureReader.Of(layer.Id!, baseY, stated, rooms, statedHigh))
                 all.Add(sketch.Of(layer, enclosure));
         }
         return all;
@@ -221,6 +229,8 @@ public static class SketchRasterizer
         var changed = new List<int>();
         var laid = LaidLayers(sketch);
         SketchTerraform.Run(sketch, laid.Segments, laid.Lofted, changed);
+        if (changed.Count == 0) changed.AddRange(new int[sketch.Modifiers.Count]);
+        EnclosuresOf(sketch, changed);
         return [.. sketch.Modifiers.Select((modifier, at) => (modifier.Id, changed[at]))];
     }
 

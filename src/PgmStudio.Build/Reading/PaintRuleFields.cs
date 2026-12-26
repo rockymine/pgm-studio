@@ -38,7 +38,7 @@ public static class PaintRuleFields
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
     private static readonly IReadOnlyDictionary<string, PropertyInfo> Own = typeof(PaintMaskJson).GetProperties()
-        .Where(property => property.Name != nameof(PaintMaskJson.Kind))
+        .Where(property => property.Name is not (nameof(PaintMaskJson.Kind) or nameof(PaintMaskJson.Parts)))
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
     /// <summary>The fields a mask of a kind reads, beside the kind itself.</summary>
@@ -65,6 +65,8 @@ public static class PaintRuleFields
             new WordOf(ByKind[kinds.First()]), layout => Of(layout).Where(entry => kinds.Contains(entry.Mask.Kind)).SelectMany(entry => Own.Where(field => field.Value.GetValue(entry.Mask) is not (null or false))
                 .Select(field => new FieldPlace<string?>($"{entry.Where}.{field.Key}", field.Key, $"the {entry.Mask.Kind} mask of {entry.Named}", entry.Subjects))))),
         Word("side", "side", MaskSides.All, mask => mask.Side),
+        Names("parts", "part", RequestRules.Unreadable, new TextThat("left out of a paint rule: only a modifier reads `parts`", _ => false),
+            (_, mask) => mask.Parts ?? []),
         Names("blocks", "block", SketchRules.NamesNothing, new TextThat("a block name of GET /api/blocks", name => PaintRuleReader.BlocksNamed(name).Count > 0),
             (_, mask) => mask.Blocks ?? []),
         Names("groups", "block group", SketchRules.NamesNothing, new WordOf([.. BlockGroups.All.Select(group => group.Name)]), (_, mask) => mask.Groups ?? []),

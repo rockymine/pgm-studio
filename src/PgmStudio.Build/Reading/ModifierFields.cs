@@ -36,7 +36,7 @@ public static class ModifierFields
     /// <summary>Every field that only some operations read, by its name in the document.</summary>
     public static IReadOnlyDictionary<string, PropertyInfo> Own { get; } = typeof(SketchModifierJson).GetProperties()
         .Where(property => property.Name is not (nameof(SketchModifierJson.Id) or nameof(SketchModifierJson.Name) or nameof(SketchModifierJson.Op)
-            or nameof(SketchModifierJson.Off) or nameof(SketchModifierJson.Mask) or nameof(SketchModifierJson.Seed)))
+            or nameof(SketchModifierJson.Off) or nameof(SketchModifierJson.Mask) or nameof(SketchModifierJson.Masks) or nameof(SketchModifierJson.Seed)))
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
     /// <summary>The names of the fields an operation reads, beside those every modifier has.</summary>
@@ -56,6 +56,45 @@ public static class ModifierFields
         layout => (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Mask?.Areas ?? []).Select((area, index) =>
             new OutlineAt(area, $"modifiers[{at}].mask.areas[{index}]", $"the area of modifier '{modifier.Id}'", [modifier.Id])))
             .Where(at => at.Outline is not null));
+
+    private const string Listed = "modifiers[].masks[]";
+
+    private static readonly string[] Cutting = [ModifierOps.River, ModifierOps.Tunnel, ModifierOps.Chamber, ModifierOps.Shaft];
+
+    /// <summary>The checked fields of the masks of a modifier, which names ground shapes and nothing else.</summary>
+    internal static IReadOnlyList<FieldRow<SketchLayout>> Listings { get; } =
+    [
+        Mask("kind", "kind", RequestRules.Unreadable, new WordOf([MaskKinds.Blocks]), mask => [mask.Mask.Kind], mustState: true),
+        Mask("of", "id", SketchRules.NamesNothing, new StatedId(), mask => [mask.Mask.Of], layout => GroundShapes(layout).Select(shape => shape.Id), mustState: true),
+        Mask("of", "id", SketchRules.NamesNothing, new StatedId("hall"), mask => mask.Mask.Parts is { Count: > 0 } ? [mask.Mask.Of] : [],
+            layout => GroundShapes(layout).Where(shape => shape.Operation == ShapeOperations.Enclose).Select(shape => shape.Id)),
+        Mask("parts", "part", RequestRules.Unreadable, new TextThat("`floor`: a roof is no target, a hill on it alone would end at its edge as a cliff", part => part == MaskParts.Floor),
+            mask => mask.Mask.Parts ?? []),
+        Mask("parts", "part", RequestRules.Unreadable, new TextThat("left out: a river, a tunnel, a chamber and a shaft shape no floor", _ => false),
+            mask => Cutting.Contains(mask.Modifier.Op) ? mask.Mask.Parts ?? [] : []),
+        Mask("", "field", RequestRules.Unreadable, new TextThat("left out: a modifier's mask reads `of`, `parts` and `not`", _ => false),
+            mask => Others(mask.Mask)),
+    ];
+
+    private static IEnumerable<string> Others(PaintMaskJson mask) => typeof(PaintMaskJson).GetProperties()
+        .Where(property => property.Name is not (nameof(PaintMaskJson.Kind) or nameof(PaintMaskJson.Of) or nameof(PaintMaskJson.Parts) or nameof(PaintMaskJson.Not))
+            && property.GetValue(mask) is not null)
+        .Select(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
+
+    private static IEnumerable<SketchShape> GroundShapes(SketchLayout layout) =>
+        SketchLayout.Stack(layout).Where(layer => !layer.OfPiece).SelectMany(layer => layer.Shapes).Where(shape => shape.Id.Length > 0);
+
+    private static FieldRow<SketchLayout> Mask(string field, string noun, string rule, FieldTakes<string?> takes,
+        Func<(SketchModifierJson Modifier, PaintMaskJson Mask), IEnumerable<string?>> read,
+        Func<SketchLayout, IEnumerable<string>>? ids = null, bool mustState = false)
+    {
+        var path = field.Length == 0 ? "" : $".{field}";
+        return new FieldRow<SketchLayout, string?>("layout", $"{Listed}{path}", noun, rule, Severity.Refusal, takes,
+            layout => (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Masks ?? []).SelectMany((mask, index) =>
+                mask is null ? [] : read((modifier, mask)).Select(value => new FieldPlace<string?>($"modifiers[{at}].masks[{index}]{path}", value,
+                    $"a mask of modifier '{modifier.Id}'", [modifier.Id])))),
+            mustState, Ids: ids is null ? null : layout => ids(layout).ToHashSet(StringComparer.Ordinal));
+    }
 
     private static IEnumerable<FieldPlace<string?>> Stated(SketchLayout layout, string op) =>
         (layout.Modifiers ?? []).SelectMany((modifier, at) => modifier.Op != op ? [] : Own

@@ -231,13 +231,26 @@
     <Button Icon="plus" Writes OnClick="AddOutline">@(HasLine ? "Add a line" : "Add an outline")</Button>
   </Section>
 
+  @if (Halls.Count > 0)
+  {
+    <Section Title="Hall floors" Help="A ticked hall has its floor shaped, and no other ground changes.">
+      @foreach (var shape in Halls)
+      {
+        <label class="check-row" @key="shape.Id">
+          <input type="checkbox" checked="@Floors.Contains(shape.Id)" @onchange="e => SetMask(shape.Id, e.Value is true, floor: true)" />
+          @ShapeLabel(shape)
+        </label>
+      }
+    </Section>
+  }
+
   @if (Leavable.Count > 0)
   {
     <Section Title="Excluded shapes" Help="A ticked shape keeps its ground, and this modifier changes nothing over it.">
       @foreach (var shape in Leavable)
       {
         <label class="check-row" @key="shape.Id">
-          <input type="checkbox" checked="@Leaves.Contains(shape.Id)" @onchange="e => SetLeaves(shape.Id, e.Value is true)" />
+          <input type="checkbox" checked="@Leaves.Contains(shape.Id)" @onchange="e => SetMask(shape.Id, e.Value is true, floor: false)" />
           @ShapeLabel(shape)
         </label>
       }

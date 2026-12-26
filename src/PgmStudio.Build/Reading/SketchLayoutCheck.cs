@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Movement;
 ﻿using System.Text.Json;
@@ -99,6 +100,12 @@ public static class SketchLayoutCheck
                     $"the flat entry plate of shape '{shape}' at its edge {edge} removes {Wording.Count(removed, "block")} at "
                     + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
                     Severity.Complaint, Subjects: [shape, cut]));
+
+            foreach (var (modifier, shape, headroom, x, z) in FloorsNearingRoofs(layout))
+                findings.Add(new Finding(SketchRules.FloorNearsRoof,
+                    $"modifier '{modifier}' raises the floor of shape '{shape}' until {Wording.Count(headroom, "block")} "
+                    + $"of headroom are left at ({x}, {z}), and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
+                    Severity.Refusal, Subjects: [modifier, shape]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in OverlappingLayerSpans(layout))
@@ -619,6 +626,23 @@ public static class SketchLayoutCheck
                     yield return (entry.Shape, entry.Edge, cuts.Key, cuts.Count(), most.Removed, most.Cell.X, most.Cell.Z);
                 }
         }
+    }
+
+    /// <summary>Each floor modifier that leaves a hall with less than the lowest clearance.</summary>
+    public static IEnumerable<(string Modifier, string Shape, int Headroom, int X, int Z)> FloorsNearingRoofs(SketchLayout? state)
+    {
+        var sketch = new SketchImages(state);
+        var steps = sketch.Modifiers.Where(modifier => !modifier.Off)
+            .Select(modifier => (modifier.Id, Halls: ModifierGrounds.Of(modifier).Floors)).Where(step => step.Halls.Count > 0).ToList();
+        if (steps.Count == 0) yield break;
+        foreach (var enclosure in SketchRasterizer.DrawnEnclosures(sketch))
+            foreach (var (id, halls) in steps)
+            {
+                if (halls.FirstOrDefault(enclosure.Shapes.Contains) is not { } shape) continue;
+                var (headroom, cell) = enclosure.Floor.Select(floor => (enclosure.RoofYAt(floor.Key) - floor.Value, floor.Key))
+                    .OrderBy(low => low.Item1).ThenBy(low => low.Key.X).ThenBy(low => low.Key.Z).First();
+                if (headroom < EnclosureLimits.LowerClearance.Lowest) yield return (id, shape, headroom, cell.X, cell.Z);
+            }
     }
 
     private sealed record Cut(string Id, string Layer, bool Override, int Index,

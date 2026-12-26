@@ -755,6 +755,14 @@ floor under it plus the largest `clearance` of 13 or more any shape states, 13 w
 stays, so a hill over a section is the land's own: a mesh lies over the floor's outline as over open ground, and
 the roof is laid under what it raised.
 
+**A modifier shapes the floor of a hall by a mask.** `masks` on the modifier holds
+`{"kind":"blocks","of":"<hall shape>","parts":["floor"]}`; it then moves that floor and no other ground, and passages,
+flights and entry plates follow. The roof stays over the stated floor, so a raised lane loses headroom, and less than
+3 blocks is `SK40`. A dip keeps one block of floor. A roof is no target.
+
+**The same list leaves ground out.** `of` a shape keeps the modifier to its columns and those of its images, and
+with `not` to every other column. A modifier without masks moves the ground on top, over a hall's roof too.
+
 **A shape stating a `clearance` under 13 stands under a lower roof of its own.** Its slab lies at the highest
 top of its own floor plus its `clearance`, never under 3 and never over the
 enclosure's roof. The column over it is solid from that slab up to the cover over it, or to the ground that stood
