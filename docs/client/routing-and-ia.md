@@ -80,7 +80,7 @@ the **Clear** beside the sidebar's *Filters* heading drops them all. The sidebar
 | **Sort** | `?sort=name\|author\|progress` | the order; absent is last changed |
 
 **A map's gamemodes are read off its goals, never off its `<gamemode>` label.** Its wools, shown
-destroyables, cores, control points and kill-paying scores each name a mode. A sketch map's destroyables and
+monuments, cores, control points and kill-paying scores each name a mode. A sketch map's monuments and
 cores have no block volume until its world is built, so the ones its intent states count as well, and a DTM or
 DTC board is listed as one from the moment it states its goals.
 
@@ -160,7 +160,7 @@ The visible label is deliberately decoupled from the concept the code is built o
 | **Pattern** | **style** — `StyleDto`, `LibraryKinds.Styles` | `/library/styles` |
 | **Theme** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Theme) | `/library/themes`, the sketch's `theme` phase |
 | **Terraform** | **modifiers** — `../tools/sketch.md` | the sketch's terraform phase |
-| **Decoration** | **dressing** — `../tools/sketch.md` (Decoration) | the sketch's `dressing` phase |
+| **Decoration** | **decoration** — `../tools/sketch.md` (Decoration) | the sketch's `dressing` phase |
 
 The reason is that "authoring" names what the tool *does* to a map and "Configure" names what a person came to
 do, and the two audiences are different. Renaming the concept to match the label would have touched the intent

@@ -23,7 +23,7 @@ public sealed record ConfigureStateDto(
     [property: JsonPropertyName("configure_complete")] bool ConfigureComplete);
 
 /// <summary>What a goal marker may be, and what each unstated field is worth.</summary>
-/// <param name="Destroyable">The words and defaults of a destroyable.</param>
+/// <param name="Destroyable">The words and defaults of a monument.</param>
 /// <param name="Core">The words and defaults of a core.</param>
 /// <param name="Wool">The dyes a wool may be.</param>
 /// <param name="ControlPoint">The words and defaults of a control point.</param>
@@ -50,10 +50,10 @@ public sealed record ControlPointVocabularyDto(
     int Size, int MinSize, int MaxSize, int Points, int CaptureSeconds,
     [property: WordSet(typeof(CaptureModes))] string CaptureMode);
 
-/// <summary>The destroyable designs on offer and what an unauthored one is made of.</summary>
-/// <param name="Styles">The shapes a destroyable can be built as.</param>
+/// <summary>The monument designs on offer and what an unauthored one is made of.</summary>
+/// <param name="Styles">The shapes a monument can be built as.</param>
 /// <param name="MaterialChoices">The blocks it can be built from.</param>
-/// <param name="Style">The shape an unauthored destroyable is built as.</param>
+/// <param name="Style">The shape an unauthored monument is built as.</param>
 /// <param name="Materials">The material an unauthored one is built from.</param>
 /// <param name="Height">How high an unauthored one stands.</param>
 public sealed record DestroyableVocabularyDto(
@@ -83,13 +83,9 @@ public sealed record CoreVocabularyDto(
     IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,
     GoalHeightDto Height, int Leak, bool OpenTop);
 
-/// <summary>The dyes a wool goal may be. Unlike a destroyable's design there is no default colour to show: a
-/// wool the author leaves unstated takes the owning team's colour where it is that team's first, and the next
-/// unused dye where it is not, so which colour a marker ends up with is not knowable from the marker alone.
-/// That is what <see cref="Auto"/> names, and why it is a word rather than a colour.</summary>
+/// <summary>The dyes a wool goal may be, and the word for leaving it unstated.</summary>
 /// <param name="Colors">The sixteen dyes, in the order a picker reads them.</param>
-/// <param name="Auto">The label for stating no colour — the compiler picks, and a marker that says nothing
-/// stays the bare <c>{ piece, at }</c> it was placed as.</param>
+/// <param name="Auto">The label for no colour: the compiler picks by team.</param>
 public sealed record WoolVocabularyDto(
     IReadOnlyList<WoolColorDto> Colors,
     string Auto);

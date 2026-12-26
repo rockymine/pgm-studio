@@ -82,7 +82,7 @@ greying: every handle verb that edits the document is refused while the page is 
 **Override and export downloads the map though its rules refuse it.** Where a download was refused, the check
 list offers it beside *Open Configure*, and it asks `GET …/export?override=true`. That writes the world and its
 `map.xml` as far as anything can be written, each refusal riding on the export as a complaint behind one `EX10`
-naming the rules that refused. A board too large to build (`SK2`), a dressing document that does not parse and an
+naming the rules that refused. A board too large to build (`SK2`), a decoration document that does not parse and an
 export that cannot be written past what a refusal found are still refused, the last by the refusal it overrode.
 
 **The geometry follows the drawing after the first build, too.** The scan the finish writes records the layout and intent
@@ -234,7 +234,7 @@ material paints the whole column. Without the flag it paints the courses the sha
 **`keepClear` says the shape is not ground to dress.** A shape drawn to *be* something — a town wall, a crop
 bed, a well's rim, a flight of stairs — is terrain by construction: nothing about its material, its layer or
 its provenance separates it from the ground beside it, so a road repaints its top course and a channel cuts it
-down to its line. Marking it puts its columns in the dressing pass's keep-out (`KeepOut.Structure`), and
+down to its line. Marking it puts its columns in the decoration pass's keep-out (`KeepOut.Structure`), and
 a prop that lands there is declined as `DR-KEEP` naming the cell. The mark is **exact — no margin** — because
 the wall a road runs through a gate of has to keep its own columns and not a verge either side of them; it is
 the marked shape's own footprint rather than what survives the layer's set algebra, and it travels through the
@@ -1544,7 +1544,7 @@ Configure names a picked region; no piece carries a name on the board otherwise,
 The corner readout is for what is being drawn or measured right now; what the selection measures is under the
 selection.
 
-**The map's destroyables and cores show as markers**, in the colours the plan places them in. The sketch draws
+**The map's monuments and cores show as markers**, in the colours the plan places them in. The sketch draws
 the ground and owns no goal, so they arrive from the map's intent as positions and nothing else — no
 name, no handle, nothing to select. An author refining the ground can see what it has to carry; Configure is
 where one is edited.
@@ -1558,7 +1558,7 @@ greyed until Theme has a step of its own. The host tells the bridge the phase on
 layers — every shape and group as drawn, the play pieces Layout places and the room ground they bring — and the
 intent a piece write changes. Theme owns the finish (the registry, where each theme came from, the map default,
 the room shells, the biome and the paint rules) and each shape's `theme`. Terraform owns the modifier stack and
-each shape's `relief_scope`, which its Shapes list sets. Decoration owns the dressing. Identity takes no undo: it
+each shape's `relief_scope`, which its Shapes list sets. The Decoration phase owns the props. Identity takes no undo: it
 holds words and simple choices, the symmetry among them, so a setup edit is no step and no step restores the
 setup. Review and History edit nothing in the layout and keep no stack.
 
@@ -1674,7 +1674,7 @@ a click here picks a place and nothing under it.
 an *Iron cube*, a *Monument*, a *Core*, a *Control point* or a *Defence chest* with a click, centred on the block
 clicked, or drags out a wall along the line from the block the drag starts at to the one it ends at, two blocks
 thick at whatever angle that runs, which bends once corners are added to it (below). A chest placed beside a wall fronts away from it, and its rail turns it a quarter at a time. A
-destroyable and a core are offered at two teams only; a control point belongs to nobody and is offered at any.
+monument and a core are offered at two teams only; a control point belongs to nobody and is offered at any.
 Each writes through `POST /map/{slug}/intent/pieces`, which places the piece and every image the symmetry draws
 of it (`PlayPieceAdd`): a spawn goes to the first team that has none and faces the middle of the board, a team's
 first wool takes its colour and every later one the next dye no wool on the board has, and a goal takes the
@@ -1689,7 +1689,7 @@ piece's rail offers **Delete** in Layout, which takes the piece and every image 
 ground a room brought stays, as the shape it is. Placing ends the tool unless Shift is held, as drawing does.
 
 **A picked piece's rail carries its settings**:
-a spawn's **Facing** with a turn, a destroyable's or core's **Name**, a destroyable's **Design**, **Material** and
+a spawn's **Facing** with a turn, a monument's or core's **Name**, a monument's **Design**, **Material** and
 **Height**, a core's **Lava footprint**, **Lava height**, **Casing**, **Height** and **Leak** with the casing and
 the dig they imply, a wool's **Colour**, and a control point's **Name**, **Pad** (square or disc), **Taken by**
 (hold or touch), **Capture time** in whole seconds and **Points** (`ObjectiveFields`, the one body both tools
@@ -1701,7 +1701,7 @@ images the way a turn does; a field put back to its default writes null. Under t
 stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, chest, kit pairing and
 float check, a wool room's marker, chests and redstone line, a control point's marker, a build area's outline, a wall's bedrock —
 each written as a setting under its `StampSwitches` word with a flag, and stored in the piece's `stampsOff`
-(`docs/world-export/sketch-world-export.md` §5a). A destroyable made of gold for every team, and a control point
+(`docs/world-export/sketch-world-export.md` §5a). A monument made of gold for every team, and a control point
 laid round:
 
 ```json PATCH /api/map/{slug}/intent/pieces/{id}/settings
@@ -2089,8 +2089,8 @@ column's top, so the stack passes over them — they read no step and count no c
 cuts them in list order once the painter has finished the ground (`CarveReader.Of`): a cave's walls are the
 theme's fill, and the relief over it stays.
 
-**A carve is one piece an image, and its dressing is another.** The carve is `carve:<id>` after the modifier's id
-(`carve:2` for the second carve where it states none), and the dressing it asks for is `caveDressing:<id>`, whose parent
+**A carve is one piece an image, and its decoration is another.** The carve is `carve:<id>` after the modifier's id
+(`carve:2` for the second carve where it states none), and the decoration it asks for is `caveDressing:<id>`, whose parent
 is the carve of the same image. Each is cut or laid in the frame of its image by the recipes of `CaveRecipes`, and each is
 a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
 
@@ -2109,7 +2109,7 @@ top and so does not show a carve; `render/eye`, `column` and `transect` read the
 height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
 or above, so the stack answers only the cells that hold water at its end (`SketchRasterizer.WaterOf`), cached with the columns so a read of the water and of the ground
 cannot disagree. Each cell answers its surface and the id of the modifier whose water it is (`WetColumn`). The world
-build hands that map to the dressing pass, which fills it before any prop is placed and
+build hands that map to the decoration pass, which fills it before any prop is placed and
 through the routine a `basin` fluid uses (*Decoration*): each wet column takes water from its ground top up to the
 block under its surface, writing only into air, and a beach follows the water's own edge. Water is therefore part of the world every read sees — `sketch/columns`, `column`,
 `transect`, the export and the walk's swim set — and a later River over the same columns replaces the water, and
@@ -2119,7 +2119,7 @@ second time.
 **A water's own bed is the modifier's `bed_material`.** The floor under the water and the beach at its edge are laid
 with the material the modifier states, a terrain material in the form a theme's parts take (`{"kind": "solid",
 "id": 13}`, a pattern, a band stack); the inspector's *Bed* row picks a block or one of the library's patterns. The
-word is not `bed`, which is a Canyon's flat floor share. A modifier that states none lays no bed. The dressing pass floods the cells one bed at a time, so a river and a
+word is not `bed`, which is a Canyon's flat floor share. A modifier that states none lays no bed. The decoration pass floods the cells one bed at a time, so a river and a
 coast of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
 does not read as a material is dropped and the water lays no bed; it is not refused.
 
@@ -2316,7 +2316,7 @@ painted. A room shell and the Decoration phase's building prop are both stamped 
 
 ### Decoration
 
-One step, because dressing has nothing to define up front: every part of it is a thing put somewhere. The
+One step, because decoration has nothing to define up front: every part of it is a thing put somewhere. The
 sidebar is the list of what is placed, and the inspector edits either the selection or — with nothing selected
 — the settings the next prop of that kind will start from.
 
@@ -2339,19 +2339,19 @@ asks for no picture and raises no refusal until its rectangle is down. With a pl
 applies to that prop and carries to the next one of its kind placed — `updateSelected` keeps the patch as the
 kind's starting values, the storey aside.
 
-**Dressing is authored, not sprinkled, and that is the whole design.** A tree is cover and a boulder is a
+**Decoration is authored, not sprinkled, and that is the whole design.** A tree is cover and a boulder is a
 wall, so *where* each one stands is a decision about how the map plays and belongs to the person making the
 map: the pass places exactly what was placed and nothing else. There is no scatter, no density pass over the
 board, no "fill this group with forest". Within a drawn area the individual blades are a noise field, because
 nobody places nine hundred of them by hand — but the area itself was drawn.
 
-**One piece of ground answers back.** A destroyable and a core keep the ground they cover, grown by four
+**One piece of ground answers back.** A monument and a core keep the ground they cover, grown by four
 blocks, clear of anything that hides them: ground cover grows across it and under a floating monument, and
 tall grass does not (`OB19`). Every prop is then fanned across
 the symmetry orbit, so one half of a map is dressed and both halves match. Each carries a `seed`, so two props
 of the same kind and knobs differ from each other while any one prop re-exports identically.
 
-The dressing pass this phase feeds runs last over the built world, after the painter, and raises the `DR*`
+The decoration pass this phase feeds runs last over the built world, after the painter, and raises the `DR*`
 rules `GET /api/rules?family=DR` serves. The building prop stamps a house from the room-style library, which
 is why what it can be made of runs past what this phase can state.
 
@@ -2768,7 +2768,7 @@ kept free as any prop does. A height difference other than 0 on anything else, a
 cloud with no course each refuse the document (`DR-DOC`).
 
 **A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so
-a block meeting terrain, a boulder or another prop is skipped. The dressing reports each skipped block with its
+a block meeting terrain, a boulder or another prop is skipped. The decoration reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
 or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole, and the
@@ -2881,8 +2881,8 @@ framed one back.
 off the built board (`WorldViews`): the whole board from above the middle of its long side; every team's spawn seen
 from its front, and the view from it — the spawn as the map's `<spawn>` states it, the eye at its point a
 player's height up, facing its `yaw` and level, since the studio writes no `pitch` and PGM's is then 0; every
-wool room, destroyable, core and control point; the first four buildings
-the dressing placed; and the first two boulders. Spawns and goals are shown for every team, since each is
+wool room, monument, core and control point; the first four buildings
+the decoration placed; and the first two boulders. Spawns and goals are shown for every team, since each is
 a different team's first sight of the board; a prop is shown once, at the first image of its orbit.
 
 **A building is framed from its footprint rather than by the eye.** The eye finds its own place for a small
@@ -2893,7 +2893,7 @@ that its width and height fit the frame, and tipped to the middle of its body. A
 hill, a rock or a wall is passed over for a nearer stand and then for the next side round, and so is a stand
 so far below the thing that the eye would look up at it more steeply than 20°.
 
-**A goal is framed from the box it was built in.** A destroyable or a core is seen from its box and a control
+**A goal is framed from the box it was built in.** A monument or a core is seen from its box and a control
 point from its pad, the ground under it to the box's top, so the sky marker hanging over the goal is never what
 the eye aims at. Where no stand on the ground sees a building or a goal — a monument down in a crater — the eye
 rises into the air over the same stands and looks down at 25°, 45° and then 65°; where none of those is clear
@@ -3432,7 +3432,7 @@ The rooms are drawn in from the intent, and **no shape edit reshapes one**. A sp
 building inside it are rendered so they stay visible while the ground around them is refined; a vertex, bend
 or shape patch on one is refused, and a room is moved and resized as a play piece instead.
 
-**Every other play piece is drawn too, from `GET /map/{slug}/intent/pieces`**: each destroyable and core at its
+**Every other play piece is drawn too, from `GET /map/{slug}/intent/pieces`**: each monument and core at its
 structure's footprint, each iron cube at its rectangle, each build area and water lane at the rectangle round
 it with its corners as `ring`, each approach wall as the
 band two blocks thick along its line, each defence chest at its block, and the

@@ -103,7 +103,7 @@ to the words its class declares and every set to being published by something. T
 copied into the document.
 
 **And a field held as raw JSON names the type it holds.** A field is raw JSON where its type lives in a
-project the declaring one cannot reach: a layout is declared in `Pgm` and its finish — dressing, biome, themes,
+project the declaring one cannot reach: a layout is declared in `Pgm` and its finish — decoration, biome, themes,
 room shells, a shape's material — is `Minecraft`'s, and an answer in `Contracts` that carries a whole plan,
 layout, intent or refinement cannot name the document's type. The composition root reaches every project, so a
 schema processor there, `CarriedShapes`, publishes each such field as a reference to what it holds and keeps the
@@ -352,7 +352,7 @@ is. Almost nothing in that repository is about map craft; most of it is about re
 `tools/drive.py` is the **seventh** driver written against this API, and its own README says what the six
 before it did: they "read the status code and threw the findings away". What it does instead is print every
 finding the pipeline raises, with its rule id, **at the four places one can appear** — the criteria, the
-compile, the sketch write, the dressing read. That is a client-side assembly of a report the pipeline already
+compile, the sketch write, the decoration read. That is a client-side assembly of a report the pipeline already
 produces four times and never joins up.
 
 The loop it drives is eleven calls, and two of them have a load-bearing order that the brief has to state

@@ -22,8 +22,8 @@ note's thread, with the place it was about and the words it was settled in (`doc
 A claim without a link was stated elsewhere — in a conversation or a review — and stands the same.
 
 The failure this separation prevents has already happened once, and it is worth stating so nobody repeats it.
-A destroyable and a core **float a few blocks above the terrain by design** — a core resting on the ground
-cannot leak, and a destroyable resting on it is trivially covered — and that has been PGM's behaviour from the
+A monument and a core **float a few blocks above the terrain by design** — a core resting on the ground
+cannot leak, and a monument resting on it is trivially covered — and that has been PGM's behaviour from the
 beginning. Measuring the gap and reasoning from first principles produced a confident, filed, committed claim
 that every generated destroy map was unwinnable. The measurement was right and the conclusion was invented.
 Neither the corpus nor the code would have corrected it; one question would have.
@@ -104,9 +104,9 @@ repeated. Flat ground inside a nice environment is a real style and a legitimate
 better one, and it should be a choice rather than what happens when nobody decides.
 
 **[author]** Cover keeps its distance from a goal. A tree, a boulder or a building may not stand within
-**four blocks** of the ground a destroyable or a core covers, and ground cover may: grass, fern and flowers
+**four blocks** of the ground a monument or a core covers, and ground cover may: grass, fern and flowers
 grow across that ground and under a floating monument, while the two-block grass that hides a footstep does
-not. The rule is `OB19`, raised by the dressing pass.
+not. The rule is `OB19`, raised by the decoration pass.
 
 **[author]** A wool's monument may stand anywhere near the spawn, and a monument is a **standalone stamp**.
 It is tied to the capturing team's spawn structure for simplicity, not because it belongs inside one — an
@@ -157,7 +157,7 @@ grid was.
 **[author]** The capture side of this is already law and the destroy side is not. `rules-history.md` WL8 records that
 a wool's default is a **single chokepoint route** and that real maps add alternative routes — and, usefully
 for a river or a drop, that an approach crossing a sealed zone counts as an approach even when it must be
-bridged rather than walked. There is no equivalent rule for a destroyable or a core, which is exactly where
+bridged rather than walked. There is no equivalent rule for a monument or a core, which is exactly where
 one is wanted: a goal a team defends wants more than one angle onto it, or the defence is a single doorway and
 the attack is a queue.
 
@@ -170,7 +170,7 @@ contested space is everything beyond. That single difference resizes the whole b
 defended ground is smaller and closer, and the space between the two teams is correspondingly larger and
 emptier. It is also why destroy maps have room for scenery that capture maps do not.
 
-**[author]** A destroyable and a core may stand almost anywhere ground exists — a field, a plateau, a
+**[author]** A monument and a core may stand almost anywhere ground exists — a field, a plateau, a
 frontline. Neither needs a room, a dead-end lane or a protection region; both are stamped directly into the
 world. The three places they may not stand are void outside every build zone, a spawn and a wool room, which is `EZ3` and
 `OB30` and is enforced (`docs/pgm/destroyables-and-cores.md` §8).
@@ -186,8 +186,8 @@ goal needs beneath it is terrain somewhere below, not terrain directly under its
 scattered** — a west and an east, or two forward with one back near the spawn, or two back with one forward.
 That arrangement is the board's shape, because each goal is a place a team has to hold and their spacing is
 what decides whether the defence is one line or three. Measured over the 127 corpus maps carrying a destroy
-goal, per team: one destroyable in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
-one in 77%, two in 19%, three in a single map. The ordinary combined board is one destroyable and one core.
+goal, per team: one monument in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
+one in 77%, two in 19%, three in a single map. The ordinary combined board is one monument and one core.
 **A large board with a single goal on it is not an underfilled board** — it is the most common destroy map
 there is.
 
@@ -204,7 +204,7 @@ five points.
 
 **[author]** The arrangement is **one point dead centre and the rest to the sides** — and "the sides" means
 across the line between the spawns, not along it. That is the whole difference between a capture board and a
-destroy board: a destroyable belongs to the team behind it, so it sits forward of its own spawn and the pair
+destroy board: a monument belongs to the team behind it, so it sits forward of its own spawn and the pair
 of them defines a front; a control point belongs to nobody, so it has to be the same walk for everyone, and
 the only positions that are the same walk for everyone lie on the map's own axis of symmetry.
 
@@ -253,7 +253,7 @@ minute, at the price of the time and material a bridge costs and the visibility 
 legitimate and they play differently, so a channel cut without deciding which it is has had half of it decided
 by accident.
 
-## Circulation is decided before dressing
+## Circulation is decided before decoration
 
 **[author]** Scenery is placed last in the pipeline and decided first in the design, and reversing those is
 what makes a board read as cluttered rather than as furnished. Placing props wherever the ground will take one

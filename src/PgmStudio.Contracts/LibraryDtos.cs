@@ -363,10 +363,7 @@ public sealed record TreeStyleSummary(
     [property: WordSet(typeof(TreeForms))] string Form,
     string? Species, double Height, string? Builder);
 
-/// <summary>A tree recipe (GET /api/tree-styles/{id}): the save request plus the row's id, which a placement
-/// names it by once it is pulled into a map's dressing registry.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
+/// <summary>A tree recipe (GET /api/tree-styles/{id}); a seeded row refuses edit and delete (<c>LB6</c>).</summary>
 public sealed record TreeStyleDetail(
     long Id, string Name, string Form, string? Species, double Height, int[][]? Body = null, TreeCut? Cut = null, bool Seeded = false)
     : TreeStyleSaveRequest(Name, Form, Species, Height, Body, Cut);
@@ -631,5 +628,5 @@ public sealed record LoadoutDetail(long Id, string Name, string ItemsJson, bool 
 
 /// <summary>Create or replace a chest loadout: its name and the stacks a chest holds.</summary>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="ItemsJson">The stacks as a JSON list, as a dressing chest states them.</param>
+/// <param name="ItemsJson">The stacks as a JSON list, as a decoration chest states them.</param>
 public record LoadoutSaveRequest(string Name, string ItemsJson);

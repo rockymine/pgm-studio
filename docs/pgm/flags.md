@@ -126,7 +126,7 @@ every codec for this.
 A board whose flags pay states a `<score>` limit of 200 where the author states none — the corpus's commonest,
 on 5 of the 10 King of the Flag maps that state one — through `ScoreGenerator`, which writes the one `<score>`
 a control point and a flag both pay into. Its `<gamemode>` is `kotf`, since PGM would call it CTF, and its
-goal reads "Hold the flag!". It carries no wool, destroyable or core, so it is not built on
+goal reads "Hold the flag!". It carries no wool, monument or core, so it is not built on
 (`new-map-authoring.md` §5c).
 
 PGM loads none of it until a banner stands at each flag's first post, so the world build stands one at every
@@ -135,7 +135,7 @@ posts across the board's symmetry itself — the intent's, or the layout's where
 it stamps, and every image is a banner too. Each banner is a standing banner in the flag's colour, turned to the
 post's yaw in sixteenths of a turn from south, in the first air over the ground under the post's column; the
 block is read back from the build log (`Standing.BannerOf`), and the post's point is its centre, so the point PGM
-reads and the banner it looks for are one block. The ground around a post is a goal's ground to the dressing
+reads and the banner it looks for are one block. The ground around a post is a goal's ground to the decoration
 pass, kept clear of cover and of trees, boulders and buildings. A post is a goal
 the walk has to reach: the export refuses a board whose post no spawn can walk to (`EX1`,
 `world-scan/read-backs.md`).

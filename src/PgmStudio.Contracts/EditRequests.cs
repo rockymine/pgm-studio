@@ -195,14 +195,10 @@ public sealed record WoolUpdateRequest(
     LocationDto? Location = null,
     [property: JsonPropertyName("wool_room_region")] string? WoolRoomRegion = null);
 
-/// <summary>A monument — where a wool is placed to score it. The same shape adds one and changes one, and
-/// the two readings of an absent field are the general rule: on the add it takes the default, on the change
-/// it leaves the monument as it was.</summary>
-/// <param name="Team">Whose monument this is, by team id. A second monument for a team already carrying one
-/// on this wool is refused as <c>RQ5</c>. Absent, on the add, means none.</param>
-/// <param name="Location">Where the wool is placed, in block coordinates. <c>null</c> clears it.</param>
-/// <param name="MonumentRegion">The region the monument stands in, by region id. <c>null</c> or empty clears
-/// it.</param>
+/// <summary>A wool monument; an absent field takes the default on add, stays on change.</summary>
+/// <param name="Team">Team id; a team's second on this wool is <c>RQ5</c>.</param>
+/// <param name="Location">The block the wool is placed in; <c>null</c> clears it.</param>
+/// <param name="MonumentRegion">Its region id; <c>null</c> or empty clears it.</param>
 public sealed record MonumentWriteRequest(
     string? Team = null,
     LocationDto? Location = null,
@@ -243,21 +239,17 @@ public sealed record PieceMoveRequest(
     bool Alone = false,
     int Wing = 0);
 
-/// <summary>One play piece where the sketch draws it — the answer of <c>GET /map/{slug}/intent/pieces</c>, one
-/// per spawn, wool room, destroyable, core, control point, build area, water lane, iron cube, approach wall and the
-/// observer, the images the map's symmetry draws included.</summary>
-/// <param name="Id">The piece's id, which <c>PATCH …/intent/pieces/{id}</c> moves it by.</param>
+/// <summary>One play piece where the sketch draws it, symmetry images included.</summary>
+/// <param name="Id">The id <c>PATCH …/intent/pieces/{id}</c> moves it by.</param>
 /// <param name="Kind">What the piece is.</param>
-/// <param name="Color">The team or dye colour it is drawn in, or empty for a piece that belongs to no team.</param>
-/// <param name="MinX">Its west edge, in world blocks: the rectangle a move of it states.</param>
+/// <param name="Color">Its team or dye colour, or empty.</param>
+/// <param name="MinX">Its west edge, in world blocks, as a move states it.</param>
 /// <param name="MinZ">Its north edge.</param>
 /// <param name="MaxX">Its east edge.</param>
 /// <param name="MaxZ">Its south edge.</param>
-/// <param name="Carried">True where the sketch does not pick the piece on its own: an image the symmetry draws
-/// that the intent does not store, an image of an orbit other than its authored one, or an iron cube seated in a
-/// spawn room. A move of an image still names its id and moves the whole orbit.</param>
-/// <param name="Line">A wall's corners in order, each <c>[x, z]</c> on a block corner; absent for every other piece.</param>
-/// <param name="Shape">A control point's pad, a square or a disc; absent for every other piece.</param>
+/// <param name="Carried">True when not picked alone; a move carries the whole orbit.</param>
+/// <param name="Line">A wall's corners as <c>[x, z]</c>; absent for other pieces.</param>
+/// <param name="Shape">A control point's square or disc pad; absent for others.</param>
 public sealed record PlayPieceDto(
     string Id,
     [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
@@ -270,18 +262,14 @@ public sealed record PlayPieceDto(
     int[][]? Line = null,
     [property: WordSet(typeof(ControlPointShapes))] string? Shape = null);
 
-/// <summary>A play piece to add — the body of <c>POST /map/{slug}/intent/pieces</c>. The piece arrives with every
-/// image the map's symmetry draws of it.</summary>
+/// <summary>A play piece to add, the body of <c>POST /map/{slug}/intent/pieces</c>, with its symmetry images.</summary>
 /// <param name="Kind">What to add.</param>
-/// <param name="MinX">The placed rectangle's west edge, in world blocks: a room's region or an area for a spawn, a
-/// wool room, a build area and a water lane; the block clicked for a destroyable, a core, a control point, an iron
-/// cube, a defence chest and the observer, which stand centred on it.</param>
-/// <param name="MinZ">Its north edge.</param>
+/// <param name="MinX">West edge; a goal, cube, chest or observer takes its middle.</param>
+/// <param name="MinZ">Its north edge; those keep their own size.</param>
 /// <param name="MaxX">Its east edge.</param>
 /// <param name="MaxZ">Its south edge.</param>
-/// <param name="Team">The team the authored image belongs to; absent takes the first in orbit order.</param>
-/// <param name="Points">A wall's corners in order, two or more, each <c>[x, z]</c> on a block corner, which a wall
-/// states in place of the rectangle.</param>
+/// <param name="Team">The authored image's team; absent takes the first in orbit.</param>
+/// <param name="Points">A wall's <c>[x, z]</c> corners, two or more, replacing the rectangle.</param>
 public sealed record PieceAddRequest(
     [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
     [property: JsonPropertyName("minX")] double? MinX = null,
