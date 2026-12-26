@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -14,10 +15,10 @@ using Dict = Dictionary<string, object?>;
 public sealed class MetaGeneratorTests
 {
     private static DestroyableIntent Destroyable(string owner = "red", string name = "") =>
-        new() { Owner = owner, Name = name, Materials = "obsidian", Anchor = new Pt(0, 8, 0), Float = 4 };
+        new() { Owner = owner, Name = name, Materials = "obsidian", Anchor = new Pt(0, 8, 0), Height = new Height.Area(4) };
 
     private static CoreIntent Core(string owner = "red", string name = "") =>
-        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Lava = 3, LavaHeight = 3, Float = 6, Leak = 5 };
+        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = 5 };
 
     // doc["gamemode"] is a list, one id per element — never a single joined string (PGM parses
     // <gamemode> as a repeated element and cannot resolve several ids written into one).

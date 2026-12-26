@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Import;
 using System.Text;
 using System.Text.Json;
@@ -145,7 +146,7 @@ public sealed class IntentPieceSettingEndpoint(
         var slug = Route<string>("slug")!;
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var (set, refused) = PlayPieceSettings.Apply(intent, Route<string>("id")!, req.Key, new PieceValue(req.Text, req.Number, req.Flag), req.Alone);
+        var (set, refused) = PlayPieceSettings.Apply(intent, Route<string>("id")!, req.Key, new PieceValue(req.Text, req.Number, req.Flag, Stated(req.Height)), req.Alone);
         if (set is null)
         {
             var missing = refused.Any(finding => finding.Rule == RequestRules.NoSuchSubject);
@@ -158,6 +159,14 @@ public sealed class IntentPieceSettingEndpoint(
             JsonSerializer.Serialize(set, MapArtifactStore.Json), Revisions.Expected(HttpContext), ct);
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }
+
+    private static Height? Stated(GoalHeightDto? height) => height switch
+    {
+        null => null,
+        { Over: { } over, At: null } => new Height.Area(over),
+        { Over: null, At: { } course } => new Height.Absolute(course),
+        _ => new Height.Local(0),
+    };
 }
 
 /// <summary>PUT /api/map/{slug}/intent/pieces/{id}/house — set a room's house whole, on every image of its unit

@@ -16,10 +16,8 @@ using PgmStudio.Vocabulary;
 // the world-export path stamps one, which is why it rides through untouched rather than being invented here.
 public static class DestroyableAuthoring
 {
-    /// <summary>What the generator starts a hand-placed destroyable as. Served by
-    /// <c>GET /destroyable-suggestions</c> so <c>ObjectiveDefaults</c> is the one definition rather than a
-    /// copy on this side of the wire.</summary>
-    public sealed record Defaults(string Style, string Materials, int Float,
+    /// <summary>What a hand-placed destroyable starts as, served by <c>GET /destroyable-suggestions</c>.</summary>
+    public sealed record Defaults(string Style, string Materials, int Over,
                                   IReadOnlyList<string> StyleOptions, IReadOnlyList<string> MaterialOptions)
     {
         /// <summary>What the step shows before the route answers. Named as <c>DestroyableDefaultsDto</c>
@@ -53,7 +51,6 @@ public static class DestroyableAuthoring
         {
             entry["style"] = goal.Style;
             entry["materials"] = goal.Materials;
-            entry["float"] = goal.Float;
         });
 
     private static Destroyable DestroyableOf(JsonObject entry)
@@ -61,7 +58,7 @@ public static class DestroyableAuthoring
         var goal = new Destroyable();
         if (Ctx.S(entry, "style") is { Length: > 0 } style) goal.Style = style;
         if (Ctx.S(entry, "materials") is { Length: > 0 } materials) goal.Materials = materials;
-        goal.Read(entry, Defaults.Empty.Float);
+        goal.Read(entry, Defaults.Empty.Over);
         return goal;
     }
 }

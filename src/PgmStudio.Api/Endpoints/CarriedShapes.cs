@@ -81,8 +81,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
                 AllowAdditionalProperties = false,
                 Description = "How high a piece stands: `{\"over\": n}` blocks over the ground, or `{\"at\": y}` at an absolute course.",
             };
-            height.Properties[HeightJson.Over] = new JsonSchemaProperty { Type = JsonObjectType.Integer };
-            height.Properties[HeightJson.At] = new JsonSchemaProperty { Type = JsonObjectType.Integer };
+            height.Properties[HeightJson.Over] = new JsonSchemaProperty { Type = JsonObjectType.Integer, Description = "Blocks over the ground." };
+            height.Properties[HeightJson.At] = new JsonSchemaProperty { Type = JsonObjectType.Integer, Description = "An absolute course." };
             return height;
         },
     };

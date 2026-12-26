@@ -6,7 +6,7 @@ namespace PgmStudio.Client.Components;
 
 /// <summary>What an objective states, each null where it states nothing and takes the default.</summary>
 public sealed record ObjectiveFieldValues(
-    string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Float = null,
+    string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Height = null, int? At = null,
     int? Lava = null, int? LavaHeight = null, bool? OpenTop = null, int? Leak = null, string? Shape = null,
     int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null);
 
@@ -34,6 +34,10 @@ public partial class ObjectiveFields
     private Task SetText(string key, string? value, string fallback)
         => Set(key, string.IsNullOrWhiteSpace(value) || value.Trim() == fallback ? null : value.Trim());
 
+    private Task SetOver(int value, int fallback) => Set(PieceSettings.Height, value == fallback ? null : new GoalHeightDto(Over: value));
+
+    private Task SetAt(int course) => Set(PieceSettings.Height, new GoalHeightDto(At: course));
+
     /// <summary>Parse a picked number, keeping the current value when the pick is unreadable.</summary>
     private static int Num(object? value, int fallback)
         => int.TryParse(value?.ToString(), out var parsed) ? parsed : fallback;
@@ -41,7 +45,7 @@ public partial class ObjectiveFields
     // The effective value of each knob: what the author set, else what the generator will use.
     private string DestroyableStyle => Values.Style ?? Vocabulary.Destroyable.Style;
     private string DestroyableMaterials => Values.Materials ?? Vocabulary.Destroyable.Materials;
-    private int DestroyableFloat => Values.Float ?? Vocabulary.Destroyable.Float;
+    private int DestroyableHeight => Values.Height ?? Vocabulary.Destroyable.Height.Over ?? 0;
 
     private string PointShape => Values.Shape ?? Vocabulary.ControlPoint.Shape;
     private int PointPoints => Values.Points ?? Vocabulary.ControlPoint.Points;
@@ -50,7 +54,7 @@ public partial class ObjectiveFields
 
     private int CoreLava => Values.Lava ?? Vocabulary.Core.Lava;
     private int CoreLavaHeight => Values.LavaHeight ?? Vocabulary.Core.LavaHeight;
-    private int CoreFloat => Values.Float ?? Vocabulary.Core.Float;
+    private int CoreHeight => Values.Height ?? Vocabulary.Core.Height.Over ?? 0;
     private int CoreLeak => Values.Leak ?? Vocabulary.Core.Leak;
     private bool CoreOpenTop => Values.OpenTop ?? Vocabulary.Core.OpenTop;
 
@@ -65,7 +69,6 @@ public partial class ObjectiveFields
         }
     }
 
-    /// <summary>What leaking the core takes, from its leak and its float.</summary>
     private string CoreDigReadout => CoreDigDepth > 0
         ? $"Leaking it means breaking the casing and digging {CoreDigDepth} block{(CoreDigDepth == 1 ? "" : "s")} out of the ground below it."
         : "The lava leaks as soon as the casing is broken. No digging is needed.";
@@ -81,9 +84,7 @@ public partial class ObjectiveFields
 
     private string? GoalNamePlaceholder => Kind == "core" ? "Core" : null;
 
-    /// <summary>A vocabulary word as a chip shows it, opening with a capital.</summary>
-    /// <summary>How far players must dig under the casing before its lava can leak.</summary>
-    private int CoreDigDepth => CoreDig.Depth(CoreLeak, CoreFloat);
+    private int CoreDigDepth => CoreDig.Depth(CoreLeak, CoreHeight);
 
     /// <summary>The dye the wool states, or empty where it states none.</summary>
     private string WoolColor => Values.Color ?? "";

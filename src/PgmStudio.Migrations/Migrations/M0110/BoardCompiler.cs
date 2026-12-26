@@ -275,7 +275,7 @@ internal static class BoardCompiler
                     Materials = !string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials,
                     Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage((styleWidth, styleDepth), d.Fold, k),
                     Layer = b.Layer,
-                    Float = b.Float ?? ObjectiveDefaults.DestroyableFloat,
+                    Height = new Height.Area(b.Float ?? ObjectiveDefaults.DestroyableOver),
                 });
             }
 
@@ -300,7 +300,7 @@ internal static class BoardCompiler
                     Lava = c.Lava ?? ObjectiveDefaults.CoreLava,
                     LavaHeight = c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
                     OpenTop = c.OpenTop ?? false,
-                    Float = c.Float ?? ObjectiveDefaults.CoreFloat,
+                    Height = new Height.Area(c.Float ?? ObjectiveDefaults.CoreOver),
                     Leak = c.Leak ?? ObjectiveDefaults.CoreLeak,
                 });
             }

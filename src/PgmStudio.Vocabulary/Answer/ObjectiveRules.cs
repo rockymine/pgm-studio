@@ -45,8 +45,8 @@ public static class ObjectiveRules
         Name = "monument material", Group = CriteriaGroups.Goals)]
     public const string StyleMaterial = "DC3";
 
-    /// <summary>A core has a leak and no float, or a float and no leak.</summary>
-    /// <remarks>Either set the missing one of the <c>float</c> and the <c>leak</c> of the core in
+    /// <summary>A core has a leak and no height, or a height and no leak.</summary>
+    /// <remarks>Either set the missing one of the <c>height</c> and the <c>leak</c> of the core in
     /// <c>placements.cores</c>, or set the other to <c>null</c>.</remarks>
     [Rule(RuleConcern.Objective)]
     public const string PairedKnobs = "DC2";
@@ -93,7 +93,7 @@ public static class ObjectiveRules
         Name = "flag without a banner", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.File])]
     public const string FlagWithoutBanner = "OB36";
 
-    /// <summary>The air under a column of a monument or core is less than its float. Plants, snow layers and a
+    /// <summary>The air under a column of a monument or core is less than its height over the ground. Plants, snow layers and a
     /// chest count as air.</summary>
     /// <remarks>Either move what stands under the monument or core in <c>dressing.props</c>, or add
     /// <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
@@ -113,14 +113,14 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature)]
     public const string PropInClearance = "OB19";
 
-    /// <summary>The float of a monument or core is more than 12 blocks.</summary>
-    /// <remarks>Set the <c>float</c> of the monument or core in <c>placements.destroyables</c> or
+    /// <summary>A monument or core stands more than 12 blocks over the ground.</summary>
+    /// <remarks>Set the <c>height</c> of the monument or core in <c>placements.destroyables</c> or
     /// <c>placements.cores</c> to at most 12 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective)]
     public const string FloatCap = "OB22";
 
     /// <summary>A monument or core tops out more than 20 blocks above the average height of the ground.</summary>
-    /// <remarks>Change the <c>float</c> of the monument or core in <c>placements.destroyables</c> or
+    /// <remarks>Change the <c>height</c> of the monument or core in <c>placements.destroyables</c> or
     /// <c>placements.cores</c> until its top is at most 20 blocks above the average height of the ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string OverBuildCeiling = "OB23";

@@ -156,7 +156,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(0, 0, 0, 0, 13, 15, monument, StampParts.Body);
         Space With(int ceiling, int wanted) => new(record, world, Standing: Standing.Stated(new MapIntent
         {
-            Build = new BuildIntent { MaxHeight = ceiling }, Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = wanted }],
+            Build = new BuildIntent { MaxHeight = ceiling }, Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Height = new Height.Area(wanted) }],
         }));
 
         await Assert.That(Failing.Of(With(15, 3), HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalRaisedAsStated)).IsEmpty();
@@ -179,7 +179,7 @@ public sealed class PlainCriteriaTests
         world.SetBlock(0, 9, 0, Blocks.Stone);
         world.SetBlock(0, 10, 0, standing);
         record.LayRect(0, 0, 0, 0, 13, 15, monument, StampParts.Body);
-        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = 3 }] });
+        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Height = new Height.Area(3) }] });
 
         await Assert.That(Failing.Of(new Space(record, world, Standing: stated), HeightCriteria.GoalRaisedAsStated).Count == 0).IsEqualTo(holds);
     }
@@ -192,7 +192,7 @@ public sealed class PlainCriteriaTests
         var monument = new PieceId(PieceKinds.Destroyable, "m", 0);
         var record = new WorldProvenance();
         record.LayRect(0, 0, 0, 0, 5, 7, monument, StampParts.Body);
-        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = wanted }] });
+        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Height = new Height.Area(wanted) }] });
 
         await Assert.That(Failing.Of(new Space(record, new VoxelWorld(), Standing: stated), HeightCriteria.GoalRaisedAsStated).Count == 0).IsEqualTo(holds);
     }

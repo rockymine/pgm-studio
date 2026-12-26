@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
@@ -12,10 +13,10 @@ namespace PgmStudio.Pgm.Tests;
 public sealed class DestroyKitPairingTests
 {
     private static DestroyableIntent Destroyable(string materials, string owner = "red", string name = "") =>
-        new() { Owner = owner, Name = name, Materials = materials, Anchor = new Pt(0, 8, 0), Float = 4 };
+        new() { Owner = owner, Name = name, Materials = materials, Anchor = new Pt(0, 8, 0), Height = new Height.Area(4) };
 
     private static CoreIntent Core(string owner = "red", string name = "") =>
-        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Lava = 3, LavaHeight = 3, Float = 6, Leak = 5 };
+        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = 5 };
 
     [Test]
     public async Task A_map_with_no_destroy_goal_takes_the_corpus_default_iron_pickaxe()

@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -97,8 +98,8 @@ public sealed class MirrorCentreWorldTests
         new TestBoard(mirror, "Mirror Probe", centreX: centreX, centreZ: centreZ)
             .Land(20, 4, 70, 40, 12)
             .Wool(room, new Pt((room.MinX + room.MaxX) / 2, 12, (room.MinZ + room.MaxZ) / 2), Side.North)
-            .Monument(new DestroyableIntent { Name = "Monument", Style = "cube-4", Materials = "obsidian", Anchor = new Pt(48, 12, 14), Float = 4 })
-            .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Lava = 3, LavaHeight = 3, Float = 6, Leak = 9 });
+            .Monument(new DestroyableIntent { Name = "Monument", Style = "cube-4", Materials = "obsidian", Anchor = new Pt(48, 12, 14), Height = new Height.Area(4) })
+            .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = 9 });
 
     [Test]
     [Arguments("rot_180", 0, 0)]

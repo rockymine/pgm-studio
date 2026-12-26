@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -15,7 +16,7 @@ public sealed class CoreGeneratorTests
     private static CoreIntent Sample(BlockCuboid? box, string owner = "red", string name = "", int leak = 5) => new()
     {
         Owner = owner, Name = name, Anchor = new Pt(10, 12, 20),
-        Lava = 3, LavaHeight = 3, Float = 6, Leak = leak, Box = box,
+        Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = leak, Box = box,
     };
 
     private static readonly BlockCuboid Box = BlockCuboid.FromLast(8, 18, 18, 12, 22, 22);

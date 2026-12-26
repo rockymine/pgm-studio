@@ -17,10 +17,10 @@ public static class Platforms
     /// <summary>The platform under <paramref name="goal"/>, or null for one set into the ground or not built.</summary>
     public static Platform? Of(Space space, DestroyableIntent goal)
     {
-        if (goal.Grounded || space is not { World: { } world, Standing: { } standing } || standing.BoxOf(goal) is not { } box) return null;
+        if (goal.Height.OverGround is not { } raised || space is not { World: { } world, Standing: { } standing } || standing.BoxOf(goal) is not { } box) return null;
         var laid = space.Record.BlocksOf(goal.Stamp, StampParts.Plate).Keys.ToList();
-        var plate = ObjectiveFootprint.PlateUnder((laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre, box.MinY - goal.Float);
-        var over = box with { MinY = Math.Max(0, plate.MinY + 1), MaxY = box.MinY - goal.Float };
+        var plate = ObjectiveFootprint.PlateUnder((laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre, box.MinY - raised);
+        var over = box with { MinY = Math.Max(0, plate.MinY + 1), MaxY = box.MinY - raised };
         return new(plate, BlockRead.Among(world, plate.Blocks(), block => block.Id != Blocks.Bedrock),
             BlockRead.Among(world, over.Blocks(), block => block.IsAir || block.Is(BlockTag.Liquid)));
     }

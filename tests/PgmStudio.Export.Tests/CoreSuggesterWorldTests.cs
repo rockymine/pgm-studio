@@ -83,7 +83,7 @@ public sealed class CoreSuggesterWorldTests
     {
         // The flag has to survive the round trip, because it is the difference between a goal players can see
         // into and one they must breach.
-        var (found, _) = Detect(Marker with { OpenTop = true, Float = 6, Leak = 5 });
+        var (found, _) = Detect(Marker with { OpenTop = true, Height = new Height.Area(6), Leak = 5 });
 
         await Assert.That(found).IsNotEmpty();
         await Assert.That(found.All(core => core.OpenTop)).IsTrue();

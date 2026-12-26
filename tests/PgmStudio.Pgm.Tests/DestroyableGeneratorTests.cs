@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -16,7 +17,7 @@ public sealed class DestroyableGeneratorTests
     private static DestroyableIntent Sample(BlockCuboid? box) => new()
     {
         Owner = "red", Name = "Red Monument", Style = "pillar-3", Materials = "obsidian",
-        Anchor = new Pt(10, 12, 20), Float = 4, Box = box,
+        Anchor = new Pt(10, 12, 20), Height = new Height.Area(4), Box = box,
     };
 
     private static Dict Generate(params DestroyableIntent[] destroyables)

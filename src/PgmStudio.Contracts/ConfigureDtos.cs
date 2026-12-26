@@ -22,22 +22,11 @@ public sealed record ConfigureStateDto(
     [property: JsonPropertyName("symmetry_status")] string SymmetryStatus,
     [property: JsonPropertyName("configure_complete")] bool ConfigureComplete);
 
-/// <summary>
-/// What an objective marker may be, and what each optional field is worth when the author leaves it unsaid
-/// (<c>GET /objectives/vocabulary</c>).
-///
-/// <para>Served rather than duplicated on the client, because an inspector has to show the <b>effective</b>
-/// value of every knob: a marker stores only what was changed, so an unset field must render as the number
-/// the compiler and the stamper will actually use. A copy of these on the far side of the wire is the drift
-/// this exists to prevent — a client offering float 4 while the stamper builds at 6 shows the author a
-/// structure at a height nothing asked for.</para>
-///
-/// <para>Map-independent: the same words hold on every map, so it is answered without one.</para>
-/// </summary>
-/// <param name="Destroyable">What a DTM goal may be made of, and what an unauthored one is.</param>
-/// <param name="Core">What a DTC goal may be made of, and what an unauthored one is.</param>
-/// <param name="Wool">Which dyes a CTW goal may be, and what an unstated one becomes.</param>
-/// <param name="ControlPoint">How a control point may be laid and taken, and what an unauthored one is.</param>
+/// <summary>What an objective marker may be, and what each unstated field is worth.</summary>
+/// <param name="Destroyable">The words and defaults of a destroyable.</param>
+/// <param name="Core">The words and defaults of a core.</param>
+/// <param name="Wool">The dyes a wool may be.</param>
+/// <param name="ControlPoint">The words and defaults of a control point.</param>
 public sealed record ObjectiveVocabularyDto(
     DestroyableVocabularyDto Destroyable,
     CoreVocabularyDto Core,
@@ -66,34 +55,33 @@ public sealed record ControlPointVocabularyDto(
 /// <param name="MaterialChoices">The blocks it can be built from.</param>
 /// <param name="Style">The shape an unauthored destroyable is built as.</param>
 /// <param name="Materials">The material an unauthored one is built from.</param>
-/// <param name="Float">How far above the ground it stands. A destroyable on the ground is trivially covered,
-/// which is why the default is not zero.</param>
+/// <param name="Height">How high an unauthored one stands.</param>
 public sealed record DestroyableVocabularyDto(
     IReadOnlyList<string> Styles,
     IReadOnlyList<string> MaterialChoices,
     string Style,
     string Materials,
-    int Float);
+    GoalHeightDto Height);
 
-/// <summary>What an unauthored core is: its casing, its shell, how far it floats, and how far its lava may
-/// fall before the core counts as leaked. A core resting on the ground cannot leak, which is what
-/// <see cref="Float"/> is for.</summary>
-/// <param name="Lava">The lava's own footprint in blocks — the first of a core's three knobs, and what the
-/// casing is derived from. A core is chosen rather than designed: stating the interior is what makes a
-/// casing with no lava in it unstatable, where a size and a wall thickness are two numbers that can
-/// disagree.</param>
-/// <param name="LavaHeight">How many courses of lava stand inside it — the second knob.</param>
+/// <summary>How high a goal stands: one of <c>over</c> or <c>at</c>.</summary>
+/// <param name="Over">Blocks of air between the ground and its underside.</param>
+/// <param name="At">The course of its lowest block.</param>
+public sealed record GoalHeightDto(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Over = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? At = null);
+
+/// <summary>What an unauthored core is.</summary>
+/// <param name="Lava">The lava's own footprint in blocks.</param>
+/// <param name="LavaHeight">Courses of lava inside the casing.</param>
 /// <param name="LavaRange">The footprints on offer, low to high.</param>
 /// <param name="LavaHeightRange">The heights on offer, low to high.</param>
-/// <param name="Float">How far above the ground the casing stands. A core resting on the ground cannot
-/// leak, which is why the default is not zero.</param>
-/// <param name="Leak">How far the lava must fall below the casing to count as leaked.</param>
-/// <param name="OpenTop">Whether the casing is left uncapped, its lava flush with the rim — the third
-/// knob.</param>
+/// <param name="Height">How high the casing stands.</param>
+/// <param name="Leak">Blocks the lava falls below the casing to leak.</param>
+/// <param name="OpenTop">Whether the casing is left without a cap.</param>
 public sealed record CoreVocabularyDto(
     int Lava, int LavaHeight,
     IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,
-    int Float, int Leak, bool OpenTop);
+    GoalHeightDto Height, int Leak, bool OpenTop);
 
 /// <summary>The dyes a wool goal may be. Unlike a destroyable's design there is no default colour to show: a
 /// wool the author leaves unstated takes the owning team's colour where it is that team's first, and the next

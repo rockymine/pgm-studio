@@ -15,14 +15,14 @@ public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<Objecti
         new DestroyableVocabularyDto(
             DestroyableStyles.All, DestroyableMaterials.All,
             DestroyableStyles.Slug(ObjectiveDefaults.Style), ObjectiveDefaults.Materials,
-            ObjectiveDefaults.DestroyableFloat),
+            new GoalHeightDto(ObjectiveDefaults.DestroyableOver)),
         new CoreVocabularyDto(
             ObjectiveDefaults.CoreLava, ObjectiveDefaults.CoreLavaHeight,
             [.. Enumerable.Range(ObjectiveDefaults.MinCoreLava,
                 ObjectiveDefaults.MaxCoreLava - ObjectiveDefaults.MinCoreLava + 1)],
             [.. Enumerable.Range(ObjectiveDefaults.MinCoreLavaHeight,
                 ObjectiveDefaults.MaxCoreLavaHeight - ObjectiveDefaults.MinCoreLavaHeight + 1)],
-            ObjectiveDefaults.CoreFloat, ObjectiveDefaults.CoreLeak, OpenTop: false),
+            new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak, OpenTop: false),
         new WoolVocabularyDto(
             [.. WoolColors.All.Select(c => new WoolColorDto(c, WoolColors.Label(c), WoolColors.Swatch[c]))],
             Auto: "auto"),
