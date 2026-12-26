@@ -33,6 +33,10 @@ public static class PaintRuleFields
         [MaskKinds.Electric] = [.. Span, "seed", "scale", "octaves", "rise"],
     };
 
+    private static readonly IReadOnlyDictionary<string, PropertyInfo> OfOutline = typeof(StatedOutline).GetProperties()
+        .Where(property => property.Name != nameof(StatedOutline.Type) && property.GetCustomAttribute<JsonPropertyNameAttribute>() is not null)
+        .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
+
     private static readonly IReadOnlyDictionary<string, PropertyInfo> Own = typeof(PaintMaskJson).GetProperties()
         .Where(property => property.Name != nameof(PaintMaskJson.Kind))
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
@@ -47,6 +51,9 @@ public static class PaintRuleFields
             new OutlineUse(Layout, "paint[].outline", OutlineKinds.Painted, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint, [OutlineKinds.Polygon]),
             layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of: null or "" })
                 .Select(entry => new OutlineAt(entry.Rule.Outline!, $"paint[{entry.At}].outline", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))),
+        new FieldRow<SketchLayout, string?>(Layout, "paint[].outline", "field", RequestRules.Unread, Severity.Complaint, new WordOf(["of"]),
+            layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of.Length: > 0 }).SelectMany(entry => Drawn(entry.Rule.Outline!)
+                .Select(field => new FieldPlace<string?>($"paint[{entry.At}].outline.{field}", field, $"the outline of paint rule '{entry.Rule.Id}'", [entry.Rule.Id])))),
         Word("kind", "kind", MaskKinds.All, mask => mask.Kind, mustState: true),
         .. ByKind.GroupBy(kind => string.Join(' ', kind.Value), kind => kind.Key).Select(kinds => new FieldRow<SketchLayout, string?>(Layout, Masks, "field", RequestRules.Unread, Severity.Complaint,
             new WordOf(ByKind[kinds.First()]), layout => Of(layout).Where(entry => kinds.Contains(entry.Mask.Kind)).SelectMany(entry => Own.Where(field => field.Value.GetValue(entry.Mask) is not (null or false))
@@ -65,6 +72,14 @@ public static class PaintRuleFields
             "a `blocks` mask names `blocks`, `groups` or an id in `of`"),
         Number("within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestAcross), mask => MaskSides.Across.Contains(mask.Side) ? mask.Within : null),
         Number("within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestUpright), mask => MaskSides.Upright.Contains(mask.Side) ? mask.Within : null),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.within", "distance", RequestRules.Unread, Severity.Complaint, new TextThat("the farthest block on a `side`", _ => false),
+            layout => Of(layout).Where(entry => entry.Mask is { Kind: MaskKinds.Blocks, Within: not null, Side: null or MaskSides.At })
+                .Select(entry => new FieldPlace<string?>($"{entry.Where}.within", $"{entry.Mask.Within}", $"a mask of {entry.Named}", entry.Subjects))),
+        .. new (string Field, Func<PaintMaskJson, double?> Read)[] { ("from", mask => mask.From), ("to", mask => mask.To) }.SelectMany(bound => new[]
+        {
+            Number(bound.Field, "course", new NumberIn("", Least: 1), mask => mask.Kind == MaskKinds.Depth ? bound.Read(mask) : null, "a depth counts from the top block, which is 1"),
+            Number(bound.Field, "value", new NumberIn("", Least: 0, Most: 1), mask => mask.Kind == MaskKinds.Cell || MaskKinds.Noises.Contains(mask.Kind) ? bound.Read(mask) : null),
+        }),
         Number("to", "span", new NumberIn("", Least: 0), mask => mask.To - mask.From, "`to` is not less than `from`"),
         Number("cellSize", "cell size", new NumberIn("blocks", Least: 1), mask => MaskKinds.Cells.Contains(mask.Kind) ? mask.CellSize ?? 0 : null),
         Number("scale", "scale", new NumberIn("blocks", Least: TerrainThemeRules.BrushFloor), mask => MaskKinds.Noises.Contains(mask.Kind) ? mask.Scale ?? 0 : null),
@@ -84,6 +99,9 @@ public static class PaintRuleFields
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].outline.of", "id", TerrainThemeRules.HeldToNothing, Severity.Complaint, new OwnId(),
             paint => Outlines(paint, ".of", outline => outline.Of), Ids: paint => [.. Outlined(paint)]),
     ];
+
+    private static IEnumerable<string> Drawn(StatedOutline outline) =>
+        OfOutline.Where(field => field.Value.GetValue(outline) is not null).Select(field => field.Key);
 
     private static IEnumerable<(SketchPaintRuleJson Rule, int At)> Rules(SketchLayout layout) =>
         (layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule is not null);

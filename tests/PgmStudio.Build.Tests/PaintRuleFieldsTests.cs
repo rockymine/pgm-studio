@@ -47,6 +47,10 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","side":"above"}""", "")]
     [Arguments("""{"kind":"blocks","of":"mere","side":"around","within":9}""", "within")]
     [Arguments("""{"kind":"blocks","of":"mere","side":"below","within":17}""", "within")]
+    [Arguments("""{"kind":"depth","to":0}""", "to")]
+    [Arguments("""{"kind":"depth","from":0,"to":3}""", "from")]
+    [Arguments("""{"kind":"noise","scale":4,"from":50}""", "from")]
+    [Arguments("""{"kind":"cell","cellSize":4,"to":1.5}""", "to")]
     [Arguments("""{"kind":"height","from":10,"to":9}""", "to")]
     [Arguments("""{"kind":"cell","to":0.3}""", "cellSize")]
     [Arguments("""{"kind":"electric","from":0.3}""", "scale")]
@@ -73,6 +77,18 @@ public sealed class PaintRuleFieldsTests
 
         await Assert.That(found.Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}"))).IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].masks[0].within")]);
     }
+
+    [Test]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"within":2}""")]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"side":"at","within":2}""")]
+    public async Task A_distance_without_a_side_is_named(string mask) =>
+        await Assert.That(Found(mask).Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}")))
+            .IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].masks[0].within")]);
+
+    [Test]
+    public async Task What_is_drawn_beside_the_id_of_an_outline_is_named() =>
+        await Assert.That(Found("""{"kind":"depth","to":1}""", """{"of":"beck","radius":4}""").Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}")))
+            .IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].outline.radius")]);
 
     [Test]
     [Arguments("""{"type":"polyline","vertices":[[0,0],[4,0]],"radius":2}""", 0)]

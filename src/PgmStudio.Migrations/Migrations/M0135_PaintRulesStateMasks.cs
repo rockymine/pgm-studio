@@ -41,7 +41,7 @@ public sealed class M0135_PaintRulesStateMasks : Migration
                 masks.Add(width > 0 ? $"{{\"kind\":\"blocks\",{(wet ? "\"blocks\":[\"water\"]," : "")}\"of\":{Quoted(sought)},\"side\":\"around\",\"within\":{Text(Math.Clamp(width, 1, Farthest))}}}"
                     : $"{{\"kind\":\"blocks\",\"of\":{Quoted(sought)},\"side\":\"above\"}}");
             if (rule.Member("noise")?.Value is { IsObject: true } noise)
-                masks.Add($"{{\"kind\":\"noise\",\"seed\":{Text(noise.Member("seed")?.Value.Number ?? 1)},\"scale\":{Text(Math.Max(2, Math.Round(noise.Member("cell")?.Value.Number ?? 8)))},"
+                masks.Add($"{{\"kind\":\"noise\",\"seed\":{Text(Seed(noise.Member("seed")?.Value.Number ?? 1))},\"scale\":{Text(Math.Max(2, Math.Round(noise.Member("cell")?.Value.Number ?? 8)))},"
                     + $"\"from\":{Text(Across(noise.Member("above")?.Value.Number ?? 0.5, there: true))}}}");
 
             edits.Remove(rule, Old);
@@ -64,7 +64,7 @@ public sealed class M0135_PaintRulesStateMasks : Migration
                     case "depth" when Number("to") is > 1 and var depth: stated.Add($"\"depth\":{Text(depth)}"); break;
                     case "slope": stated.Add($"\"slope\":[{Text(Number("from") - 1)},{Text(Number("to"))}]"); break;
                     case "height": stated.Add($"\"y\":[{Text(Number("from"))},{Text(Number("to"))}]"); break;
-                    case "noise": stated.Add($"\"noise\":{{\"cell\":{Text(Number("scale"))},\"above\":{Text(Across(Number("from") ?? 0, there: false))},\"seed\":{Text(Number("seed") ?? 1)}}}"); break;
+                    case "noise": stated.Add($"\"noise\":{{\"cell\":{Text(Number("scale"))},\"above\":{Text(Across(Number("from") ?? 0, there: false))},\"seed\":{Text(unchecked((int)(uint)(Number("seed") ?? 1)))}}}"); break;
                     case "blocks" when Word(mask, "of") is { } of && Word(mask, "side") is "above" or "around":
                         var around = Word(mask, "side") == "around";
                         stated.Add($"\"near\":{{{Quoted(around && modifiers.Contains(Word(mask, "of")!) ? "modifier" : "fluid")}:{Quoted(Word(mask, "of")!)},\"width\":{(around ? Text(Number("within") ?? 1) : "0")}}}");
@@ -102,6 +102,8 @@ public sealed class M0135_PaintRulesStateMasks : Migration
 
     private static string Span(string kind, double? from, double? to) =>
         $"{{\"kind\":\"{kind}\"{(from is null ? "" : $",\"from\":{Text(from)}")}{(to is null ? "" : $",\"to\":{Text(to)}")}}}";
+
+    private static double Seed(double stated) => unchecked((uint)(long)stated);
 
     private static string Text(double? number) => number?.ToString("R", CultureInfo.InvariantCulture) ?? "null";
 
