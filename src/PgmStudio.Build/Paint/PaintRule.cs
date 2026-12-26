@@ -9,6 +9,9 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     /// <summary>The water the rule is held to with its reach in blocks, or null.</summary>
     public (string Id, double Reach)? Water { get; init; }
 
+    /// <summary>The fewest connected columns the rule lays on; a smaller patch of it stays unpainted.</summary>
+    public int PatchFloor { get; init; }
+
     /// <summary>How many top courses the rule lays, at least one.</summary>
     public int Depth => Math.Max(1, Masks.OfType<DepthMask>().Select(mask => mask.Courses).DefaultIfEmpty(int.MaxValue).Min());
 }

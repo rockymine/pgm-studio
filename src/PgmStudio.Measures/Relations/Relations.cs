@@ -132,13 +132,13 @@ public static class Relations
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
             || Cover.Faces(world, x, y, z, beside => beside.Is(BlockTag.Liquid)).Count > 0);
 
-    /// <summary>Whether a <paramref name="paint"/> of a stated theme coloured the top block of each ground column.</summary>
+    /// <summary>Whether a <paramref name="paint"/> of a stated theme or a paint rule coloured the top block of each ground column.</summary>
     public static Reading? GroundPainted(Space space, Subject map, Other paint)
     {
         var read = Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
             space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
             || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(space.Record, piece)));
-        return read is { Where.Count: > 0 } ? read with { Says = "no theme paints it" } : read;
+        return read is { Where.Count: > 0 } ? read with { Says = "no theme or paint rule paints it" } : read;
     }
 
     /// <summary>Whether bedrock stands only in one of the pieces <paramref name="allowed"/> or as the world's floor.</summary>

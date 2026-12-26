@@ -24,6 +24,10 @@ public sealed class SketchPaintRuleJson
     [JsonPropertyName("depth"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Depth { get; set; }
 
+    /// <summary>The fewest connected columns it lays on: a smaller patch of it stays unpainted; absent, it keeps every patch.</summary>
+    [JsonPropertyName("patchFloor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PatchFloor { get; set; }
+
     /// <summary>The ground's steepness, as <c>[above, upTo]</c> degrees: steeper than the first and at most the
     /// second. Either may be null.</summary>
     [JsonPropertyName("slope"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

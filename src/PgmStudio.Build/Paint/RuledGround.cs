@@ -10,7 +10,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Paint;
 
 /// <summary>The top of the ground in one column, as a paint rule meets it.</summary>
-/// <param name="Top">Its highest full block.</param>
+/// <param name="Top">Its highest block but air and fluid.</param>
 /// <param name="Open">Whether no full block lies on it, water aside.</param>
 /// <param name="Courses">The courses a rule may lay.</param>
 /// <param name="Image">The image of the theme piece that painted it.</param>
@@ -67,6 +67,12 @@ public sealed class RuledGround
                 laid.Add((column.Image, new LaidBlock(cell.X, y, cell.Z, id, data)));
             }
         }
+        if (rule.PatchFloor > 1)
+        {
+            var kept = Columns.Of(laid.Select(entry => new Column(entry.Block.X, entry.Block.Z))).Components()
+                .Where(patch => patch.Count >= rule.PatchFloor).Aggregate(Columns.Empty, (all, patch) => all.Union(patch));
+            laid.RemoveAll(entry => !kept.Contains((entry.Block.X, entry.Block.Z)));
+        }
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
@@ -74,25 +80,22 @@ public sealed class RuledGround
     {
         var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
-        bool Full(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z) is var block && block.Is(BlockTag.Full);
-        bool Bedrock(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z).Id == Blocks.Bedrock;
+        BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
+        bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid);
         if (ground.IsEmpty) return null;
         var top = ground.Highest;
-        while (top > 0 && !(ground.Contains(top) && Full(top))) top--;
-        if (top < 1 || Bedrock(top)) return null;
+        while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
+        if (top < 1 || At(top).Id == Blocks.Bedrock) return null;
 
-        var (courses, image) = (default(CourseSet), (int?)null);
-        foreach (var y in ground.Intersect(CourseSet.Span(1, top)).Courses().Reverse())
+        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } paint ? paint : null;
+        var courses = default(CourseSet);
+        for (var y = top; y > Math.Max(0, top - depth); y--)
         {
-            if (site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } painted)
-            {
-                image ??= painted.Image;
-                if (TerrainThemeScope.IsMaterialName(painted.Unit)) continue;
-            }
-            if (y > top - depth && Full(y) && !Bedrock(y)) courses = courses.With(y);
-            if (y <= top - depth && image is not null) break;
+            if (!ground.Contains(y) || !Stands(y) || At(y).Id == Blocks.Bedrock || PaintAt(y) is { } paint && TerrainThemeScope.IsMaterialName(paint.Unit)) break;
+            courses = courses.With(y);
         }
-        return new RuledColumn(top, top + 1 >= VoxelWorld.MaxHeight || !Full(top + 1), courses, image ?? 0);
+        var image = ground.Intersect(CourseSet.Span(1, top)).Courses().Reverse().Select(PaintAt).FirstOrDefault(paint => paint is not null)?.Image ?? 0;
+        return new RuledColumn(top, top + 1 >= VoxelWorld.MaxHeight || !At(top + 1).Is(BlockTag.Full), courses, image);
     }
 
     private int SlopeAt(Column cell, int top)

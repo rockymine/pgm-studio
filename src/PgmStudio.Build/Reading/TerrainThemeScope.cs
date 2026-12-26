@@ -120,7 +120,7 @@ public static class TerrainThemeScope
             var water = rule.Near is { Fluid: { Length: > 0 } fluid } held ? (fluid, Math.Max(0, held.Width)) : ((string, double)?)null;
             if (water is null && rule.Near is { } near) masks.Add(new CellsMask(CellsNear(layout!, near, places ?? new Dictionary<string, MaskArea>())));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
-            rules.Add(new PaintRule(material, masks, rule.Id) { Water = water });
+            rules.Add(new PaintRule(material, masks, rule.Id) { Water = water, PatchFloor = rule.PatchFloor ?? 0 });
         }
         return rules;
     }

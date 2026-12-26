@@ -56,6 +56,20 @@ public sealed class PaintRuleTests
     }
 
     [Test]
+    public async Task A_patch_under_the_floor_of_its_rule_stays_unpainted_and_its_holes_stay_holes()
+    {
+        var plain = ColumnRect.FromSize(0, 0, 20, 9).Cells().ToDictionary(cell => cell, _ => 20);
+        var cells = ColumnRect.FromSize(1, 1, 4, 4).Cells().Where(cell => cell != (2, 2)).Append((10, 5)).Append((11, 6)).ToHashSet();
+        var rule = Rule(new DepthMask(2), new CellsMask(cells));
+
+        await Assert.That(Laid(plain, rule).Count).IsEqualTo(34);
+        var laid = Laid(plain, rule with { PatchFloor = 15 });
+        await Assert.That(laid.Count).IsEqualTo(30);
+        await Assert.That(laid.All(block => block.X < 5 && (block.X, block.Z) != (2, 2))).IsTrue();
+        await Assert.That(Laid(plain, rule with { PatchFloor = 16 })).IsEmpty();
+    }
+
+    [Test]
     public async Task Covered_ground_takes_no_rule()
     {
         await Assert.That(Laid(Ground(3, _ => 10), Rule(new DepthMask(1)), open: cell => cell.X == 1).All(block => block.X == 1)).IsTrue();

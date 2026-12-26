@@ -152,7 +152,9 @@ are the bands, such as `surface`. A course the paint left stone is coloured by i
 
 **Each paint rule is a step of its own, after the caves and the water.** Its piece is `paint:rule:<id>#<image>`. The
 rules run in the order of the list, so a later one lies over an earlier one. A rule lays on the top of the ground of a
-column, a river bed included, and on nothing another piece covers. A shape stating its own material keeps it.
+column, a river bed included, and on nothing another piece covers. Its `depth` ends at the first course that is no
+ground of its own: a gap, or a shape stating its own material, which keeps it. A rule with a `patchFloor` leaves out
+each connected patch of it with fewer columns.
 
 **The biome is a step that holds no block.** `biome:biome#0` says that the map states a biome field and that it was laid.
 The biomes themselves are in the region files, one for each column.

@@ -40,7 +40,7 @@ public static class PaintOperations
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, TerrainThemeScope.RuleName(rule.Id), image.Key), [],
                     [(null, [.. image.Select(block => Lies(site.World, block))])]);
-            if (laid.Any(image => image.Any(block => !Blocks.Is(block.Id, BlockTag.Full)))) ground = RuledGround.Of(site, depth);
+            if (laid.Any(image => image.Any(block => block.Id == Blocks.Air || Blocks.Is(block.Id, BlockTag.Liquid)))) ground = RuledGround.Of(site, depth);
         }
     }
 

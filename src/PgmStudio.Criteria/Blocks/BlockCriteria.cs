@@ -7,9 +7,9 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria judged block by block over a built world and the record of who laid each block.</summary>
 public static class BlockCriteria
 {
-    /// <summary>The top block of the ground was laid by paint of a theme the map states.</summary>
+    /// <summary>The top block of the ground was laid by a theme the map states or by a paint rule.</summary>
     public static readonly Criterion GroundPainted = Block("ground painted",
-        "The top block of the ground was laid by paint of a theme the map states.", "groundPainted") with { Against = PieceKinds.Paint };
+        "The top block of the ground was laid by a theme the map states or by a paint rule.", "groundPainted") with { Against = PieceKinds.Paint };
 
     /// <summary>Bedrock stands only where a piece's kind and part allow it, or as the world's floor.</summary>
     public static readonly Criterion BedrockWhereAllowed = Block("bedrock where allowed",
