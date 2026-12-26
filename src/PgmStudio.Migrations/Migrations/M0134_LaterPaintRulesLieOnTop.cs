@@ -4,8 +4,8 @@ using FluentMigrator;
 namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>Every stored list of paint rules is turned round, and a rule by slope or noise states the patch floor it had.</summary>
-[Migration(133, "Later paint rules lie on top")]
-public sealed class M0133_LaterPaintRulesLieOnTop : Migration
+[Migration(134, "Later paint rules lie on top")]
+public sealed class M0134_LaterPaintRulesLieOnTop : Migration
 {
     private const string Floor = ",\"patchFloor\":12}";
 

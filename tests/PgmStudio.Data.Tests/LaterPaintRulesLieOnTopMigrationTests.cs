@@ -2,7 +2,7 @@ using PgmStudio.Migrations;
 
 namespace PgmStudio.Data.Tests;
 
-/// <summary><c>M0133</c> turns every stored list of paint rules round, states a patch floor for slope and noise, and leaves every other byte.</summary>
+/// <summary><c>M0134</c> turns every stored list of paint rules round, states a patch floor for slope and noise, and leaves every other byte.</summary>
 [NotInParallel]
 public sealed class LaterPaintRulesLieOnTopMigrationTests
 {
@@ -27,7 +27,7 @@ public sealed class LaterPaintRulesLieOnTopMigrationTests
     public async Task The_rules_are_turned_round_and_the_way_back_restores_them(string kind, string before, string after)
     {
         await TestDb.ResetSchemaAsync();
-        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 132);
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 133);
         try
         {
             long artifactId;
@@ -36,10 +36,10 @@ public sealed class LaterPaintRulesLieOnTopMigrationTests
 
             for (var run = 0; run < 2; run++)
             {
-                SchemaMigrator.MigrateUp(TestDb.ConnectionString, 133);
+                SchemaMigrator.MigrateUp(TestDb.ConnectionString, 134);
                 await using (var db = TestDb.Connect())
                     await Assert.That(StoredDocumentRows.Data(db, artifactId)).IsEqualTo(after);
-                SchemaMigrator.MigrateDown(TestDb.ConnectionString, 132);
+                SchemaMigrator.MigrateDown(TestDb.ConnectionString, 133);
                 await using (var db = TestDb.Connect())
                     await Assert.That(StoredDocumentRows.Data(db, artifactId)).IsEqualTo(before);
             }
