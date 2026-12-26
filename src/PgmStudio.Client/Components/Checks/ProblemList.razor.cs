@@ -145,7 +145,7 @@ public partial class ProblemList
     {
         ProblemKind.Problem => "Refusals",
         ProblemKind.OutOfRange => "Out of range",
-        ProblemKind.LeftOut => "Left out",
+        ProblemKind.LeftOut => "Declined",
         ProblemKind.Report => "Reports",
         _ => "Complaints",
     };
@@ -154,7 +154,7 @@ public partial class ProblemList
     {
         ProblemKind.Problem => "Refusal",
         ProblemKind.OutOfRange => "Out of range",
-        ProblemKind.LeftOut => "Left out",
+        ProblemKind.LeftOut => "Declined",
         ProblemKind.Report => "Report",
         _ => "Complaint",
     };

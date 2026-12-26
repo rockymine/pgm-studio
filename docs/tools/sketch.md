@@ -63,7 +63,7 @@ the world the first time (the finish, `POST …/sketch/finish`, which rasterizes
 map to `progress=configure`), and saves the export — the world ZIP with its `map.xml`. A board built from a plan
 carries the plan's game settings, so its export needs nothing from Configure. What stops the map, and what the
 build left out of it, sits behind **one button** in the bar — *Download blocked* or *Save blocked* with the number
-of rules beside it, or *Left out* and *Complaints* where nothing stops it — which opens the findings as a list of
+of rules beside it, or *Declined* and *Complaints* where nothing stops it — which opens the findings as a list of
 rules (`ProblemList`, `docs/client/ui-conventions.md`): the download's refusal, the save's refusal or the
 complaints a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
 are `GET /map/{slug}/findings`**, read on opening and again a moment after a save lands or a piece is placed,
@@ -71,7 +71,7 @@ moved or deleted, so a board whose sides no walk joins says so while it is being
 same reading (every refusal is in `GET /api/rules`), so a refusal among them already reads *Download blocked* before
 Download is pressed. A refused download opens the list. Where the export refused, each of its rules but the
 play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and goals are
-stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N left out* button in the overlay bar, opening
+stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N declined* button in the overlay bar, opening
 the same list on that kind. Building the export costs the server a world, so **Download** needs an account on
 the whitelist and is greyed for anyone else (`docs/access.md`). The phases run in order, Draw's *Next* going on
 to Terraform. A draft that was never drawn on is discarded on the way out. A caller who may not change the map
