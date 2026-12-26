@@ -267,12 +267,12 @@ nothing is the fault a setting must avoid.
 | Ask | Answers |
 |---|---|
 | `GET /api/rules` | every rule and every criterion, one row for each name: what it asks, its verdict, when it may refuse, what it means and how to fix it, and a criterion with its limits |
-| `GET /api/rules?rule=everything reached`, `?rule=WL2`, `?group=goals`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
+| `GET /api/rules?rule=everything reached`, `?rule=WL13`, `?group=goals`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
 | `GET /api/rules?measure=distance&format=text` | the one list of every kept distance |
 | `GET /api/glossary` | every word a rule and a screen uses |
 | `/rules` | the same rules for a person, by group, with each level and where it came from |
 
-**The name is the key of a row.** Criteria split from one rule share its old id, so `?rule=WL2` can answer several
+**The name is the key of a row.** Criteria split from one rule share its old id, so `?rule=WL12` can answer several
 rows, and a criterion without an id has no `rule`, `means` or `fix`: its `asks` and its limits say what it wants.
 
 **A rule that may refuse says when**, in `refusesAt`:

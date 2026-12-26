@@ -39,7 +39,7 @@ public static class SpacingCriteria
     /// <summary>The walk from a wool to its own team's nearest spawn.</summary>
     public static readonly Criterion WoolFromSpawn = Criterion.Complaint("wool from spawn", CriteriaGroups.Goals,
         "A wool is walked to from its own team's nearest spawn within the limit.", Subject.Each(PieceKinds.WoolRoom), Walked,
-        new Limit("walk to own spawn", 29, 176, MeasureUnit.Blocks)) with { Against = OwnSpawn, Alias = LayoutRules.WoolSpawnDistance };
+        new Limit("walk to own spawn", 30, 175, MeasureUnit.Blocks)) with { Against = OwnSpawn, Alias = LayoutRules.WoolSpawnDistance };
 
     /// <summary>The walk to the nearest enemy spawn over that to its own nearest spawn lies in its limit.</summary>
     public static readonly Criterion GoalSpawnRatio = Goal("goal spawn ratio",

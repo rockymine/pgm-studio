@@ -16,7 +16,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
     {
         Get("/rules");
         Description(b => b.AlsoText().Reads(
-            new QueryWord("rule", "The rules of one name, `everything reached`, or of one id, `WL2`; criteria split from one rule share its id."),
+            new QueryWord("rule", "The rules of one name, `everything reached`, or of one id, `WL12`; criteria split from one rule share its id."),
             new QueryWord("group", "Only the rules about this.", CriteriaGroups.All),
             new QueryWord("family", "Only the rules whose id has these letters: `WL`, `SR`."),
             new QueryWord("category", "Only the rules a caller answers the same way.",
