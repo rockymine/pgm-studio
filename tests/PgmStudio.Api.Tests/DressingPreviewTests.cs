@@ -377,9 +377,10 @@ public sealed class DressingPreviewTests
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
-        var board = ClaimsBoard.Replace("\"props\":[", """
-            "styles":{"rock":{"kind":"boulder","form":"round","size":4}},
-            "props":[{"kind":"boulder","id":"off","x":90,"z":90,"style":"rock"},
+        var board = ClaimsBoard.Replace("\"paint\":[", """
+            "dressing":{"styles":{"rock":{"kind":"boulder","form":"round","size":4}},
+              "props":[{"kind":"boulder","id":"off","x":90,"z":90,"style":"rock"}]},
+            "paint":[
             """, StringComparison.Ordinal);
 
         var resp = await client.PostAsync($"/api/map/{slug}/sketch/dressing", new StringContent(board, Encoding.UTF8, "application/json"));

@@ -87,7 +87,7 @@ public sealed class RuledGround
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
-    /// <summary>The blocks <paramref name="rule"/> asks for by the image of its outline: those it lays, and the top of the ground wherever something else kept them.</summary>
+    /// <summary>The blocks <paramref name="rule"/> asks for by the image of its outline: those it lays, and the top of the ground wherever something else kept it or water covers it.</summary>
     /// <param name="rule">A rule with an outline.</param>
     /// <param name="laid">What <see cref="Laid"/> answered for it.</param>
     /// <param name="surface">The first air over every column of the ground as it was laid.</param>
@@ -96,7 +96,8 @@ public sealed class RuledGround
         var wanted = laid.SelectMany(image => image.Select(block => (Image: image.Key, Block: block))).ToList();
         if (!rule.Beside)
         {
-            var held = wanted.Select(entry => new Column(entry.Block.X, entry.Block.Z)).ToHashSet();
+            var held = wanted.Where(entry => !Blocks.Is(BlockRead.Of(around.World, entry.Block.X, entry.Block.Y + 1, entry.Block.Z).Id, BlockTag.Liquid))
+                .Select(entry => new Column(entry.Block.X, entry.Block.Z)).ToHashSet();
             List<Mask> masks = [.. rule.Masks.Where(mask => mask is not BlockMask)];
             foreach (var cell in rule.Areas.SelectMany(area => area.Ground).Distinct().Where(cell => !held.Contains(cell)))
                 if (surface.TryGetValue(cell, out var over) && over > 1

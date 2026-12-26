@@ -74,6 +74,16 @@ public sealed class PathWorldTests
     }
 
     [Test]
+    public async Task A_path_through_water_colours_its_bed_and_is_still_named_for_the_water_in_its_way()
+    {
+        var map = Built(Flat.Replace("{\"paint\"", """{"dressing":{"props":[{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-3,"min_z":-8,"max_x":3,"max_z":8},"radius":1,"depth":2,"level":6}]},"paint" """));
+
+        await Assert.That(map.World.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.StationaryWater);
+        await Assert.That(Cobble(map).Where(at => at.X == 0).Select(at => at.Y).Distinct()).IsEquivalentTo([4]);
+        await Assert.That(CriteriaCatalogue.Judge(new Measures.Space(map.Provenance, map.World, Surface: map.Surface, Layout: new Measures.StatedLayout([], Pieces: map.Dressing.WholeStamps)), PathCriteria.RoadStaysDry).Any(judged => !judged.Met)).IsTrue();
+    }
+
+    [Test]
     public async Task A_mask_of_a_shape_holds_on_ground_it_only_gave_its_material()
     {
         var map = Built("""

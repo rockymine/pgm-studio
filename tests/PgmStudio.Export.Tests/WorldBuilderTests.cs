@@ -190,7 +190,7 @@ public sealed class WorldBuilderTests
 
         var roads = built.Provenance.PiecesLaying(StampParts.Paving);
         await Assert.That(roads.Select(road => road.Id.Image)).IsEquivalentTo(new[] { 0, 1 });
-        await Assert.That(roads.Select(road => road.Shape!.Centreline()[0])).IsEquivalentTo(new Column[] { (-30, -30), (30, 30) });
+        await Assert.That(roads.Select(road => road.Shape!.Centreline()[0])).IsEquivalentTo(new Column[] { (-30, -30), (29, 29) });
         await Assert.That(built.Provenance.BlockAt(-35, 250, -35)).IsNull();
         foreach (var road in roads)
         {

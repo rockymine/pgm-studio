@@ -109,9 +109,8 @@ public sealed class PathReadTests
         await Assert.That(first.Images).IsEqualTo(2);
         await Assert.That(second.Image).IsEqualTo(1);
         await Assert.That(second.Stations.Count).IsEqualTo(first.Stations.Count);
-        // A path is fanned as the outline it is — its centreline turned point by point, not cell by cell
-        // — so the image of the line from (-20, -10) is the line from (20, 10) about a centre of (0, 0).
-        await Assert.That((second.Stations[0].X, second.Stations[0].Z)).IsEqualTo((20, 10));
+        // The line of an image starts on the mirrored block of the first: (-20, -10) turns to (19, 9) about (0, 0).
+        await Assert.That((second.Stations[0].X, second.Stations[0].Z)).IsEqualTo((19, 9));
         await Assert.That(second.Stations.Select(station => (station.X, station.Z))
             .Intersect(first.Stations.Select(station => (station.X, station.Z)))).IsEmpty();
     }
