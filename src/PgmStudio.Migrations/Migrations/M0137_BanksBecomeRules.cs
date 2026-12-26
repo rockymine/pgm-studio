@@ -45,20 +45,24 @@ public sealed class M0137_BanksBecomeRules : Migration
         var layers = ((layout["layers"] ?? map?["layers"]) as JsonArray ?? []).Where(layer => Word(layer, "thing") is null).Select(layer => Word(layer, "id")).ToList();
         var rules = new JsonArray();
         foreach (var modifier in modifiers)
-            if (Word(modifier, "op") is "river" or "coast" && Word(modifier, "id") is { } water && modifier["bed_material"] is JsonObject bed)
-                rules.Add(Rule(Untaken(taken, $"{water}-shore"), bed, "water", water, Shore, covered: false));
+            if (Word(modifier, "op") is "river" or "coast" && modifier["bed_material"] is JsonObject bed) Bank(modifier, bed, "water", Shore, wanders: true, covered: false);
         foreach (var fluid in fluids)
         {
             if (fluid["bank"] is not JsonObject bank) continue;
-            if (Word(fluid, "id") is not { } water) fluid["id"] = water = Untaken(taken, "water");
-            var (block, shore) = (Word(fluid, "fluid")?.ToLowerInvariant() == "lava" ? "lava" : "water", Math.Clamp((double?)fluid["shore"] ?? Shore, 0, Farthest));
-            var wanders = shore >= 1 && (bool?)fluid["shoreWander"] != false;
             var covered = Word(fluid, "layer") is { } layer && layers.IndexOf(layer) is >= 0 and var at && at < layers.Count - 1;
+            Bank(fluid, bank, Word(fluid, "fluid")?.ToLowerInvariant() == "lava" ? "lava" : "water",
+                Math.Floor(Math.Clamp((double?)fluid["shore"] ?? Shore, 0, Farthest) + 0.5), (bool?)fluid["shoreWander"] != false, covered);
+        }
+
+        void Bank(JsonObject holder, JsonObject material, string block, double shore, bool wanders, bool covered)
+        {
+            if (Word(holder, "id") is not { } water) holder["id"] = water = Untaken(taken, "water");
+            wanders &= shore >= 1;
             var even = wanders ? Math.Floor(shore / 2) : shore;
-            rules.Add(Rule(Untaken(taken, even < 1 ? $"{water}-bed" : $"{water}-shore"), bank, block, water, even, covered));
-            if (!wanders) continue;
-            var patches = Rule(Untaken(taken, $"{water}-shore-patches"), bank, block, water, shore, covered);
-            patches["masks"]!.AsArray().Add(new JsonObject { ["kind"] = "noise", ["seed"] = unchecked((uint)((double?)fluid["seed"] ?? 0) + ShoreSeed), ["scale"] = 6, ["octaves"] = 1, ["from"] = 0.5 });
+            rules.Add(even < 1 ? Bed(Untaken(taken, $"{water}-bed"), material, block, water) : Beach(Untaken(taken, $"{water}-shore"), material, block, water, even, covered));
+            if (!wanders) return;
+            var patches = Beach(Untaken(taken, $"{water}-shore-patches"), material, block, water, shore, covered);
+            patches["masks"]!.AsArray().Add(new JsonObject { ["kind"] = "noise", ["seed"] = unchecked((uint)((double?)holder["seed"] ?? 0) + ShoreSeed), ["scale"] = 6, ["octaves"] = 1, ["from"] = 0.5 });
             rules.Add(patches);
         }
 
@@ -69,13 +73,28 @@ public sealed class M0137_BanksBecomeRules : Migration
         return Encoding.UTF8.GetBytes(layout.ToJsonString(Plain));
     }
 
-    private static JsonObject Rule(string id, JsonObject material, string block, string water, double within, bool covered)
+    private static JsonObject Bed(string id, JsonObject material, string block, string water) => Rule(id, material, Blocks([block], water, "above"));
+
+    private static JsonObject Beach(string id, JsonObject material, string block, string water, double within, bool covered)
     {
-        var near = new JsonObject { ["kind"] = "blocks", ["blocks"] = new JsonArray(block), ["of"] = water, ["side"] = within < 1 ? "above" : "around" };
-        if (within > 1) near["within"] = within;
-        var masks = new JsonArray(new JsonObject { ["kind"] = "depth", ["to"] = 1 }, near);
-        if (covered) masks.Add(new JsonObject { ["kind"] = "blocks", ["blocks"] = new JsonArray(block), ["of"] = water, ["side"] = "below", ["within"] = Bridge, ["not"] = true });
-        return new JsonObject { ["id"] = id, ["material"] = material.DeepClone(), ["masks"] = masks };
+        var around = Blocks([block], water, "around", within);
+        var open = Blocks(["air", "water", "lava"], null, "above");
+        if (!covered) return Rule(id, material, open, around);
+        var bridge = Blocks([block], water, "below", Bridge);
+        bridge["not"] = true;
+        return Rule(id, material, open, around, bridge);
+    }
+
+    private static JsonObject Rule(string id, JsonObject material, params JsonNode[] masks) =>
+        new() { ["id"] = id, ["material"] = material.DeepClone(), ["masks"] = new JsonArray(masks) };
+
+    private static JsonObject Blocks(string[] blocks, string? water, string side, double within = 1)
+    {
+        var mask = new JsonObject { ["kind"] = "blocks", ["blocks"] = new JsonArray([.. blocks.Select(block => (JsonNode)block)]) };
+        if (water is not null) mask["of"] = water;
+        mask["side"] = side;
+        if (within > 1) mask["within"] = within;
+        return mask;
     }
 
     private static string? Word(JsonNode? holder, string name) =>
