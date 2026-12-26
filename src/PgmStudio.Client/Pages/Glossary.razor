@@ -4,7 +4,7 @@
 <PageTitle>Glossary · PGM Studio</PageTitle>
 
 @* Every word the studio uses, defined once (GET /api/glossary). Browsed A to Z under a sticky letter bar, with every
-   retired name filed in its own place as a "see" entry; a search ranks the words whose name matches above those
+   other name filed in its own place as a "see" entry, or by group; a search ranks the words whose name matches above those
    whose meaning does. Each entry is an anchor (/glossary#hub), and a link to one always lands on it. *@
 
 <StudioShell>
@@ -31,6 +31,22 @@
             </div>
             @if (!Searching)
             {
+              <div class="filter-group-options" role="group" aria-label="Order">
+                <Chip Active="!ByGroup" OnClick="() => Show(null)">A to Z</Chip>
+                <Chip Active="ByGroup" OnClick='() => Show("group")'>By group</Chip>
+              </div>
+            }
+            @if (!Searching && ByGroup)
+            {
+              <nav class="glossary-az" aria-label="Jump to a group">
+                @foreach (var group in GlossaryGroups.All)
+                {
+                  <a class="glossary-az-letter" href="@($"glossary?by=group#{GroupAnchor(group)}")">@Heading(group)</a>
+                }
+              </nav>
+            }
+            else if (!Searching)
+            {
               <nav class="glossary-az" aria-label="Jump to a letter">
                 @foreach (var letter in Letters)
                 {
@@ -54,6 +70,16 @@
               <EmptyState>No word matches "@Query". Try a shorter word.</EmptyState>
             }
             @foreach (var entry in Ranked) { @Entry(entry) }
+          }
+          else if (ByGroup)
+          {
+            @foreach (var (group, entries) in Grouped)
+            {
+              <section class="glossary-letter" id="@GroupAnchor(group)" aria-label="@Heading(group)">
+                <h2 class="section-title glossary-letter-head">@Heading(group)</h2>
+                @foreach (var entry in entries) { @Entry(entry) }
+              </section>
+            }
           }
           else
           {
@@ -89,7 +115,10 @@
           <p class="glossary-term-def">@Marked(word.Definition)</p>
           @if (word.AlsoCalled.Count > 0)
           {
-            <p class="glossary-term-meta"><span>Also called</span> @Marked(string.Join(", ", word.AlsoCalled))</p>
+            <p class="glossary-term-meta">
+              <span>Also called</span>
+              @Marked(string.Join(", ", word.AlsoCalled.Select(other => $"{other.Name} ({Marking(other.Mark)})")))
+            </p>
           }
           @if (word.Related.Count > 0)
           {

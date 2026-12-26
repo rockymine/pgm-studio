@@ -45,6 +45,16 @@ const see = page.locator(".glossary-see", { hasText: "board" });
 checks.add("a retired name is filed under its own letter", (await see.count()) === 1);
 checks.add("and points at the term that replaced it", ((await see.locator("a").getAttribute("href")) ?? "").endsWith("#layout"));
 
+checks.section("by group");
+await page.click('button:has-text("By group")');
+await page.waitForSelector("#group-paint", { timeout: 10000 });
+checks.add("the address carries it", new URL(page.url()).searchParams.get("by") === "group", page.url());
+checks.add("every term is listed under a group", (await page.locator(".glossary-letter .glossary-term").count()) === served);
+checks.add("there are eleven groups", (await page.locator(".glossary-letter").count()) === 11);
+await page.screenshot({ path: "/tmp/glossary-group.png" });
+await page.click('button:has-text("A to Z")');
+await page.waitForSelector("#letter-A", { timeout: 10000 });
+
 checks.section("a search ranks a name above a meaning");
 await page.fill('input[type="search"]', "wool");
 await page.waitForFunction(() => document.querySelector(".glossary-az") === null, null, { timeout: 10000 });

@@ -8,7 +8,9 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class GlossaryEndpointTests
 {
-    private sealed record Row(string Term, string Definition, List<string> AlsoCalled, List<string> Related);
+    private sealed record Named(string Name, string Mark);
+
+    private sealed record Row(string Term, string Definition, List<Named> AlsoCalled, List<string> Related, string Group);
 
     private static async Task<List<Row>> GlossaryAsync(string query = "")
     {
@@ -34,7 +36,40 @@ public sealed class GlossaryEndpointTests
         var row = (await GlossaryAsync("?term=build%20zone")).Single();
 
         await Assert.That(row.Term).IsEqualTo("build region");
-        await Assert.That(row.AlsoCalled).Contains("build zone");
+        await Assert.That(row.AlsoCalled.Select(other => other.Name)).Contains("build zone");
+    }
+
+    /// <summary>A name marked as a field is one the API's schema holds, so a removed field leaves its mark
+    /// behind.</summary>
+    [Test]
+    public async Task Every_name_marked_field_is_in_the_schema()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        using var schema = await JsonDocument.ParseAsync(await client.GetStreamAsync("/api/openapi/v1.json"));
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        Gather(schema.RootElement, held);
+
+        var named = (await GlossaryAsync()).SelectMany(row => row.AlsoCalled)
+            .Where(other => other.Mark == PgmStudio.Vocabulary.NameMarks.Field).Select(other => other.Name).ToList();
+
+        await Assert.That(named).IsNotEmpty();
+        await Assert.That(named.Where(name => !held.Contains(name))).IsEmpty();
+    }
+
+    private static void Gather(JsonElement element, HashSet<string> held)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+            foreach (var item in element.EnumerateArray()) Gather(item, held);
+        if (element.ValueKind != JsonValueKind.Object) return;
+        foreach (var member in element.EnumerateObject())
+        {
+            if (member.NameEquals("properties") && member.Value.ValueKind == JsonValueKind.Object)
+                foreach (var property in member.Value.EnumerateObject()) held.Add(property.Name);
+            if (member.NameEquals("enum") && member.Value.ValueKind == JsonValueKind.Array)
+                foreach (var value in member.Value.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.String))
+                    held.Add(value.GetString()!);
+            Gather(member.Value, held);
+        }
     }
 
     [Test]

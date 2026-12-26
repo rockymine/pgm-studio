@@ -338,11 +338,11 @@ interoperability with clients outside the deployment and there are none, while t
 for is already reachable from the `rule` each finding carries. `docs/design-decisions.md` § *The HTTP
 surface* carries the reasoning.
 
-**The words a rule uses are defined once, beside it.** `Glossary` in `PgmStudio.Vocabulary` holds every
-studio and mapmaking word the rules, the findings and the screens use, each with a one-line definition and the
-other names a reader may meet it under, and `GET /api/glossary` serves it. So a rule states its problem in
-those words and never explains one, and a caller that meets an older name in a field or a document asks for
-it and gets the term it now goes by.
+**The words a rule uses are defined once, beside it.** `Glossary` in `PgmStudio.Vocabulary` holds every studio
+and mapmaking word the rules, the findings and the screens use, each with a one-line definition, a group, and
+the other names a reader may meet it under, each marked as an old word, a field or PGM's. `GET /api/glossary`
+serves it. So a rule states its problem in those words and never explains one, and a caller that meets an
+older name in a field or a document asks for it and gets the term it now goes by.
 
 ## The measurement is next door
 
