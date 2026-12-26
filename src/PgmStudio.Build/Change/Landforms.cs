@@ -79,14 +79,13 @@ internal static class Landforms
         return change;
     }
 
-    private const double ProfileCell = 6;
 
     /// <summary>A cross-section set by distance from a line. Out to the first step the floor is the ground, or
     /// <c>floor</c> where it is stated; each step then eases from the level before it to <c>rise</c> blocks over
     /// the floor between its start and its end, and holds there beyond, so a floor and two steps are a lower
     /// cliff, a bench, an upper cliff and a plateau. The first cliff rises out of the floor and never cuts it.
     /// <c>talus</c> lifts the floor over that many blocks before the first step by <c>apron</c> of its rise;
-    /// <c>jag</c> moves every step's edges in and out by noise; <c>side</c> keeps one hand of the line.</summary>
+    /// <c>side</c> keeps one hand of the line.</summary>
     public static double[] Profile(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
@@ -97,15 +96,12 @@ internal static class Landforms
             : ModifierDefaults.ProfileSteps.Select(step => new ProfileStep(step.Start * half, step.End * half, step.Rise)).ToArray();
         var nominal = spec.Floor ?? (ground.Under(view.Area.Line!) is { } stood ? Modifiers.Median(stood.Points.Select(point => point[2])) : double.NaN);
         if (double.IsNaN(nominal)) return change;
-        var rough = new Roughness(spec.Jag ?? ModifierDefaults.ProfileJag, ProfileCell, 2);
         var talus = spec.Talus ?? ModifierDefaults.ProfileTalus;
         var apron = spec.Apron ?? ModifierDefaults.Apron;
         for (var i = 0; i < change.Length; i++)
         {
-            if (view.E[i] >= 1 || spec.Side is { } hand && sides[i] != (hand >= 0 ? 1 : -1)) continue;
-            var distance = view.Blocks(i);
-            var (drawnX, drawnZ, _) = view.Drawn(i);
-            var ragged = rough.At(drawnX, drawnZ, spec.Seed);
+            var distance = view.Blocks(i) * view.Rough(i);
+            if (distance >= half || spec.Side is { } hand && sides[i] != (hand >= 0 ? 1 : -1)) continue;
             var height = ground.Heights[i];
             var shaped = spec.Floor ?? height;
             if (talus > 0)
@@ -114,10 +110,10 @@ internal static class Landforms
             for (var n = 0; n < steps.Length; n++)
             {
                 var top = nominal + steps[n].Rise;
-                var cliff = before + (top - before) * Modifiers.SmoothStep(steps[n].Start + ragged, steps[n].End + ragged, distance);
+                var cliff = before + (top - before) * Modifiers.SmoothStep(steps[n].Start, steps[n].End, distance);
                 if (n == 0) cliff = top >= before ? Math.Max(shaped, cliff) : Math.Min(shaped, cliff);
-                if (distance >= steps[n].Start + ragged) shaped = cliff;
-                if (distance >= steps[n].End + ragged) shaped = top;
+                if (distance >= steps[n].Start) shaped = cliff;
+                if (distance >= steps[n].End) shaped = top;
                 before = top;
             }
             change[i] = shaped - height;

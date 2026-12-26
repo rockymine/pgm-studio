@@ -51,16 +51,12 @@ public static class Carves
     private static void Chamber(CarveSpec spec, MaskArea area, CarveGround ground, HashSet<BlockPlace> air)
     {
         double height = Math.Max(1, spec.Height ?? CarveDefaults.ChamberHeight), cover = spec.Cover ?? CarveDefaults.Cover;
-        var rough = new Roughness(spec.Jag ?? CarveDefaults.ChamberJag, CarveDefaults.ChamberCell, 2);
         var inside = Inside(area, ground);
         if (inside.Count == 0) return;
         var floor = spec.Floor ?? inside.Min(cell => cell.Top) - height - cover;
-        foreach (var (column, reach, top) in inside)
+        foreach (var (column, reach, top) in OnGround(area.RoughCells(), ground))
         {
-            var centre = column.Centre;
-            var jagged = rough.Moved(reach, centre[0], centre[1], spec.Seed);
-            if (jagged >= 1) continue;
-            var roof = floor + height * Ellipse.HalfChord(1, jagged);
+            var roof = floor + height * Ellipse.HalfChord(1, reach);
             for (var y = (int)Math.Round(floor); y < roof && y < top - cover; y++) air.Add((column.X, y, column.Z));
         }
     }
@@ -77,10 +73,12 @@ public static class Carves
     private static int FloorOf(CarveSpec spec, List<(Column Column, double Out, int Top)> inside) =>
         (int)Math.Round(spec.Floor ?? inside.Min(cell => cell.Top) - CarveDefaults.ShaftDepth);
 
-    private static List<(Column Column, double Out, int Top)> Inside(MaskArea area, CarveGround ground)
+    private static List<(Column Column, double Out, int Top)> Inside(MaskArea area, CarveGround ground) => OnGround(area.Cells(), ground);
+
+    private static List<(Column Column, double Out, int Top)> OnGround(IEnumerable<(Column Column, double E)> columns, CarveGround ground)
     {
         var cells = new List<(Column Column, double Out, int Top)>();
-        foreach (var (column, e) in area.Cells())
+        foreach (var (column, e) in columns)
             if (ground.Top(column.X, column.Z) is { } top) cells.Add((column, e, top));
         return cells;
     }

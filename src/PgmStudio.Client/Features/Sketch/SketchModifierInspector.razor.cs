@@ -29,7 +29,7 @@ public partial class SketchModifierInspector
     private const string Name = "name", Off = "off", Mode = "mode", Rise = "rise", Power = "power", Join = "join",
         Soft = "soft", Floor = "floor", Flat = "flat", Slope = "slope", Melt = "melt", Top = "top", Inner = "inner",
         Outer = "outer", Seed = "seed", Cell = "cell", Octaves = "octaves", Wander = "wander", Cliff = "cliff",
-        Talus = "talus", Apron = "apron", Jag = "jag", Taper = "taper", Height = "height", Side = "side",
+        Talus = "talus", Apron = "apron", Taper = "taper", Height = "height", Side = "side",
         Depth = "depth", Bed = "bed", Wall = "wall", Ledges = "ledges", Water = "water", Bank = "bank",
         Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
         Sharpness = "sharpness", Amount = "amount", Radius = "radius", Rough = "rough", Listed = "masks", Shelf = "shelf",
@@ -169,6 +169,9 @@ public partial class SketchModifierInspector
 
     private Task SetLineWidth(int index, double width) =>
         PatchMask(mask => mask["areas"]![index]![Radius] = width / 2);
+
+    private Task SetRough(StatedRough? rough) =>
+        Patch(new JsonObject { [Rough] = rough is null ? null : JsonSerializer.SerializeToNode(rough) });
 
     private Task SetRough(int index, StatedRough? rough) => PatchMask(mask =>
         ((JsonObject)mask["areas"]![index]!).SetOrRemove(Rough, rough is null ? null : JsonSerializer.SerializeToNode(rough)));

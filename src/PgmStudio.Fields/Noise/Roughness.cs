@@ -4,9 +4,8 @@ namespace PgmStudio.Fields.Noise;
 /// <param name="Share">The most it moves, a share of its distance from the middle.</param>
 /// <param name="Cell">The width in blocks of its widest feature.</param>
 /// <param name="Octaves">How many sizes of feature are summed.</param>
-/// <param name="Inward">Whether it only draws the edge in.</param>
 /// <param name="Whole">Whether it is read from the pattern noise, at whole numbers.</param>
-public readonly record struct Roughness(double Share, double Cell, int Octaves = 1, bool Inward = false, bool Whole = false)
+public readonly record struct Roughness(double Share, double Cell, int Octaves = 1, bool Whole = false)
 {
     /// <summary>How far the edge moves at a place, between minus and plus <see cref="Share"/>.</summary>
     /// <param name="x">The place, or the blocks along a line.</param>
@@ -17,7 +16,7 @@ public readonly record struct Roughness(double Share, double Cell, int Octaves =
         var noise = Whole
             ? 2 * PatternNoise.Value((int)Math.Floor(x), (int)Math.Floor(z), unchecked((uint)seed), (int)Cell) - 1
             : ValueNoise.Fractal(x, z, Cell, Octaves, seed);
-        return Share * (Inward ? 0.5 + 0.5 * noise : noise);
+        return Share * noise;
     }
 
     /// <summary>A distance from the middle as the moved edge reads it.</summary>

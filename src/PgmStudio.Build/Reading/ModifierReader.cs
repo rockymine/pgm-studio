@@ -48,7 +48,7 @@ internal static class ModifierReader
             Floor = modifier.Floor, Flat = modifier.Flat, Slope = modifier.Slope, Melt = modifier.Melt,
             Top = modifier.Top, Inner = modifier.Inner, Outer = modifier.Outer,
             Wander = modifier.Wander, Cliff = modifier.Cliff, Talus = modifier.Talus, Apron = modifier.Apron,
-            Jag = modifier.Jag, Taper = modifier.Taper, Height = modifier.Height, Side = modifier.Side,
+            Rough = OutlineReader.MovedBy(modifier.Rough), Taper = modifier.Taper, Height = modifier.Height, Side = modifier.Side,
             Depth = modifier.Depth, Bed = modifier.Bed, Wall = modifier.Wall, Ledges = modifier.Ledges,
             Water = modifier.Water, Bank = modifier.Bank, Level = modifier.Level,
             Grade = modifier.Grade, Shoulder = modifier.Shoulder, Count = modifier.Count,

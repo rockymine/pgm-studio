@@ -104,9 +104,9 @@ public sealed class SketchModifierJson
     [JsonPropertyName("apron"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Apron { get; set; }
 
-    /// <summary>How far the edges of a Profile wander, in blocks, or of Lumps and a Chamber, a share of their size.</summary>
-    [JsonPropertyName("jag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Jag { get; set; }
+    /// <summary>The rough edge of each of the Lumps; absent, it is straight.</summary>
+    [JsonPropertyName("rough"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StatedRough? Rough { get; set; }
 
     /// <summary>How a Spire's sides fall: above one they bulge out toward a dome, below one they hollow in to a needle.</summary>
     [JsonPropertyName("taper"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

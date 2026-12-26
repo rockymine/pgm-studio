@@ -13,8 +13,8 @@ public sealed class LandformStatementTests
     private static ReliefField Ground(double course) =>
         new(70, 60, (x, z) => course + Math.Round(2 * Math.Sin(x / 7.0) * Math.Cos(z / 9.0)));
 
-    private static void Lay(ReliefField field, MaskArea area, Landform land, int seed = 1) =>
-        Modifiers.Lay(land, area, field.Heights, field.Xs, field.Zs, seed);
+    private static void Lay(ReliefField field, MaskArea area, Landform land) =>
+        Modifiers.Lay(land, area, field.Heights, field.Xs, field.Zs);
 
     private static double Apart(ReliefField one, ReliefField other) =>
         one.Heights.Zip(other.Heights, (mine, theirs) => Math.Abs(mine - theirs)).Max();

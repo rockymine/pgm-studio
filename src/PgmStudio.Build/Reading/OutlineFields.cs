@@ -76,11 +76,6 @@ internal static class OutlineFields
         bool TakesEnds(StatedOutline outline) => use.Ends is not null && outline.Type == OutlineKinds.Polyline;
         bool TakesRough(StatedOutline outline) => use.Rough?.Contains(outline.Type) == true;
 
-        FieldRow<TDocument> InRough(string field, string noun, NumberIn takes, Func<StatedRough, double?> read) =>
-            new FieldRow<TDocument, double?>(use.Document, $"{use.Field}.rough.{field}", noun, use.UnknownKind, Severity.Refusal, takes,
-                document => outlines(document).Where(at => at.Outline.Rough is not null && TakesRough(at.Outline))
-                    .Select(at => Place(at, $"rough.{field}", read(at.Outline.Rough!))), MustState: true);
-
         return
         [
             Of<TDocument, string?>(use, outlines, "type", "kind", use.UnknownKind, new WordOf(use.Kinds), outline => outline.Type, Severity.Refusal, mustState: true),
@@ -105,12 +100,27 @@ internal static class OutlineFields
             Of<TDocument, string?>(use, outlines, "rough", "rough edge on", use.UnknownKind,
                 use.Rough is { } rough ? new WordOf(rough) : new TextThat("an outline that takes one here", _ => false),
                 outline => outline.Rough is not null && !TakesRough(outline) ? outline.Type : null, Severity.Refusal),
-            InRough("cell", "cell", new NumberIn("blocks", Least: RoughCellLeast), rough => rough.Cell),
-            InRough("share", "share", new NumberIn("", Least: 0, Most: RoughShareMost), rough => rough.Share),
+            .. Rough<TDocument>(use.Document, $"{use.Field}.rough", use.UnknownKind, document => outlines(document)
+                .Where(at => at.Outline.Rough is not null && TakesRough(at.Outline)).Select(at => Place(at, "rough", at.Outline.Rough!))),
             new FieldRow<TDocument, (double, double)?>(use.Document, $"{use.Field}.rough.cell", "cell", SketchRules.RoughEdgeLoose, Severity.Complaint, new NumberOver("blocks"),
                 document => outlines(document).Where(at => use.Loosens && TakesRough(at.Outline)).Select(at => Place(at, "rough.cell", LeastCell(at.Outline))),
                 Reason: "blocks come loose from its edge"),
         ];
+    }
+
+    /// <summary>The checked fields of a <c>rough</c> edge.</summary>
+    /// <param name="document">The document, as a message names it.</param>
+    /// <param name="field">The path of the edge in it.</param>
+    /// <param name="rule">The rule a faulty field cites.</param>
+    /// <param name="edges">Every edge the document states.</param>
+    public static IReadOnlyList<FieldRow<TDocument>> Rough<TDocument>(string document, string field, string rule, Func<TDocument, IEnumerable<FieldPlace<StatedRough>>> edges)
+    {
+        FieldRow<TDocument> Number(string name, NumberIn takes, Func<StatedRough, double?> read) =>
+            new FieldRow<TDocument, double?>(document, $"{field}.{name}", name, rule, Severity.Refusal, takes,
+                stated => edges(stated).Select(edge => new FieldPlace<double?>($"{edge.Field}.{name}", read(edge.Value), edge.Owner, edge.Subjects)), MustState: true);
+
+        return [Number("cell", new NumberIn("blocks", Least: RoughCellLeast), rough => rough.Cell),
+            Number("share", new NumberIn("", Least: 0, Most: RoughShareMost), rough => rough.Share)];
     }
 
     private static (double Cell, double Least)? LeastCell(StatedOutline outline) =>

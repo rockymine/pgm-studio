@@ -43,7 +43,7 @@ public sealed class LandformsTests
     public async Task A_ridge_with_no_wander_falls_as_one_minus_the_square_of_the_distance_across()
     {
         var field = Flat(50);
-        field.Run(new ModifierSpec { Op = ModifierOp.Ridge, Areas = [Along(10)], Rise = 8, Wander = 0 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Ridge, Areas = [Along(10)], Rise = 8 });
 
         // Column (20, 22) centres 2 from the line: e = 2 / 5.
         await Assert.That(field.At(20, 22)).IsEqualTo(50 + 8 * (1 - 0.4 * 0.4)).Within(1e-9);
@@ -55,7 +55,7 @@ public sealed class LandformsTests
     {
         var onArea = Flat(50);
         var onBoard = Flat(50);
-        onArea.Run(new ModifierSpec { Op = ModifierOp.Ridge, Areas = [Round], Rise = 6, Wander = 0 });
+        onArea.Run(new ModifierSpec { Op = ModifierOp.Ridge, Areas = [Round], Rise = 6 });
         onBoard.Run(new ModifierSpec { Op = ModifierOp.Ridge, Areas = [MaskArea.Board], Rise = 6 });
 
         await Assert.That(onArea.At(20, 20)).IsEqualTo(56).Within(1e-9);
@@ -138,6 +138,28 @@ public sealed class LandformsTests
         await Assert.That(field.Heights.Min()).IsEqualTo(50);
         foreach (var index in field.Outside(Round, 1.25))
             await Assert.That(field.Heights[index]).IsEqualTo(50);
+    }
+
+    [Test]
+    public async Task A_step_farther_from_the_line_of_a_rough_profile_moves_farther()
+    {
+        int Moved(double start)
+        {
+            ReliefField Laid(double share)
+            {
+                var field = Flat(50);
+                field.Run(new ModifierSpec
+                {
+                    Op = ModifierOp.Profile, Steps = [new(start, start, 6)],
+                    Areas = [MaskArea.Of(Shape.Line([[0.5, 20.5], [39.5, 20.5]], 60), (x, z) => new Roughness(share, 6, 3).Moved(1, x, z, 3))],
+                });
+                return field;
+            }
+            return Laid(0).Heights.Zip(Laid(0.3).Heights, (one, other) => Math.Abs(one - other) > 1 ? 1 : 0).Sum();
+        }
+
+        await Assert.That(Moved(4)).IsGreaterThan(0);
+        await Assert.That(Moved(12)).IsGreaterThan(2 * Moved(4));
     }
 
     [Test]
@@ -336,7 +358,7 @@ public sealed class LandformsTests
         var line = Along(36);
         field.Run(new ModifierSpec
         {
-            Op = ModifierOp.Profile, Areas = [line], Jag = 0,
+            Op = ModifierOp.Profile, Areas = [line],
             Steps = [new ProfileStep(4, 6, 5), new ProfileStep(10, 12, 9)],
         });
 
@@ -356,7 +378,7 @@ public sealed class LandformsTests
         var field = new ReliefField(Size, Size, (x, _) => 50 + 0.2 * x);
         field.Run(new ModifierSpec
         {
-            Op = ModifierOp.Profile, Areas = [Along(30)], Jag = 0, Side = 1, Floor = 48,
+            Op = ModifierOp.Profile, Areas = [Along(30)], Side = 1, Floor = 48,
             Steps = [new ProfileStep(6, 8, 6)],
         });
 

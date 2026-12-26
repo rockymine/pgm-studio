@@ -81,10 +81,10 @@ public static class ModifierOps
     public static bool Carves(string? op) => Array.IndexOf(Carving, op) >= 0;
 
     /// <summary>The operations whose noise is drawn from the modifier's own <c>seed</c>.</summary>
-    public static readonly string[] Seeded = [Noise, Ridge, Gullies, Warp, Profile, Lumps, Shatter, Tunnel, Chamber, Shaft];
+    public static readonly string[] Seeded = [Noise, Gullies, Warp, Lumps, Shatter, Tunnel, Chamber, Shaft];
 
     /// <summary>The operations whose areas may have a <c>rough</c> edge.</summary>
-    public static readonly string[] Rough = [Butte, Spire];
+    public static readonly string[] Rough = [Butte, Spire, Ridge, Profile, Chamber];
 
     /// <summary>What the screen calls an operation.</summary>
     public static string Label(string? op) => op switch

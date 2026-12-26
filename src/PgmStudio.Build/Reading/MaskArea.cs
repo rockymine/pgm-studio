@@ -171,6 +171,14 @@ public sealed class MaskArea
             if (column.Centre is var centre && E(centre[0], centre[1]) is var e && Holds(centre[0], centre[1], e, edge: false)) yield return (column, e);
     }
 
+    /// <summary>The columns inside the rough edge of an area, with <see cref="E"/> as that edge reads it.</summary>
+    public IEnumerable<(Column Column, double E)> RoughCells()
+    {
+        if (Drawn.Rough is null) return Cells();
+        return Reach is not { } bounds ? [] : RegionSpan.Cells(bounds.Grown(Scale))
+            .Select(column => (Column: column, E: E(column.Centre[0], column.Centre[1]) * RoughAt(column.Centre[0], column.Centre[1]))).Where(cell => cell.E < 1);
+    }
+
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>
     public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
