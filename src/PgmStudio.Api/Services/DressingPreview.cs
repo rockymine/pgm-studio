@@ -26,7 +26,6 @@ public static class DressingPreview
     private const int SkyCourses = 40;    // how far above the ground anything could reach
     private const int GroundShown = 3;    // courses of ground under the props, so they read as seated on it
     private const int SkyMargin = 2;      // courses of clear air above the tallest thing, so it is not cropped
-    private const int CardSpan = 40;
 
     /// <summary>The lowest course a side view draws — a little ground under the props, so they read as seated
     /// on it rather than floating. Shared by every view, which is what puts every card's floor on one line.</summary>
@@ -38,8 +37,6 @@ public static class DressingPreview
     /// from above it framed every picture in rim, and from the side it was the entire front face, walling off
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
-
-    private static readonly ColumnRect CardBand = ColumnRect.FromSize(Edge, Edge + CardSpan / 4, CardSpan - 2 * Edge, CardSpan / 2);
 
     /// <summary>Both views of <paramref name="prop"/> over a sample patch finished with <paramref name="theme"/>.
     /// The prop is re-centred on the sample first, so a card shows the prop rather than wherever on the map it
@@ -121,15 +118,6 @@ public static class DressingPreview
             new DressingCountsDto(placed.Plants, placed.Boulders, placed.Trees, placed.FluidCells));
     }
 
-    /// <summary>The three channel forms at card size, each an actual dug channel seen from above — where its
-    /// banks run clean, wander or taper reads in the outline, which is what the picker is choosing between.</summary>
-    public static IReadOnlyList<PropOptionDto> FluidFormCards(FluidProp template, TerrainTheme theme, int cell = 3)
-        => PlanCards(theme, cell, [.. Enum.GetValues<ChannelForm>().Select(form => (
-            Key: form.ToString().ToLowerInvariant(),
-            Label: form.ToString(),
-            Prop: (PlacedProp)(template with { Form = form, Outline = new() { Type = OutlineKinds.Polyline, Vertices = CardLine, Radius = 3 } }),
-            Defaults: (string?)null))]);
-
     /// <summary>The boulder forms at card size, each an actual rock, under the names the library's seeded
     /// boulders carry.</summary>
     public static IReadOnlyList<PropOptionDto> BoulderFormCards(BoulderProp template, TerrainTheme theme, int cell = 3)
@@ -158,8 +146,6 @@ public static class DressingPreview
         [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
     };
 
-    private static readonly double[][] CardLine = [[4, 22], [14, 16], [26, 24], [36, 18]];
-
     /// <summary>How wide a sample a prop needs to read: enough ground around a marker to see its shape and its
     /// footing, and enough of an area to see its density field do anything.
     ///
@@ -184,14 +170,6 @@ public static class DressingPreview
         var (x, z) = new Column(across, down).Shifted(shown.MinX, shown.MinZ);
         return BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
     });
-
-    private static IReadOnlyList<PropOptionDto> PlanCards(
-        TerrainTheme theme, int cell, IReadOnlyList<(string Key, string Label, PlacedProp Prop, string? Defaults)> options)
-        => [.. options.Select(option =>
-        {
-            var (world, _, _) = Dressed([option.Prop], theme, CardSpan);
-            return new PropOptionDto(option.Key, option.Label, Above(world, CardBand, cell).Svg(), option.Defaults);
-        })];
 
     /// <summary>A set of options drawn from the side — the view a rock's burial and a tree's silhouette need.
     ///

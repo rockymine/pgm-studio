@@ -235,8 +235,8 @@ export class DressingController {
     if (updated) {
       // The storey is where this one prop rests, not a starting value: the next prop placed takes the storey
       // being drawn on.
-      const { layer, outline, ...carried } = patch ?? {};
-      this.setSettings(pieceOf(updated, this.#doc.styles), isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius } : carried);
+      const { layer, outline, shallows, ...carried } = patch ?? {};
+      this.setSettings(pieceOf(updated, this.#doc.styles), isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius, rough: outline.rough } : carried);
       this.refreshHandles();      // a wider path or a re-traced area moves its own grips
       this.#callbacks.onChanged?.();
     }
@@ -543,9 +543,9 @@ export class DressingController {
     const enough = openLine ? 2 : 3;
     if (simplified.length < enough) { this.#callbacks.onPreviewChanged?.(); return; }
 
-    const { radius, ...settings } = this.#settings[kind];
-    const outline = openLine ? { type: "polyline", vertices: simplified, radius } : { type: "polygon", vertices: simplified };
-    const placed = this.#doc.add({ ...settings, outline, ...(kind === "paint" ? {} : { seed: this.#nextSeed(kind) }) });
+    const { radius, rough, ...settings } = this.#settings[kind];
+    const outline = openLine ? { type: "polyline", vertices: simplified, radius, ...(rough && { rough }) } : { type: "polygon", vertices: simplified };
+    const placed = this.#doc.add({ ...settings, outline, ...(["paint", "fluid"].includes(kind) ? {} : { seed: this.#nextSeed(kind) }) });
     this.select(placed.id);
     this.#callbacks.onChanged?.();
     this.#callbacks.onPlaced?.();

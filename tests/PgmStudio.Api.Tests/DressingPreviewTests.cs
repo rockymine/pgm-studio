@@ -565,7 +565,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task A_round_pool_is_drawn_in_the_middle_wherever_it_lies()
     {
-        FluidProp Pond(double x, double z) => new() { Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Ellipse, CenterX = x, CenterZ = z, Radius = 6 }, Seed = 7 };
+        FluidProp Pond(double x, double z) => new() { Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Ellipse, CenterX = x, CenterZ = z, Radius = 6 } };
 
         var here = DressingPreview.Views(Pond(0, 0), TerrainTheme.Default);
         var far = DressingPreview.Views(Pond(300, -200), TerrainTheme.Default);
