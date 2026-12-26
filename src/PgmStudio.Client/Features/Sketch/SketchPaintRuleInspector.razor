@@ -163,9 +163,9 @@
 
     private static readonly IReadOnlyList<SelectOption> EndOptions = [new("square", "Square"), new("round", "Round"), new("tapered", "Tapered")];
 
-    private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "A finish"), new(PaintLabels.Path, "A path")];
+    private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
 
-    private static readonly IReadOnlyList<SelectOption> ClearOptions = [new("", "May stand on it"), new(KeepClear, "Keep off it")];
+    private static readonly IReadOnlyList<SelectOption> ClearOptions = [new("", "May stand here"), new(KeepClear, "Keep off")];
 
     private Task SetEnds(string ends) => Edit(rule => ((JsonObject)rule[Outline]!).SetOrRemove(Ends, ends == "square" ? null : ends));
 

@@ -20,6 +20,10 @@ public sealed class PathWorldTests
            {"id":"ridge","type":"rectangle","operation":"add","min_x":-24,"min_z":0,"max_x":24,"max_z":24,"height":40}],"groups":[]}}]}
         """;
 
+    private const string Flat = """
+        {"paint":[WAY],"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":6}],"groups":[]}}]}
+        """;
+
     private static BuiltWorld Built(string layout, string masks = "", MapIntent? intent = null) =>
         BuiltWorlds.Of(layout.Replace("WAY", Way.Replace("MASKS", masks)), intent ?? new MapIntent(), pastRefusals: true);
 
@@ -52,6 +56,21 @@ public sealed class PathWorldTests
         await Assert.That(map.World.GetBlock(0, 13, 0).Id).IsEqualTo(98);
         await Assert.That(Cobble(map).Select(at => at.Y).Distinct()).IsEquivalentTo([5]);
         await Assert.That(map.World.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.Cobblestone);
+    }
+
+    [Test]
+    [Arguments(6)]
+    [Arguments(9)]
+    public async Task A_path_held_under_a_deck_stays_whole_when_its_ground_is_raised(int height)
+    {
+        var map = Built("""
+            {"paint":[WAY],"layers":[
+              {"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":HIGH}],"groups":[]}},
+              {"id":"deck","base_y":20,"layout":{"shapes":[{"id":"bridge","type":"rectangle","operation":"add","min_x":-2,"min_z":-8,"max_x":2,"max_z":8,"height":2}],"groups":[]}}]}
+            """.Replace("HIGH", height.ToString()), ""","masks":[{"kind":"blocks","blocks":["air"],"side":"above"},{"kind":"height","to":20}]""");
+
+        await Assert.That(Cobble(map).Select(at => at.Y).Distinct()).IsEquivalentTo([height - 1]);
+        await Assert.That(Cobble(map).Count).IsEqualTo(Cobble(Built(Flat)).Count);
     }
 
     [Test]

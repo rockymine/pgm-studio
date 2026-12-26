@@ -70,8 +70,35 @@ public sealed class StrokesBecomeRulesMigrationTests
         const string dry = """{"kind":"blocks","groups":["water","lava"],"side":"above","not":true}""";
         string Masks(int rule) => carried["paint"]![rule]!["masks"]!.ToJsonString();
         await Assert.That(Masks(0)).IsEqualTo($$"""[{{dry}},{"kind":"blocks","of":"plaza","not":true}]""");
-        await Assert.That(Masks(1)).IsEqualTo($$"""[{{dry}},{"kind":"blocks","blocks":["air"],"side":"above"},{"kind":"height","from":9,"to":9}]""");
+        await Assert.That(Masks(1)).IsEqualTo($$"""[{{dry}},{"kind":"blocks","blocks":["air"],"side":"above"},{"kind":"height","to":20}]""");
         await Assert.That(Masks(2)).IsEqualTo($"[{dry}]");
+    }
+
+    [Test]
+    public async Task A_stroke_a_later_basin_filled_over_stays_on_its_bed_and_off_the_other_waters()
+    {
+        var carried = await Carried("sketch_layout_json", """
+            {"modifiers":[{"id":"beck","op":"river"}],"dressing":{"props":[
+              {"kind":"fluid","id":"pond","shape":"basin","level":9},
+              {"kind":"stroke","id":"ford","points":[[0,0],[30,0]],"radius":2},
+              {"kind":"fluid","id":"canal"},
+              {"kind":"fluid","id":"bog","shape":"basin","level":9}]}}
+            """);
+
+        await Assert.That(carried["paint"]![0]!["masks"]!.AsArray().Select(mask => (string)mask!["of"]!)).IsEquivalentTo(["pond", "canal", "beck"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task A_stroke_between_two_storeys_is_held_from_both_as_far_from_its_own_ground_as_they_leave()
+    {
+        var carried = await Carried("sketch_layout_json", """
+            {"layers":[{"id":"hall","base_y":0,"layout":{"shapes":[{"id":"floor","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":3}],"groups":[]}},
+              {"id":"ground","base_y":10,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":4}],"groups":[]}},
+              {"id":"deck","base_y":30,"layout":{"shapes":[{"id":"bridge","type":"rectangle","operation":"add","min_x":-5,"min_z":-5,"max_x":5,"max_z":5,"height":2}],"groups":[]}}],
+             "dressing":{"props":[{"kind":"stroke","id":"way","layer":"ground","points":[[-10,0],[10,0]],"radius":2}]}}
+            """);
+
+        await Assert.That(carried["paint"]![0]!["masks"]![1]!.ToJsonString()).IsEqualTo("""{"kind":"height","from":3,"to":30}""");
     }
 
     [Test]

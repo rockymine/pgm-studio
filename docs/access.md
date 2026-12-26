@@ -305,7 +305,7 @@ refused 403 before anything is written, and a replaced map keeps its owner.
 ## What the studio builds at once
 
 **A request that builds a world waits its turn.** A world export, `map.xml`, every render and every read
-measured off the built world — `reach`, `incline`, `slopes`, `column`, `walk`, `transect`, `stroke`,
+measured off the built world — `reach`, `incline`, `slopes`, `column`, `walk`, `transect`, `path`,
 `themes/census`, `views`, `coverage`, `traversability`, `kit-reach`, `editability`, `preflight` — the posts that build one (`sketch/columns`, `sketch/dressing`,
 `sketch/seats`, `plan/columns`) are marked `[Queued]`. Each costs seconds of CPU and a share of memory on a
 machine every caller shares: a cold export takes 3–12 s on a two-core server. `BuildQueue` holds such a request until the studio has

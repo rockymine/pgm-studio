@@ -168,9 +168,9 @@ piece nothing placed, such as a drawn shape or a road, is in the list by its nam
 stage, its operation, its piece by its place in the list, and the blocks it laid, coloured and removed as runs along each
 row.
 
-A stroke's piece also holds the line it was drawn as, a list of points and half its width in map coordinates (`line`). A
-road is a stroke that laid paving, and the courses it still paves are the ones the record says its image owns, so two
-strokes crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
+A path drawn as a line also holds that line, a list of points and half its width in map coordinates (`line`). A path owns no
+block. The courses it still paves are the ones it was the last to colour, so two
+paths crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
 (`DressingPlacement.Clips`).
 
 **A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its dressing as `caveDressing:<id>`,
@@ -571,7 +571,7 @@ the level and the shore off the ground, and `FluidRecipe` builds the parts. Ever
 lies where another copy of the same fluid takes the ground. The water of the
 modifier stack is one piece over the whole map, and its bed and bank are their own mirror image.
 
-**Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
+**Flora and snow are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
 piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
 goes down from the top block.

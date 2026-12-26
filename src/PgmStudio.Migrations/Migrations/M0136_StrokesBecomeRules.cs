@@ -45,19 +45,17 @@ public sealed class M0136_StrokesBecomeRules : Migration
         if (strokes.Count == 0) return null;
 
         var stated = layout["paint"] as JsonArray ?? [];
-        var wet = props.OfType<JsonObject>().Any(prop => Word(prop, "kind") == "fluid")
-            || (layout["modifiers"] as JsonArray ?? []).Any(modifier => Word(modifier, "op") is "river" or "coast");
         var ground = new Ground(StoredSymmetry.Stating(layout["layers"] is JsonArray ? layout : map ?? layout, map?["symmetry"]));
         var taken = stated.Concat(props).Where(held => Word(held, "kind") != "stroke").Select(held => Word(held, "id")).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var rules = new JsonArray([.. stated.Select(rule => rule?.DeepClone())]);
-        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), wet, ground));
+        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), DryOf(layout, props, stroke), ground));
 
         dressing["props"] = new JsonArray([.. props.Where(prop => Word(prop, "kind") != "stroke").Select(prop => prop?.DeepClone())]);
         layout["paint"] = rules;
         return Encoding.UTF8.GetBytes(layout.ToJsonString(Plain));
     }
 
-    private static JsonObject RuleOf(JsonObject stroke, string id, bool wet, Ground ground)
+    private static JsonObject RuleOf(JsonObject stroke, string id, IEnumerable<JsonObject> dry, Ground ground)
     {
         var points = (stroke["points"] as JsonArray ?? []).Select(point => new[] { (double)point![0]!, (double)point[1]! }).ToList();
         var (radius, seed) = ((double?)stroke["radius"] ?? Radius, (uint)((double?)stroke["seed"] ?? 0));
@@ -91,7 +89,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
             var size = Math.Max(LeastStone, (int)Math.Round(2 * radius));
             masks.Add(new JsonObject { ["kind"] = "voronoi", ["seed"] = seed, ["cellSize"] = size, ["from"] = Math.Round(size * StoneGap, 2) });
         }
-        if (wet) masks.Add(new JsonObject { ["kind"] = "blocks", ["groups"] = new JsonArray("water", "lava"), ["side"] = "above", ["not"] = true });
+        masks.AddRange(dry);
         masks.AddRange(ground.Under(Word(stroke, "layer"), band));
 
         var rule = new JsonObject { ["id"] = id };
@@ -100,6 +98,23 @@ public sealed class M0136_StrokesBecomeRules : Migration
         rule["outline"] = outline;
         if (masks.Count > 0) rule["masks"] = new JsonArray([.. masks]);
         return rule;
+    }
+
+    // A basin placed after a stroke filled over it and left its blocks on the bed; every other water kept or took the bed.
+    private static IEnumerable<JsonObject> DryOf(JsonObject layout, JsonArray props, JsonObject stroke)
+    {
+        var fluids = props.OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList();
+        var waters = fluids.Concat((layout["modifiers"] as JsonArray ?? []).OfType<JsonObject>().Where(modifier => Word(modifier, "op") is "river" or "coast")).ToList();
+        var poured = fluids.Where(fluid => Word(fluid, "shape") == "basin" && props.IndexOf(fluid) > props.IndexOf(stroke)).ToList();
+        if (poured.Count == 0) return waters.Count == 0 ? [] : [Dry(null)];
+        return waters.Except(poured).Select(water => Word(water, "id")).OfType<string>().Select(Dry);
+    }
+
+    private static JsonObject Dry(string? of)
+    {
+        var mask = new JsonObject { ["kind"] = "blocks", ["groups"] = new JsonArray("water", "lava"), ["side"] = "above", ["not"] = true };
+        if (of is not null) mask["of"] = of;
+        return mask;
     }
 
     private static IReadOnlyList<double[]> AsFew(IReadOnlyList<double[]> drawn, Func<IReadOnlyList<double[]>, double, List<double[]>> thinned, Func<IReadOnlyList<double[]>, Columns> cellsOf, Columns wanted)
@@ -155,10 +170,13 @@ public sealed class M0136_StrokesBecomeRules : Migration
             if (layer is not null && layers.Any(held => Word(held, "id") == layer))
             {
                 var (from, to, others) = Beside(layer, shapes.Select(shape => shape.Layer).ToHashSet(StringComparer.Ordinal), band);
-                if (from is not null)
+                if (to is not null)
                 {
                     yield return new JsonObject { ["kind"] = "blocks", ["blocks"] = new JsonArray("air"), ["side"] = "above" };
-                    yield return new JsonObject { ["kind"] = "height", ["from"] = from, ["to"] = to };
+                    var height = new JsonObject { ["kind"] = "height" };
+                    if (from is not null) height["from"] = from;
+                    height["to"] = to;
+                    yield return height;
                 }
                 foreach (var shape in shapes)
                     if (shape.Layer != layer && Meets(shape.Layer, shape.Id, others) && left.Add(shape.Id)) yield return NotOf(shape.Id);
@@ -174,9 +192,13 @@ public sealed class M0136_StrokesBecomeRules : Migration
             var held = segments.Value.Where(segment => plain.Contains(segment.Layer) && band.Contains(segment.Cell)).ToLookup(segment => segment.Layer == layer);
             var own = held[true].GroupBy(segment => segment.Cell).ToDictionary(column => column.Key, column => column.Max(segment => segment.LastY));
             var alone = Columns.Of(held[false].Where(segment => !own.ContainsKey(segment.Cell)).Select(segment => segment.Cell));
-            if (!held[false].Any(segment => own.TryGetValue(segment.Cell, out var top) && segment.LastY > top)) return (null, null, alone);
-            var (from, to) = (own.Values.Min(), own.Values.Max());
-            return (from, to, Columns.Of(held[false].Where(segment => segment.LastY >= from && segment.LastY <= to).Select(segment => segment.Cell)));
+            var crossing = held[false].Where(segment => own.ContainsKey(segment.Cell)).ToLookup(segment => segment.LastY > own[segment.Cell]);
+            if (!crossing[true].Any()) return (null, null, alone);
+            var floors = segments.Value.Where(segment => plain.Contains(segment.Layer)).Select(segment => (segment.Cell, segment.YFloor)).ToHashSet();
+            var under = crossing[false].Where(segment => segment.LastY < own[segment.Cell] && !floors.Contains((segment.Cell, segment.LastY + 1))).Select(segment => segment.LastY + 1).ToList();
+            int? from = under.Count > 0 ? Math.Min(own.Values.Min(), under.Max()) : null;
+            var to = Math.Max(own.Values.Max(), crossing[true].Min(segment => segment.LastY) - 1);
+            return (from, to, Columns.Of(held[false].Where(segment => (from is null || segment.LastY >= from) && segment.LastY <= to).Select(segment => segment.Cell)));
         }
 
         private bool Meets(string layer, string shape, Columns band)

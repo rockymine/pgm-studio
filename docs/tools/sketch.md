@@ -661,12 +661,10 @@ which is what a bend fits and what the *Reshaping ground a compile drew* section
 not alternatives: a ring is a closed outline of ground and takes handles, a polyline is an open line and takes
 a spline it did not ask for.
 
-**A `polyline` shape and a `stroke` prop are not the same thing, and only one of them is terrain.** The shape
-adds columns — `floor` to `floor + height`, the ground a player stands on. The prop repaints the top
-course of whatever it crosses and adds no cell at all. They share one leaf, `Centreline`, so both flow the
-same way; everything else differs, including the band words: a shape's `stroke_edge` is one of three
-(`solid`, `rough`, `tapered`) because an outline can express nothing else, while a prop's `style` is one of
-five (`worn` and `stones` besides), because a fill can leave gaps and an outline cannot.
+**A `polyline` shape is ground, and a `polyline` outline of a paint rule is colour.** The shape adds columns, from `floor`
+to `floor + height`, which a player stands on. The rule paints blocks that stand already and adds none. Both curve their
+line through `Centreline`. A shape's `stroke_edge` is `solid`, `rough` or `tapered`; a rule states its `ends`, and its
+masks thin or break the band.
 
 A shape tagged with a `role` is not terrain at all. It is something the plan placed, projected in so it stays
 visible instead of dissolving into the fused group, and loaded as a locked render-only overlay: never
@@ -2247,9 +2245,20 @@ over an earlier one. The bed of a river is ground like any other.
 ```
 
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
-line is curved as a drawn stroke is, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
+line is curved through its points, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
 place. Without an outline a rule lays on all ground whose shape states no `material`. With one it also paints the shapes
 that state theirs.
+
+**A `polyline` states a `radius`, half its width, and may state its `ends`.** They are `square` where nothing is stated,
+`round`, or `tapered`, which is 0.35 of the width at both ends and all of it in the middle. A line wanders by `POST
+…/sketch/shapes/{id}/bend`, which takes the id of the rule.
+
+**`"label": "path"` makes the painted ground a path.** The path checks judge it, props keep three blocks off it, a building may end it but
+not stand across it, and snow and plants stay off its whole width. The read `path` walks its line, and the checks along a line are silent
+for a path drawn as a polygon. A path owns no block: its blocks are the ones it coloured and no later piece took.
+
+**`keepClear` keeps props off the ground of an outline that is no path.** A plaza before a monument is one. Without either word a
+rule is a finish, and trees and houses stand on it.
 
 **The `masks` say which blocks of that ground it lays, and all of them have to hold.** A rule lays the top block, unless
 a mask says where else: `depth`, or `blocks` with a `side`. A mask without a side, or one with `not`, only takes blocks
@@ -2278,8 +2287,8 @@ blocks, from middle to middle, 1 where it is left out: at most 8 across and 16 u
 
 **Every mask is asked before the rule lays its first block.** A rule that lays gravel around gravel therefore adds one ring.
 
-The painted preview has no caves, no water and no blocks of other rules. A rule with a `blocks` mask is not judged there,
-and its row reads *looks for blocks, not previewed*.
+The painted preview has no caves, no water and no blocks of other rules. A rule that looks for blocks is not judged there,
+and its row reads *looks for blocks, not previewed*. Where all its `blocks` masks state `not`, it is drawn as if they held.
 
 **The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
@@ -2358,7 +2367,7 @@ counts it — *Paths and paint*, *Channels*, *Buildings*, *Trees*, *Boulders*, *
 order — with the total beside the section's title, and a heading folds its rows away. Inside a heading the rows
 keep the order they were placed in. A generated tree reads as its species and height (*Spruce · 17*), a hand-built
 one as the library name it was pulled under and the courses it stands, a boulder as its form and size (*Round
-boulder · 3*), a cloud as its form and base course (*Heap cloud · y96*), a stroke as its style, whether it is a path or paint, and its width, and a building as its shell;
+boulder · 3*), a cloud as its form and base course (*Heap cloud · y96*), a painted line as its name and its width, and a building as its shell;
 the tag beside a marker is its position, beside a line its length, beside a building its footprint
 (`SketchDressingList`, naming each kind from `PropKindNames`). A prop picked on the canvas opens its heading and
 scrolls its row into view, and a row under the pointer or the keyboard's focus rings its prop on the board in the
@@ -2366,7 +2375,7 @@ accent colour (`hoverProp`); Tab reaches the rows and Enter picks one.
 
 **The inspector's header says which of the two it is editing, and stays in view.** It is pinned above the
 pickers as they scroll. With a tool in hand it is banded in the accent colour and says how the board places what
-it shows — a click for a tree, a boulder or a chest, a drag along the board for a stroke or a channel, a ring for
+it shows — a click for a tree, a boulder or a chest, a drag along the board for a painted path or a channel, a ring for
 ground cover, a rectangle for a building's footprint — and that holding Shift places several; a building in hand
 asks for no picture and raises no refusal until its rectangle is down. With a placed prop selected it says a change
 applies to that prop and carries to the next one of its kind placed — `updateSelected` keeps the patch as the
@@ -2392,7 +2401,7 @@ Seven things can be placed, in three placement geometries.
 
 | Tool | Kind | Placed by | Starts as |
 |---|---|---|---|
-| Stroke | `stroke` | tracing a line | gravel, radius 3, `solid`, coverage 0.7, paint rather than a route |
+| Painted path | a paint rule | tracing a line | gravel, 5 blocks wide, labelled `path` |
 | Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep, no bank until `bank` states one; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
 | Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
@@ -2402,13 +2411,13 @@ Seven things can be placed, in three placement geometries.
 
 **A ground cover, a pool and a basin state an `outline`, the words a shape is drawn with.** It is a `rectangle`, a
 `polygon`, whose edges may curve, or an `ellipse`, and for a ground cover also a `point`, its one column. One without an
-outline, or drawn as anything else, is refused `DR-DOC`. A stroke and a channel state `points`, a line. Tracing a ring in the
+outline, or drawn as anything else, is refused `DR-DOC`. A channel states `points`, a line. Tracing a ring in the
 editor stores a polygon.
 
-**A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
+**A picked route or area is reshaped a point at a time, the way a mask is.** A painted outline, a fluid or a ground cover
 wears a grip on each of its points, and a grip drags that point alone, the handles of a curved edge with it. A
 rectangle and an ellipse have no points to grip and move whole. Hovering an edge offers a point at its
-middle, which the press that adds it then drags; a stroke and a fluid channel are routes, so neither has an edge
+middle, which the press that adds it then drags; a painted line and a fluid channel are routes, so neither has an edge
 from its last point back to its first, where a ground cover and a fluid `pool` or `basin` are rings, drawn closed,
 and do. A press on a grip that does not move
 picks that point, and `Delete` takes it out while a ring keeps three and a route two; with no point picked,
@@ -2423,28 +2432,12 @@ never adds one, and a press inside another wing picks that one. The inspector li
 through, and sets the picked wing's **Storeys**, **Roof**, **Ridge** and whether its roof crosses the wing it meets
 (`SketchHouseWings`). A room's house in Layout is the same building and takes the same gestures (Layout, below).
 
-**Every one of them takes a style, and for the two that lay ground the style and the material are separate
-questions.** A **stroke** replaces the surface it crosses rather than adding to it — it is a finish, not
-terrain, which is why it carries a material and no height. Its `style` shapes the *band*: `solid` holds one width the whole way for a clean utility road, `worn` thins it by
-a per-cell dice (that is what `coverage` spends), `rough` wanders the width by a noise field so the outline is
-organic rather than ruled, `stones` lays discs at intervals with gaps between them — stepping stones across a
-void — and `tapered` runs it fat in the middle and thin at the ends. What fills the band is `pave`, a **full
-terrain material**: a solid block, a layer stack, a Voronoi patchwork, a noise ramp, any pattern the painter
-offers. The two are independent, so a worn cobble and a solid cobble are both sayable. **`wander`** is the
-line's own question rather than the band's: it bends the path up to that many blocks either side of the curve
-through its points, swinging side to side every `wanderLength` blocks, with both ends left where they were drawn
-— the inspector's **Wander** and **Bend length** sliders, and the canvas draws the bent line. **`ends`** says how
-the band stops at its first and last point: `square`, the default, or `round`.
+**A path is a paint rule, drawn here because it is drawn on the canvas.** The tool traces its line and stores a rule with a `polyline`
+outline in the layout's `paint` list, named `path-1` and on. The inspector is the one of the *Paint* phase: width, ends, use, material and
+masks (*A paint rule is a material, an outline and masks*, above). A worn or broken path is a mask, and the skill `paths` of the mapgen
+repository holds examples.
 
-**`claimsGround` is the third question, and neither of the first two answers it.** A style is a brush; it
-says nothing about whether the paving is a thing on the board or a finish on the ground, and the same brush at
-the same radius draws a road between two spawns and a grass tongue over a crag. `claimsGround` is off unless
-stated: a claiming stroke holds the cells it covers, so a tree or an object keeps three blocks off it
-(`DR-ROAD`) and a building may end one but not stand across it (`DR-CROSS`), while paint claims nothing and is
-planted over. It is not a claim that players walk here — a protected verge and a road are the same
-declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
-
-**A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
+**Each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
 protected ground of a room without a building, a monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
 named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
@@ -2466,7 +2459,7 @@ state a bridge over a river as an object, with its piers in the water if it has 
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says how it is
-drawn. A `channel` strokes its `points` as a centerline and takes its width from `radius`. A `pool` fills its `outline`,
+drawn. A `channel` runs along its `points` and takes its width from `radius`. A `pool` fills its `outline`,
 and there `radius` is the shelf the bed takes to reach full depth. A `basin` lies in an `outline` too and cuts nothing: every column
 inside it whose ground stands lower than its `level` fills to that level and every other is left as it stood,
 so the ground draws the shore and a ring drawn loose round a dug hollow floods exactly the hollow. A basin
@@ -2515,7 +2508,7 @@ size, a stretch per axis and a lump amount, where no lumps is a clean ball, egg 
 A boulder takes a `form`:
 `round` (one lumpy erratic), `angular` (the same rock twice as lumpy), `outcrop` (two wide flat parts with their
 middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, and `rock`, a full terrain
-material like a stroke's paving. All of these are the recipe's.
+material like a paint rule's. All of these are the recipe's.
 
 **A boulder's width and height reshape its form.** `width`, from 0.25 to 1, narrows every part of the form
 against its own width, and `height`, from 0.25 to 3, raises or lowers every part and the height its centre
@@ -2536,7 +2529,7 @@ that gathers it into thicker and thinner patches (**Patch size**), and the cover
 `flowerShare` (with its own `flowerScale`) and `tallShare`.
 
 **The inspector draws no picture of the prop.** Every kind is picked from cards that are pictures of the thing
-itself — a tree's, a boulder's form, a stroke's style in the author's paving, a channel's form, a building's shell —
+itself — a tree's, a boulder's form, a channel's form, a building's shell —
 so the inspector shows the card in use instead: a tree's picker opens on an *In use* card, or an empty *No tree
 picked* one. Ground cover's knobs are two groups: *Density* and *Patch size*, then *Plants*, each plant's share
 two to a row. The inspector still asks `prop-preview` about the prop as it changes — one request in flight, the
@@ -2546,12 +2539,11 @@ newest asked when it lands — because its answer carries the refusal the build 
 canvas takes the value once, on release, as one patch. A push re-renders the whole tool and marks the board
 for saving, which is why it waits for the release rather than following every step.
 
-The pickers show **your** prop rather than a stock one. `GET /terrain/stroke-styles?pave=…` draws the five band
-styles in the material already chosen, `/terrain/boulder-forms?rock=…` the five rock shapes in the author's
+The pickers show **your** prop rather than a stock one. `GET /terrain/boulder-forms?rock=…` draws the rock shapes in the author's
 stone, and `/terrain/fluid-forms` the three channels as actual dug beds — so the question answered is
 "what would mine look like", not "what does the catalogue contain". A tree and a boulder are picked from their
 library instead, each row drawn through the pass that builds it; a boulder's four shapes are labelled with
-the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and Cairn. A stroke's **Material**, a
+the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and Cairn. A
 channel's **Bed** and a boulder's **Stone** are each picked as a single block or a library pattern and copied
 onto the prop; a material that is neither
 reads as **Custom**. **Seed** is offered only on the kinds that read one: a hand-built tree, a chest and a
@@ -2681,9 +2673,6 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 
 ```json SketchLayout
 { "dressing": { "props": [
-  { "id": "d1", "kind": "stroke", "seed": 1, "points": [[-36, 0], [-20, 4], [-4, 0]],
-    "radius": 3, "style": "worn", "coverage": 0.7, "claimsGround": true,
-    "pave": { "kind": "solid", "id": 13, "data": 0 } },
   { "id": "d2", "kind": "fluid", "seed": 2, "points": [[-30, -16], [-16, -12]],
     "radius": 3, "depth": 2, "form": "stream", "edge": 0.8, "shore": 2, "shoreWander": true,
     "bank": { "kind": "solid", "id": 12, "data": 0 } },
@@ -2714,8 +2703,8 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 ```
 
 The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced prop carries
-`points` — a line for a stroke or a channel, a closed ring for ground cover — and a building carries its
-wings, each the two opposite corners of a rectangle. `pave` and `bank` are full terrain materials, so any of the fourteen kinds
+`points` for a channel's line or an `outline` for a pool, a basin or ground cover — and a building carries its
+wings, each the two opposite corners of a rectangle. `bank` is a full terrain material, so any of the fourteen kinds
 in `library.md` may stand there.
 
 **What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry
@@ -3292,7 +3281,7 @@ is a field over the board and reads differently at a point and at its image. So 
 point's canonical image instead, a named edge's images are drawn with it, and both teams meet the same coast;
 `fan: false` draws the outline from its own coordinates.
 
-**A line bends between its two ends, which stay.** The same route takes a polyline shape, a stroke or a channel,
+**A line bends between its two ends, which stay.** The same route takes a polyline shape, a paint rule or a channel,
 and draws it anew with one point about every block. `wander` is at most 8 blocks, and `step` is the length of one bend, 4 to 64
 blocks. `side`, `edges`, `tension` and `fan` belong to a closed outline and are refused on a line.
 
@@ -3327,8 +3316,8 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per bucket. `POST /terrain/prop-preview` and the five card sets
-(`/terrain/stroke-styles`, `/fluid-forms`, `/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
+plateau plus a top-down swatch per bucket. `POST /terrain/prop-preview` and the four card sets
+(`/terrain/fluid-forms`, `/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
 built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text
 inside JSON**, which the client renders inline — and every one of them also answers
@@ -3403,7 +3392,8 @@ Each request below is posted by a test and served as its route's example in the 
     "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
                 "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
     "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
- "dressing": {"props": [{"kind": "stroke", "id": "p1", "points": [[-20, 0], [20, 0]], "radius": 2, "seed": 5}]}}
+ "paint": [{"id": "way", "label": "path", "material": {"kind": "solid", "id": 13},
+            "outline": {"type": "polyline", "vertices": [[-20, 0], [20, 0]], "radius": 2}}]}
 ```
 
 ## Limits
