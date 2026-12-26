@@ -29,7 +29,7 @@ public sealed class ScatterTests
     {
         var field = Flat(50);
         var patch = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 10, 10));
-        field.Run(new ModifierSpec { Op = ModifierOp.Lumps, Areas = [patch], Count = 20, Across = (4, 6), Heights = (3, 3), Jag = 0 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Lumps, Areas = [patch], Count = 20, Across = (4, 6), Heights = (3, 3) });
 
         await Assert.That(field.Heights.Min()).IsEqualTo(50);
         await Assert.That(field.Heights.Max()).IsGreaterThan(52).Because("at least one lump's middle falls inside the mask");
@@ -45,7 +45,7 @@ public sealed class ScatterTests
         field.Run(new ModifierSpec
         {
             Op = ModifierOp.Lumps, Areas = [MaskArea.Of(Shape.Ellipse(20.5, 20.5, 10, 10))], Count = 1, Seed = 3,
-            Across = (12, 12), Heights = (4, 4), Stretch = (1, 1), Jag = 0,
+            Across = (12, 12), Heights = (4, 4), Stretch = (1, 1),
         });
 
         await Assert.That(field.Heights.Max()).IsLessThanOrEqualTo(54).And.IsGreaterThan(53.5);

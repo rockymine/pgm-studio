@@ -17,15 +17,6 @@ public sealed class RoughnessTests
     }
 
     [Test]
-    public async Task An_inward_edge_only_draws_in()
-    {
-        var moves = Along(new Roughness(0.3, 6, 2, Inward: true));
-
-        await Assert.That(moves.Min()).IsBetween(0, 0.1);
-        await Assert.That(moves.Max()).IsBetween(0.2, 0.3);
-    }
-
-    [Test]
     public async Task The_cell_is_the_blocks_one_feature_takes()
     {
         var (fine, coarse) = (new Roughness(0.3, 4), new Roughness(0.3, 12));
