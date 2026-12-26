@@ -34,6 +34,8 @@ public sealed class RuledGround
 {
     private static readonly string[] Kinds = [.. PieceKinds.Paved.Except([PieceKinds.Path])];
 
+    private static readonly string[] HallKinds = [.. Kinds.Append(PieceKinds.Enclosure).Distinct()];
+
     private readonly IReadOnlyDictionary<Column, RuledColumn> columns;
     private readonly MaskSurroundings around;
     private readonly IReadOnlyList<Frame> images;
@@ -72,7 +74,7 @@ public sealed class RuledGround
         var columns = new Dictionary<Column, RuledColumn>();
         foreach (var (cell, courses) in site.PlacesOf(hall.Id, hall.Parts))
         {
-            var ground = GroundAt(site, cell).Intersect(courses);
+            var ground = courses;
             if (!ground.IsEmpty && ColumnOf(site, cell, depth, ground, ground.Highest + 1) is { } column)
                 columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
         }
@@ -139,8 +141,13 @@ public sealed class RuledGround
         return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, GroundAt(site, cell), over) : null;
     }
 
-    private static CourseSet GroundAt(BuildSite site, Column cell) =>
-        site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
+    private static CourseSet GroundAt(BuildSite site, Column cell) => Held(site, cell, Kinds);
+
+    /// <summary>A column's ground with what a hall laid of its own, such as a tread.</summary>
+    internal static CourseSet HallGroundAt(BuildSite site, Column cell) => Held(site, cell, HallKinds);
+
+    private static CourseSet Held(BuildSite site, Column cell, string[] kinds) =>
+        site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth, CourseSet ground, int over)

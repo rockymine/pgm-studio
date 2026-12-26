@@ -201,6 +201,24 @@ public sealed record Enclosure(
         }
     }
 
+    /// <summary>The parts a paint rule may name, each with a surface to lay.</summary>
+    public static readonly string[] PaintedParts = [StampParts.Treads, StampParts.Plates, StampParts.Floor, StampParts.Roof, StampParts.Cheeks];
+
+    /// <summary>The courses of each column a paint rule reaches on a part, ground or not.</summary>
+    /// <param name="part">A word of <see cref="PaintedParts"/>.</param>
+    public IEnumerable<(Column Cell, CourseSet Courses)> CoursesOf(string part) => part switch
+    {
+        StampParts.Floor => Below(Floor),
+        StampParts.Treads => Entries.SelectMany(entry => Below(entry.Flight)),
+        StampParts.Plates => Entries.SelectMany(entry => Below(entry.Place)),
+        StampParts.Cheeks => Entries.SelectMany(entry => Below(entry.Cheeks)),
+        StampParts.Roof => Roofed.Select(cell => (cell, CourseSet.Span(RoofYAt(cell), CourseSet.Height - 1))),
+        _ => [],
+    };
+
+    private static IEnumerable<(Column Cell, CourseSet Courses)> Below(IReadOnlyDictionary<Column, int> tops) =>
+        tops.Where(cell => cell.Value > 1).Select(cell => (cell.Key, CourseSet.Span(1, cell.Value - 1)));
+
     /// <summary>Every cell a part of this enclosure writes.</summary>
     internal IEnumerable<Column> Touched =>
         Roofed.Concat(Void).Concat(Entries.SelectMany(entry => entry.Flight.Keys.Concat(entry.Place.Keys).Concat(entry.Cheeks.Keys)));

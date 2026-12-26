@@ -100,13 +100,14 @@ public sealed class BuildSite
             return places;
         }
         void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
+        var halls = Enclosures.Where(hall => hall.Id == id || hall.Shapes.Contains(id)).ToList();
+        if (halls.Count > 0)
+            foreach (var (cell, courses) in halls.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
+                Add(cell, courses.Intersect(RuledGround.HallGroundAt(this, cell)));
+        if (halls.Count > 0 && parts is not null) return places;
         foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed && (parts is null || part.Name != StampParts.Floor && parts.Contains(part.Name))))
+            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
-        if (parts?.Contains(StampParts.Floor) == true)
-            foreach (var hall in Enclosures.Where(hall => hall.Id == id || hall.Shapes.Contains(id)))
-                foreach (var (cell, top) in hall.Floor)
-                    if (top > 1) Add(cell, CourseSet.Span(1, top - 1));
         foreach (var step in Log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
         if (Map.Options.StackWater?.Columns is { } stack)

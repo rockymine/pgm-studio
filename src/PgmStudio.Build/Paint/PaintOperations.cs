@@ -41,6 +41,9 @@ public static class PaintOperations
                 continue;
             }
             var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
+            if (rule.Hall is { } named && laid.Count == 0)
+                site.Answers.Add(new Finding(SketchRules.DrawsNothing,
+                    $"paint rule '{rule.Id}' paints nothing: hall '{named.Id}' has no block it can lay", Severity.Complaint, Subjects: [rule.Id]));
             if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],

@@ -34,8 +34,6 @@ public static class PaintRuleFields
         [MaskKinds.Electric] = [.. Span, "seed", "scale", "octaves", "rise"],
     };
 
-    private static readonly string[] PaintableHallParts = [.. Enclosure.Parts.Except([StampParts.Surround, StampParts.Void])];
-
     private static readonly IReadOnlyDictionary<string, PropertyInfo> OfOutline = typeof(StatedOutline).GetProperties()
         .Where(property => property.Name != nameof(StatedOutline.Type) && property.GetCustomAttribute<JsonPropertyNameAttribute>() is not null)
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
@@ -69,7 +67,7 @@ public static class PaintRuleFields
         NullMasks(),
         Names("parts", "part", RequestRules.Unreadable, new WordOf(StampParts.OfHouse),
             (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) ? mask.Parts?.Select(part => part ?? "null") ?? [] : []),
-        Names("parts", "part", RequestRules.Unreadable, new WordOf(PaintableHallParts),
+        Names("parts", "part", RequestRules.Unreadable, new WordOf(Enclosure.PaintedParts),
             (layout, mask) => mask.Of is { } id && Halls(layout).Contains(id) ? mask.Parts?.Select(part => part ?? "null") ?? [] : []),
         Names("parts", "part", RequestRules.Unreadable, new TextThat("left out: only a house or a hall has parts", _ => false),
             (layout, mask) => mask.Parts is not null && (mask.Of is not { } id || !Houses(layout).Contains(id) && !Halls(layout).Contains(id)) ? ["parts"] : []),
@@ -169,10 +167,10 @@ public static class PaintRuleFields
     internal static string? PaintedHouse(SketchPaintRuleJson rule, IReadOnlySet<string> houses) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, houses) && !mask!.Not)?.Of;
 
-    /// <summary>The hall whose named parts <paramref name="rule"/> paints, or null for a rule that names none.</summary>
+    /// <summary>The hall <paramref name="rule"/> paints and its parts, or null for no hall.</summary>
     internal static (string Id, IReadOnlyList<string> Parts)? PaintedHall(SketchPaintRuleJson rule, IReadOnlySet<string> halls) =>
-        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, halls) && !mask!.Not && mask.Parts is { Count: > 0 }) is { Of: { } of, Parts: { } parts }
-            ? (of, parts) : null;
+        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, halls) && !mask!.Not) is { Of: { } of } mask
+            ? (of, mask.Parts is { Count: > 0 } parts ? parts : Enclosure.PaintedParts) : null;
 
     private static bool AtOf(PaintMaskJson? mask, IReadOnlySet<string> houses) =>
         mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && houses.Contains(of);
@@ -186,7 +184,7 @@ public static class PaintRuleFields
         if (named.Any(mask => !mask.Not && houses.Contains(mask.Of!) && mask.Of != painted.Of && houses.Contains(painted.Of!)))
             return "nothing: two houses";
         var kind = houses.Contains(painted.Of!) ? "house" : "hall";
-        var parts = painted.Parts is { Count: > 0 } stated ? $": {string.Join(", ", stated)}" : kind == "hall" ? $": {StampParts.Roof}" : "";
+        var parts = painted.Parts is { Count: > 0 } stated ? $": {string.Join(", ", stated)}" : "";
         var left = named.Where(mask => mask.Not && mask.Of == painted.Of && mask.Parts is { Count: > 0 }).SelectMany(mask => mask.Parts!).ToList();
         return $"{kind} {painted.Of}{parts}{(left.Count > 0 ? $", {string.Join(", ", left)} left out" : "")}";
     }

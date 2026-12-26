@@ -2305,8 +2305,8 @@ the material; a stair or a slab takes the same form of it and stays where there 
 
 **`of` a hall with `parts` paints those parts of it.** The hall's floor is `{"kind": "blocks", "of": "<hall shape>",
 "parts": ["floor"]}`. A hall is ground, so such a rule is laid where it stands in the list. It takes `treads`,
-`plates`, `floor`, `roof`, `flights` and `cheeks`, each part from its own top, and paints a hall that states its own
-`material` too. Without `parts`, `of` a hall reaches only its roof.
+`plates`, `floor`, `roof` and `cheeks`, each part from its own top, and paints a hall that states its own `material`
+too. `roof` is the ground over the slab. Without `parts` the rule takes all five.
 
 **The `side` is where that block stands, seen from the painted one.** `at` is the place itself and the default. `above`
 finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in
