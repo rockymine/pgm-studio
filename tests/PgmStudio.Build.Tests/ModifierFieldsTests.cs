@@ -20,7 +20,7 @@ public sealed class ModifierFieldsTests
     {
         [ModifierOps.Scarp] = """{"talus":5}""",
         [ModifierOps.Profile] = """{"talus":3}""",
-        [ModifierOps.Tunnel] = """{"weave":3,"weave_waves":[9,14],"undulation":4,"cover":1,"brush":"tube"}""",
+        [ModifierOps.Tunnel] = """{"undulation":4,"cover":1,"brush":"tube"}""",
     };
 
     /// <summary>The fields read by the build of the piece and not by the ground or the space cut.</summary>
@@ -96,7 +96,6 @@ public sealed class ModifierFieldsTests
         "steps" => ["""[{"start":1,"end":3,"rise":9}]"""],
         "across" or "heights" => ["[9,12]"],
         "stretch" => ["[0.2,0.3]"],
-        "weave_waves" => ["[6]"],
         _ => ["0.2", "3", "14"],
     };
 

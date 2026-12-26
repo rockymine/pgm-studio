@@ -216,6 +216,68 @@ public sealed class RefinementTests
     }
 
     [Test]
+    public async Task A_bend_reaches_the_line_of_a_modifier_and_keeps_its_floors()
+    {
+        var refined = Apply("""
+            {"modifiers":[{"id":"way","op":"tunnel","mask":{"areas":[{"type":"polyline","vertices":[[0,20],[20,20,12],[40,20,9]],"radius":3}]}}],
+             "editShapes":{"way":[{"index":1,"x":24,"z":20}]},"bend":{"way":{"wander":3,"step":10,"seed":5}}}
+            """);
+
+        await Assert.That(refined.Findings.Count).IsEqualTo(0);
+        var line = JsonNode.Parse(refined.LayoutJson)!["modifiers"]![0]!["mask"]!["areas"]![0]!["vertices"]!.AsArray()
+            .Select(point => point!.AsArray().Select(number => (double)number!).ToArray()).ToList();
+        await Assert.That(line.Max(point => Math.Abs(point[1] - 20))).IsBetween(1, 3);
+        await Assert.That(line[0]).IsEquivalentTo([0.0, 20.0]);
+        await Assert.That(line[^1]).IsEquivalentTo([40.0, 20.0, 9.0]);
+        var floor = line.Single(point => point.Length > 2 && point[2] == 12);
+        await Assert.That(Math.Abs(floor[0] - 24)).IsLessThan(2);
+    }
+
+    [Test]
+    [Arguments("\"low\"")]
+    [Arguments("null")]
+    public async Task A_floor_that_is_no_number_stays_as_it_was_stated(string floor)
+    {
+        const string way = """{"id":"way","op":"tunnel","mask":{"areas":[{"type":"polyline","vertices":[[0,20],[20,20,FLOOR],[40,20]],"radius":3}]}}""";
+
+        var moved = Apply("""{"modifiers":[WAY],"editShapes":{"way":[{"index":1,"x":24,"z":20}]}}""".Replace("WAY", way).Replace("FLOOR", floor));
+        var bent = Apply("""{"modifiers":[WAY],"bend":{"way":{"wander":3,"step":10,"seed":5}}}""".Replace("WAY", way).Replace("FLOOR", floor));
+
+        await Assert.That(Line(moved)[1]!.ToJsonString()).IsEqualTo($"[24,20,{floor}]");
+        await Assert.That(Line(bent)[1]!.ToJsonString()).IsEqualTo($"[20,20,{floor}]");
+        await Assert.That(bent.Findings.Single().Message).Contains("third entry is no number");
+
+        static JsonArray Line(Refined refined) =>
+            JsonNode.Parse(refined.LayoutJson)!["modifiers"]![0]!["mask"]!["areas"]![0]!["vertices"]!.AsArray();
+    }
+
+    [Test]
+    public async Task A_pull_reaches_the_polygon_of_a_modifier()
+    {
+        var refined = Apply("""
+            {"modifiers":[{"id":"knoll","op":"mound","mask":{"areas":[{"type":"polygon","vertices":[[0,0],[40,0],[40,40],[0,40]]}]}}],
+             "editShapes":{"knoll":[{"pulls":{"0":[[0.5,4]]},"fan":false}]}}
+            """);
+
+        await Assert.That(refined.Findings.Count).IsEqualTo(0);
+        var points = JsonNode.Parse(refined.LayoutJson)!["modifiers"]![0]!["mask"]!["areas"]![0]!["vertices"]!.AsArray();
+        await Assert.That(points[1]!.ToJsonString()).IsEqualTo("[20,4]");
+        await Assert.That(points.Count).IsEqualTo(5);
+    }
+
+    [Test]
+    [Arguments("[]")]
+    [Arguments("""[{"type":"ellipse","center_x":0,"center_z":0,"radius":5}]""")]
+    [Arguments("""[{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2},{"type":"polyline","vertices":[[0,9],[9,9]],"radius":2}]""")]
+    public async Task A_bend_of_a_modifier_that_is_not_one_line_is_a_complaint(string areas)
+    {
+        var refined = Apply("""{"modifiers":[{"id":"way","op":"canyon","mask":{"areas":AREAS}}],"bend":{"way":{"wander":3,"step":10,"seed":5}}}"""
+            .Replace("AREAS", areas));
+
+        await Assert.That(refined.Findings.Single().Message).Contains("not one line or one polygon");
+    }
+
+    [Test]
     public async Task A_bend_reaches_the_outline_of_a_prop()
     {
         var refined = Apply("""

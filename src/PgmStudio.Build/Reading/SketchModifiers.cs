@@ -215,14 +215,6 @@ public sealed class SketchModifierJson
     [JsonPropertyName("sag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Sag { get; set; }
 
-    /// <summary>How far a Tunnel's line weaves to either side of the drawn one, in blocks.</summary>
-    [JsonPropertyName("weave"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Weave { get; set; }
-
-    /// <summary>The wavelengths a Tunnel's weave is summed from, in blocks.</summary>
-    [JsonPropertyName("weave_waves"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double[]? WeaveWaves { get; set; }
-
     /// <summary>How far a Tunnel's floor rises and falls about its straight run, in blocks.</summary>
     [JsonPropertyName("undulation"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Undulation { get; set; }
