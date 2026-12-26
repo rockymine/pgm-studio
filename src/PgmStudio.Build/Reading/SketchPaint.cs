@@ -3,12 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// One of a board's paint rules: a material laid over a
-/// column's top courses where the ground is what the rule asks for. The rules are read in order and a column takes
-/// the first it meets; every condition a rule states must hold, and one stating none lays everywhere. A shape that
-/// states its own <c>material</c> is made of it, and no rule lays over it.
-/// </summary>
+/// <summary>A material laid over the top courses of the ground wherever every condition holds, except on a shape stating its own.</summary>
 public sealed class SketchPaintRuleJson
 {
     /// <summary>What the list names the rule by, unique in the document.</summary>

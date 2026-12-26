@@ -51,7 +51,7 @@ public sealed class SketchPaintCellsTests
         => TerrainPreview.SketchPaintCells(layoutJson, new MapIntent()).Cells;
 
     [Test]
-    public async Task Each_paint_rule_says_the_columns_it_lays_and_the_columns_an_earlier_rule_takes_from_it()
+    public async Task Each_paint_rule_says_the_columns_it_lays_and_the_columns_a_later_rule_lies_over()
     {
         const string layout = """
             {"layers":[{"id":"ground","base_y":0,"layout":{
@@ -64,10 +64,10 @@ public sealed class SketchPaintCellsTests
         var rules = TerrainPreview.SketchPaintCells(layout, new MapIntent()).Rules;
 
         await Assert.That(rules.Select(rule => (rule.Rule, rule.Columns, rule.Shadowed)))
-            .IsEquivalentTo(new[] { ("sand", 100, 0), ("gravel", 0, 100) });
-        var sand = rules[0].Runs;
-        await Assert.That(sand.Count).IsEqualTo(10 * 3);
-        await Assert.That(sand.Take(3)).IsEquivalentTo(new[] { 0, 0, 9 });
+            .IsEquivalentTo(new[] { ("sand", 0, 100), ("gravel", 100, 0) });
+        var shown = rules[1].Runs;
+        await Assert.That(shown.Count).IsEqualTo(10 * 3);
+        await Assert.That(shown.Take(3)).IsEquivalentTo(new[] { 0, 0, 9 });
     }
 
     [Test]

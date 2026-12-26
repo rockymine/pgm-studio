@@ -59,21 +59,33 @@ public static class TerrainPreview
         var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
             profile, (x, z) => paint.At(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt, fold.Canonical, paint.Images));
 
-        var cells = new List<SurfaceCell>(surface.Count);
+        var painted = new Dictionary<Column, (int Id, int Data)>(surface.Count);
+        var ground = new Dictionary<Column, RuledColumn>(surface.Count);
         foreach (var (cell, top) in surface)
         {
             if (decided.TryGetValue(cell, out var column) && !column.Column.Structure
                 && TerrainPainter.TopBlock(cell.X, cell.Z, column.Column, column.Paint.Theme,
-                       teamAt(cell.X, cell.Z), column.Sample, profile.Ground, column.Turn,
-                       rule: column.Rule, top: column.Top) is { } painted)
+                       teamAt(cell.X, cell.Z), column.Sample, profile.Ground, column.Turn, top: column.Top) is { } block)
             {
-                cells.Add(new SurfaceCell(cell.X, cell.Z, painted.Id, painted.Data));
-                continue;
+                painted[cell] = (block.Id, block.Data);
+                ground[cell] = new RuledColumn(top - 1, !column.Column.Covered,
+                    TerrainThemeScope.IsMaterialName(column.Paint.Name) || top < 2 ? default : CourseSet.Span(top - 1, top - 1),
+                    column.Paint.Image, teamAt(cell.X, cell.Z));
             }
-            if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
-                cells.Add(new SurfaceCell(cell.X, cell.Z, standing.Id, standing.Data));
+            else if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
+                painted[cell] = (standing.Id, standing.Data);
         }
-        return new SketchPaint(cells, (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, [.. PaintRuleClaims.Of(decided),
-            .. paint.Waters.Where(rule => rule.Length > 0).Select(rule => new PaintRuleClaim(rule, 0, 0, [], Judged: false))]);
+
+        var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical), paint.Images);
+        var laid = new List<(string Rule, Columns? Columns)>();
+        foreach (var rule in paint.Rules)
+        {
+            if (rule.Water is not null) { laid.Add((rule.Id, null)); continue; }
+            var blocks = ruled.Laid(rule).SelectMany(image => image).ToList();
+            foreach (var block in blocks) painted[(block.X, block.Z)] = (block.Id, block.Data);
+            laid.Add((rule.Id, Columns.Of(blocks.Select(block => new Column(block.X, block.Z)))));
+        }
+        return new SketchPaint([.. surface.Keys.Where(painted.ContainsKey).Select(cell => new SurfaceCell(cell.X, cell.Z, painted[cell].Id, painted[cell].Data))],
+            (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, PaintRuleClaims.Of(laid));
     }
 }

@@ -72,9 +72,7 @@ public sealed class SketchLayout
     /// the note a copied theme carries in <see cref="ThemeSources"/>, for one field rather than a registry.</summary>
     [JsonPropertyName("biomeSource")] public long? BiomeSource { get; set; }
 
-    /// <summary>The board's paint rules, in the order they are read: a material laid over a column's top courses
-    /// where its slope, its y, noise or nearness to a modifier say so, the first rule a column meets winning over
-    /// its theme (<see cref="SketchPaintRuleJson"/>). Absent, every column paints its theme.</summary>
+    /// <summary>Every <see cref="SketchPaintRuleJson"/>, a later one over an earlier one.</summary>
     [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? Paint { get; set; }
 
     /// <summary>The stacks each stamped chest role holds; a role absent holds the library seed's.</summary>

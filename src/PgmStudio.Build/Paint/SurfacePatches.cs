@@ -2,13 +2,11 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Paint;
 
-/// <summary>What decided a column's top courses: the bucket its top band is, the paint rule it met, and the
-/// material its ground conditions picked (<see cref="Materials.Decided"/>). Two columns with equal choices under one
-/// theme show one surface.</summary>
-public readonly record struct SurfaceChoice(TerrainBucket Bucket, PaintRule? Rule, TerrainMaterial Material);
+/// <summary>The bucket of a column's top band and the material its ground conditions picked (<see cref="Materials.Decided"/>).</summary>
+public readonly record struct SurfaceChoice(TerrainBucket Bucket, TerrainMaterial Material);
 
 /// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
-public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, Column Fold, bool Held);
+public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, Column Fold);
 
 /// <summary>
 /// The patch floor: a connected patch of one surface smaller
@@ -25,13 +23,12 @@ public static class SurfacePatches
         var patches = new List<List<Column>>();
         foreach (var (start, column) in columns)
         {
-            if (column.Held || patchOf.ContainsKey(start)) continue;
+            if (patchOf.ContainsKey(start)) continue;
             var patch = new List<Column> { start };
             patchOf[start] = patches.Count;
             for (var i = 0; i < patch.Count; i++)
                 foreach (var next in patch[i].Beside())
-                    if (!patchOf.ContainsKey(next) && columns.TryGetValue(next, out var other) && !other.Held
-                        && SamePatch(column, other))
+                    if (!patchOf.ContainsKey(next) && columns.TryGetValue(next, out var other) && SamePatch(column, other))
                     {
                         patchOf[next] = patches.Count;
                         patch.Add(next);

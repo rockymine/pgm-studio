@@ -77,7 +77,7 @@ internal sealed class OwnCourses
             var covered = top == lowest && TerrainPainter.ColumnBlocks(cell.X, cell.Z, part.Column, part.Paint.Theme, teamDamage, whole.Sample, ground, part.Turn)
                 .Any(block => block.Y == lowest && TerrainProfile.Covers(block.Id));
             var column = whole.Column with { SurfaceTop = top, Covered = covered, Structure = false };
-            return new ColumnDecision(column, whole.Sample, paint, PaintRule.First(paint.Rules, cell, column, whole.Sample), null, TerrainPainter.TurnOf(_images, paint));
+            return new ColumnDecision(column, whole.Sample, paint, null, TerrainPainter.TurnOf(_images, paint));
         }
     }
 

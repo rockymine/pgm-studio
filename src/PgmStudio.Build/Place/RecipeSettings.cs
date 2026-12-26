@@ -216,9 +216,6 @@ public sealed record FluidSettings(IReadOnlyList<FluidBody> Bodies, BlockState F
 {
     /// <summary>The blocks under the fluid that lose their grass.</summary>
     public IReadOnlyList<LaidBlock> Bared { get; init; } = [];
-
-    /// <summary>The bed blocks a water's paint rules lay, over any bank.</summary>
-    public IReadOnlyList<LaidBlock> Ruled { get; init; } = [];
 }
 
 /// <summary>What the copy of a map at one of its stages is built from.</summary>

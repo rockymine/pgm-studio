@@ -4,51 +4,34 @@ namespace PgmStudio.Build.Paint;
 
 /// <summary>How much ground one paint rule takes.</summary>
 /// <param name="Rule">The rule's id.</param>
-/// <param name="Columns">The columns it lays.</param>
-/// <param name="Shadowed">The columns an earlier rule takes from it.</param>
+/// <param name="Columns">The columns that show it.</param>
+/// <param name="Shadowed">The columns a later rule lies over it.</param>
 /// <param name="Runs">Its columns as z, first x, last x.</param>
 /// <param name="Judged">Whether this read judged the rule.</param>
 public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
 
-/// <summary>The ground each paint rule takes over a board's decided columns (<see cref="TerrainPainter.Decide"/>).
-/// A column is the rule's that laid its surface, and every rule after that one in the column's list which meets the
-/// column too is shadowed there.</summary>
+/// <summary>What is left to see of each paint rule once every later one lies over it.</summary>
 public static class PaintRuleClaims
 {
-    /// <summary>One claim per rule with an id, in the order the rules are listed, a rule laying nothing
-    /// included.</summary>
-    public static IReadOnlyList<PaintRuleClaim> Of(IEnumerable<KeyValuePair<Column, ColumnDecision>> decided)
+    /// <summary>One claim for each rule with an id, in the order of the rules.</summary>
+    /// <param name="laid">Each rule with its columns, or null where they are not known.</param>
+    public static IReadOnlyList<PaintRuleClaim> Of(IReadOnlyList<(string Rule, Columns? Columns)> laid)
     {
-        var laid = new Dictionary<string, List<Column>>(StringComparer.Ordinal);
-        var shadowed = new Dictionary<string, int>(StringComparer.Ordinal);
-        var listed = new List<string>();
-        foreach (var (cell, decision) in decided)
+        var (claims, over) = (new List<PaintRuleClaim>(), Columns.Empty);
+        foreach (var (rule, columns) in laid.Reverse())
         {
-            if (decision.Paint.Rules is not { Count: > 0 } rules) continue;
-            foreach (var rule in rules)
-                if (rule.Id.Length > 0 && !laid.ContainsKey(rule.Id))
-                {
-                    listed.Add(rule.Id);
-                    laid[rule.Id] = [];
-                }
-            if (decision.Rule is not { } winner) continue;
-            if (winner.Id.Length > 0 && laid.TryGetValue(winner.Id, out var cells)) cells.Add(cell);
-            var won = IndexOf(rules, winner);
-            for (var later = won + 1; won >= 0 && later < rules.Count; later++)
-                if (rules[later].Id.Length > 0 && rules[later].Meets(cell, decision.Column, decision.Sample))
-                    shadowed[rules[later].Id] = shadowed.GetValueOrDefault(rules[later].Id) + 1;
+            if (columns is not { } taken) claims.Add(new PaintRuleClaim(rule, 0, 0, [], Judged: false));
+            else
+            {
+                var shown = taken.Except(over);
+                claims.Add(new PaintRuleClaim(rule, shown.Count, taken.Count - shown.Count, Runs(shown)));
+                over = over.Union(taken);
+            }
         }
-        return [.. listed.Select(id => new PaintRuleClaim(id, laid[id].Count, shadowed.GetValueOrDefault(id), Runs(laid[id])))];
+        return [.. claims.Where(claim => claim.Rule.Length > 0).Reverse()];
     }
 
-    private static int IndexOf(IReadOnlyList<PaintRule> rules, PaintRule rule)
-    {
-        for (var index = 0; index < rules.Count; index++)
-            if (ReferenceEquals(rules[index], rule) || rule.Id.Length > 0 && rules[index].Id == rule.Id) return index;
-        return -1;
-    }
-
-    private static List<int> Runs(List<Column> cells)
+    private static List<int> Runs(Columns cells)
     {
         var runs = new List<int>();
         foreach (var row in cells.GroupBy(cell => cell.Z).OrderBy(group => group.Key))

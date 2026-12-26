@@ -264,7 +264,7 @@ public sealed class WorldProvenanceFileTests
                 new(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "dip", 0))
                     { Removed = [new StepPart("door", new Dictionary<Column, CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) })] },
                 new(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "meadow", 0))
-                    { Coloured = [new StepPart("surface rule scree", RecordFixtures.Courses([(0, 0)], 20, 20)), new StepPart("fill", RecordFixtures.Courses([(1, 0)], 1, 3))] },
+                    { Coloured = [new StepPart("surface", RecordFixtures.Courses([(0, 0)], 20, 20)), new StepPart("fill", RecordFixtures.Courses([(1, 0)], 1, 3))] },
             ];
             var written = new WorldProvenance();
             foreach (var step in steps) written.AddStep(step);
@@ -272,7 +272,7 @@ public sealed class WorldProvenanceFileTests
 
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.Steps.Select(Told)).IsEquivalentTo(written.Steps.Select(Told), TUnit.Assertions.Enums.CollectionOrdering.Matching);
-            await Assert.That(read.BlockAt(0, 20, 0)!.Value.Name).IsEqualTo("shape:lane#0 roof, paint:meadow#0 surface rule scree");
+            await Assert.That(read.BlockAt(0, 20, 0)!.Value.Name).IsEqualTo("shape:lane#0 roof, paint:meadow#0 surface");
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

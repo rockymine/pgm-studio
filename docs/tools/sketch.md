@@ -2126,7 +2126,7 @@ does not read as a material is dropped and the water lays no bed; it is not refu
 **No grass lies under water, unless a fluid's own `bank` names it.** Where a fluid states no bed, the ground under it keeps what its theme laid. Grass,
 podzol, mycelium and farmland under a fluid take the first block below them that is none of these, and dirt where
 there is none. A block under a building turns to dirt instead, since a house has no theme to show. Lava counts as
-water does, and the swap follows the paint, so a paint rule cannot lay grass under either.
+water does, and a paint rule that would lay grass under either lays that first block instead.
 
 **Water that runs off the ground falls.** A wet column with a side that has no ground — a cell no layer built
 terrain on, the board's edge or a hole in it — pours a column of flowing water (id 8, data 8) into the cell past
@@ -2222,11 +2222,11 @@ it is bound to. The order is the order a column is built: the paint under everyt
 the finish stamped where a room stands.
 
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
-(`SketchPaintRuleList`) holds the board's `paint[]` in the order a column meets them, each row a rule's name with
+(`SketchPaintRuleList`) holds the board's `paint[]`, a lower row over a higher one, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
 picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the warning colour *claims
-none* and *claims none: an earlier rule wins* where it meets ground a rule above it lays; hovering a row tints its
-columns on the canvas. *+* adds a rule at the end and opens it, and how a column reads the list is the section's help, behind
+none* and *claims none: a later rule lies over it* where the rules under it in the list cover all it lays; hovering a row tints its
+columns on the canvas. *+* adds a rule at the end and opens it, and how the rules lie over each other is the section's help, behind
 the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading. Picking a rule closes any group or shape and opens the rule's inspector
 (`SketchPaintRuleInspector`): its *Name*, with the eye in its header; its *Material*, a block or a library
 pattern, reading *Choose a material* until one is picked; and its *Mask*, which says where and how the material is
@@ -3284,8 +3284,8 @@ drawing, and which answer in a raster it can actually open.
 
 **Three read the sketch itself.** `POST .../sketch/paint` runs the real painter and answers the surface as
 palette-indexed runs — the exact colour of every footprint cell, which is how a Voronoi reads as its cells
-rather than as an average — and beside them the columns each paint rule lays and the columns it meets where a rule
-before it lays. `POST .../sketch/relief[?interval=][&step=]` answers the traced contour lines per group
+rather than as an average — and beside them the columns that show each paint rule and the columns a later
+rule lies over. `POST .../sketch/relief[?interval=][&step=]` answers the traced contour lines per group
 over the built columns, with every modifier run, as flat `[x, z, x, z, …]` runs. The terrain in **numbers** is
 read off the stored board: `slopes`, `transect` and `column` (`docs/world-scan/read-backs.md`).
 `POST .../sketch/columns` answers the whole built world as per-column runs; it is the heaviest of the three (it builds the map, and the answer is kept with the built

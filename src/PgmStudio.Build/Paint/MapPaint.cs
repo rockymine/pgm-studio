@@ -10,14 +10,8 @@ namespace PgmStudio.Build.Paint;
 /// <param name="At">What paints a cell of a layer.</param>
 public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> Themes, IReadOnlyList<Frame> Images, Func<string, int, int, CellPaint> At)
 {
-    /// <summary>The ids of the rules held to a fluid.</summary>
-    public IReadOnlyList<string> Waters { get; init; } = [];
-
-    /// <summary>Those rules, once laid.</summary>
-    public IReadOnlyList<PaintRule> Held { get; init; } = [];
-
-    /// <summary>This paint with those rules laid.</summary>
-    public Func<Func<string, double, IReadOnlySet<Column>>, MapPaint>? Wetted { get; init; }
+    /// <summary>The paint rules in the order they lie over each other.</summary>
+    public IReadOnlyList<PaintRule> Rules { get; init; } = [];
 
     /// <summary>What paints a cell of a layer, or of the ground where none is named.</summary>
     public CellPaint Over(string? layer, int x, int z) => At(layer is { Length: > 0 } ? layer : LayoutText.GroundId, x, z);

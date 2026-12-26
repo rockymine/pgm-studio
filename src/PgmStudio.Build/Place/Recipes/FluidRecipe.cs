@@ -31,7 +31,6 @@ public static class FluidRecipe
             new StampPart(StampParts.Bank, body.Bank is null ? [] : [.. body.Shore.Select(shore => Banked(body, shore.At, shore.Course))]),
         });
         return new Stamp([.. parts.Prepend(new StampPart(StampParts.Bed, settings.Bared))
-            .Append(new StampPart(StampParts.Bed, settings.Ruled))
             .Append(StampPart.Of(StampParts.Fall, settings.Falls, Blocks.FallingWater)).Where(part => part.Blocks.Count > 0)]);
     }
 }
