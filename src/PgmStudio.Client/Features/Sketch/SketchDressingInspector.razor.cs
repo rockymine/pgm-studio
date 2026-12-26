@@ -345,7 +345,7 @@ public partial class SketchDressingInspector
     /// that, so a change made while one is out is asked when it lands — only the newest, never every step.</summary>
     private async Task RefreshPreview()
     {
-        if (prop is null || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
+        if (prop is null || kind == PieceKinds.Paint || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
         // The prop plus the recipes it names: the preview reads a registry of one off the prop itself, which
         // is how a placement is drawn without the document it belongs to.
         var asked = (JsonObject)prop.DeepClone();
