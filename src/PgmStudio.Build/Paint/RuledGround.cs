@@ -10,7 +10,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Paint;
 
 /// <summary>The top of the ground in one column, as a paint rule meets it.</summary>
-/// <param name="Top">Its highest block but air and fluid.</param>
+/// <param name="Top">Its highest block that is full or painted.</param>
 /// <param name="Open">Whether no full block lies on it, water aside.</param>
 /// <param name="Courses">The courses a rule may lay.</param>
 /// <param name="Image">The image of the theme piece that painted it.</param>
@@ -81,13 +81,13 @@ public sealed class RuledGround
         var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
-        bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid);
+        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } paint ? paint : null;
+        bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
         if (ground.IsEmpty) return null;
         var top = ground.Highest;
         while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
         if (top < 1 || At(top).Id == Blocks.Bedrock) return null;
 
-        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } paint ? paint : null;
         var courses = default(CourseSet);
         for (var y = top; y > Math.Max(0, top - depth); y--)
         {

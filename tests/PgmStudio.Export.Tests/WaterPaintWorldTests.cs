@@ -156,19 +156,22 @@ public sealed class WaterPaintWorldTests
     [Test]
     public async Task A_rule_lays_on_the_floor_of_a_shaft_and_nothing_in_its_air()
     {
-        const string trench = """
+        const string plain = """
             {"modifiers":[{"id":"hill","op":"level","top":30,"inner":1,"outer":1,"mask":{"areas":[{"type":"polygon","vertices":[[-10,-20],[10,-20],[10,20],[-10,20]]}],"mirror":false}},
                           {"id":"cut","op":"shaft","floor":4,"dress":false,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":4}],"mirror":false}}],
-             "paint":[{"id":"sand","material":{"kind":"solid","id":12}}],
+             "paint":[],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]}}]}
             """;
-        var built = BuiltWorlds.Of(trench, new MapIntent(), pastRefusals: true);
+        var bare = BuiltWorlds.Of(plain, new MapIntent(), pastRefusals: true);
+        var built = BuiltWorlds.Of(plain.Replace("\"paint\":[]", "\"paint\":[{\"id\":\"sand\",\"material\":{\"kind\":\"solid\",\"id\":12}}]"), new MapIntent(), pastRefusals: true);
+        static int Rungs(BuiltWorld map) => map.Surface!.Keys.Sum(cell => Enumerable.Range(0, 31).Count(y => map.World.GetBlock(cell.X, y, cell.Z).Id == Ladder));
         int Id(Column cell, int y) => built.World.GetBlock(cell.X, y, cell.Z).Id;
 
         int Top(Column cell) => Enumerable.Range(0, 31).Last(y => Id(cell, y) is not (0 or Ladder));
 
         await Assert.That(built.Surface!.Keys.Count(cell => Top(cell) < built.Surface![cell] - 1)).IsGreaterThan(20).Because("the shaft is open to the sky");
+        await Assert.That(Rungs(built)).IsEqualTo(Rungs(bare)).And.IsGreaterThan(10);
         await Assert.That(built.Surface!.Keys.Where(cell => Id(cell, Top(cell)) != Sand)).IsEmpty();
         await Assert.That(built.Surface!.Keys.Sum(cell => Enumerable.Range(0, 31).Count(y => Id(cell, y) == Sand))).IsEqualTo(built.Surface!.Count);
     }
