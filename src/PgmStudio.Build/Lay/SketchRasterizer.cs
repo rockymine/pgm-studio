@@ -141,7 +141,6 @@ public static class SketchRasterizer
 
     private const int LevelBeforeMouth = 3;
 
-    // A column of a hall's floor a modifier moved, on the image it lies on.
     private readonly record struct FloorMove(string Modifier, string Layer, Column Cell, int Before, int After);
 
     private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch, List<int>? changed = null,

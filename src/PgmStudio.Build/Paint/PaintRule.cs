@@ -17,7 +17,7 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     /// <summary>The id of the house whose own blocks the rule paints, or null for a rule that paints the ground.</summary>
     public string? House { get; init; }
 
-    /// <summary>The hall and the parts of it the rule paints, or null for a rule that names no part of one.</summary>
+    /// <summary>The hall and parts the rule paints, or null where it names none.</summary>
     public (string Id, IReadOnlyList<string> Parts)? Hall { get; init; }
 
     /// <summary>What it paints, in words, as the read of the rules answers it.</summary>

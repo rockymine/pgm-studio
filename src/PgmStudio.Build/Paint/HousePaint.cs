@@ -65,7 +65,6 @@ public static class HousePaint
         }
     }
 
-    // What the house states takes over exactly what the rule laid or took, so a house cut by another is still noticed.
     private static void Restate(BuildSite site, PieceId house, IReadOnlyList<LaidBlock> blocks)
     {
         var stamps = site.Dressing.Stamps;

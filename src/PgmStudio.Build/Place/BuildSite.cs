@@ -87,7 +87,7 @@ public sealed class BuildSite
     /// <summary>What the masks of a piece look at here.</summary>
     public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
 
-    /// <summary>The blocks an id filled, dug or gave its material, on all images; of a house, the blocks it owns.</summary>
+    /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="id">The id of a shape, a modifier, a fluid or a house.</param>
     /// <param name="parts">The parts of a house or a hall that count, or null for all of it.</param>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)

@@ -163,7 +163,7 @@ public static class PaintRuleFields
     internal static HashSet<string> Houses(SketchLayout layout) =>
         [.. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == PieceKinds.House).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
-    /// <summary>The house whose own blocks <paramref name="rule"/> paints, the first it names at the block itself, or null for one that paints the ground.</summary>
+    /// <summary>The house whose blocks <paramref name="rule"/> paints, or null for the ground.</summary>
     internal static string? PaintedHouse(SketchPaintRuleJson rule, IReadOnlySet<string> houses) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, houses) && !mask!.Not)?.Of;
 

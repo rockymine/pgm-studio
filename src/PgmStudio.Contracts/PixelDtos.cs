@@ -30,7 +30,7 @@ public sealed record BlockPixelsDto(
 /// <param name="Rules">One entry per paint rule, a later one over an earlier one.</param>
 public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRuleClaimDto> Rules);
 
-/// <summary>One paint rule's ground, seen from above.</summary>
+/// <summary>One paint rule's claim.</summary>
 /// <param name="Rule">Which rule.</param>
 /// <param name="Columns">How many columns it takes.</param>
 /// <param name="Shadowed">How many a later rule lies over.</param>

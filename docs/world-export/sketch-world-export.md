@@ -154,7 +154,9 @@ are the bands, such as `surface`. A course the paint left stone is coloured by i
 rules run in the order of the list, so a later one lies over an earlier one. A rule lays on the top of the ground of a
 column, a river bed included, and on nothing another piece covers. Its `depth` ends at the first course that is no
 ground of its own: a gap, or a shape stating its own material, which keeps it. A rule with a `patchFloor` leaves out
-each connected patch of it with fewer columns.
+each connected patch of it with fewer columns. A rule `of` a house is a step of `paint:rule:<id>` over the house's
+blocks, laid after the houses with every rule after it; the house's record takes the painted blocks, so it still stands
+whole. The floor inside a house's walls is recorded as `floor` whether a surface is laid over the foundation or not.
 
 **The biome is a step that holds no block.** `biome:biome#0` says that the map states a biome field and that it was laid.
 The biomes themselves are in the region files, one for each column.

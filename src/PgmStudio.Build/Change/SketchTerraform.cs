@@ -16,7 +16,7 @@ internal static class SketchTerraform
                                                       List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
         RunStack(sketch, segments, lofted, changed, moves);
 
-    /// <summary>The floors of halls as the modifiers that name them leave them, in list order.</summary>
+    /// <summary>Hall floors after the modifiers that name them.</summary>
     /// <param name="sketch">The layout.</param>
     /// <param name="floors">Per hall shape, its id, tops as y and starting y.</param>
     /// <param name="held">The columns that keep their stated top.</param>
