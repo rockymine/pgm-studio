@@ -41,6 +41,9 @@ public class StatedOutline
     /// <summary>Degrees an ellipse or a solid is turned from east toward south.</summary>
     [JsonPropertyName("turn")] public double? Turn { get; set; }
 
+    /// <summary>How a <c>polyline</c> stops: <c>square</c> where absent, <c>round</c>, or <c>tapered</c>, narrow at both ends.</summary>
+    [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Ends { get; set; }
+
     /// <summary>How the edge of a ground or paint <c>polyline</c> wanders; absent, it is even.</summary>
     [JsonPropertyName("rough"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StatedRough? Rough { get; set; }
 }

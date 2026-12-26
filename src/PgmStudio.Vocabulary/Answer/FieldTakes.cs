@@ -93,6 +93,18 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
     private static string Written(double number) => number.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
+/// <summary>A number and the least it may be where it stands.</summary>
+/// <param name="Unit">What the number counts, in the plural.</param>
+public sealed record NumberOver(string Unit) : FieldTakes<(double Number, double Least)?>
+{
+    public override string Fault => FieldFaults.OutOfRange;
+
+    public override string Spoken(IReadOnlyCollection<string> ids) => $"a number of {Unit} that grows with the rest of the statement";
+
+    public override FieldMiss? Miss((double Number, double Least)? value, FieldRow row, IReadOnlyCollection<string> ids) =>
+        new NumberIn(Unit, Least: Math.Ceiling(Math.Round(value!.Value.Least * 10, 6)) / 10).Miss(value.Value.Number, row, ids);
+}
+
 /// <summary>Numbers that all have an end, read as the name of the first field that holds one without, or null.</summary>
 public sealed record FiniteNumbers : FieldTakes<string?>
 {

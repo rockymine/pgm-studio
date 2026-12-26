@@ -92,7 +92,7 @@ public sealed class SketchImages(SketchLayout? layout)
     public IReadOnlyList<PaintedArea> Of(PaintOutlineJson outline)
     {
         if (OutlineReader.ShapeOf(outline) is not { } shape) return [];
-        var drawn = shape.Kind == ShapeKind.Line ? OutlineReader.BandOf(outline, shape.Points, outline.Ends) : shape;
+        var drawn = shape.Kind == ShapeKind.Line ? OutlineReader.BandOf(outline, shape.Points) : shape;
         var cells = drawn.Cells().ToList();
         var middle = drawn.Kind != ShapeKind.Line ? null : drawn.Points.Select(point => Column.Holding(point[0], point[1])).ToList();
         return

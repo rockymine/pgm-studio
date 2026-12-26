@@ -100,14 +100,52 @@ public sealed class RoughLineTests
     [Test]
     [Arguments(""" "rough":null """)]
     [Arguments(""" "rough":{"cell":8,"share":0} """)]
-    [Arguments(""" "rough":{"cell":2.5,"share":0.5,"seed":3} """)]
+    [Arguments(""" "rough":{"cell":2.5,"share":0.25,"seed":3} """)]
     public async Task A_line_takes_a_rough_edge(string fields) => await Assert.That(Said(Wall(fields))).IsEmpty();
+
+    private static IEnumerable<Finding> Loose(string shapes, string rest = "") =>
+        SketchLayoutCheck.Check("""{"layers":[{"id":"ground","layout":{"shapes":[""" + shapes + "]}}]" + rest + "}").Where(finding => finding.Rule == SketchRules.RoughEdgeLoose);
+
+    private static (int Loose, int Holes) Pieces(double halfWidth, double cell, double share, uint seed)
+    {
+        var cells = Columns.Of(SketchRasterizer.ShapeOf(new()
+        {
+            Type = ShapeKinds.Polyline, Radius = halfWidth, Rough = Rough(seed, share, cell), Vertices = [[0, 0], [40, 12], [80, 0]],
+        }).Cells());
+        var beside = Columns.Of(cells.Bounds.Grown(1).CellsAlongZ()).Except(cells);
+        return (cells.Components(Neighbours.Eight).Count - 1, beside.Components().Count - 1);
+    }
+
+    [Test]
+    [Arguments(8.0, 8.0, 0.3)]
+    [Arguments(5.0, 8.4, 0.5)]
+    [Arguments(8.0, 13.4, 0.5)]
+    [Arguments(3.0, 3.0, 0.3)]
+    public async Task An_edge_within_the_limit_all_but_always_stays_in_one_piece(double halfWidth, double cell, double share)
+    {
+        await Assert.That(Enumerable.Range(0, 40).Count(seed => Pieces(halfWidth, cell, share, (uint)seed) != (0, 0))).IsLessThanOrEqualTo(1);
+        var rough = FormattableString.Invariant($"\"radius\":{halfWidth},\"rough\":{{\"cell\":{cell},\"share\":{share}}}");
+        await Assert.That(Loose("{\"id\":\"wall\",\"type\":\"polyline\",\"vertices\":[[0,0],[80,0]]," + rough + "}")).IsEmpty();
+    }
+
+    [Test]
+    public async Task An_edge_past_the_limit_comes_loose_and_the_complaint_names_the_cell_it_needs()
+    {
+        await Assert.That(Enumerable.Range(0, 40).Count(seed => Pieces(8, 5, 0.5, (uint)seed) != (0, 0))).IsGreaterThan(10);
+
+        const string rough = """ "type":"polyline","vertices":[[0,0],[80,0]],"radius":8,"rough":{"cell":5,"share":0.5} """;
+        var ground = Loose("{\"id\":\"wall\"," + rough + "}").Single();
+        await Assert.That(ground.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(ground.Message).IsEqualTo("shape 'wall' has a cell of 5 blocks, less than 13.4 blocks: blocks come loose from its edge");
+        var paint = Loose("", ",\"paint\":[{\"id\":\"road\",\"material\":{\"kind\":\"solid\",\"id\":1},\"outline\":{" + rough + "}}]").Single();
+        await Assert.That(paint.Field).IsEqualTo("paint[0].outline.rough.cell");
+    }
 
     [Test]
     [Arguments(""" "rough":{} """, 2)]
     [Arguments(""" "rough":{"cell":8} """, 1)]
     [Arguments(""" "rough":{"share":0.3} """, 1)]
-    [Arguments(""" "rough":{"cell":1,"share":0.3} """, 1)]
+    [Arguments(""" "rough":{"cell":1,"share":0.1} """, 1)]
     [Arguments(""" "rough":{"cell":8,"share":0.6} """, 1)]
     [Arguments(""" "rough":{"cell":8,"share":-0.1} """, 1)]
     [Arguments(""" "rough":{"cell":8,"share":0.3},"sides":{"left":{"setback":[4,6],"rise":[2,4]}} """, 1)]

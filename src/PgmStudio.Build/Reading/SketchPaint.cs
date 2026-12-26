@@ -48,10 +48,6 @@ public sealed class PaintOutlineJson : StatedOutline
     /// <summary>The id of the modifier or the place whose ground it takes, in place of a drawn outline.</summary>
     [JsonPropertyName("of"), JsonPropertyOrder(-2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Of { get; set; }
-
-    /// <summary>How a <c>polyline</c> stops: <c>square</c>, <c>round</c> or <c>tapered</c>, narrow at both ends; absent, square.</summary>
-    [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Ends { get; set; }
 }
 
 /// <summary>One thing a paint rule asks of a block before it lays there.</summary>

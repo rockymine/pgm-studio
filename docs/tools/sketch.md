@@ -643,8 +643,9 @@ reads as a flowing wall rather than a chain of chords. Nothing has to be stated 
 rasterizer does with every polyline. `ends` decides how the band stops at its first and last point: `square`, the
 default, cuts it there, `round` closes each end with a half circle of the half width, and `tapered` narrows the
 band toward both ends. `rough` lets both edges wander: `cell` is the width of the widest
-bump in blocks, `share` the most the edge moves, as a share of its distance from the middle (0 to 0.5), and `seed`
-draws other bumps. It is read at the block, so the points a line is drawn through do not change its edge. `opus5-millrace`'s canal
+bump in blocks, `share` how far the edge moves (0 to 0.5), and `seed` draws other bumps. At a share of 0.5 the edge
+reaches from two thirds to twice the half width, at 0.3 from three quarters to one and a half times it. Where `share` times
+the half width is more than 0.3 of `cell`, blocks come loose from the edge, and `SK40` names the cell it needs. It is read at the block, so the points a line is drawn through do not change its edge. `opus5-millrace`'s canal
 walls are the worked example: `wall-s` is four points with `radius 1`, and it draws as a curve.
 
 **A band that laps itself loses the lap, and `SK25` says so.** The two offset edges are one ring and a ring is

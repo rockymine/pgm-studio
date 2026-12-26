@@ -1571,7 +1571,7 @@ public static class SketchRasterizer
     /// <summary>The plan shape a sketch shape is drawn as: its outline, its columns and a solid's body.</summary>
     public static Shape ShapeOf(SketchShape s) => s.Type switch
     {
-        ShapeKinds.Polyline => OutlineReader.BandOf(s, PointsOf(s), s.Ends),
+        ShapeKinds.Polyline => OutlineReader.BandOf(s, PointsOf(s)),
         ShapeKinds.Box or ShapeKinds.Cylinder or ShapeKinds.Sphere => Shape.Of(SketchSolids.BodyOf(s)!),
         ShapeKinds.Polygon =>
             OutlineReader.ShapeOf(new StatedOutline { Type = s.Type, Vertices = PointsOf(s), Controls = s.Controls }) ?? Shape.Area([]),

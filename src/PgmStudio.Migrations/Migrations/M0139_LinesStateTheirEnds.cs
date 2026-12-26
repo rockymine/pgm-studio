@@ -48,7 +48,7 @@ public sealed class M0139_LinesStateTheirEnds : Migration
         if (Word(shape, "type") is null or "polyline")
         {
             if (edge == "tapered" || round) shape["ends"] = edge == "tapered" ? "tapered" : "round";
-            if (edge == "rough" && shape["sides"] is not JsonObject)
+            if (edge == "rough" && shape["sides"] is not JsonObject && Word(shape, "role") is null && Word(shape, "operation") != "enclose")
                 shape["rough"] = new JsonObject { ["cell"] = 8, ["share"] = 0.45, ["seed"] = seed?.DeepClone() ?? 0 };
         }
         if (seed is not null && shape["sides"] is JsonObject) shape["seed"] = seed;

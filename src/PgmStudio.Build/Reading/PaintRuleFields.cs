@@ -49,16 +49,13 @@ public static class PaintRuleFields
     [
         .. OutlineFields.Rows<SketchLayout>(
             new OutlineUse(Layout, "paint[].outline", OutlineKinds.Painted, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint, [OutlineKinds.Polygon],
-                [OutlineKinds.Polyline]),
+                [.. OutlineReader.LineEndsNamed.Keys], [OutlineKinds.Polyline]),
             layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of: null or "" })
                 .Select(entry => new OutlineAt(entry.Rule.Outline!, $"paint[{entry.At}].outline", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))),
         new FieldRow<SketchLayout, string?>(Layout, "paint[].outline", "field", RequestRules.Unread, Severity.Complaint, new WordOf(["of"]),
             layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of.Length: > 0 }).SelectMany(entry => Drawn(entry.Rule.Outline!)
                 .Select(field => new FieldPlace<string?>($"paint[{entry.At}].outline.{field}", field, $"the outline of paint rule '{entry.Rule.Id}'", [entry.Rule.Id])))),
         Said("label", RequestRules.Unreadable, Severity.Refusal, new WordOf(PaintLabels.All), rule => rule.Label),
-        Said("outline.ends", RequestRules.Unreadable, Severity.Refusal, new WordOf([.. OutlineReader.LineEndsNamed.Keys]), rule => rule.Outline?.Ends),
-        Said("outline.ends", RequestRules.Unread, Severity.Complaint, new TextThat("the ends of a `polyline`", _ => false),
-            rule => rule.Outline is { Type: not OutlineKinds.Polyline } outline ? outline.Ends : null),
         Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
             rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
         Word("kind", "kind", MaskKinds.All, mask => mask.Kind, mustState: true),

@@ -33,6 +33,8 @@ public sealed class LinesStateTheirEndsMigrationTests
     [Arguments(""" "type":"polyline","stroke_edge":"rough","stroke_seed":7 """, """ "type":"polyline","rough":{"cell":8,"share":0.45,"seed":7} """)]
     [Arguments(""" "type":"polyline","stroke_edge":"rough","stroke_ends":"round" """, """ "type":"polyline","ends":"round","rough":{"cell":8,"share":0.45,"seed":0} """)]
     [Arguments(""" "type":"polyline","sides":{"run":3},"stroke_edge":"rough","stroke_seed":7 """, """ "type":"polyline","sides":{"run":3},"seed":7 """)]
+    [Arguments(""" "type":"polyline","role":"wool_room","stroke_edge":"rough","stroke_seed":7 """, """ "type":"polyline","role":"wool_room" """)]
+    [Arguments(""" "type":"polyline","operation":"enclose","stroke_edge":"rough","stroke_seed":7 """, """ "type":"polyline","operation":"enclose" """)]
     [Arguments(""" "type":"rectangle","stroke_edge":"rough","stroke_seed":7 """, """ "type":"rectangle" """)]
     [Arguments(""" "stroke_edge":"rough","stroke_seed":7 """, """ "rough":{"cell":8,"share":0.45,"seed":7} """)]
     public async Task A_rough_line_stays_a_line_and_states_its_rough_edge(string before, string after)

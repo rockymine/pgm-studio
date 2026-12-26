@@ -31,10 +31,9 @@ public static class OutlineReader
     /// <summary>The band of a polyline <paramref name="outline"/>, its edge wandering where it states <c>rough</c>.</summary>
     /// <param name="outline">The outline the band is of.</param>
     /// <param name="points">The points it was drawn through.</param>
-    /// <param name="ends">The word for how it stops, or null.</param>
-    internal static Shape BandOf(StatedOutline outline, IReadOnlyList<double[]> points, string? ends)
+    internal static Shape BandOf(StatedOutline outline, IReadOnlyList<double[]> points)
     {
-        var stop = LineEndsNamed.GetValueOrDefault(ends ?? "");
+        var stop = LineEndsNamed.GetValueOrDefault(outline.Ends ?? "");
         var widths = outline.Rough is not { Share: > 0 and var share, Cell: { } cell } rough ? null
             : LineWidths.ByPlace(WidthOf(new Roughness(share, cell, RoughOctaves), unchecked((int)(rough.Seed ?? 0))), stop == LineEnds.Tapered);
         return Shape.Line(Centreline.Of(points), outline.Radius ?? 0, stop, widths);

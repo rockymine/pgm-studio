@@ -359,9 +359,6 @@ public sealed class SketchShape : StatedOutline
     // A path is the one shape not stored as its own outline: Vertices are an OPEN centerline and Radius its
     // half-width, and the band those imply is derived wherever a ring is wanted. That keeps it editable as
     // the line it was drawn as while every consumer below still sees a ring.
-    /// <summary>How a polyline stops: <c>square</c> where absent, <c>round</c>, or <c>tapered</c>, narrow at both ends.</summary>
-    [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Ends { get; set; }
-
     /// <summary>The seed the ground beside a polyline is drawn from, where it states <see cref="Sides"/>.</summary>
     [JsonPropertyName("seed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public uint? Seed { get; set; }
 
