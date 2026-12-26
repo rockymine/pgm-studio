@@ -40,6 +40,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
             new QueryWord("fov", "The picture's own `fov`.", Min: 30, Max: 110),
             new QueryWord("width", "The picture's width, which the pixels are counted in.", Min: 160, Max: 1920),
             new QueryWord("height", "The picture's height.", Min: 90, Max: 1080),
+            new QueryWord("cut", "The picture's own `cut`.", ["0", "1"]),
             new QueryWord("at", "One pixel, as `x,y` from the picture's top-left corner: answers the block its "
                 + "ray hits and the ground under it."),
             new QueryWord("box", "A rectangle, as two opposite corners `x,y,x,y`: answers every ground column "
@@ -92,7 +93,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
         EyePickDto? answer;
         using (await EyeRenders.TurnAsync(ct))
         {
-            var scene = EyeRenders.Scene(read.Built, set, aim.Flat);
+            var scene = EyeRenders.Scene(read.Built, set, aim.Flat, aim.On(read.Built).Only);
             answer = aim.Resolve(scene) is ({ } camera, _) ? Pick(scene, aim, camera, mark, change) : null;
         }
         if (answer is null)

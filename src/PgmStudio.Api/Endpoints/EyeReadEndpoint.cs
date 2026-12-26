@@ -54,6 +54,8 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
             new QueryWord("fov", "Horizontal field of view, 30 to 110 degrees. Absent is 70, and 50 with a box or a block as `look`.", Min: 30, Max: 110),
             new QueryWord("width", "Pixels across, 160 to 1920. Absent is 960.", Min: 160, Max: 1920),
             new QueryWord("height", "Pixels down, 90 to 1080. Absent is 540.", Min: 90, Max: 1080),
+            new QueryWord("cut", "`1` draws only the blocks inside the box `look` names, so a house is seen without "
+                + "what stands round it. A box that ends under the roof shows its rooms.", ["0", "1"]),
             new QueryWord("flat", "`1` draws every sprite as its own mean colour — the picture the other reads "
                 + "draw, in perspective, so the difference texture makes can be seen.", ["0", "1"])));
     }
@@ -103,7 +105,7 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
             if (aim.Resolve(scene) is not ({ } camera, var how)) return null;
             var picture = scene.Draw(camera, aim.Width, aim.Height);
             return new EyeShot(picture.Png(), Describe(picture, camera, how));
-        });
+        }, aim.Only);
     }
 
     /// <summary>Which way a pitch looks, since the number alone leaves it to the reader: the game counts

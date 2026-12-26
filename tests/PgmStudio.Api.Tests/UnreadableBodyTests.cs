@@ -34,7 +34,7 @@ public sealed class UnreadableBodyTests
     [Arguments("/api/room-styles/preview")]
     [Arguments("/api/roof-styles")]
     [Arguments("/api/styles")]
-    [Arguments("/api/terrain/prop-preview")]
+    [Arguments("/api/preview")]
     [Arguments("/api/terrain/material-preview")]
     public async Task An_empty_body_is_refused_and_never_crashes(string route)
     {

@@ -61,16 +61,15 @@ internal static class EyeRenders
     /// where it has been asked before, else <paramref name="draw"/>'s over the world's scene. Null where the
     /// picture has nothing to draw, which is remembered the same way.</summary>
     public static EyeShot? Of(BuiltWorld world, BlockTextureSet textures, bool flat, string asked,
-                              Func<EyeScene, EyeShot?> draw)
+                              Func<EyeScene, EyeShot?> draw, BlockCuboid? only = null)
     {
         var held = HeldFor(world, textures);
-        return held.Shots.Of(Encoding.UTF8.GetBytes(asked), () => draw(SceneOf(held, world, flat)));
+        return held.Shots.Of(Encoding.UTF8.GetBytes(asked), () => draw(SceneOf(held, world, flat, only)));
     }
 
-    /// <summary>The scene <paramref name="world"/> is drawn from, the same one its pictures were, for a read
-    /// that casts rays through a picture rather than drawing one.</summary>
-    public static EyeScene Scene(BuiltWorld world, BlockTextureSet textures, bool flat) =>
-        SceneOf(HeldFor(world, textures), world, flat);
+    /// <summary>The scene <paramref name="world"/>'s pictures are drawn from, for a read that casts rays.</summary>
+    public static EyeScene Scene(BuiltWorld world, BlockTextureSet textures, bool flat, BlockCuboid? only = null) =>
+        SceneOf(HeldFor(world, textures), world, flat, only);
 
     private static Held HeldFor(BuiltWorld world, BlockTextureSet textures)
     {
@@ -82,8 +81,9 @@ internal static class EyeRenders
         return held;
     }
 
-    private static EyeScene SceneOf(Held held, BuiltWorld world, bool flat)
+    private static EyeScene SceneOf(Held held, BuiltWorld world, bool flat, BlockCuboid? only)
     {
+        if (only is { } box) return EyeScene.Of(world.World.Cut(box), held.Textures, flat);
         var slot = flat ? 1 : 0;
         return held.Scenes[slot] ??= EyeScene.Of(world.World, held.Textures, flat,
             HeightDifference.Floating(world.Provenance, blocks: 1, without: PieceKinds.Objectives));

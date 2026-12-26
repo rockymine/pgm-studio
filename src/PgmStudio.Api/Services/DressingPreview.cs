@@ -18,7 +18,7 @@ using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>Draws a prop from above and from the side by placing it on a sample patch.</summary>
+/// <summary>Places a prop on a sample patch: as it stands, and as the cards of a picker.</summary>
 public static class DressingPreview
 {
     private const int Span = 56;          // blocks across the sample
@@ -38,26 +38,13 @@ public static class DressingPreview
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
-    /// <summary>Both views of <paramref name="prop"/> over a sample patch finished with <paramref name="theme"/>.
-    /// The prop is re-centred on the sample first, so a card shows the prop rather than wherever on the map it
-    /// happens to stand.</summary>
-    public static DressingPreviewDto Views(PlacedProp prop, TerrainTheme theme, int cell = 5)
+    /// <summary>A placed prop from the side on a sample patch, as the SVG of a card without textures.</summary>
+    public static string Section(PlacedProp prop, TerrainTheme theme, int cell)
     {
-        var (plan, section, counts) = Rasters(prop, theme, cell);
-        return new DressingPreviewDto(plan.Svg(), section.Svg(), counts);
-    }
-
-    /// <summary>One view of a placed prop as PNG bytes — <c>plan</c> from above, <c>section</c> from the
-    /// side — or null for a view name that is neither. The same dressed patch <see cref="Views"/> draws.</summary>
-    public static byte[]? Png(PlacedProp prop, TerrainTheme theme, string view, int scale = 1)
-    {
-        var (plan, section, _) = Rasters(prop, theme, Cell);
-        return view switch
-        {
-            "plan" => plan.Scaled(scale).Png(),
-            "section" => section.Scaled(scale).Png(),
-            _ => null,
-        };
+        var span = SpanFor(prop);
+        var (world, _, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
+        var view = FromTheSide(world, ground);
+        return SectionSvg(view, TopCourse(view), cell);
     }
 
     /// <summary>A placed prop as the volume it stands as, for a picture that looks at it from outside: the
@@ -93,30 +80,6 @@ public static class DressingPreview
 
     /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
-
-    /// <summary>Pixels a block takes in a rastered view before the caller's scale.</summary>
-    private const int Cell = 5;
-
-    /// <summary>The views <see cref="Png"/> answers, first being the one it draws unasked.</summary>
-    public static readonly string[] PngViews = ["plan", "section"];
-
-    /// <summary>Both views as the pictures they are, encoding unchosen — plus what the pass placed. One
-    /// dressed patch feeds both, so the two encodings can never disagree about what stood on it.</summary>
-    private static (CellRaster Plan, CellRaster Section, DressingCountsDto Counts) Rasters(
-        PlacedProp prop, TerrainTheme theme, int cell)
-    {
-        // A marker is a few blocks across and an area is dozens, so one sample size would draw either a rock
-        // as four pixels or a meadow cropped to a corner. The patch is sized to the prop.
-        var span = SpanFor(prop);
-        var (world, placed, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
-        var plan = Above(world, ground, cell);
-
-        var view = FromTheSide(world, ground);
-        var section = SectionRaster(view, TopCourse(view), cell);
-
-        return (plan, section,
-            new DressingCountsDto(placed.Plants, placed.Boulders, placed.Trees, placed.FluidCells));
-    }
 
     /// <summary>The boulder forms at card size, each an actual rock, under the names the library's seeded
     /// boulders carry.</summary>

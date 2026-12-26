@@ -55,7 +55,8 @@ public static class BoardIsometric
         var blocks = Turn(Coloured(world, within), quarter);
         if (blocks.Count == 0) return null;
         var shown = blocks.Where(block => Shows(blocks, block.Key)).ToDictionary();
-        return Paint(shown, scale, $"{name} - isometric from the {Corners[Quarter(quarter)]}{Framed(within)}");
+        return Paint(shown, scale, name.Length == 0 ? ""
+            : $"{name} - isometric from the {Corners[Quarter(quarter)]}{Framed(within)}");
     }
 
     /// <summary>The blocks round every <see cref="Cavity.Underground"/> void without its ceiling, or null where there are none.</summary>

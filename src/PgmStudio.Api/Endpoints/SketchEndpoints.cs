@@ -201,24 +201,18 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent), Query<int?>("step", isRequired: false));
 
-        SketchPreview preview;
-        try
+        var places = await artifacts.LoadPlacesAsync(map.Id, ct);
+        var preview = await PostedLayout.BuildAsync(HttpContext, () =>
         {
-            var built = BuiltWorlds.Of(layoutJson, intent, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
-            preview = SketchPreviews.Of(built, layoutJson);
-            Complaints.Add(HttpContext, preview.Layout.AsComplaints());
+            var built = BuiltWorlds.Of(layoutJson, intent, placesJson: places);
+            var drawn = SketchPreviews.Of(built, layoutJson);
+            Complaints.Add(HttpContext, drawn.Layout.AsComplaints());
             Complaints.Add(HttpContext, built.Declines);
-            Complaints.Add(HttpContext, preview.Goals.AsComplaints());
-            Complaints.Add(HttpContext, preview.Sites);
-        }
-        // A dressing document that will not read is refused by name, exactly as the export refuses it — the
-        // preview and the export cannot disagree about what a malformed prop list is.
-        catch (DressingParseException fault)
-        { await Refusals.WriteAsync(HttpContext, 422, "decoration document invalid", [fault.Finding], ct); return; }
-        catch (Exception fault) when (fault is JsonException or ArgumentException
-                                          or InvalidOperationException or FormatException
-                                          or OverflowException or KeyNotFoundException)
-        { await Refusals.UnreadableAsync(HttpContext, "could not build layout", fault, ct); return; }
+            Complaints.Add(HttpContext, drawn.Goals.AsComplaints());
+            Complaints.Add(HttpContext, drawn.Sites);
+            return drawn;
+        }, ct);
+        if (preview is null) return;
 
         await Send.OkAsync(preview.Columns, ct);
     }
@@ -289,24 +283,11 @@ internal static class DressedBoard
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct);
         var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(http, ct), intent);
 
-        Findings document;
-        try { document = SketchLayoutCheck.Check(layoutJson); }
-        catch (JsonException fault)
-        { await Refusals.UnreadableAsync(http, "invalid layout", fault, ct); return null; }
-        Complaints.Add(http, document.AsComplaints());
+        if (!await PostedLayout.CheckAsync(http, layoutJson, ct)) return null;
 
-        BuiltWorld built;
-        try
-        {
-            built = BuiltWorlds.Of(layoutJson, intent,
-                placesJson: await artifacts.LoadPlacesAsync(mapId, ct));
-        }
-        catch (DressingParseException fault)
-        { await Refusals.WriteAsync(http, 422, "decoration document invalid", [fault.Finding], ct); return null; }
-        catch (Exception fault) when (fault is JsonException or ArgumentException
-                                          or InvalidOperationException or FormatException
-                                          or OverflowException or KeyNotFoundException)
-        { await Refusals.UnreadableAsync(http, "could not build layout", fault, ct); return null; }
+        var places = await artifacts.LoadPlacesAsync(mapId, ct);
+        var built = await PostedLayout.BuildAsync(http, () => BuiltWorlds.Of(layoutJson, intent, placesJson: places), ct);
+        if (built is null) return null;
 
         return (built, layoutJson, Claims(built));
     }
