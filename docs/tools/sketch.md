@@ -241,7 +241,7 @@ the marked shape's own footprint rather than what survives the layer's set algeb
 symmetry fan with its group, so a marked shape on a mirrored group keeps its images clear too.
 
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
-and is ground: five buckets whose choice is made per column by whether that column is an edge — a rim on the
+and is ground: five parts whose choice is made per column by whether that column is an edge — a rim on the
 lip, a wall down the riser, a surface over the middle. `material` states one `TerrainMaterial` and is what
 the shape is **made of**: one material over every course the shape adds, no rim, no wall, no surface depth. Which to reach for
 follows from the shape rather than from taste. Ground with a middle to it takes a theme; a thing with no
@@ -903,7 +903,7 @@ The flat entry plate stays the drawn layer's ground.
 **The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
 reaches every cell of the enclosure's layers (`Enclosure.ThingCells`): the floor, the fill, the bedrock ring, the
 passages, the treads, the cheek walls and the faces over a lower roof, on every image, and with none stated the
-map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
+map default does. The hall's lining is that theme's `wall` part: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
@@ -2117,7 +2117,7 @@ the ownership, of an earlier one. The cells carry the fan of the map's symmetry 
 second time.
 
 **A water's own bed is the modifier's `bed_material`.** The floor under the water and the beach at its edge are laid
-with the material the modifier states, a terrain material in the form a theme's buckets take (`{"kind": "solid",
+with the material the modifier states, a terrain material in the form a theme's parts take (`{"kind": "solid",
 "id": 13}`, a pattern, a band stack); the inspector's *Bed* row picks a block or one of the library's patterns. The
 word is not `bed`, which is a Canyon's flat floor share. A modifier that states none lays no bed. The dressing pass floods the cells one bed at a time, so a river and a
 coast of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
@@ -2180,7 +2180,7 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
 ### Theme
 
 One step: the map's paint, picked and placed. A theme is not authored here — that is the library's, and
-`library.md` is where a bucket, a material and the fourteen material kinds are written out. This phase takes
+`library.md` is where a part, a material and the fourteen material kinds are written out. This phase takes
 one of the board's themes in hand and puts it on the ground.
 
 **The board's themes are a strip at the foot of the canvas**, above the dock,
@@ -2248,9 +2248,9 @@ reaches it. Its slope is read from the levels of the dug bed, and ground beside 
 A fluid stands on the ground the layers draw and never on a carved floor, so no rule reaches one. The painted
 preview does not judge such a rule; its row reads *water, not previewed*.
 
-**The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
+**The map default is the board's; the built-in is stone.** Every part of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
-a bucket a theme leaves unbound resolves to stone rather than borrowing a finish it never asked for. The
+a part a theme leaves unbound resolves to stone rather than borrowing a finish it never asked for. The
 finishes worth starting from are named themes: the library's seed folder holds eight — `meadow`, `dunes`,
 `ashfall`, `firnline`, `claybed`, `oldstone`, `clay grassland` and `clay mycelium` — and the seed puts them in the
 library, where they are picked like any other (`docs/tools/library.md`, *The seed*).
@@ -2305,10 +2305,10 @@ that reads as built and the ground around it inherits the default, which a singl
 `subtract` shape standing taller than the board over a floor of zero cuts a channel clean through it: a
 subtract's height is a statement of intent rather than a depth.
 
-**The painter sorts every stone column into buckets and resolves them in a fixed order.** A column is an edge
+**The painter sorts every stone column into parts and resolves them in a fixed order.** A column is an edge
 where a neighbour (of the eight) is void or lower, as the theme's `rimEdges` reads it; otherwise it is an
 interior. The bedrock floor is claimed first, then from the top down the rim on an edge or the surface stack on
-an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled bucket
+an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled part
 claimed. Each band takes only what the band above left, so a short column runs out of stone without overlap.
 The theme a cell paints with is its shape's own, else the map default, and a stamped structure is never
 painted. A room shell and the Decoration phase's building prop are both stamped from the room-style library
@@ -3294,7 +3294,7 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per bucket. `POST /terrain/prop-preview` and the five card sets
+plateau plus a top-down swatch per part. `POST /terrain/prop-preview` and the five card sets
 (`/terrain/stroke-styles`, `/fluid-forms`, `/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
 built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text

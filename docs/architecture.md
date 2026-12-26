@@ -94,7 +94,7 @@ are declared too: the nineteen routes answering `image/png`, the nineteen answer
 
 **And a field that takes one of a handful of words says which.** `PgmStudio.Vocabulary` holds twenty-seven
 closed sets — `MapProgress` and the nine in `TerrainVocabulary` among them — because three parties have to spell a `map.progress`, a
-`style.kind`, a theme bucket, a room part or a roof form identically. They are `const string`s rather than a
+`style.kind`, a theme part, a room part or a roof form identically. They are `const string`s rather than a
 C# enum, since the party writing one furthest down is `Minecraft` and it cannot see `Contracts`, so every one
 of them crossed as a bare `string` and an agent learned the four words by being refused one. A `[WordSet]`
 naming the declaring class now ties the field to its set, and a schema processor reads the words off that

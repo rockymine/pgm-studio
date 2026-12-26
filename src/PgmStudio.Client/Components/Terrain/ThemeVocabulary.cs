@@ -232,9 +232,9 @@ public sealed record ThemeBucketInfo(string Id, string Title, string Term, strin
     public static readonly IReadOnlyList<ThemeBucketInfo> All =
     [
         new(ThemeBuckets.Rim, "Rim", "rim", "the surface", CanDisable: true),
-        new(ThemeBuckets.Surface, "Surface", "palette part", "the fill", CanDisable: true),
-        new(ThemeBuckets.Wall, "Wall", "palette part", "the fill", CanDisable: true),
-        new(ThemeBuckets.Fill, "Fill", "palette part", "nothing", CanDisable: false),
+        new(ThemeBuckets.Surface, "Surface", "surface", "the fill", CanDisable: true),
+        new(ThemeBuckets.Wall, "Wall", "theme", "the fill", CanDisable: true),
+        new(ThemeBuckets.Fill, "Fill", "theme", "nothing", CanDisable: false),
     ];
 
     public static ThemeBucketInfo Of(string bucket) => All.First(info => info.Id == bucket);

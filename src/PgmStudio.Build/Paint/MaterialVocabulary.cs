@@ -79,10 +79,10 @@ public static class MaterialVocabulary
     // present on TerrainMaterial and absent here is a build error rather than a silent omission (see Build).
     private static readonly (string Kind, string Name, string Summary, CellFact[] Reads)[] Described =
     [
-        ("solid", "Solid block", "One block everywhere in the bucket, stated by `id` and `data`, by `name`, or by both.", []),
+        ("solid", "Solid block", "One block everywhere in the part, stated by `id` and `data`, by `name`, or by both.", []),
         ("banded", "Band stack",
             "An ordered run of materials, each claiming a thickness, read along a stated axis: down from the "
-          + "top of the bucket, in from the landmass's edge, up from a stated world height, or by how steeply "
+          + "top of the part, in from the landmass's edge, up from a stated world height, or by how steeply "
           + "the ground is inclined. On the slope axis a thickness is a span of degrees rather than of blocks, "
           + "which is how one stack puts meadow on the flat and bare rock on the face of the same hill. It "
           + "reads only the fact its own axis names.",
