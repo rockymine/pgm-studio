@@ -258,4 +258,41 @@ public sealed class MaskAreaTests
 
         await Assert.That(smooth.Zip(smooth.Skip(1)).All(pair => pair.Second[0] > pair.First[0])).IsTrue();
     }
+
+    public static IEnumerable<(string Shape, FoldMode Mode, double Centre)> Copies() =>
+        from shape in new[] { "line", "corner", "polygon", "ellipse" }
+        from mode in new[] { FoldMode.MirrorX, FoldMode.MirrorZ, FoldMode.Rot180, FoldMode.Rot90, FoldMode.MirrorD1, FoldMode.MirrorD2 }
+        from centre in new[] { 0, 0.5, 3 }
+        select (shape, mode, centre);
+
+    [Test, MethodDataSource(nameof(Copies))]
+    public async Task An_image_answers_a_column_as_the_drawn_outline_answers_its_copy(string shape, FoldMode mode, double centre)
+    {
+        var fold = new Fold(mode, centre, centre);
+        var area = MaskArea.Of(shape switch
+        {
+            "line" => Shape.Line([[6.5, 8.5], [14.5, 12.5], [21.3, 30.7]], 5),
+            "corner" => Shape.Line([[6.5, 20.5], [14.5, 20.5], [14.5, 9.5]], 5),
+            "polygon" => Shape.Polygon([[6.5, 8.5], [18.5, 8.5], [22.5, 20.5], [8.5, 17.5]]),
+            _ => Shape.Ellipse(14, 12.5, 6.5, 4, 30),
+        });
+        var smooth = area.Smoothed(0.5);
+        var images = MaskArea.Fanned([area], fold);
+        var apart = new List<Column>();
+        for (var k = 1; k < fold.Order; k++)
+        {
+            var turn = fold.ImageTurn(k);
+            foreach (var (one, copy) in new[] { (area, area.Image(turn, centre, centre)), (smooth, area.Image(turn, centre, centre).Smoothed(0.5)) })
+                foreach (var cell in new ColumnRect(0, 0, 30, 34).Cells())
+                {
+                    var (x, z) = turn.About(cell.Centre[0], cell.Centre[1], centre, centre);
+                    var same = copy.E(x, z) == one.E(cell.Centre[0], cell.Centre[1]) && copy.Holds(x, z, edge: false) == one.Holds(cell.Centre[0], cell.Centre[1], edge: false)
+                        && (one.Line is null || copy.Fix(x, z) == one.Fix(cell.Centre[0], cell.Centre[1]));
+                    if (!same) apart.Add(cell);
+                }
+        }
+
+        await Assert.That(apart).IsEmpty();
+        await Assert.That(images.Count).IsEqualTo(fold.Order);
+    }
 }
