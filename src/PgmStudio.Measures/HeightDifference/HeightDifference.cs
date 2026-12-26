@@ -85,7 +85,7 @@ public static class HeightDifference
     /// <summary>How far to each side of a path the ground is read.</summary>
     public const int SideReach = 3;
 
-    /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right, both under what hangs over the line.</summary>
+    /// <summary>At each station of a line, the ground on its left less that on its right, below what hangs over.</summary>
     public static IReadOnlyList<int?> Across(Space space, Subject subject, IReadOnlyList<Column> line, int reach)
     {
         var standing = StandingAlong(space, subject, line);

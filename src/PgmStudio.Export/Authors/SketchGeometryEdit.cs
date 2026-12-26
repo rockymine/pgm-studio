@@ -328,10 +328,7 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), shapeId);
     }
 
-    /// <summary>The outline at <paramref name="shapeId"/> — a shape's, a paint rule's, or a fluid's or ground
-    /// cover's (<see cref="PointsAt"/>) — with the one point at <paramref name="index"/> moved to <c>(x, z)</c>.
-    /// Every other point stays exactly where it was drawn, which is the whole point of the call: a board's shapes
-    /// abut, and an edit that drags a ring's other points opens ground between two that were flush.</summary>
+    /// <summary>The outline or line of <paramref name="shapeId"/> with the point at <paramref name="index"/> moved to <c>(x, z)</c>.</summary>
     public static GeometryEdit MoveVertex(string? layoutJson, string shapeId, int index, double x, double z)
     {
         var root = Root(layoutJson);

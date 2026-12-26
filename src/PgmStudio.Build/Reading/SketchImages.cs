@@ -88,7 +88,7 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>A place on every image.</summary>
     public IReadOnlyList<MaskArea> Of(MaskArea place) => MaskArea.Fanned([place], Fold);
 
-    /// <summary>What the outline of a paint rule covers on each image, a polyline curved as a drawn line is; none where it draws nothing.</summary>
+    /// <summary>What the outline of a paint rule covers on each image, a polyline curved; none where it draws nothing.</summary>
     public IReadOnlyList<PaintedArea> Of(PaintOutlineJson outline)
     {
         if (OutlineReader.ShapeOf(outline) is not { } shape) return [];

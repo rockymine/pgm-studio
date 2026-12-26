@@ -87,10 +87,10 @@ public sealed class RuledGround
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
-    /// <summary>The blocks <paramref name="rule"/> asks for by the image of its outline: those it lays, and the top of the ground wherever something else kept it or water covers it.</summary>
+    /// <summary>What a rule asks for by image: the blocks it lays, and the drawn top beside them or under water.</summary>
     /// <param name="rule">A rule with an outline.</param>
     /// <param name="laid">What <see cref="Laid"/> answered for it.</param>
-    /// <param name="surface">The first air over every column of the ground as it was laid.</param>
+    /// <param name="surface">The first air over every column of the drawn ground.</param>
     public ILookup<int, LaidBlock> Wanted(PaintRule rule, ILookup<int, LaidBlock> laid, IReadOnlyDictionary<Column, int> surface)
     {
         var wanted = laid.SelectMany(image => image.Select(block => (Image: image.Key, Block: block))).ToList();

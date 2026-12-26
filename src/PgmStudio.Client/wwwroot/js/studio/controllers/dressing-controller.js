@@ -35,8 +35,7 @@ import { edgeNear, withMidpoint, withoutPoint } from "../geometry/outline-points
 import { renderTransformBox } from "../render/canvas-chrome.js";
 import { resizedRect } from "./piece-resize-controller.js";
 
-/** Tool name → the kind of prop it places. The canvas passes tool names through, so this is also the test for
- *  "is a dressing tool active at all". */
+/** The kind of piece each dressing tool places, by the name of the tool. */
 export const DRESSING_TOOLS = { "dress:paint": "paint", "dress:fluid": "fluid", "dress:flora": "flora", "dress:house": "house", "dress:tree": "tree", "dress:boulder": "boulder", "dress:chest": "chest" };
 
 // A dragged trace is one point per block of pointer travel — unreadable to edit and pointless to store, so it
@@ -350,7 +349,7 @@ export class DressingController {
     this.#edgeGhost.style.display = "";
   }
 
-  /** Release — the drag's last point is the line's last point, which is the whole interaction. */
+  /** Release: the last point of the drag is the last point of the line. */
   onMouseUp() {
     if (this.#trace) {
       const { kind, points } = this.#trace;
@@ -493,8 +492,7 @@ export class DressingController {
     this.#callbacks.onPreviewChanged?.();
   }
 
-  /** Draw whatever is in flight — the traced line, or the ghost of a marker about to drop — and the ring round
-   *  a prop hovered in the list. */
+  /** Draw the line or the marker in hand, and the ring round a prop hovered in the list. */
   paint(painter) {
     const hovered = this.#hoveredId ? this.#doc.byId(this.#hoveredId) : null;
     if (hovered) paintPropHover(painter, hovered, this.#doc.styles);

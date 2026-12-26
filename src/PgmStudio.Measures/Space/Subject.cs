@@ -74,7 +74,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>
         Extent.Held(record, cell.X, cell.Z).Except(own.GetValueOrDefault(cell));
 
-    /// <summary>Every piece the record holds a block of or a path over, of <paramref name="kind"/> or use where given, in id order.</summary>
+    /// <summary>Every piece that holds a block or is a path, of <paramref name="kind"/> or use where given, in id order.</summary>
     public static IReadOnlyList<PieceId> Pieces(WorldProvenance record, string? kind = null) =>
     [
         .. record.Every.Concat(record.EveryPath).Select(entry => entry.Held.Piece).Distinct().Select(record.WholePieceOf).Distinct()

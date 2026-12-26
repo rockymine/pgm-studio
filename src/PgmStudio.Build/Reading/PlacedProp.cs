@@ -14,21 +14,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// One thing an author placed on the map. Dressing is authored, not sprinkled: a tree is cover and a boulder
-/// is a wall, so <em>where</em> each one stands is a decision about how the map plays and belongs to the person
-/// making the map. A prop therefore carries its own position and its own knobs, and the pass places exactly
-/// what is here and nothing else.
-///
-/// <para>The two kinds of geometry are the two ways a decision can be shaped. A <b>point</b> prop stands
-/// somewhere (<see cref="TreeProp"/>, <see cref="BoulderProp"/>); an <b>area</b> prop covers a stretch
-/// (<see cref="FluidProp"/> along a line, <see cref="FloraProp"/> inside a ring). Within an area the placement
-/// is still a noise field, because nobody wants to place nine hundred blades of grass — but the area itself
-/// was drawn.</para>
-///
-/// <para>Every prop is fanned across the symmetry orbit. An author draws one half of a map and gets a fair
-/// one, which is the same contract the layout itself has had all along.</para>
-/// </summary>
+/// <summary>One thing an author placed on the map, set on every image of the symmetry.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(FluidProp), PieceKinds.Fluid)]
 [JsonDerivedType(typeof(TreeProp), PieceKinds.Tree)]
@@ -106,11 +92,7 @@ public static class PointPlacements
     public static Frame ToFrame(this IPointPlacement point) => new((point.X, point.Z), Turns.Quarters(point.Turn / 90));
 }
 
-/// <summary>A channel or pool of water or lava: the line the author drew, and how wide and deep a bed is cut
-/// under it. A fluid is the one
-/// prop that changes the ground — it takes material <em>out</em> to a carved bed and fills that bed to a level
-/// line, because water laid flat on a surface reads as blue paint rather than water. It only ever cuts
-/// existing terrain: the carve stops at the surface it crosses and never fills what was already air.</summary>
+/// <summary>A channel, a pool or a basin of water or lava, and the bed that is cut under it.</summary>
 public sealed record FluidProp : PlacedProp
 {
     /// <summary>What the fluid is drawn as: a channel along <see cref="Points"/>, or a pool or basin inside <see cref="Outline"/>.</summary>

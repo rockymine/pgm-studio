@@ -18,22 +18,7 @@ using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// What a prop looks like, drawn by placing it. A sample patch of ground is built, painted with a theme and
-/// then run through the <see cref="Decorator"/> itself — so a picture is not a rendering of the knobs but the
-/// pass's own output, and a knob that does nothing in the export does nothing here either.
-///
-/// <para>Two views, because a prop varies along two axes and no one view shows both. From <b>above</b> a
-/// channel's banks and an area's density read: where the water bends, where a flower patch gathers. From the
-/// <b>side</b> the props' own shapes read — a tree's silhouette, the way a boulder stands on the ground —
-/// neither of which is visible in a top-down cell.</para>
-///
-/// <para>The side view is a <b>projection</b>, not a cut (<see cref="BlockSideView"/>): every row is looked
-/// through and the nearest block wins, shaded by how far back it stands. A single row through a tree meets its
-/// crown wherever that row happens to fall — as often through the air between leaf clusters as through them —
-/// so a cut comes out speckled and missing pieces that are plainly there. It is the same model the
-/// build-height side view draws a map with, keeping the block's own colour instead of a stone ramp.</para>
-/// </summary>
+/// <summary>Draws a prop from above and from the side by placing it on a sample patch.</summary>
 public static class DressingPreview
 {
     private const int Span = 56;          // blocks across the sample
@@ -41,7 +26,7 @@ public static class DressingPreview
     private const int SkyCourses = 40;    // how far above the ground anything could reach
     private const int GroundShown = 3;    // courses of ground under the props, so they read as seated on it
     private const int SkyMargin = 2;      // courses of clear air above the tallest thing, so it is not cropped
-    private const int CardSpan = 40;      // blocks across a picker's card of a channel seen from above
+    private const int CardSpan = 40;
 
     /// <summary>The lowest course a side view draws — a little ground under the props, so they read as seated
     /// on it rather than floating. Shared by every view, which is what puts every card's floor on one line.</summary>
@@ -129,8 +114,6 @@ public static class DressingPreview
         var (world, placed, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
         var plan = Above(world, ground, cell);
 
-        // Seen from the side, cropped to what is actually there — a fixed sky would draw a boulder as one grey
-        // speck under forty courses of nothing, and the point of the view is the prop's proportions.
         var view = FromTheSide(world, ground);
         var section = SectionRaster(view, TopCourse(view), cell);
 
@@ -175,9 +158,6 @@ public static class DressingPreview
         [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
     };
 
-    // A bent channel, so a card shows what a form does through a turn as well as along a straight. Centred on
-    // the patch's own middle (z ≈ CardSpan/2), because the card samples the middle band of the patch — a line
-    // drawn near the top edge is cropped rather than shown.
     private static readonly double[][] CardLine = [[4, 22], [14, 16], [26, 24], [36, 18]];
 
     /// <summary>How wide a sample a prop needs to read: enough ground around a marker to see its shape and its
@@ -205,8 +185,6 @@ public static class DressingPreview
         return BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
     });
 
-    /// <summary>A set of options drawn from above — half as deep as they are wide, since a channel runs across
-    /// a card rather than filling it.</summary>
     private static IReadOnlyList<PropOptionDto> PlanCards(
         TerrainTheme theme, int cell, IReadOnlyList<(string Key, string Label, PlacedProp Prop, string? Defaults)> options)
         => [.. options.Select(option =>

@@ -1217,16 +1217,12 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       paint: canvas.dressing.paint, modifierIds: modifiers.map(modifier => modifier.id),
     });
   }
-  let announcedPaint = null;   // the paint rules as last announced, a new list wherever one was drawn or moved
+  let announcedPaint = null;
   function announceThemes() { announcedPaint = canvas.dressing.paint; fire("OnThemes", themesState()); }
   // A theme edit is a discrete action the author is waiting on the result of, so it repaints at once; only
   // the continuous geometry stream (drag, resize) is worth coalescing.
   function afterThemeChange() { syncActive(); markDirty(); announceThemes(); refreshPaint({ now: true }); }
 
-  // ── dressing ────────────────────────────────────────────────
-  // Placed props live on the canvas (it is where they are put, moved and picked); the bridge announces changes
-  // and carries them in and out of the stored document. Only a painted line or area repaints the
-  // Blocks overlay: that shows the painter's surface colours, and the rest stands *above* the surface.
   function dressingState(note) {
     const tools = canvas.dressingTools;
     const selectedId = tools?.selectedId ?? null;

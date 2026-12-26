@@ -33,8 +33,7 @@ public enum ClaimKind
 {
     /// <summary>A fluid's bed and beach — carved ground nothing else may take.</summary>
     Fluid,
-    /// <summary>The cells of a path. The one kind a building ignores, and the
-    /// one a standoff measures to.</summary>
+    /// <summary>The cells of a path.</summary>
     Paving,
     /// <summary>A raised building's stamped footprint.</summary>
     Structure,

@@ -48,7 +48,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         var ground = new Ground(StoredSymmetry.Stating(layout["layers"] is JsonArray ? layout : map ?? layout, map?["symmetry"]));
         var taken = stated.Concat(props).Where(held => Word(held, "kind") != "stroke").Select(held => Word(held, "id")).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var rules = new JsonArray([.. stated.Select(rule => rule?.DeepClone())]);
-        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), DryOf(layout, props), ground));
+        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), StoppedByDugWater(layout, props), ground));
 
         dressing["props"] = new JsonArray([.. props.Where(prop => Word(prop, "kind") != "stroke").Select(prop => prop?.DeepClone())]);
         layout["paint"] = rules;
@@ -100,8 +100,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         return rule;
     }
 
-    // A stroke stopped at a channel or a pool, which dig, and coloured the bed under every other water.
-    private static List<JsonObject> DryOf(JsonObject layout, JsonArray props)
+    private static List<JsonObject> StoppedByDugWater(JsonObject layout, JsonArray props)
     {
         var fluids = props.OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList();
         var dug = fluids.Where(fluid => Word(fluid, "shape") != "basin").ToList();

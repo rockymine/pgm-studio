@@ -10,19 +10,7 @@ using PgmStudio.Client.Features.Library;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>
-/// The Dressing phase's inspector: the knobs of the thing under the cursor, and a picture of what they make.
-///
-/// <para>There is no separate step where dressing is defined. A tree is a decision about a spot on the map, so
-/// it is placed on the map and configured where it stands — the same way a spawn or an iron cube is placed in
-/// the plan. What this shows therefore follows the canvas: the selected prop's own knobs when one is selected,
-/// and the active tool's <em>starting</em> knobs when none is, so the next thing placed can be aimed before it
-/// is placed rather than corrected after.</para>
-///
-/// <para>Every picker is drawn by the pass itself (<c>/api/terrain/fluid-forms</c>, <c>/boulder-forms</c>,
-/// <c>/species</c>) rather than described in words or icons. A picker that could offer a look the export does
-/// not produce is worse than no picker.</para>
-/// </summary>
+/// <summary>The settings of the picked prop, or of the next one the tool in hand places.</summary>
 public partial class SketchDressingInspector
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }

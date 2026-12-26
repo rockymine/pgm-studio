@@ -268,8 +268,6 @@ export class DressingDoc {
   #props = [];
   #nextId = 1;
 
-  // The paint rules of the map, in the order they lie on each other. Those with a drawn outline are pieces of the
-  // canvas too: picked, reshaped, moved and deleted like a prop.
   #paint = [];
 
   // The recipes the placements name, by key — what a tree, a boulder or a building is made of, stated once

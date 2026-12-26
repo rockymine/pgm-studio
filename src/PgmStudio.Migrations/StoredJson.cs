@@ -173,7 +173,7 @@ internal static class StoredJson
             return document => Carry(document, rule);
         });
 
-    /// <summary>Replace every document of a map containing <paramref name="needle"/>, stored or recorded, by what the map's own function answers, where it answers one.</summary>
+    /// <summary>Replace every document of a map containing <paramref name="needle"/> by what the function of that map answers, null leaving it.</summary>
     public static void RewriteMapsWhole(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Func<byte[], byte[]?>> carryOf)
     {
         var documents = new List<(long Id, string Slug, byte[] Data)>();

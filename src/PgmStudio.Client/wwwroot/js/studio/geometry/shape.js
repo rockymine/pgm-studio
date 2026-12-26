@@ -136,8 +136,6 @@ export function toRing(shape) {
   }
 }
 
-/** A path shape's band, in the field names a shape uses. A painted line states `ends`, where a shape
- *  states `stroke_ends` and `stroke_edge`. */
 function strokeRingOf(shape) {
   return strokeRing({ points: shape.vertices, radius: shape.radius,
                     style: shape.ends === "tapered" ? "tapered" : shape.stroke_edge, seed: shape.stroke_seed, ends: shape.ends ?? shape.stroke_ends });

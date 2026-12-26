@@ -44,16 +44,13 @@ public sealed record Refinement
     /// no layer joins the compiled ground, and one naming no group joins its layer's first.</summary>
     [JsonPropertyName("addShapes")] public List<JsonElement>? AddShapes { get; init; }
 
-    /// <summary>Outlines reshaped one point at a time, in order, by the id of what they outline: a shape's
-    /// vertices, a paint rule's, fluid's or flora's points.</summary>
+    /// <summary>Outlines and lines reshaped one point at a time, by the id of what they belong to.</summary>
     [JsonPropertyName("editShapes")] public Dictionary<string, List<VertexEdit>>? EditShapes { get; init; }
 
-    /// <summary>Outlines and lines drawn with bends, by the id of a shape, a paint rule or a prop, after every point edit.</summary>
+    /// <summary>Outlines and lines drawn with bends after every point edit, by the same ids.</summary>
     [JsonPropertyName("bend")] public Dictionary<string, ShapeBend>? Bend { get; init; }
 
-    /// <summary>Outlines stated by their shape, by the id of what they outline: a shape's vertices, a paint rule's,
-    /// fluid's or flora's points. Written once everything is drawn and before
-    /// the point edits, so an outlined shape can still be edited and bent.</summary>
+    /// <summary>Outlines stated by their form, written before the point edits, by the same ids.</summary>
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
     /// <summary>The pieces the board's layers draw, replacing those the layout held.</summary>

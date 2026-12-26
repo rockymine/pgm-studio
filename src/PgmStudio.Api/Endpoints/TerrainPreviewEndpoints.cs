@@ -282,11 +282,7 @@ public sealed class PropPreviewEndpoint : Endpoint<PropPreviewRequest, DressingP
     }
 }
 
-/// <summary>The three pickers a prop inspector offers, each drawn by the pass rather than described: GET
-/// /api/terrain/fluid-forms, /api/terrain/boulder-forms, /api/terrain/species. Every card is the real
-/// algorithm at card size, so a picker can never offer a look the export does not produce.
-/// <para>Each takes the theme as a query parameter for the same reason the preview takes it in its body — a
-/// gravel path on grass and the same path on sand are different pictures.</para></summary>
+/// <summary>The options of a fluid, a boulder and a tree, each drawn by the pass that builds it.</summary>
 internal static class PropOptionEndpoints
 {
     public static TerrainTheme ThemeOf(string? json)

@@ -339,18 +339,15 @@ public sealed record DressingRunDto(
     ClaimRasterDto Claims);
 
 /// <summary>One prop as the pass placed it.</summary>
-/// <param name="Kind">What it is: <c>path</c>, <c>fluid</c>, <c>tree</c>, <c>boulder</c>, <c>flora</c>, <c>chest</c> or a
-/// stamped building's own kind.</param>
+/// <param name="Kind">What it is, such as <c>path</c> or <c>tree</c>.</param>
 /// <param name="Id">The id the author gave it.</param>
-/// <param name="Image">Which image of the symmetry orbit this is — 0 is the authored one.</param>
-/// <param name="Layer">Whether the pass placed it (<c>prop</c>) or built it (<c>structure</c>).</param>
+/// <param name="Image">Which image of the symmetry this is, 0 the drawn one.</param>
+/// <param name="Layer"><c>prop</c> where it was placed, <c>structure</c> where it was built.</param>
 /// <param name="Cells">How many columns it covers.</param>
-/// <param name="X">Where it rests, east–west: the first column it claimed.</param>
-/// <param name="Z">The same, north–south.</param>
-/// <param name="Y">The top of that column in the world this pass just built — the height the prop resolved
-/// to, read off the world rather than re-derived from the document.</param>
-/// <param name="Covered">The columns it covers, up to a hundred of them, so a keep-out can be measured
-/// against the claim rather than against a guess at the band.</param>
+/// <param name="X">The x of the first column it claimed.</param>
+/// <param name="Z">The z of that column.</param>
+/// <param name="Y">The top of that column in the world just built.</param>
+/// <param name="Covered">The columns it covers, a hundred at most.</param>
 public sealed record DressingPropDto(
     string Kind, string Id, int Image, string Layer, int Cells, int X, int Z, int Y,
     IReadOnlyList<CellDto> Covered);

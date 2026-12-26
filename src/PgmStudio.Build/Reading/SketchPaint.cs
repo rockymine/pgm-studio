@@ -49,7 +49,7 @@ public sealed class PaintOutlineJson : StatedOutline
     [JsonPropertyName("of"), JsonPropertyOrder(-2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Of { get; set; }
 
-    /// <summary>How a <c>polyline</c> stops at its ends: <c>square</c>, <c>round</c> or <c>tapered</c>, narrow there and wide in the middle; absent, square.</summary>
+    /// <summary>How a <c>polyline</c> stops: <c>square</c>, <c>round</c> or <c>tapered</c>, narrow at both ends; absent, square.</summary>
     [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Ends { get; set; }
 }

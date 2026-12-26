@@ -54,8 +54,7 @@ public sealed record PathStationDto(
 /// <param name="Cells">How many of its paved stations carry it.</param>
 public sealed record PathRunDto(string Material, int Cells);
 
-/// <summary>A stretch of a road the paving does not reach — ground a mask leaves out,
-/// or the line running off the board.</summary>
+/// <summary>A stretch of a road the paving does not reach.</summary>
 /// <param name="FromX">Where the gap starts.</param>
 /// <param name="FromZ">Where the gap starts.</param>
 /// <param name="ToX">Where it ends.</param>

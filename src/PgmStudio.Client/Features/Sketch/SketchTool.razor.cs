@@ -927,7 +927,6 @@ public partial class SketchTool
         StateHasChanged();
     }
 
-    /// <summary>The paint rule whose outline is picked in the Decoration phase, or null.</summary>
     private string? paintedId;
 
     /// <summary>The ground each paint rule took in the last paint, as the bridge announces it, JSON array text.</summary>
