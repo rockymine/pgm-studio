@@ -239,7 +239,7 @@ try {
 
   checks.section("a control point is put down with a click and laid round from its rail");
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
-  await pick("Markers", "Capture point");
+  await pick("Markers", "Control point");
   const hill = at(20.5, 20.5);
   await page.mouse.click(hill.x, hill.y);
   await settled(page);
