@@ -1963,8 +1963,8 @@ the bridge's `setReliefScope`, so it is one undo step and the contours answer it
 **Below it, the stack is in the order it runs.** A row is the operation's icon, which names it on hover, and the
 modifier's name across the rest of the row; picking it opens the modifier. Its own buttons, shown on hover or when
 picked, *Move up*, *Move down* and *Switch off*, which keeps its numbers and leaves it out of the build. The inspector
-heads with what the operation does and edits its name, its numbers two to a row with its mode and *Soft rim*, and its
-seed. A number the operation works out for itself when it is not stated — a Level's or Butte's or Spire's *Top*, a
+heads with what the operation does and edits its name, its numbers two to a row with its mode and *Soft rim*, and the
+seed of an operation that reads one. A number the operation works out for itself when it is not stated — a Level's or Butte's or Spire's *Top*, a
 Coast's *Sea level*, a *Floor*, a *Heading* — takes its own row, reads *Auto* while empty and
 says under the box what it takes then (*Auto: the median ground plus 12.*). *Soft rim* is a number with a default, 0,
 a hard edge, never an empty box. The width over which an operation eases into the ground around it is its *Skirt*,
@@ -1978,7 +1978,7 @@ is one undo step.
 **The inspector carries every operation's numbers.** Each operation has the fields the table under *The modifier
 stack* gives it; Scarp adds a *Raised side* choice (the side of the run, walking along it as it was traced), Profile
 its *Steps* and Roughness its *Sizes* as sections of their own, and an area with lines has a *Line width* field for
-each line, twice its `radius`. *Excluded shapes* lists the drawn shapes as checkboxes:
+each line, twice its `radius`. A Butte and a Spire have the *Rough edge* of each outline there. *Excluded shapes* lists the drawn shapes as checkboxes:
 each ticked shape's columns are left out of that one modifier (`mask.leaves`), which is how one Mound spares a
 plinth that the rest of the stack still shapes. *Changed N columns* under the operation's description is how many
 columns the modifier moved, read from `POST …/sketch/modifiers/changes` with the live layout after the same pause
@@ -2034,8 +2034,8 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `level` | Level | holds it at `top` out to `inner` and eases it back to the ground by `outer`, both in the mask's units | `top` (absent: the median of the ground it holds), `inner` 1, `outer` 1.5 |
 | `noise` | Roughness | adds each of its `sizes[]`, `{cell, octaves, rise}`, as value noise from `seed` | `sizes`, `seed` |
 | `ridge` | Ridge | raises it by `rise × (1 − e²)` along a `polyline` or the spine of an area, the foot wandering in from the rim by up to `wander` blocks of half width, by noise | `rise` 8, `wander` 2 |
-| `butte` | Butte | holds it at `top` out to the mask's rim, then a cliff `cliff` blocks wide and a talus apron `talus` blocks wide from `apron` of the way up the cliff down to the ground; only lifts, and the cliff and apron lie outside the mask | `top` (absent: the median ground inside + 12), `cliff` 1.5, `talus` 6, `apron` 0.3, `jag` 0.12 |
-| `spire` | Spire | raises it to `base + (top − base) × (1 − e)^(1 / taper)`, `base` the ground at the mask's centroid, `e` roughened by `jag`; only lifts | `top` (absent: the median ground inside + 20), `taper` 1.6, `jag` 0.15 |
+| `butte` | Butte | holds it at `top` out to the mask's rim, then a cliff `cliff` blocks wide and a talus apron `talus` blocks wide from `apron` of the way up the cliff down to the ground; only lifts, and the cliff and apron lie outside the mask | `top` (absent: the median ground inside + 12), `cliff` 1.5, `talus` 6, `apron` 0.3 |
+| `spire` | Spire | raises it to `base + (top − base) × (1 − e)^(1 / taper)`, `base` the ground at the mask's centroid; only lifts | `top` (absent: the median ground inside + 20), `taper` 1.6 |
 | `scarp` | Scarp | on a `polyline`: lifts the ground on the `side` hand (1 right, −1 left, walking along the line) by `height`, rising over `cliff` blocks on the line, and eases the other hand up by `apron` of `height` falling to nothing over `talus` blocks; the lift ends at the mask's edge | `height` 6, `side` 1, `cliff` 2, `talus` 5, `apron` 0.3 |
 | `canyon` | Canyon | on a `polyline`: cuts a floor `bed` of the half width across, `depth` under the ground the line follows, its walls climbing to the rim as the distance across to the power `wall`, in steps of `ledges` blocks when it states any; only cuts | `depth` 12, `bed` 0.35, `wall` 2.5, `ledges` 0 |
 | `river` | River | on a `polyline`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4 |
@@ -2058,6 +2058,15 @@ every kind, a line included: their distance `e` is measured from it. Canyon, Riv
 the centripetal Catmull-Rom curve a polyline is drawn with, not as straight segments. Heights an operation states
 (`top`, `floor`, `level`) are world y in the unit of a column's top: a Level at `top` 12 and a Coast at `level` 12 meet flush. A
 range (`across`, `heights`, `stretch`) is `[least, most]`, one number standing for both.
+
+**A butte and a spire read a `rough` edge from each area of their mask**, a rectangle, a polygon or an ellipse:
+`{"cell": 8, "share": 0.12, "seed": 3}`, the words of a line's edge (*Shapes*). `share` is a share of the distance from
+the middle, so the edge of a butte 10 blocks across its half moves by about 1 block at a share of 0.1. An area without `rough` has
+a straight edge, and any other operation refuses it. Two areas can each state their own. An ellipse is measured in its
+radii here, so on a long one the edge moves farther at its far ends than at its sides.
+
+**`seed` is a field of the operations with noise of their own**: Roughness, Ridge, Gullies, Warp, Profile, Lumps,
+Shatter, Tunnel, Chamber and Shaft, 1 where it is absent. A Butte and a Spire read the one inside `rough`.
 
 **Every modifier states the same five things around its numbers.** `id` is what the list and every read name
 it by. `name` is what the author calls it. `off: true` switches it off and keeps its numbers. `mode` keeps half

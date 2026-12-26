@@ -154,6 +154,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         {
             this.layout = layout = (JsonObject)layout.DeepClone();
             M0139_LinesStateTheirEnds.Convert(layout);
+            M0144_ButtesAndSpiresStateRough.Convert(layout);
             segments = new(() => Read<IReadOnlyList<ColumnSegment>>(() => SketchRasterizer.RasterizeColumns(layout.ToJsonString()), []));
             clear = new(() => Read(() => Columns.Of(SketchRasterizer.KeepClearCells(layout.ToJsonString())), Columns.Empty));
         }

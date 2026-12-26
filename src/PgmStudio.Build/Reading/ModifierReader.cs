@@ -57,7 +57,7 @@ internal static class ModifierReader
             Steps = modifier.Steps?.Select(step => new ProfileStep(step.Start, step.End, step.Rise)).ToList(),
             Shelf = modifier.Shelf, Across = RangeOf(modifier.Across), Heights = RangeOf(modifier.Heights),
             Stretch = RangeOf(modifier.Stretch), Angle = modifier.Angle, Tilt = modifier.Tilt, Gap = modifier.Gap,
-            Seed = modifier.Seed,
+            Seed = modifier.Seed ?? 1,
         };
     }
 
@@ -73,5 +73,5 @@ internal static class ModifierReader
     internal static MaskArea? AreaOf(StatedOutline area) =>
         !OutlineKinds.Masks.Contains(area.Type) ? null
         : area.Type == OutlineKinds.Board ? MaskArea.Board
-        : OutlineReader.ShapeOf(area) is { } shape ? MaskArea.Of(shape) : null;
+        : OutlineReader.ShapeOf(area) is { } shape ? MaskArea.Of(shape, OutlineReader.MovedBy(area.Rough)) : null;
 }

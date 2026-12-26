@@ -37,6 +37,9 @@ internal sealed class AreaView
     /// measure.</summary>
     public double Blocks(int i) => E[i] * Area.Scale;
 
+    /// <summary>What the distance of column <paramref name="i"/> is multiplied by to read a rough edge.</summary>
+    public double Rough(int i) => Area.RoughAt(_xs[i], _zs[i]);
+
     /// <summary>Where a column stands in the drawn outline's frame.</summary>
     public (double X, double Z, Turn Turn) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
 

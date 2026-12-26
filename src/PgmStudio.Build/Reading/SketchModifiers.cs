@@ -104,7 +104,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("apron"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Apron { get; set; }
 
-    /// <summary>How roughened a Butte's or a Spire's outline is, as a share of its radius.</summary>
+    /// <summary>How far the edges of a Profile wander, in blocks, or how rough the edge of each of the Lumps or of a Chamber is, a share of its size.</summary>
     [JsonPropertyName("jag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Jag { get; set; }
 
@@ -249,8 +249,9 @@ public sealed class SketchModifierJson
     [JsonPropertyName("sizes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<NoiseSizeJson>? Sizes { get; set; }
 
-    /// <summary>The noise row it reads, so it builds the same every time until the author rerolls it.</summary>
-    [JsonPropertyName("seed")] public int Seed { get; set; } = 1;
+    /// <summary>What its noise is drawn from; absent, 1. An operation without noise of its own reads none.</summary>
+    [JsonPropertyName("seed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Seed { get; set; }
 }
 
 /// <summary>The area a modifier works in: one or more outlines, and whether the map's symmetry fans them.</summary>

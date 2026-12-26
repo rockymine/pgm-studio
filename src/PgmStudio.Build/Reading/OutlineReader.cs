@@ -37,12 +37,17 @@ public static class OutlineReader
     internal static Shape BandOf(StatedOutline outline, IReadOnlyList<double[]> points)
     {
         var stop = EndsOf(outline);
-        var widths = outline.Rough is not { Share: > 0 and var share, Cell: { } cell } rough ? null
-            : LineWidths.ByPlace(WidthOf(new Roughness(share, cell, RoughOctaves), unchecked((int)(rough.Seed ?? 0))), stop == LineEnds.Tapered);
+        var widths = MovedBy(outline.Rough) is { } moved ? LineWidths.ByPlace((x, z) => 1 / moved(x, z), stop == LineEnds.Tapered) : null;
         return Shape.Line(Centreline.Of(points), outline.Radius ?? 0, stop, widths);
     }
 
-    private static Func<double, double, double> WidthOf(Roughness rough, int seed) => (x, z) => 1 / rough.Moved(1, x, z, seed);
+    /// <summary>What a place's distance from the middle is multiplied by to read a rough edge; null for a straight one.</summary>
+    internal static Func<double, double, double>? MovedBy(StatedRough? rough)
+    {
+        if (rough is not { Share: > 0 and var share, Cell: { } cell }) return null;
+        var (edge, seed) = (new Roughness(share, cell, RoughOctaves), unchecked((int)(rough.Seed ?? 0)));
+        return (x, z) => edge.Moved(1, x, z, seed);
+    }
 
     private static double[]? Finite(params double?[] stated) =>
         stated.All(number => number is { } value && double.IsFinite(value)) ? [.. stated.Select(number => number!.Value)] : null;

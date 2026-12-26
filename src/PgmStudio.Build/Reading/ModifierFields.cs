@@ -16,8 +16,8 @@ public static class ModifierFields
         [ModifierOps.Level] = [.. Ground, "top", "inner", "outer"],
         [ModifierOps.Noise] = [.. Ground, "sizes"],
         [ModifierOps.Ridge] = [.. Ground, "rise", "wander"],
-        [ModifierOps.Butte] = [.. Ground, "top", "cliff", "talus", "apron", "jag"],
-        [ModifierOps.Spire] = [.. Ground, "top", "taper", "jag"],
+        [ModifierOps.Butte] = [.. Ground, "top", "cliff", "talus", "apron"],
+        [ModifierOps.Spire] = [.. Ground, "top", "taper"],
         [ModifierOps.Scarp] = [.. Ground, "height", "side", "cliff", "talus", "apron"],
         [ModifierOps.Canyon] = [.. Ground, "depth", "bed", "wall", "ledges"],
         [ModifierOps.River] = [.. Ground, "depth", "water", "bank"],
@@ -36,11 +36,11 @@ public static class ModifierFields
     /// <summary>Every field that only some operations read, by its name in the document.</summary>
     public static IReadOnlyDictionary<string, PropertyInfo> Own { get; } = typeof(SketchModifierJson).GetProperties()
         .Where(property => property.Name is not (nameof(SketchModifierJson.Id) or nameof(SketchModifierJson.Name) or nameof(SketchModifierJson.Op)
-            or nameof(SketchModifierJson.Off) or nameof(SketchModifierJson.Mask) or nameof(SketchModifierJson.Masks) or nameof(SketchModifierJson.Seed)))
+            or nameof(SketchModifierJson.Off) or nameof(SketchModifierJson.Mask) or nameof(SketchModifierJson.Masks)))
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
     /// <summary>The names of the fields an operation reads, beside those every modifier has.</summary>
-    public static IReadOnlyList<string> ReadBy(string op) => ByOperation[op];
+    public static IReadOnlyList<string> ReadBy(string op) => ModifierOps.Seeded.Contains(op) ? [.. ByOperation[op], "seed"] : ByOperation[op];
 
     /// <summary>Every field a modifier states that its operation does not read, one row for each operation.</summary>
     public static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
@@ -50,12 +50,23 @@ public static class ModifierFields
     ];
 
     /// <summary>The checked fields of the outlines a mask is made of.</summary>
-    internal static IReadOnlyList<FieldRow<SketchLayout>> Masks { get; } = OutlineFields.Rows<SketchLayout>(
-        new OutlineUse("layout", "modifiers[].mask.areas[]", OutlineKinds.Masks, SketchRules.NamesNothing, SketchRules.DrawsNothing,
-            Severity.Complaint, [OutlineKinds.Polygon]),
-        layout => (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Mask?.Areas ?? []).Select((area, index) =>
-            new OutlineAt(area, $"modifiers[{at}].mask.areas[{index}]", $"the area of modifier '{modifier.Id}'", [modifier.Id])))
-            .Where(at => at.Outline is not null));
+    internal static IReadOnlyList<FieldRow<SketchLayout>> Masks { get; } =
+    [
+        .. OutlineFields.Rows<SketchLayout>(
+            new OutlineUse("layout", Areas, OutlineKinds.Masks, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint, [OutlineKinds.Polygon],
+                Rough: [OutlineKinds.Rectangle, OutlineKinds.Polygon, OutlineKinds.Ellipse], Loosens: false),
+            layout => AreasOf(layout).Select(area => area.At)),
+        new FieldRow<SketchLayout, string?>("layout", $"{Areas}.rough", "`rough` on a", SketchRules.NamesNothing, Severity.Refusal, new WordOf(ModifierOps.Rough),
+            layout => AreasOf(layout).Where(area => area.At.Outline.Rough is not null && ModifierOps.All.Contains(area.Op))
+                .Select(area => new FieldPlace<string?>($"{area.At.Where}.rough", area.Op, area.At.Named, area.At.Subjects))),
+    ];
+
+    private static IEnumerable<(string Op, OutlineAt At)> AreasOf(SketchLayout layout) =>
+        (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Mask?.Areas ?? []).Select((area, index) =>
+            (modifier.Op, new OutlineAt(area, $"modifiers[{at}].mask.areas[{index}]", $"the area of modifier '{modifier.Id}'", [modifier.Id]))))
+            .Where(area => area.Item2.Outline is not null);
+
+    private const string Areas = "modifiers[].mask.areas[]";
 
     private const string Listed = "modifiers[].masks[]";
 

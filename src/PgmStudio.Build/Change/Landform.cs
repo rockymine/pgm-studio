@@ -83,6 +83,7 @@ internal static class LandformLay
                 var (x, z, _) = view.Drawn(i);
                 distance = rough.Moved(distance, x, z, seed);
             }
+            else distance *= view.Rough(i);
             var share = ShareAt(land.Section, distance - rim);
             var height = ground.Heights[i];
             var to = land.From switch
@@ -126,7 +127,6 @@ internal static class LandformLay
 internal static class LandformWords
 {
     private const double RidgeCell = 10;
-    private const double ButteCell = 8;
 
     /// <summary>The landform one outline states, or null where the operation reads no such outline.</summary>
     public static Landform? Of(ModifierSpec spec, AreaView view, Ground ground)
@@ -167,7 +167,6 @@ internal static class LandformWords
                 {
                     From = LandFrom.At, Height = top, Mode = ModifierMode.Lift,
                     Section = [new(0, 1), new(cliff, spec.Apron ?? ModifierDefaults.Apron), new(cliff + talus, 0)],
-                    Rough = new(spec.Jag ?? ModifierDefaults.ButteJag, ButteCell, 3),
                 };
             }
             case ModifierOp.Scarp when view.Side is not null:
