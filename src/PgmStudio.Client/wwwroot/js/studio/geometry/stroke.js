@@ -39,7 +39,6 @@ export function strokeRing(prop) {
   if (centerline.length < 2 || radius <= 0) return [];
   const last = centerline.length - 1;
   const width = at => prop.ends === "tapered" ? radius * taperedShare(at / last) : radius;
-  // How far from the line's middle the edge stands, on the way that leads to `edge`.
   const reach = (middle, edge, at) => {
     if (!wanders) return width(at);
     const [x, z] = way(middle, edge);
@@ -81,7 +80,7 @@ function everyBlock(line) {
   return points;
 }
 
-/** How far a rough edge moves at a place, a share of its distance from the middle; the twin of Fields' Roughness. */
+/** How far a rough edge moves at a place, as a share of its distance from the middle. */
 export function roughness({ cell, share, seed = 0 }, x, z) {
   let sum = 0, amplitude = 1, total = 0, width = cell > 0 ? cell : 1;
   for (let octave = 0; octave < ROUGH_OCTAVES; octave++) {
@@ -122,7 +121,6 @@ function cap(centre, from, to) {
   return points;
 }
 
-// The share of its half-width a tapered line has: whole at its middle, least at both ends.
 function taperedShare(along) {
   return TAPER_ENDS + (1 - TAPER_ENDS) * Math.sin(Math.PI * along);
 }

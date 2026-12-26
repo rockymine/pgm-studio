@@ -1547,8 +1547,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       pushLayout(); iso.drop(); markDirty();
     },
 
-    // The band a line stands for: its half-width, how it stops and its rough edge. All are stored on the shape and the ring is
-    // derived, so each lands as a reshape.
+    // Each is stored on the shape and the ring is derived, so each lands as a reshape.
     setLineBand(id, radius, ends, rough) {
       const s = canvas.getShape(id);
       if (footprintOf(s) !== "polyline") return;

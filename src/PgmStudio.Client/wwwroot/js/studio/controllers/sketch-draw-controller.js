@@ -30,8 +30,7 @@ const HANDLE_HALF = 5;
 // handles, if you want more detail — the raw trace is one point per block, so this is a large reduction.
 const LASSO_SIMPLIFY_TOLERANCE = 4;
 
-// What a freshly drawn path starts as: wide enough to walk two abreast, clean-edged, and a fixed seed so a
-// path is identical on every export until an author rerolls it. Width, edge and seed are all editable after.
+// What a freshly drawn path starts as: wide enough to walk two abreast, its edges even.
 const POLYLINE_DEFAULT_RADIUS = 3;
 
 // The in-progress outline: the operation's colours, dashed, over a light fill — "not committed yet".

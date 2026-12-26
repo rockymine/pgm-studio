@@ -1,4 +1,3 @@
-@* The rough edge of a line: how far it wanders, how wide its bumps are and what they are drawn from. *@
 <Field Label="Rough edge" Unit="%">
   <NumberField Value="@((Value?.Share ?? 0) * 100)" Min="0" Max="50" Step="5"
                ValueChanged="percent => ValueChanged.InvokeAsync(percent > 0 ? With(share: percent / 100) : null)" />

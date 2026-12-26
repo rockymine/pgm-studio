@@ -18,9 +18,7 @@ public sealed class LineWidths
     /// <summary>A share for each point and side, <c>Left</c> where <see cref="PolylineHit.Side"/> is positive.</summary>
     public static LineWidths Of(IReadOnlyList<(double Left, double Right)> shares) => new(shares, null, false);
 
-    /// <summary>A share for each place of the plan, however many points the line has.</summary>
-    /// <param name="share">The share at a place, at most 2.</param>
-    /// <param name="tapers">Whether the line also narrows as <see cref="Tapered"/> does.</param>
+    /// <summary>A share for each place of the plan, at most 2, times <see cref="Tapered"/> where it also tapers.</summary>
     public static LineWidths ByPlace(Func<double, double, double> share, bool tapers = false) => new(null, share, tapers);
 
     /// <summary>Whether the share depends on the place and not only on the way along the line.</summary>
