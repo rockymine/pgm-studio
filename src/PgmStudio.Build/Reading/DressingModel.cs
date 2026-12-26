@@ -147,6 +147,13 @@ public sealed record BoulderStyle : PropStyle
     /// bedded by the same share.</summary>
     public double Height { get; init; } = 1;
 
+    /// <summary>How rough the rock is, by its <c>share</c> alone; absent, as rough as its form (<see cref="BoulderForms.Share"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StatedRough? Rough { get; init; }
+
+    /// <summary>The share the corners of the rock move by.</summary>
+    [JsonIgnore] public double Share => Rough?.Share ?? BoulderForms.Share(Form.ToString().ToLowerInvariant());
+
     /// <summary>The narrowest and widest <see cref="Width"/> a rock is built at.</summary>
     public const double MinWidth = 0.25, MaxWidth = 1;
 

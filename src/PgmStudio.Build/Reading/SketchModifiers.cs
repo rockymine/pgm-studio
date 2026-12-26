@@ -87,8 +87,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("outer"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Outer { get; set; }
 
-    /// <summary>How far a Ridge's foot wanders in from its mask, in blocks; how far Gullies' grooves bend, in
-    /// turns.</summary>
+    /// <summary>How far the grooves of Gullies bend, in turns; how far a Shatter's patch edges stray, in blocks.</summary>
     [JsonPropertyName("wander"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Wander { get; set; }
 
@@ -231,8 +230,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("level_mouths"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? LevelMouths { get; set; }
 
-    /// <summary>What a Tunnel is cut with: <c>boulder</c>, boulders of air along its run, or <c>tube</c>, a smooth
-    /// tube; absent, boulders.</summary>
+    /// <summary>What a Tunnel is cut with: <c>boulder</c>, corners moved up to a quarter, or <c>tube</c>; absent, boulder.</summary>
     [WordSet(typeof(CarveBrushes))]
     [JsonPropertyName("brush"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Brush { get; set; }

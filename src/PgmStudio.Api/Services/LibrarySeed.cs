@@ -669,7 +669,8 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             if (held is not null)
             {
                 if (held.Name == seeded.Name && held.Form == seeded.Form && held.Size.Equals(seeded.Size)
-                    && held.Rock == seeded.Rock) continue;
+                    && held.Width.Equals(seeded.Width) && held.Height.Equals(seeded.Height)
+                    && held.Rough.Equals(seeded.Rough) && held.Rock == seeded.Rock) continue;
                 await props.UpdateBoulderAsync(held.Id, seeded, ct);
                 boulderNames.Carry(held.Id, held.Name, seeded.Name);
                 updated++;

@@ -136,6 +136,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = row.Size,
         Width = row.Width,
         Height = row.Height,
+        Rough = Edge(row.Rough),
         Rock = Material(row.Rock),
     };
 
@@ -146,6 +147,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = Math.Clamp(req.Size, 2, 10),
         Width = Math.Clamp(req.Width, BoulderStyle.MinWidth, BoulderStyle.MaxWidth),
         Height = Math.Clamp(req.Height, BoulderStyle.MinHeight, BoulderStyle.MaxHeight),
+        Rough = req.Rough?.Share,
         // Kept as the material's own JSON rather than re-serialized from a parse: a rock states any of the
         // fourteen kinds, and round-tripping one through a narrower type is how a kind goes missing.
         Rock = Readable(req.Rock),
@@ -165,12 +167,19 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Size = boulder.Size,
         Width = boulder.Width,
         Height = boulder.Height,
+        Rough = boulder.Rough?.Share,
         Rock = TerrainThemeJson.Serialize(boulder.Rock),
     };
 
     public static BoulderStyleDetail ToDetail(BoulderStyleRow row) => new(
         row.Id, row.Name, BoulderForms.Canonical(row.Form), row.Size, row.Rock, row.Width, row.Height,
-        row.SeedKey is not null);
+        Edge(row.Rough), row.SeedKey is not null);
+
+    /// <summary>The gate a save passes: a stated <c>rough</c> holds a share from 0 to 0.5 and nothing else.</summary>
+    public static Findings Check(BoulderStyleSaveRequest req) =>
+        req.Rough is { } rough ? BoulderRoughFields.Check(rough, $"boulder style '{req.Name}'") : Findings.None;
+
+    private static StatedRough? Edge(double? share) => share is null ? null : new StatedRough { Share = share };
 
     public static string CardOf(BoulderStyleSaveRequest draft, PictureSprites sprites)
         => StageCard(BoulderProp(RowOf(draft)), BoulderOf(RowOf(draft)), sprites);

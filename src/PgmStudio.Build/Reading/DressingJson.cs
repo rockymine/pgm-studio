@@ -188,6 +188,8 @@ public static class DressingJson
                 throw Fault($"recipe '{key}'", ex);
             }
             if (styles.GetValueOrDefault(key) is RecipeStyle recipeRead) Check(recipeRead, $"recipe '{key}'");
+            if (styles.GetValueOrDefault(key) is BoulderStyle { Rough: { } rough } && BoulderRoughFields.Check(rough, $"recipe '{key}'") is [var fault, ..])
+                throw new DressingParseException(fault);
         }
         return styles;
     }

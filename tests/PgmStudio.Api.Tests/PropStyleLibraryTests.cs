@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Build;
@@ -14,6 +15,28 @@ public sealed class PropStyleLibraryTests
 {
     private const string Stone = """{"kind":"solid","id":1,"data":0}""";
     private const string Cobblestone = """{"kind":"solid","id":4,"data":0}""";
+
+    [Test]
+    [NotInParallel("api-db")]
+    public async Task A_boulder_recipe_keeps_the_rough_edge_it_is_saved_with()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        async Task<BoulderStyleDetail> Read(long id) => (await client.GetFromJsonAsync<BoulderStyleDetail>($"/api/boulder-styles/{id}"))!;
+        var stone = new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone, Rough: new StatedRough { Share = 0.1 });
+
+        var saved = (await (await client.PostAsJsonAsync("/api/boulder-styles", stone)).Content.ReadFromJsonAsync<BoulderStyleDetail>())!;
+        await Assert.That((await Read(saved.Id)).Rough!.Share).IsEqualTo(0.1);
+        await client.PutAsJsonAsync($"/api/boulder-styles/{saved.Id}", stone with { Rough = null });
+        await Assert.That((await Read(saved.Id)).Rough).IsNull();
+
+        foreach (var route in new[] { "/api/boulder-styles", "/api/boulder-styles/preview" })
+        {
+            var refused = await client.PostAsJsonAsync(route, stone with { Name = "b", Rough = new StatedRough { Share = 0.6 } });
+            await Assert.That(refused.StatusCode).IsEqualTo(System.Net.HttpStatusCode.BadRequest).Because(route);
+            await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo("rough.share");
+        }
+    }
 
     [Test]
     public async Task Two_tree_recipes_draw_two_cards()
