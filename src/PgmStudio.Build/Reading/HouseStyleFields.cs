@@ -19,6 +19,18 @@ public static class HouseStyleFields
     private const string Planes = "roof.body, roof.verge, porch.canopy";
     private const string Walls = "wall, head, storeys[], roof.gable";
 
+    /// <summary>What no house takes, as a material of its style or of a paint rule on it.</summary>
+    internal static readonly BlockOf NoOre = BlockOf.Tagged("an ore", BlockTag.Ore, outside: true);
+
+    /// <summary>What no wall of a house takes.</summary>
+    internal static readonly BlockOf NoSurfacing = new("a surfacing block", block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), Outside: true);
+
+    /// <summary>What no wall or roof of a house takes.</summary>
+    internal static readonly BlockOf NoFrozen = BlockOf.Tagged("a block of snow or ice", BlockTag.Frozen, outside: true);
+
+    /// <summary>What no part of a house takes.</summary>
+    internal static readonly BlockOf NoBareLight = new("a bare light", block => block.Id == Blocks.Glowstone, Outside: true);
+
     /// <summary>The fields of the shell.</summary>
     public static IReadOnlyList<FieldRow<HouseStyle>> Shell { get; } =
     [
@@ -27,12 +39,12 @@ public static class HouseStyleFields
         Block<HouseStyle>(HouseBlockKinds.DoorHeadFill, style =>
             style.Doorway.Head is { Form: not DoorHeadForm.None, Fill: DoorHeadFill.UpperSlab } head ? head.FillBlock : null),
         Block<HouseStyle>(HouseBlockKinds.Beams, style => style.Beams.Block >= 0 ? style.Beams.Block : null),
-        Laid("every part", HouseStyleRules.OreMaterial, BlockOf.Tagged("an ore", BlockTag.Ore, outside: true), HouseStyleValidation.NamedMaterials),
-        Laid(Walls, HouseStyleRules.SurfacingWall, new BlockOf("a surfacing block", block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), Outside: true),
+        Laid("every part", HouseStyleRules.OreMaterial, NoOre, HouseStyleValidation.NamedMaterials),
+        Laid(Walls, HouseStyleRules.SurfacingWall, NoSurfacing,
             style => HouseStyleValidation.Faces(style).Where(face => face.Field is not ("roof.body" or "roof.verge" or "porch.canopy"))),
-        Laid($"{Walls}, {Planes}", HouseStyleRules.SnowAndIce, BlockOf.Tagged("a block of snow or ice", BlockTag.Frozen, outside: true),
+        Laid($"{Walls}, {Planes}", HouseStyleRules.SnowAndIce, NoFrozen,
             HouseStyleValidation.Faces),
-        Laid("every part and floor", HouseStyleRules.GlowstoneLight, new BlockOf("a bare light", block => block.Id == Blocks.Glowstone, Outside: true),
+        Laid("every part and floor", HouseStyleRules.GlowstoneLight, NoBareLight,
             style => HouseStyleValidation.NamedMaterials(style).Concat(HouseStyleValidation.FloorMaterials(style))),
         new FieldRow<HouseStyle, object?>(Document, "storeys[].deck", "deck or field over it", HouseStyleRules.FloorlessStorey, Severity.Complaint,
             new AnyValue(), style => style.ResolvedStoreys.Select((storey, at) => (storey, at)).Skip(1).Select(entry =>

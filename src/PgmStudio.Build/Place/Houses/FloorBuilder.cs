@@ -5,12 +5,13 @@ namespace PgmStudio.Build.Houses;
 /// <summary>Lays the floors of a house: the zones over the plate, and the deck of every storey above the ground.</summary>
 public static class FloorBuilder
 {
-    /// <summary>Lays every floor, the shaft of the way up left open.</summary>
+    /// <summary>Lays every floor; inside the walls the ground course is floor in the record.</summary>
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
         foreach (var at in house.Body.Cells)
             if (house.Style.Foundation.Surface.At(house.Body.PlaceOf(at).Ring) is { } surface)
                 blocks.Put(StampParts.Floor, at, house.FloorY, surface, house.Body);
+        foreach (var at in house.Body.Cells.Except(house.Body.Walls)) blocks.Reassign(StampParts.Floor, at, house.FloorY);
 
         var shaft = WayUpBuilder.ShaftOf(house);
         foreach (var storey in house.Storeys.Skip(1))

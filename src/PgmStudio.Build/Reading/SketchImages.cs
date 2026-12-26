@@ -78,6 +78,10 @@ public sealed class SketchImages(SketchLayout? layout)
     public IReadOnlyList<Enclosure> Of(SketchLayer layer, Enclosure enclosure) =>
         [enclosure, .. Mirrors(layer, enclosure.Id) ? frames.Select(enclosure.Image) : []];
 
+    /// <summary>As <see cref="Of(SketchLayer, Enclosure)"/>, each with the frame that carries the drawn one onto it.</summary>
+    public IReadOnlyList<(Enclosure Copy, Frame Carry)> Carried(SketchLayer layer, Enclosure enclosure) =>
+        [.. Of(layer, enclosure).Zip([new Frame(default), .. frames])];
+
     /// <summary>The areas of <paramref name="mask"/> on every image it is set on.</summary>
     public IReadOnlyList<MaskArea> Of(ModifierMaskJson? mask)
     {

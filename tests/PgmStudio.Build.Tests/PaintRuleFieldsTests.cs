@@ -11,9 +11,9 @@ public sealed class PaintRuleFieldsTests
     private const string Layout = """
         {"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"}]},
+         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
          "things":[{"id":"arch","kind":"object"}],
-         "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"}],"groups":[]}},
+         "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"},{"id":"hall","type":"rectangle","operation":"enclose"}],"groups":[]}},
                    {"id":"arch-layer","thing":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
         """;
 
@@ -64,9 +64,87 @@ public sealed class PaintRuleFieldsTests
     }
 
     [Test]
+    [Arguments("""{"kind":"blocks","of":"mill"}""")]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":["wall","roof"]}""")]
+    [Arguments("""{"kind":"blocks","of":"mill","side":"around","within":2}""")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["floor"]}""")]
+    public async Task A_house_or_a_hall_is_named_with_the_parts_it_has(string mask) => await Assert.That(Found(mask)).IsEmpty();
+
+    [Test]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":["chimney"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":["void"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["wall"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":[]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":[null]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mere","parts":["wall"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","blocks":["sand"],"parts":["wall"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"slope","from":10}""", "paint[0].masks[1].kind")]
+    [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"depth","to":1}""", "paint[0].masks[1].kind")]
+    [Arguments("null", "paint[0].masks[0]")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["surround"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["void"]}""", "paint[0].masks[0].parts")]
+    public async Task A_rule_on_a_house_is_refused_where_it_cannot_be_read(string masks, string field)
+    {
+        var found = Found(masks);
+
+        await Assert.That(found.Select(finding => ($"{finding.Severity}", $"{finding.Field}"))).IsEquivalentTo([($"{Severity.Refusal}", field)]);
+    }
+
+    [Test]
+    public async Task Two_houses_at_once_paint_nothing_and_say_so()
+    {
+        var found = Found("""{"kind":"blocks","of":"mill"},{"kind":"blocks","of":"inn"}""");
+
+        await Assert.That(found.Select(finding => $"{finding.Severity}")).IsEquivalentTo([$"{Severity.Complaint}"]);
+        await Assert.That(found[0].Message).Contains("paints nothing");
+    }
+
+    [Test]
+    public async Task A_path_after_a_rule_on_a_house_is_refused_and_told_where_to_move()
+    {
+        var layout = Layout.Replace(""" "masks":[MASK]OUTLINE}], """.Trim(),
+            """ "masks":[{"kind":"blocks","of":"mill"}]},{"id":"way","label":"path","material":{"kind":"solid","id":4}}], """.Trim());
+        var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!).ToList();
+
+        await Assert.That(found.Select(finding => ($"{finding.Severity}", $"{finding.Field}"))).IsEquivalentTo([($"{Severity.Refusal}", "paint[1].label")]);
+        await Assert.That(found[0].Message).Contains("after 'lay'").And.Contains("move it above");
+    }
+
+    [Test]
+    public async Task The_bans_of_a_house_style_are_asked_of_a_rule_on_the_part()
+    {
+        var ore = Found("""{"kind":"blocks","of":"mill","parts":["wall"]}""");
+        await Assert.That(ore).IsEmpty();
+
+        var layout = Layout.Replace(""" "id":4} """.Trim(), """ "id":89} """.Trim()).Replace("MASK", """{"kind":"blocks","of":"mill"}""").Replace("OUTLINE", "");
+        var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!).ToList();
+
+        await Assert.That(found.Select(finding => finding.Rule ?? "")).IsEquivalentTo([HouseStyleRules.GlowstoneLight]);
+    }
+
+    [Test]
+    public async Task A_ban_is_not_asked_of_a_part_a_mask_leaves_out()
+    {
+        const string ore = """ "id":78} """;
+        const string walls = """{"kind":"blocks","of":"mill"},{"kind":"blocks","of":"mill","parts":["wall","gable","postAndBeam","roof","porch"],"not":true}""";
+        var layout = Layout.Replace(""" "id":4} """.Trim(), ore.Trim()).Replace("MASK", walls).Replace("OUTLINE", "");
+
+        await Assert.That(FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_smallest_patch_on_a_rule_on_a_house_is_named_as_unread()
+    {
+        var layout = Layout.Replace(""" "masks":[MASK]OUTLINE}], """.Trim(), """ "masks":[{"kind":"blocks","of":"mill"}],"patchFloor":20}], """.Trim());
+        var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!);
+
+        await Assert.That(found.Select(finding => $"{finding.Field}")).IsEquivalentTo(["paint[0].patchFloor"]);
+    }
+
+    [Test]
     public async Task What_is_no_ground_is_refused_with_that_reason()
     {
-        await Assert.That(Found("""{"kind":"blocks","of":"oak"}""")[0].Message).Contains("houses, trees and things are no ground");
+        await Assert.That(Found("""{"kind":"blocks","of":"oak"}""")[0].Message).Contains("trees and things are no ground");
         await Assert.That(Found("""{"kind":"blocks","of":"twice"}""")[0].Message).Contains("stated 2 times");
     }
 
@@ -116,7 +194,7 @@ public sealed class PaintRuleFieldsTests
     public async Task Every_field_of_a_mask_is_read_by_some_kind()
     {
         var fields = typeof(PaintMaskJson).GetProperties().Select(field => ((System.Text.Json.Serialization.JsonPropertyNameAttribute)field
-            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind", "parts"]);
+            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind"]);
 
         await Assert.That(MaskKinds.All.SelectMany(PaintRuleFields.ReadBy).Distinct()).IsEquivalentTo(fields);
     }

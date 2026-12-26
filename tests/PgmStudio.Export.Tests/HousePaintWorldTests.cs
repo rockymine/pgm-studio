@@ -1,0 +1,225 @@
+using PgmStudio.Build.Builder;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>What a paint rule that names a house colours, on every copy of it, and what it leaves alone.</summary>
+public sealed class HousePaintWorldTests
+{
+    private const int Sandstone = 24, Gravel = 13, Quartz = 155;
+
+    private const string Board = """
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+         "dressing":{"props":[{"kind":"house","id":"mill","wings":[{"corners":[[10,4],[18,12]]}]}]},
+         "paint":[RULES],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":6}],"groups":[]}}]}
+        """;
+
+    private static string Rule(string id, int block, string masks) =>
+        $$"""{"id":"{{id}}","material":{"kind":"solid","id":{{block}}},"masks":[{{masks}}]}""";
+
+    private static string Mill(string parts = "") => $$"""{"kind":"blocks","of":"mill"{{(parts.Length > 0 ? $",\"parts\":[{parts}]" : "")}}}""";
+
+    private static BuiltWorld Built(params string[] rules) =>
+        BuiltWorlds.Of(Board.Replace("RULES", string.Join(",", rules)), new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+    private static Dictionary<(int X, int Y, int Z), (int Id, int Data)> Blocks(BuiltWorld map)
+    {
+        var blocks = new Dictionary<(int, int, int), (int, int)>();
+        foreach (var cell in map.Surface.Keys)
+            for (var y = 0; y < 40; y++)
+                if (map.World.GetBlock(cell.X, y, cell.Z) is { Id: not 0 } block) blocks[(cell.X, y, cell.Z)] = (block.Id, block.Data);
+        return blocks;
+    }
+
+    private static IReadOnlyList<(int X, int Y, int Z)> Changed(BuiltWorld before, BuiltWorld after)
+    {
+        var (was, now) = (Blocks(before), Blocks(after));
+        return [.. was.Keys.Union(now.Keys).Where(at => was.GetValueOrDefault(at) != now.GetValueOrDefault(at))];
+    }
+
+    private static HashSet<(int X, int Y, int Z)> Part(BuiltWorld map, string part) =>
+        [.. map.Provenance.Every.Where(held => held.Held.Piece.Kind == PieceKinds.House && StampParts.Within(held.Held.Part, $"house/{part}"))
+            .SelectMany(held => held.Held.Courses.Courses().Select(y => (held.Cell.X, y, held.Cell.Z)))];
+
+    private static HashSet<(int X, int Y, int Z)> House(BuiltWorld map) =>
+        [.. map.Provenance.Every.Where(held => held.Held.Piece.Kind == PieceKinds.House)
+            .SelectMany(held => held.Held.Courses.Courses().Select(y => (held.Cell.X, y, held.Cell.Z)))];
+
+    private static List<string> Said(BuiltWorld map) => [.. map.Declines.Select(finding => finding.Message)];
+
+    [Test]
+    public async Task A_rule_that_names_no_house_changes_no_block_of_one()
+    {
+        var plain = Built();
+        var gravel = Built(Rule("yard", Gravel, ""));
+
+        await Assert.That(Changed(plain, gravel).Count).IsGreaterThan(0);
+        await Assert.That(Changed(plain, gravel).Where(House(plain).Contains)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_on_the_wall_changes_wall_blocks_only()
+    {
+        var (plain, painted) = (Built(), Built(Rule("moss", Sandstone, Mill("\"wall\""))));
+        var changed = Changed(plain, painted);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(at => !Part(plain, "wall").Contains(at))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_on_the_roof_keeps_every_stair_a_stair_and_every_slab_a_slab()
+    {
+        var (plain, painted) = (Built(), Built(Rule("slate", Quartz, Mill("\"roof\""))));
+        var changed = Changed(plain, painted);
+        var (was, now) = (Blocks(plain), Blocks(painted));
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(at => !Part(plain, "roof").Contains(at))).IsEmpty();
+        foreach (var at in Part(plain, "roof"))
+        {
+            await Assert.That(Minecraft.Palette.Blocks.Is(now.GetValueOrDefault(at).Id, BlockTag.Stair))
+                .IsEqualTo(Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Stair));
+            await Assert.That(Minecraft.Palette.Blocks.Is(now.GetValueOrDefault(at).Id, BlockTag.Slab))
+                .IsEqualTo(Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Slab));
+        }
+    }
+
+    [Test]
+    public async Task Both_copies_get_the_same_blocks()
+    {
+        var painted = Built(Rule("moss", Sandstone, Mill() + """,{"kind":"noise","from":0.4,"to":1,"scale":3,"seed":7}"""));
+        var blocks = Blocks(painted);
+
+        foreach (var at in House(painted))
+            await Assert.That(blocks.GetValueOrDefault((-1 - at.X, at.Y, -1 - at.Z)).Id).IsEqualTo(blocks.GetValueOrDefault(at).Id);
+    }
+
+    [Test]
+    public async Task Air_takes_a_roof_block_and_nothing_is_said_about_the_house_standing_whole()
+    {
+        var (plain, open) = (Built(), Built(Rule("hole", 0, Mill("\"roof\""))));
+        var changed = Changed(plain, open);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(at => !Part(plain, "roof").Contains(at))).IsEmpty();
+        await Assert.That(Said(open)).IsEquivalentTo(Said(plain));
+    }
+
+    [Test]
+    public async Task A_painted_house_still_stands_whole()
+    {
+        var (plain, painted) = (Built(), Built(Rule("all", Sandstone, Mill())));
+
+        await Assert.That(Changed(plain, painted).Count).IsGreaterThan(0);
+        await Assert.That(Said(painted)).IsEquivalentTo(Said(plain));
+    }
+
+    [Test]
+    public async Task A_later_rule_lies_over_an_earlier_one_on_both_sides_of_the_houses()
+    {
+        var map = Built(Rule("first", Gravel, ""), Rule("all", Sandstone, Mill()), Rule("over", Quartz, Mill("\"wall\"")), Rule("ground", Sandstone, ""));
+        var blocks = Blocks(map);
+        var wall = Part(map, "wall");
+
+        await Assert.That(wall.Count).IsGreaterThan(0);
+        await Assert.That(wall.Select(at => blocks[at].Id).Where(id => id == Sandstone)).IsEmpty();
+        await Assert.That(blocks[(-20, 5, -20)].Id).IsEqualTo(Sandstone);
+    }
+
+    [Test]
+    public async Task A_rule_named_not_leaves_the_part_out()
+    {
+        var (plain, painted) = (Built(), Built(Rule("rest", Sandstone, Mill() + ",{\"kind\":\"blocks\",\"of\":\"mill\",\"parts\":[\"roof\"],\"not\":true}")));
+
+        await Assert.That(Changed(plain, painted).Count).IsGreaterThan(0);
+        await Assert.That(Changed(plain, painted).Where(Part(plain, "roof").Contains)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_yard_round_a_house_paints_the_ground_and_not_the_house()
+    {
+        var (plain, painted) = (Built(), Built(Rule("yard", Gravel, """{"kind":"blocks","of":"mill","side":"around","within":3},{"kind":"depth","to":1}""")));
+        var changed = Changed(plain, painted);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(House(plain).Contains)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_on_a_house_leaves_every_block_that_is_no_full_block_stair_or_slab()
+    {
+        var (plain, painted) = (Built(), Built(Rule("all", Sandstone, Mill())));
+        var was = Blocks(plain);
+
+        foreach (var at in Changed(plain, painted))
+            await Assert.That(Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Full)
+                || Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Stair) || Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Slab)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_log_read_along_the_wall_lies_along_it_on_the_long_wall_and_the_short_one()
+    {
+        var painted = Built("""{"id":"beam","material":{"kind":"laidLog","id":17,"data":0},"masks":[{"kind":"blocks","of":"mill","parts":["wall"]}]}""");
+        var logs = Blocks(painted).Where(block => block.Value.Id == 17 && Part(painted, "wall").Contains(block.Key)).ToList();
+        var axes = logs.ToLookup(block => block.Key.Z is 4 or 12, block => block.Value.Data & 12);
+
+        await Assert.That(axes[true]).IsNotEmpty();
+        await Assert.That(axes[false]).IsNotEmpty();
+        await Assert.That(axes[true].Distinct()).IsNotEquivalentTo(axes[false].Distinct());
+    }
+
+    [Test]
+    public async Task A_rule_that_only_leaves_a_house_part_out_paints_the_ground_and_no_house()
+    {
+        var (plain, painted) = (Built(), Built(Rule("yard", Gravel, """{"kind":"blocks","of":"mill","parts":["roof"],"not":true}""")));
+        var changed = Changed(plain, painted);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(House(plain).Contains)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_on_a_house_that_was_not_placed_says_it_paints_nothing()
+    {
+        var board = Board.Replace("[[10,4],[18,12]]", "[[100,100],[108,108]]").Replace("RULES", Rule("moss", Sandstone, Mill()));
+        var map = BuiltWorlds.Of(board, new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+        await Assert.That(Said(map).Where(message => message.Contains("paints nothing"))).Count().IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Each_copy_on_shared_land_takes_the_colour_of_the_team_of_its_image()
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Geom.Fold(Geom.FoldMode.Rot180),
+            Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
+            Spawns =
+            [
+                new SpawnIntent { Team = "red", Point = new Pt(-20, 7, -20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 0) },
+                new SpawnIntent { Team = "blue", Point = new Pt(20, 7, 20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 1) },
+            ],
+        };
+        var board = Board.Replace("RULES", """{"id":"flag","material":{"kind":"teamTint","blockId":159,"neutral":{"kind":"solid","id":1}},"masks":[{"kind":"blocks","of":"mill","parts":["wall"]}]}""");
+        var map = BuiltWorlds.Of(board, intent, pastRefusals: true);
+        var blocks = Blocks(map);
+        var colours = Part(map, "wall").Where(at => blocks[at].Id == 159).ToLookup(at => at.Z > 0, at => blocks[at].Data);
+
+        await Assert.That(colours[true].Distinct()).Count().IsEqualTo(1);
+        await Assert.That(colours[false].Distinct()).Count().IsEqualTo(1);
+        await Assert.That(colours[true].First()).IsNotEqualTo(colours[false].First());
+    }
+
+    [Test]
+    public async Task A_rule_on_a_part_no_copy_has_says_it_paints_nothing()
+    {
+        var map = Built(Rule("up", Sandstone, Mill("\"wayUp\"")));
+
+        await Assert.That(Said(map).Where(message => message.Contains("has no block it can lay"))).Count().IsEqualTo(1);
+    }
+}

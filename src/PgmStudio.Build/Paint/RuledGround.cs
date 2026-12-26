@@ -34,6 +34,8 @@ public sealed class RuledGround
 {
     private static readonly string[] Kinds = [.. PieceKinds.Paved.Except([PieceKinds.Path])];
 
+    private static readonly string[] HallKinds = [.. Kinds.Append(PieceKinds.Enclosure).Distinct()];
+
     private readonly IReadOnlyDictionary<Column, RuledColumn> columns;
     private readonly MaskSurroundings around;
     private readonly IReadOnlyList<Frame> images;
@@ -59,6 +61,23 @@ public sealed class RuledGround
         var columns = new Dictionary<Column, RuledColumn>(site.Terrain.SurfaceTop.Count);
         foreach (var cell in site.Terrain.SurfaceTop.Keys)
             if (ColumnOf(site, cell, depth) is { } column) columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
+        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
+    }
+
+    /// <summary>The floor, roof or other parts of a hall, as far down as <paramref name="depth"/> reaches.</summary>
+    /// <param name="site">The site.</param>
+    /// <param name="hall">The hall's id and the names of the parts.</param>
+    /// <param name="depth">How many courses of a column a rule reaches.</param>
+    public static RuledGround Of(BuildSite site, (string Id, IReadOnlyList<string> Parts) hall, int depth)
+    {
+        var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent);
+        var columns = new Dictionary<Column, RuledColumn>();
+        foreach (var (cell, courses) in site.PlacesOf(hall.Id, hall.Parts))
+        {
+            var ground = courses;
+            if (!ground.IsEmpty && ColumnOf(site, cell, depth, ground, ground.Highest + 1) is { } column)
+                columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
+        }
         return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
     }
 
@@ -119,12 +138,24 @@ public sealed class RuledGround
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth)
     {
-        var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
+        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, GroundAt(site, cell), over) : null;
+    }
+
+    private static CourseSet GroundAt(BuildSite site, Column cell) => Held(site, cell, Kinds);
+
+    /// <summary>A column's ground with what a hall laid of its own, such as a tread.</summary>
+    internal static CourseSet HallGroundAt(BuildSite site, Column cell) => Held(site, cell, HallKinds);
+
+    private static CourseSet Held(BuildSite site, Column cell, string[] kinds) =>
+        site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
+
+    private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth, CourseSet ground, int over)
+    {
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
         PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint or PieceKinds.Path } paint ? paint : null;
         bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
-        if (ground.IsEmpty || !site.Terrain.Ground.TryGetValue(cell, out var over)) return null;
+        if (ground.IsEmpty) return null;
         var top = Math.Min(ground.Highest, over - 1);
         while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
         if (top < 1 || At(top).Id == Blocks.Bedrock) return null;

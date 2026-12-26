@@ -51,6 +51,20 @@ public sealed class HouseStamperTests
         return false;
     }
 
+    [Test]
+    public async Task The_ground_floor_inside_the_walls_is_floor_where_no_surface_is_stated()
+    {
+        var plan = new BuildingPlan(ColumnRect.FromSize(0, 0, 9, 7));
+        var house = LaidHouse.Into(new VoxelWorld(), plan, FloorY, new HouseStyle());
+        var parts = house.Parts.OfType<StampPart>().SelectMany(part => part.Blocks.Select(block => (part.Name, block)))
+            .Where(laid => laid.block.Y == FloorY)
+            .ToLookup(laid => laid.Name, laid => new Column(laid.block.X, laid.block.Z));
+        var inside = plan.Cells.Except(plan.Walls).Select(cell => new Column(cell.X, cell.Z)).ToList();
+
+        await Assert.That(parts[StampParts.Floor]).IsEquivalentTo(inside);
+        await Assert.That(parts[StampParts.Foundation].Intersect(inside)).IsEmpty();
+    }
+
     /// <summary>
     /// A roof laid in logs lies <b>along its ridge</b>, whichever way the ridge runs. The axis is a log's data
     /// nibble, so this is what separates a laid roof from a heap of upright logs showing a sawn face at every

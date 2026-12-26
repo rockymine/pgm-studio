@@ -26,7 +26,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     {
         var house = (HouseProp)piece.Settings!;
         if (house.Plan() is not { } authored) return null;
-        var stated = new StatedHouse(authored, 0, house.Style, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
+        var stated = AsStated(house, authored);
         var plan = authored.CarriedBy(stated.Middle.Inverse().Then(piece.Placement.Frame));
         var ground = context.GroundFor(house);
         var standing = plan.Cells.Where(cell => ground.ContainsKey(cell)).ToList();
@@ -34,6 +34,10 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         var (lowest, highest, _) = SiteLevel.Read(ground, standing);
         return new HouseSite(piece, stated with { FloorY = lowest - 1 }, plan, ground, highest - lowest);
     }
+
+    /// <summary>The house as its prop states it, with its door, before any floor.</summary>
+    internal static StatedHouse AsStated(HouseProp house, BuildingPlan authored) =>
+        new(authored, 0, house.Style, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
 
     /// <summary>The course of its floor, the lowest ground under its walls.</summary>
     public int FloorY => Stated.FloorY;

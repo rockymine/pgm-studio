@@ -87,6 +87,7 @@ public static class TerrainPreview
             laid.Add((rule.Id, Columns.Of(blocks.Select(block => new Column(block.X, block.Z)))));
         }
         return new SketchPaint([.. surface.Keys.Where(painted.ContainsKey).Select(cell => new SurfaceCell(cell.X, cell.Z, painted[cell].Id, painted[cell].Data))],
-            (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, PaintRuleClaims.Of(laid));
+            (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains,
+            [.. PaintRuleClaims.Of(laid).Select(claim => claim with { Paints = paint.Rules.First(rule => rule.Id == claim.Rule).Paints })]);
     }
 }
