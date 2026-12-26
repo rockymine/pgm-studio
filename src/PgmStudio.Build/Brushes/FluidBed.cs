@@ -41,7 +41,6 @@ public static class FluidBed
     /// <summary>Every column a basin can wet.</summary>
     public static IEnumerable<Column> BasinCells(StatedOutline area) => Inside(area).Select(cell => cell.At);
 
-    /// <summary>The columns inside the shore, each with how far in it lies once roughened.</summary>
     private static IEnumerable<(Column At, double Inset)> Inside(StatedOutline stated)
     {
         if (OutlineReader.ShapeOf(stated) is not { Outline: { Count: >= 3 } ring } area) yield break;
