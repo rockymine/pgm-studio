@@ -40,9 +40,8 @@ public enum GroundArtefactKind
     /// <see cref="GroundArtefacts.StairShortestTread"/> long or more, rising one block at a time.</summary>
     EvenStairs,
 
-    /// <summary>The upper columns along a step no walk takes (<see cref="Step"/>) between ground two build steps
-    /// laid: one artefact a run of equal step between the same two.</summary>
-    Seam,
+    /// <summary>The higher side where two build steps meet at a difference no walk takes.</summary>
+    UnevenSeam,
 
     /// <summary>The upper columns of a drop the ground on both sides does not lead into.</summary>
     Lip,
@@ -51,10 +50,7 @@ public enum GroundArtefactKind
     FlatJoin,
 }
 
-/// <summary>One artefact: the cells it covers, the middle one, the surface's value there, the box they lie in and
-/// the one number that sizes it — the depth of a hole, the height of a lone block, the length of a straight edge,
-/// the tread of a staircase, the most cells a finger or gully stands out by, the step of a seam and 1 for the others.
-/// <paramref name="Beside"/> is, for a seam, the build step that laid the lower side; null for every other kind.</summary>
+/// <summary>One artefact: its cells, box, sizing number and, at an uneven seam, the lower build step.</summary>
 public sealed record GroundArtefact(
     GroundArtefactKind Kind, IReadOnlyList<Column> Cells, Column At, int Top,
     int MinX, int MinZ, int MaxX, int MaxZ, int Measure, string? Beside = null);
@@ -75,8 +71,8 @@ public static class GroundArtefacts
     /// <summary>Every artefact of <paramref name="surface"/>, in <see cref="GroundArtefactKind"/> order and
     /// largest first within a kind.</summary>
     /// <param name="surface">The course each column's ground tops at.</param>
-    /// <param name="isGround">Whether a column counts as ground; null counts every column of the surface.</param>
-    /// <param name="laidBy">The build step that laid each column, null where none is known; null finds no seam.</param>
+    /// <param name="isGround">Whether a column is ground; null counts every column.</param>
+    /// <param name="laidBy">The build step of each column, for uneven seams.</param>
     public static List<GroundArtefact> Find(
         IReadOnlyDictionary<Column, int> surface, Func<int, int, bool>? isGround = null,
         Func<int, int, string?>? laidBy = null)
@@ -123,7 +119,7 @@ public static class GroundArtefacts
 
         foreach (var kind in Enum.GetValues<GroundArtefactKind>())
         {
-            if (kind == GroundArtefactKind.Seam)
+            if (kind == GroundArtefactKind.UnevenSeam)
             {
                 if (laidBy is not null) found.AddRange(Seams(grid, laidBy, surface));
                 continue;
@@ -168,7 +164,7 @@ public static class GroundArtefacts
         }
         return runs
             .SelectMany(run => Columns.Of(run.Value.Keys).Components(Neighbours.Eight)
-                .Select(piece => Artefact(GroundArtefactKind.Seam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
+                .Select(piece => Artefact(GroundArtefactKind.UnevenSeam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
             .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
             .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
     }

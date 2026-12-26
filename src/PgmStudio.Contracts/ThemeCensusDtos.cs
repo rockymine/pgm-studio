@@ -1,12 +1,12 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>What each theme of a board covers, is made of and borders.</summary>
+/// <summary>What each theme of a board covers, is made of and meets.</summary>
 /// <param name="Themes">How many distinct themes the board's ground carries.</param>
 /// <param name="Palette">The count of distinct <c>id:data</c> surface blocks over every theme.</param>
 /// <param name="ByTheme">One row per theme, largest first.</param>
-/// <param name="Adjacency">Every pair of themes that share a border, largest first.</param>
+/// <param name="Adjacency">Every pair of themes with a seam, largest first.</param>
 public sealed record ThemeCensusResultDto(
-    int Themes, int Palette, IReadOnlyList<ThemeCensusDto> ByTheme, IReadOnlyList<ThemeBorderDto> Adjacency);
+    int Themes, int Palette, IReadOnlyList<ThemeCensusDto> ByTheme, IReadOnlyList<ThemeSeamDto> Adjacency);
 
 /// <summary>One theme's share of the board — a registered theme id, or the map default where no shape
 /// claims a cell.</summary>
@@ -20,8 +20,8 @@ public sealed record ThemeCensusResultDto(
 public sealed record ThemeCensusDto(
     string Id, int Cells, double Share, IReadOnlyList<string> Materials, int MaterialCount);
 
-/// <summary>Two themes that share a border.</summary>
+/// <summary>Two themes with a seam.</summary>
 /// <param name="A">One theme, ordered before <paramref name="B"/> so a pair is named once.</param>
 /// <param name="B">The other.</param>
 /// <param name="Cells">How many 4-neighbour cell pairs cross from one to the other.</param>
-public sealed record ThemeBorderDto(string A, string B, int Cells);
+public sealed record ThemeSeamDto(string A, string B, int Cells);

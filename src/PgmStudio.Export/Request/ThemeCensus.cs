@@ -18,13 +18,11 @@ public static class ThemeCensus
     /// count whether or not the list was cut.</summary>
     public sealed record Row(string Id, int Cells, double Share, IReadOnlyList<string> Materials, int MaterialCount);
 
-    /// <summary>Two themes that share a border, <see cref="A"/> ordered before <see cref="B"/> so a pair is
-    /// named once, and how many 4-neighbour cell pairs cross from one to the other.</summary>
-    public sealed record Border(string A, string B, int Cells);
+    /// <summary>Two themes with a seam, named once, and the cell pairs crossing it.</summary>
+    public sealed record Seam(string A, string B, int Cells);
 
-    /// <summary>The census: how many themes the ground carries, how many distinct <c>id:data</c> surface blocks
-    /// the whole board spends, one row per theme largest first, and every bordering pair largest first.</summary>
-    public sealed record Result(int Themes, int Palette, IReadOnlyList<Row> ByTheme, IReadOnlyList<Border> Adjacency);
+    /// <summary>Theme count, surface block count, one row per theme and every pair with a seam.</summary>
+    public sealed record Result(int Themes, int Palette, IReadOnlyList<Row> ByTheme, IReadOnlyList<Seam> Adjacency);
 
     /// <summary>What the census calls a cell the paint set no block of.</summary>
     public const string Unpainted = "unpainted";
@@ -51,16 +49,16 @@ public static class ThemeCensus
             .OrderByDescending(row => row.Cells)
             .ToList();
 
-        var borders = new Dictionary<(string A, string B), int>();
+        var seams = new Dictionary<(string A, string B), int>();
         foreach (var seam in BlockEdge.Seams(themeAt.Keys, cell => themeAt.GetValueOrDefault(cell)))
         {
             var (here, there) = (themeAt[seam.Inside], themeAt[seam.Outside]);
             var pair = string.CompareOrdinal(here, there) <= 0 ? (here, there) : (there, here);
-            borders[pair] = borders.GetValueOrDefault(pair) + 1;
+            seams[pair] = seams.GetValueOrDefault(pair) + 1;
         }
-        var adjacency = borders
+        var adjacency = seams
             .OrderByDescending(entry => entry.Value)
-            .Select(entry => new Border(entry.Key.A, entry.Key.B, entry.Value))
+            .Select(entry => new Seam(entry.Key.A, entry.Key.B, entry.Value))
             .ToList();
 
         return new Result(byTheme.Count, palette.Count, byTheme, adjacency);
@@ -85,8 +83,7 @@ public static class ThemeCensus
             named, materials.Count);
     }
 
-    /// <summary>The census as characters: one line per theme with its share and its materials, then every
-    /// border between two themes and how many cells cross it.</summary>
+    /// <summary>The census as characters: a line per theme, then every seam and its cells.</summary>
     public static string Render(Result census)
     {
         var cells = census.ByTheme.Sum(row => row.Cells);
@@ -96,9 +93,9 @@ public static class ThemeCensus
         foreach (var row in census.ByTheme)
             text.Append($"  {row.Id}  {row.Cells} cells ({row.Share * 100:F1}%)  "
                 + $"{string.Join(", ", row.Materials)}\n");
-        text.Append("borders:\n");
-        foreach (var border in census.Adjacency)
-            text.Append($"  {border.A} | {border.B}  {border.Cells} cells\n");
+        text.Append("seams:\n");
+        foreach (var seam in census.Adjacency)
+            text.Append($"  {seam.A} | {seam.B}  {seam.Cells} cells\n");
         return text.ToString();
     }
 

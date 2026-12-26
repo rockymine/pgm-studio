@@ -75,8 +75,8 @@ public static class RoomFrameRules
         Name = "pad clearance", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string PadClearance = "WX4";
 
-    /// <summary>A wool's room piece has no shared edge with another piece or a build region.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a shared edge
+    /// <summary>A wool's room piece has no seam with another piece or a build region.</summary>
+    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a seam
     /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
         Name = "room unreachable", Group = CriteriaGroups.Pieces,
@@ -175,11 +175,7 @@ public sealed record RoomFrame(
     public ColumnRect Interior => Footprint.Grown(-Wall);
 }
 
-/// <summary>
-/// The room-frame rules (WX1–WX7): how a wool-room or spawn piece, its
-/// marker, and its entry interfaces resolve into the shell the export stamps. Pure block geometry with no
-/// world access, so the plan validator refuses with the same rules the stampers build by.
-/// </summary>
+/// <summary>How a room piece, its marker and its entry seams resolve into the stamped shell.</summary>
 public static class RoomFrames
 {
     /// <summary>The pad a room is built around — where a player arrives, and what every other span is
@@ -375,7 +371,7 @@ public static class RoomFrames
         if (cut.Count == 0 && !spawn)
         {
             findings.Add(new Finding(RoomFrameRules.RoomUnreachable,
-                "has no shared edge with another piece or a build region"));
+                "has no seam with another piece or a build region"));
             raised = findings;
             return null;
         }

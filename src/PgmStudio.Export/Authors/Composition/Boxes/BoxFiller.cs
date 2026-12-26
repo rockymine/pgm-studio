@@ -23,7 +23,7 @@ public static class BoxFiller
 
     /// <summary>The stretch the entry of the wool takes on <paramref name="mouth"/>, or null where the wool does not fit.</summary>
     public static Span? EntryOn(Box box, Side mouth) =>
-        Fill(box, mouth, out _) is { } compound ? BoxInterfaces.On(compound, Bounds(box), mouth).Of(CompoundParts.Entry)?.Span : null;
+        Fill(box, mouth, out _) is { } compound ? BoxOpenEdges.On(compound, Bounds(box), mouth).Of(CompoundParts.Entry)?.Span : null;
 
     /// <summary>How many cells <paramref name="compound"/> covers.</summary>
     public static int Land(Compound compound) => compound.Rects.Sum(piece => piece.Rect.Area);

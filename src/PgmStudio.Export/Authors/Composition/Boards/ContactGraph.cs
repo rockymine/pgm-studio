@@ -28,5 +28,5 @@ public sealed class ContactGraph
 
     /// <summary>The stretches of a rectangle's sides that abut other rectangles, in the board's order.</summary>
     public IReadOnlyList<EdgeSpan> Openings(BoardRect rect) =>
-        [.. Rects.Select(other => ShapeRelation.SharedEdge(rect.Rect, other.Rect)).OfType<EdgeSpan>()];
+        [.. Rects.Select(other => ShapeRelation.Seam(rect.Rect, other.Rect)).OfType<EdgeSpan>()];
 }

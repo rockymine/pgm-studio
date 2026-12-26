@@ -15,14 +15,14 @@ public static class WingJointRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
     public const string PartialEdge = "HJ2";
 
-    /// <summary>A wing touches another wing, and both ridges run along the shared edge.</summary>
-    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis across the shared edge, or merge the two
+    /// <summary>A wing touches another wing, and both ridges run along the seam.</summary>
+    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis across the seam, or merge the two
     /// wings into one entry in <c>wings</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Style)]
     public const string SideBySide = "HJ3";
 
-    /// <summary>A wing touches another wing, and both ridges run into the shared edge.</summary>
-    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis along the shared edge, or merge the two
+    /// <summary>A wing touches another wing, and both ridges run into the seam.</summary>
+    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis along the seam, or merge the two
     /// wings into one entry in <c>wings</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
     public const string EndToEnd = "HJ4";

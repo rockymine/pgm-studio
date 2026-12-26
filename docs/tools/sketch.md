@@ -2579,7 +2579,7 @@ of the cap for reading larger on the corner it never stood on (`G177`).
 **Wings touch and never overlap**, and where they touch they share the edge whole — the shorter edge lying
 within the longer. A pair standing clear is two buildings; a pair sharing blocks, or meeting over part of an
 edge only, is neither, and the plan is built and complained of. Which of the two is the **hall** follows from the ridges: the
-hall's runs along the shared edge and the wing's runs into it, both along it is two ranges side by side and
+hall's runs along the seam and the wing's runs into it, both along it is two ranges side by side and
 both into it is one longer range. The four are the criteria of `JointCriteria`, asked of
 the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
 The least width of a wing and the ground a house covers are criteria too, of `SizeCriteria`, as are the size of a room and
@@ -3466,7 +3466,7 @@ the play piece's id — a region's shape id is its piece's, a wing's is that id 
 and a refusal puts the rectangle back where it stood and says why on the rail. That is the whole of what keeps the
 two from diverging, since the sketch draws these rectangles out of the intent in the first place. Moving the
 **region carries the room seated on it** — the marker players or a wool arrive at, the building raised on it,
-the iron beside it, the entry interfaces its doors are cut on — because the region *is* the ground rather
+the iron beside it, the entry seams its doors are cut on — because the region *is* the ground rather
 than a zone drawn beside it, and leaving any of them behind puts it off the ground it belongs to. Moving the
 **building** — any wing of it — moves the whole house alone, and one carried outside its region is refused
 under `WX12`. Moving a

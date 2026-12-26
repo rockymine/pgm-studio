@@ -1232,7 +1232,7 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
         }
         await Send.OkAsync(new ThemeCensusResultDto(census.Themes, census.Palette,
             [.. census.ByTheme.Select(row => new ThemeCensusDto(row.Id, row.Cells, row.Share, row.Materials, row.MaterialCount))],
-            [.. census.Adjacency.Select(border => new ThemeBorderDto(border.A, border.B, border.Cells))]), ct);
+            [.. census.Adjacency.Select(seam => new ThemeSeamDto(seam.A, seam.B, seam.Cells))]), ct);
     }
 }
 

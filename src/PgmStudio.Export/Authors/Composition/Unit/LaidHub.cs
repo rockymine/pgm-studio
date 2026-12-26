@@ -8,7 +8,7 @@ namespace PgmStudio.Export.Authors.Composition;
 /// <param name="Front">The side that looks at the enemy.</param>
 /// <param name="Sides">What each side of the box holds.</param>
 /// <param name="Holes">The holes of its form.</param>
-public sealed record LaidHub(Box Box, Side Front, IReadOnlyList<BoxEdgeInterface> Sides, Columns Holes)
+public sealed record LaidHub(Box Box, Side Front, IReadOnlyList<BoxOpenEdge> Sides, Columns Holes)
 {
     /// <summary>The hub <paramref name="box"/> with its form laid, or null where the form does not fit it.</summary>
     public static LaidHub? Of(Box box, Frame frame)
@@ -16,7 +16,7 @@ public sealed record LaidHub(Box Box, Side Front, IReadOnlyList<BoxEdgeInterface
         if (HubBoxEmitter.Fill(box, out _) is not { } compound) return null;
         var land = Columns.Of([.. UnitRects.Lay(compound, box).Rects.Select(piece => piece.Rect)]);
         var bounds = ColumnRect.FromSize(0, 0, box.Rect.Width, box.Rect.Depth);
-        return new(box, UnitSide.Front.On(frame), BoxInterfaces.Of(compound, bounds), land.Filled().Except(land));
+        return new(box, UnitSide.Front.On(frame), BoxOpenEdges.Of(compound, bounds), land.Filled().Except(land));
     }
 
     /// <summary>The stretches of <paramref name="side"/> that hold ground, counted from its low end.</summary>

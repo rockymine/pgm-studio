@@ -122,7 +122,7 @@ internal static class BoardCompiler
         foreach (var (wall, index) in walls.Select((wall, index) => (wall, index)))
         {
             var outer = board[wall.A].Rect;
-            var seam = ShapeRelation.SharedEdge(outer, board[wall.B].Rect)!.Value;
+            var seam = ShapeRelation.Seam(outer, board[wall.B].Rect)!.Value;
             var (bar, chests) = ApproachWalls.OverSeam(
                 RectLayout.Lay(outer, seam.LocalTo(outer), depth: 2, inside: 1), plan.Surface + RoomFrames.WallCourses - 1, seam.Side.Positive(),
                 Stamp(PieceKinds.Wall, "", index, 0), chest => Stamp(PieceKinds.Chest, $"{index}-{chest}", 0, 0));

@@ -7,7 +7,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Houses;
 
 /// <summary>A place in a plan where the ridge of a wing runs into the side of its hall.</summary>
-/// <param name="Hall">The index of the wing whose ridge runs along the shared edge.</param>
+/// <param name="Hall">The index of the wing whose ridge runs along the seam.</param>
 /// <param name="Wing">The index of the wing whose ridge runs into it.</param>
 /// <param name="Edge">The stretch of the wing's side the hall abuts.</param>
 public readonly record struct WingJoint(int Hall, int Wing, EdgeSpan Edge);
