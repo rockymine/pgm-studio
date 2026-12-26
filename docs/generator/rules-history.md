@@ -722,7 +722,7 @@ disagree with the one that runs.
   answers it and the compiler resolves it to a face per orbit image, a reflection swapping which face has the
   smaller coordinate. A full 27-slot half-stack loadout each: dark-oak + spruce planks and crafting tables to
   build with, end stone + a redstone block to reinforce, and two Efficiency II iron pickaxes.
-- **ST5 [author]** *Build-region outline*: the build zone is marked in the world by an **unpowered
+- **ST5 [author]** *Build-zone outline*: the build zone is marked in the world by an **unpowered
   redstone line at y=1**, one air block clear of the region — so two blocks out from its edge — and
   holding that same one-block clearance from terrain. Only the **void-facing** edges carry a line: an
   edge docked against terrain is already marked by the terrain, and terrain overhanging the region

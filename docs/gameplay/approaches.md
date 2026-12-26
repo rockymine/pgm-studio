@@ -191,7 +191,7 @@ one in 77%, two in 19%, three in a single map. The ordinary combined board is on
 **A large board with a single goal on it is not an underfilled board** — it is the most common destroy map
 there is.
 
-## A capture-point board is laid out around its own centre
+## A control-point board is laid out around its own centre
 
 **[author]** A hill is a **square** pad. Round is legal, common and looks well, but what the studio authors
 is square, and a board that wants a disc says so rather than getting one by default.

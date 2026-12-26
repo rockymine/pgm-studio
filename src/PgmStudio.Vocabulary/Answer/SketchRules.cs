@@ -101,7 +101,7 @@ public static class SketchRules
     /// <remarks>Either set the <c>theme</c> of the smaller shape to the <c>theme</c> of the taller shape, or change
     /// the <c>height</c> of the smaller shape until its top is at least the top of the taller shape.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme,
-        Name = "palette hidden under another", Group = CriteriaGroups.Ground)]
+        Name = "theme hidden under another", Group = CriteriaGroups.Ground)]
     public const string ThemeHiddenUnderAnother = "SK15";
 
     /// <summary>An add overlaps a subtract in the courses both cover, where the add is drawn after the subtract or
@@ -164,7 +164,7 @@ public static class SketchRules
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c> and its <c>material</c> to a block, or set
     /// the <c>rim.enabled</c> of the theme in <c>themes</c> to <c>false</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World,
-        Name = "palette shows only its edge", Group = CriteriaGroups.Ground)]
+        Name = "theme shows only its edge", Group = CriteriaGroups.Ground)]
     public const string ThemeShowsOnlyItsEdge = "SK23";
 
     /// <summary>A shape states a theme, and it also states a material.</summary>

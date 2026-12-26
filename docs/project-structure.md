@@ -29,7 +29,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Criteria ──> Measures, Intent, World, Analysis    (what a built world is judged by: a subject, a named relation, a verdict)
    ├── Build   ──> Criteria, Measures, Intent, World, Minecraft, Geom, Fields (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
-   ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, objectives, regions, symmetry)
+   ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, goals, regions, symmetry)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)

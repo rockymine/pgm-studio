@@ -631,7 +631,7 @@ shape's `theme` pointing at it. `POST /themes/import` collapses the first two wh
 
 A building is the same shape one level up: `POST /roof-styles`, `/storey-styles` and `/porch-styles` for the
 parts, `POST /room-styles` binding them with the shell's own knobs and bands, then `GET
-/room-styles/{id}/json` for the stamper's form — which a sketch's Palette phase stores as its `wool` or `spawn`
+/room-styles/{id}/json` for the stamper's form — which a sketch's Theme phase stores as its `wool` or `spawn`
 snapshot, or a placed building carries as its `style`.
 
 Both `/json` endpoints answer a **string in a field** rather than the document — `{themeJson: "…"}` and

@@ -43,7 +43,7 @@ The **ground** comes first: every drawn shape, the rooms stating a height, the m
 enclosures, as bedrock and stone.
 
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
-iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
+iron cubes, the defence chests and entrance lines, the build-zone outline, the goals with their sky markers, the
 control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
 each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.

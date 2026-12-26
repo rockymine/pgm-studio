@@ -55,7 +55,7 @@ Event codes (inferred from data and validated on ingwaz — no plugin source nee
     "cx": -60, "cz": 54,     // cell anchor: floor(x/grid)*grid, floor(z/grid)*grid
     "coords": [-58.5, 55.5], // cell centre (cx + grid/2, cz + grid/2)
     "occupation": 11,        // standing samples (event 5, y >= 2) in the cell
-    "island_id": 2,          // terrain island label; null = no land (void / build region)
+    "island_id": 2,          // terrain island label; null = no land (void / build zone)
     "poi_type": null,        // "spawn" | "wool" | null
     "poi_color": null,       // team/wool colour string on POI nodes
     "team": null,            // owning team id on POI nodes
