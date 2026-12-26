@@ -123,19 +123,29 @@ public static class SketchRasterizer
             });
             cuts.Add(cuts[^1]);
         }
-        var enclosures = EnclosuresOf(sketch);
+        var floorMoves = new List<FloorMove>();
+        var enclosures = EnclosuresOf(sketch, floorMoves: floorMoves);
         foreach (var stage in Enclosure.Lay(segments, enclosures))
         {
             history.Add(stage);
             cuts.Add((stood.Count, modifiers, fixedCount, entries, cuts[^1].Enclosed + 1));
+        }
+        foreach (var lane in floorMoves.GroupBy(move => move.Modifier))
+        {
+            history.Add(new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, lane.Key, 0))
+                .Between(lane.Select(move => (move.Cell, CourseSet.Span(1, move.Before - 1), CourseSet.Span(1, move.After - 1)))));
+            cuts.Add(cuts[^1]);
         }
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
 
     private const int LevelBeforeMouth = 3;
 
+    // A column of a hall's floor a modifier moved, on the image it lies on.
+    private readonly record struct FloorMove(string Modifier, string Layer, Column Cell, int Before, int After);
+
     private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch, List<int>? changed = null,
-        Dictionary<(string Layer, Column Cell), string>? raisedBy = null)
+        List<FloorMove>? floorMoves = null)
     {
         var all = new List<IReadOnlyList<Enclosure>>();
         foreach (var layer in sketch.Layers)
@@ -153,6 +163,7 @@ public static class SketchRasterizer
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
             var baseY = (int)Math.Round(layer.BaseY);
             var statedHigh = stated.ToDictionary(member => member.shape, member => member.Item2.Values.Max());
+            var moved = new List<(string Modifier, Column Cell, int Before, int After)>();
             if (sketch.Modifiers.Any(modifier => ModifierGrounds.Of(modifier).OnFloors))
             {
                 var held = EnclosureReader.Of(layer.Id!, baseY, stated, rooms).SelectMany(hall => hall.Entries)
@@ -163,12 +174,20 @@ public static class SketchRasterizer
                     [.. stated.Select(member => (member.shape.Id,
                         (IReadOnlyDictionary<Column, int>)member.Item2.ToDictionary(cell => cell.Key, cell => cell.Value + baseY),
                         baseY + (int)Math.Round(Math.Max(0, member.shape.Floor ?? 0))))],
-                    held, changed, raisedBy is null ? null : (cell, modifier) => raisedBy[(layer.Id!, cell)] = modifier);
+                    held, changed, floorMoves is null ? null : (modifier, cell, before, after) => moved.Add((modifier, cell, before, after)));
                 stated = [.. stated.Select(member => (member.shape,
                     (IReadOnlyDictionary<Column, int>)member.Item2.Keys.ToDictionary(cell => cell, cell => shaped[cell] - baseY)))];
             }
             foreach (var enclosure in EnclosureReader.Of(layer.Id!, baseY, stated, rooms, statedHigh))
-                all.Add(sketch.Of(layer, enclosure));
+            {
+                var copies = sketch.Of(layer, enclosure);
+                all.Add(copies);
+                if (floorMoves is null) continue;
+                var images = sketch.Images(layer, enclosure.Id);
+                foreach (var (copy, image) in copies.Zip(images))
+                    floorMoves.AddRange(moved.Select(move => new FloorMove(move.Modifier, layer.Id!, image.ToMap(move.Cell), move.Before, move.After))
+                        .Where(move => copy.Floor.ContainsKey(move.Cell)));
+            }
         }
         return all;
     }
@@ -186,8 +205,10 @@ public static class SketchRasterizer
     /// <summary>Per layer and column of a hall's floor, the modifier that last raised it.</summary>
     internal static IReadOnlyDictionary<(string Layer, Column Cell), string> FloorRaisers(SketchImages sketch)
     {
+        var moves = new List<FloorMove>();
+        EnclosuresOf(sketch, floorMoves: moves);
         var raisedBy = new Dictionary<(string Layer, Column Cell), string>();
-        EnclosuresOf(sketch, raisedBy: raisedBy);
+        foreach (var move in moves.Where(move => move.After > move.Before)) raisedBy[(move.Layer, move.Cell)] = move.Modifier;
         return raisedBy;
     }
 

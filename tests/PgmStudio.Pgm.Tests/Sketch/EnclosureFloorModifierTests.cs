@@ -40,6 +40,22 @@ public sealed class EnclosureFloorModifierTests
         SketchRasterizer.RasterizeColumns(board).GroupBy(run => (run.X, run.Z)).ToDictionary(cell => cell.Key, cell => cell.Max(run => run.YTop));
 
     [Test]
+    public async Task The_record_names_the_modifier_for_the_floor_it_raised_and_lowered_on_both_copies()
+    {
+        var raised = Moved(Board(Level(Floor + 3, OnFloor)));
+        var lowered = Moved(Board(Level(Floor - 3, OnFloor)));
+
+        await Assert.That(raised.Courses[(80, 80)].Courses()).IsEquivalentTo([Floor, Floor + 1, Floor + 2]);
+        await Assert.That(raised.Courses[(-81, -81)].Courses()).IsEquivalentTo([Floor, Floor + 1, Floor + 2]);
+        await Assert.That(raised.Courses.ContainsKey((71, 61))).IsFalse();
+        await Assert.That(lowered.Removed[(80, 80)].Courses()).IsEquivalentTo([Floor - 3, Floor - 2, Floor - 1]);
+        await Assert.That(lowered.Courses).IsEmpty();
+    }
+
+    private static GroundMove Moved(string board) =>
+        SketchRasterizer.GroundHistory(board).Single(move => move.Name == GroundMove.NameOf(PieceKinds.Modifier, "lane"));
+
+    [Test]
     public async Task A_floor_mask_shapes_the_floor_and_moves_no_land()
     {
         var (plain, raised) = (Board(""), Board(Level(Floor + 3, OnFloor)));

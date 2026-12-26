@@ -21,10 +21,10 @@ internal static class SketchTerraform
     /// <param name="floors">Per hall shape, its id, tops as y and starting y.</param>
     /// <param name="held">The columns that keep their stated top.</param>
     /// <param name="changed">Takes each modifier's changed columns, in list order.</param>
-    /// <param name="raised">Takes each column a modifier raises, with its id.</param>
+    /// <param name="moved">Takes each column a modifier moves: its id, the column and the top before and after.</param>
     public static Dictionary<Column, int> ShapeFloors(SketchImages sketch,
         IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops, int Bottom)> floors,
-        IReadOnlySet<Column> held, List<int>? changed = null, Action<Column, string>? raised = null)
+        IReadOnlySet<Column> held, List<int>? changed = null, Action<string, Column, int, int>? moved = null)
     {
         var tops = new Dictionary<Column, int>();
         var bottom = new Dictionary<Column, int>();
@@ -52,9 +52,12 @@ internal static class SketchTerraform
             for (var at = 0; at < heights.Length; at++)
                 heights[at] = double.IsFinite(heights[at]) ? Math.Max(bottom[columns[at]] + 1, heights[at]) : previous[at];
             if (changed is not null) changed[step.At] += Moved(previous, heights);
-            if (raised is null) continue;
+            if (moved is null) continue;
             for (var at = 0; at < heights.Length; at++)
-                if (Column.CourseNearest(heights[at]) > Column.CourseNearest(previous[at])) raised(columns[at], step.Modifier.Id);
+            {
+                var (before, after) = (Column.CourseNearest(previous[at]), Column.CourseNearest(heights[at]));
+                if (before != after) moved(step.Modifier.Id, columns[at], before, after);
+            }
         }
         for (var at = 0; at < columns.Length; at++) tops[columns[at]] = Column.CourseNearest(heights[at]);
         return tops;

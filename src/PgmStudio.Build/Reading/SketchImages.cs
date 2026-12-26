@@ -74,6 +74,9 @@ public sealed class SketchImages(SketchLayout? layout)
     public IEnumerable<(SketchShape Shape, SketchShape Copy)> Of(SketchLayer layer, IEnumerable<SketchShape> drawn) =>
         drawn.SelectMany(shape => (Mirrors(layer, shape.Id) ? Further.Prepend(0) : [0]).Select(image => (shape, Of(shape, image))));
 
+    /// <summary>The frame of every image <paramref name="layer"/> sets <paramref name="shape"/> on, the drawn one first.</summary>
+    public IReadOnlyList<Frame> Images(SketchLayer layer, string shape) => [new Frame(default), .. Mirrors(layer, shape) ? frames : []];
+
     /// <summary>An enclosure with every image <paramref name="layer"/> sets it on, the drawn one first.</summary>
     public IReadOnlyList<Enclosure> Of(SketchLayer layer, Enclosure enclosure) =>
         [enclosure, .. Mirrors(layer, enclosure.Id) ? frames.Select(enclosure.Image) : []];
