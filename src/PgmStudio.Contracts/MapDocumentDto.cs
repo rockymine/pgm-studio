@@ -3,42 +3,30 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// A stored map, whole (<c>GET /map/{slug}</c>) — the map.xml contract reconstructed from the relational
-/// rows, in the same JSON shape the importer read it from.
-///
-/// <para>Named rather than mapped: the encoding below the top level is the codec's, conditional field by
-/// field (an author's contribution appears only when there is one, each region of a spawn is a key or a
-/// whole region), and a second walk of it here would be a second codec free to disagree with the first. So the
-/// keys a caller reads by name are typed and the codec's own encodings stay open. <c>MapDocumentShapeTests</c>
-/// holds this record to what the serializer writes.</para>
-/// </summary>
-/// <param name="Gamemode">What the author declared, which is often nothing.</param>
-/// <param name="Gamemodes">What the map's modules make it — the derived truth beside the declared label.
-/// Absent on a map whose modules imply none.</param>
-/// <param name="Filters">Filter definitions by id; the encoding is the contract's and open by design.</param>
-/// <param name="Regions">Region definitions by id, same.</param>
+/// <summary>A stored map, whole (<c>GET /map/{slug}</c>), in the JSON shape of its map.xml.</summary>
+/// <param name="Gamemode">What the author declared, often nothing.</param>
+/// <param name="Gamemodes">The gamemodes the map's modules make it, when any do.</param>
+/// <param name="Filters">Filter definitions by id, in the contract's encoding.</param>
+/// <param name="Regions">Region definitions by id, in the contract's encoding.</param>
 /// <param name="Name">The map's title.</param>
 /// <param name="Version">The version its <c>map.xml</c> states.</param>
-/// <param name="Created">When the map was made, as <c>yyyy-mm-dd</c>. Empty where the map does not say —
-/// the studio takes this from whoever authors the map and derives nothing.</param>
-/// <param name="Phase">How finished the map is: <c>development</c> on every map the studio authors, and
-/// whatever a parsed map states. Empty where the map does not say.</param>
+/// <param name="Created">When the map was made, as <c>yyyy-mm-dd</c>, or empty.</param>
+/// <param name="Phase">How finished the map is, <c>development</c> when the studio authors it.</param>
 /// <param name="Objective">The one-line objective sentence a player is shown.</param>
-/// <param name="MaxBuildHeight">The ceiling players may build to, where the map states one.</param>
+/// <param name="MaxBuildHeight">The ceiling players may build to, if stated.</param>
 /// <param name="Authors">Who is credited, and for what.</param>
-/// <param name="Kits">Kit definitions, in the contract's own encoding.</param>
+/// <param name="Kits">Kit definitions, in the contract's encoding.</param>
 /// <param name="Teams">The teams that play it.</param>
 /// <param name="Spawns">Where each team enters.</param>
-/// <param name="ObserverSpawn">Where observers watch from, where the map states one.</param>
-/// <param name="Wools">The wool objectives, each with the monuments it is placed on.</param>
-/// <param name="Spawners">Dispenser and spawner definitions, in the contract's own encoding.</param>
+/// <param name="ObserverSpawn">Where observers watch from, if stated.</param>
+/// <param name="Wools">The wool objectives, each with its monuments.</param>
+/// <param name="Spawners">Dispenser and spawner definitions.</param>
 /// <param name="Renewables">The regions whose blocks grow back.</param>
 /// <param name="BlockDropRules">What breaking a block yields, where the map overrides it.</param>
-/// <param name="ApplyRules">Which filter applies where — the wiring between regions and filters.</param>
-/// <param name="Destroyables">The DTM goals, absent on a map with none.</param>
-/// <param name="Cores">The DTC goals, absent on a map with none.</param>
-/// <param name="Modes">The timed mode changes, absent on a map with none.</param>
+/// <param name="ApplyRules">Which filter applies to which region.</param>
+/// <param name="Destroyables">The DTM objectives, if any.</param>
+/// <param name="Cores">The DTC objectives, if any.</param>
+/// <param name="Modes">The timed mode changes, if any.</param>
 public sealed record MapDocumentDto(
     string? Name,
     string? Version,
@@ -99,14 +87,12 @@ public sealed record MapSpawnDto(string? Team, string? Kit, IReadOnlyList<MapSpa
 /// <param name="Yaw">Which way the player faces there, in degrees.</param>
 public sealed record MapSpawnRegionDto(JsonElement Region, double? Yaw);
 
-/// <summary>One wool objective and the monuments it is placed on, grouped the way the map document carries
-/// them rather than the way the rows store them.</summary>
+/// <summary>One wool objective and the monuments it is placed on.</summary>
 /// <param name="Id">What the rest of the document names the objective by.</param>
 /// <param name="Color">The wool colour to be captured.</param>
 /// <param name="Team">The team that must capture it.</param>
-/// <param name="Location">Where the wool is placed, in the contract's own encoding.</param>
-/// <param name="WoolRoomRegion">The region holding the room the wool is taken from, where the map names
-/// one.</param>
+/// <param name="Location">Where the wool is placed.</param>
+/// <param name="WoolRoomRegion">The region of the room the wool is taken from, if named.</param>
 /// <param name="Monuments">The places it may be placed to score.</param>
 public sealed record MapWoolDto(
     string Id, string? Color, string? Team,

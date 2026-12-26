@@ -20,57 +20,26 @@ public sealed record RegionTreeDto(
     IReadOnlyList<RegionGroupDto> Groups,
     [property: JsonPropertyName("bounding_box")] Bounds2dDto? BoundingBox);
 
-/// <summary>One category of root regions, in the order the editor offers them. <see cref="Name"/> is the
-/// derived category the group is keyed on (<c>spawn</c>, <c>build</c>, <c>objective</c>, <c>other</c>) and
-/// <see cref="Label"/> is what it is called on screen.</summary>
-/// <param name="Name">The derived category the group is keyed on — <c>spawn</c>, <c>build</c>,
-/// <c>objective</c>, <c>other</c>.</param>
+/// <summary>One category of root regions, in the editor's order.</summary>
+/// <param name="Name">The category key: <c>spawn</c>, <c>build</c>, `objective` or <c>other</c>.</param>
 /// <param name="Label">What the group is called on screen.</param>
-/// <param name="Regions">Its root regions, each carrying whatever is nested under it.</param>
+/// <param name="Regions">Its root regions, each with what is nested under it.</param>
 public sealed record RegionGroupDto(string Name, string Label, IReadOnlyList<RegionNodeDto> Regions);
 
-/// <summary>
-/// One region in the tree, and every region nested under it.
-///
-/// <para><see cref="Category"/> is the region's <b>own</b> derived category, which is not always the group it
-/// renders under: a build region nested inside a <c>not-build-area</c> rule container renders under
-/// <c>other</c> and is still a build region, so a consumer that wants build regions reads this rather than
-/// the group. <see cref="Subtype"/> refines it — a spawn is a <c>point</c> or a <c>protection</c>, a wool is a
-/// <c>room</c>, <c>monument</c> or <c>spawner</c>.</para>
-///
-/// <para><see cref="Source"/> is the region a transform derives from — the thing a <c>mirror</c> mirrors or a
-/// <c>translate</c> moves — encoded as a node of its own rather than as an id, so a reader can draw it
-/// without a second lookup. <see cref="Wiring"/> is the spatial filter events applied here
-/// (<c>enter=only-blue</c>, <c>block_break=…</c>), absent on a region nothing is wired to.</para>
-/// </summary>
-/// <param name="Id">The region's <c>map.xml</c> id, or empty for an anonymous inline region — which is what
-/// <see cref="SyntheticId"/> says.</param>
-/// <param name="Label">What to show: the id, or <c>(type)</c> for an anonymous one, or <c>→ target</c> for a
-/// reference.</param>
-/// <param name="Coords">The region's own defining numbers, keyed by what its <see cref="Type"/> is made of —
-/// <c>min_x</c>…<c>max_z</c> for a cuboid, <c>center_x</c>/<c>radius</c> for a circle, <c>offset_x</c>… for a
-/// translate. An open object rather than a record, because ten region types state their shape ten ways and a
-/// fixed set of fields would have to be null for nine of them.</param>
-/// <param name="Polygon2d">The region's footprint as rings, for the types that have one. Present only where
-/// the geometry could be computed against the map's extent.</param>
-/// <param name="Type">What the region is made of — <c>cuboid</c>, <c>circle</c>, <c>union</c>,
-/// <c>mirror</c> — which is what says which keys <paramref name="Coords"/> carries.</param>
+/// <summary>One region in the tree, with every region nested under it.</summary>
+/// <param name="Id">The region's <c>map.xml</c> id; an inline region has none.</param>
+/// <param name="Label">The id, <c>(type)</c> when anonymous, or <c>→ target</c> for a reference.</param>
+/// <param name="Coords">Its <see cref="Type"/>'s numbers, such as <c>min_x</c> or <c>radius</c>.</param>
+/// <param name="Polygon2d">The footprint as rings, for types with one and a known extent.</param>
+/// <param name="Type">The region kind, such as <c>cuboid</c>, <c>circle</c> or <c>mirror</c>.</param>
 /// <param name="Bounds">Its extent in plan, where it has one.</param>
-/// <param name="IsNegative">Whether the region subtracts rather than adds — a <c>negative</c> or the
-/// complement side of a compound.</param>
-/// <param name="SyntheticId">Whether <paramref name="Id"/> is empty because the region is anonymous and
-/// inline, rather than because it is missing.</param>
-/// <param name="Category">The region's <b>own</b> derived category, which is not always the group it renders
-/// under: a build region nested inside a rule container renders under <c>other</c> and is a build region
-/// still.</param>
-/// <param name="Subtype">What refines the category — a spawn is a <c>point</c> or a <c>protection</c>, a
-/// wool a <c>room</c>, <c>monument</c> or <c>spawner</c>.</param>
-/// <param name="Wiring">The spatial filter events applied here — <c>enter=only-blue</c>,
-/// <c>block_break=…</c>. Absent on a region nothing is wired to.</param>
+/// <param name="IsNegative">Whether the region subtracts from a compound.</param>
+/// <param name="SyntheticId">Whether the region is inline, with an empty <paramref name="Id"/>.</param>
+/// <param name="Category">The region's own category; a nested build region keeps its own.</param>
+/// <param name="Subtype">A spawn's <c>point</c> or <c>protection</c>; a wool's <c>room</c> or <c>monument</c>.</param>
+/// <param name="Wiring">The spatial filter events applied here, such as <c>enter=only-blue</c>.</param>
 /// <param name="Children">Every region nested under this one.</param>
-/// <param name="Source">The region a transform derives from — what a <c>mirror</c> mirrors, what a
-/// <c>translate</c> moves — as a node of its own rather than an id, so it draws without a second
-/// lookup.</param>
+/// <param name="Source">The region a <c>mirror</c> or <c>translate</c> derives from.</param>
 public sealed record RegionNodeDto(
     string Id,
     string Type,

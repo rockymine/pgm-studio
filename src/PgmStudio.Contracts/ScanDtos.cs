@@ -73,12 +73,10 @@ public sealed record ScanSummaryDto(
     [property: JsonPropertyName("chest_count")] int ChestCount,
     [property: JsonPropertyName("chest_items")] int ChestItems);
 
-/// <summary>One wool colour the world holds, most of it first. <see cref="Hex"/> is the swatch colour the
-/// block actually is, so the brief shows the colour rather than naming it.</summary>
-/// <param name="Color">The colour's slug, which is what a wool objective names it by.</param>
+/// <summary>One wool colour the world holds, most of it first.</summary>
+/// <param name="Color">The colour's slug, which a wool objective names it by.</param>
 /// <param name="Name">The colour as an author reads it.</param>
-/// <param name="Hex">The swatch colour the block actually is, so the brief shows a colour rather than
-/// naming one.</param>
+/// <param name="Hex">The swatch colour the block is.</param>
 /// <param name="Count">How many blocks of it the world holds.</param>
 public sealed record WoolColorCountDto(string Color, string Name, string Hex, int Count);
 

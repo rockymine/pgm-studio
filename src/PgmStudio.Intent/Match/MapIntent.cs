@@ -43,28 +43,19 @@ public sealed record MapIntent
     /// leaves them untouched, which is every map that has none.</summary>
     public WaterLaneIntent? WaterLanes { get; init; }
 
-    /// <summary>The objective wools. One per defending team on a symmetric map; each is captured by the
-    /// other N−1 teams (one monument each). Null/empty leaves objectives untouched.</summary>
+    /// <summary>The objective wools, one per defending team; empty leaves them.</summary>
     public List<WoolIntent>? Wools { get; init; }
 
-    /// <summary>The destroyable (DTM) objectives. One per defending team on a symmetric map, broken by the
-    /// other N−1 teams — so unlike a wool there are no per-capturing-team monuments to map. Null/empty leaves
-    /// them untouched, which is every CTW map.</summary>
+    /// <summary>The destroyable (DTM) objectives; empty leaves them.</summary>
     public List<DestroyableIntent>? Destroyables { get; init; }
 
-    /// <summary>The core (DTC) objectives. One per defending team on a symmetric map, breached by the others.
-    /// Null/empty leaves them untouched.</summary>
+    /// <summary>The core (DTC) objectives; empty leaves them.</summary>
     public List<CoreIntent>? Cores { get; init; }
 
-    /// <summary>The capture points (CP/KotH). <b>Unlike every other objective these are owned by nobody</b>,
-    /// so they do not fan by team: a point at the board's centre of symmetry is one point, and a point off it
-    /// is fanned onto its own orbit images (<see cref="SymmetryExpander"/>). An author states the centre and
-    /// one side; the expander produces the rest. Null/empty leaves them untouched.</summary>
+    /// <summary>The capture points, owned by no team; empty leaves them.</summary>
     public List<ControlPointIntent>? ControlPoints { get; init; }
 
-    /// <summary>The flags (<c>docs/pgm/flags.md</c>): King of the Flag's, owned by nobody and scoring for whoever
-    /// holds one, whose posts fan by position as a capture point's do; and Capture the Flag's, each owned by a team,
-    /// which fan by team as a core does. Null leaves the map's flags untouched.</summary>
+    /// <summary>The flags of King of the Flag and Capture the Flag; null leaves them.</summary>
     public List<FlagIntent>? Flags { get; init; }
 
     /// <summary>The score boxes: each pays a team for every player of theirs who walks into it, and sends that
@@ -109,13 +100,7 @@ public sealed record MapIntent
     /// under them. Null states none.</summary>
     public int? KillHeight { get; init; }
 
-    /// <summary><b>When each objective stops being what it is made of.</b> A destroy map whose monuments and
-    /// cores stay obsidian for the whole match is a map that does not end: the material is what makes a goal
-    /// a goal, and the ladder is what makes it winnable. Null takes
-    /// <see cref="ObjectiveModes.Default"/> on a map that carries a destroyable or a core, which is the
-    /// corpus's own answer; an empty list is an author saying they want none, and is left alone.
-    ///
-    /// <para>Map-level, so it does not fan: a mode is a clock, and both teams play the same one.</para></summary>
+    /// <summary>When each objective changes material; null takes the default.</summary>
     public List<ModeIntent>? Modes { get; init; }
 
     /// <summary>What ends a long match on monuments or cores (<see cref="LongMatchEndings"/>), or null for the modes.</summary>
@@ -496,9 +481,7 @@ public sealed record ObserverIntent
 /// <param name="Facing">The side its signs face.</param>
 public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
 
-/// <summary>One objective wool: defended by <see cref="Owner"/> in its <see cref="Protection"/> region,
-/// dispensed at <see cref="Spawn"/> (a point — the wool's <c>location</c> is the int-floored version), and
-/// captured by the teams in <see cref="Monuments"/> (one each, the non-owners).</summary>
+/// <summary>One objective wool: its owner, room, spawn and monuments.</summary>
 public sealed record WoolIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -525,8 +508,7 @@ public sealed record WoolIntent
     public string Color { get; init; } = "";
     /// <summary>The region the wool room owns and stands on, as rings unioned; empty until it is drawn.</summary>
     public List<RegionRing> Protection { get; init; } = new();
-    /// <summary>Where the wool is dispensed. The objective's <c>location</c> is this floored to whole
-    /// blocks.</summary>
+    /// <summary>Where the wool is dispensed, floored to whole blocks for the objective's <c>location</c>.</summary>
     public Pt Spawn { get; init; }
 
     /// <summary>What the attackers take the wool from: a spawner at <see cref="Spawn"/>, or the chest standing
@@ -695,7 +677,7 @@ public sealed record RoomHouse
     }
 }
 
-/// <summary>A capture point: the team that captures this wool, and where they place it.</summary>
+/// <summary>A wool monument: the team that captures this wool, and where they place it.</summary>
 public sealed record MonumentIntent
 {
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
@@ -1294,16 +1276,10 @@ public sealed record SpawnerIntent
     public const int ProtectHeight = 5;
 }
 
-/// <summary>
-/// One rung of the mode ladder: what every opted-in objective becomes, and when.
-///
-/// <para>It is a whole-map statement rather than a per-objective one. A mode is a clock — both teams play the
-/// same one, and a map whose red monument softened five minutes before blue's would be two matches.</para>
-/// </summary>
-/// <param name="After">When it fires, as a PGM duration (<c>15m</c>, <c>1h</c>). Required by PGM.</param>
+/// <summary>One mode change: what every opted-in objective becomes, and when.</summary>
+/// <param name="After">When it fires, as a PGM duration (<c>15m</c>, <c>1h</c>).</param>
 /// <param name="Material">What every opted-in objective becomes: a block name, optionally <c>:data</c>.</param>
-/// <param name="Name">What the boss bar and the announcement call it. Empty lets PGM name it off the
-/// material, which is what most of the corpus does.</param>
+/// <param name="Name">The name on the boss bar and announcement; empty for PGM's own.</param>
 [method: JsonConstructor]
 public readonly record struct ModeIntent(string After, string Material, string Name = "");
 
@@ -1321,9 +1297,7 @@ public static class ObjectiveModes
         new(ObjectiveDefaults.SecondModeAfter, ObjectiveDefaults.SecondMode),
     ];
 
-    /// <summary>The ladder a map actually gets: its own where it states one — an <b>empty</b> list included,
-    /// which is an author saying they want none — and the default where it states nothing at all and has an
-    /// objective for a mode to act on.</summary>
+    /// <summary>The map's own mode changes, or the default.</summary>
     public static IReadOnlyList<ModeIntent> For(MapIntent intent) =>
         intent.Modes ?? (HasDestroyGoal(intent) && intent.LongMatch != LongMatchEndings.EfficiencyVariables ? Default : []);
 

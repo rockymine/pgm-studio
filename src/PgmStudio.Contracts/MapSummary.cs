@@ -2,34 +2,19 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>One entry in the map list (GET /api/maps).
-/// <para><paramref name="Gamemodes"/> is derived from the map's objective modules, not read off its
-/// <c>&lt;gamemode&gt;</c> label. It is a set because CTW/DTM/DTC coexist, and it is empty for a map
-/// carrying no objective we read — which is a fact about the map, not missing data.</para>
-/// <para>The two <c>Has…</c> flags are the map's <b>authoring layers</b>, and a map can hold both at once:
-/// <paramref name="HasSketch"/> a drawn sketch layout, <paramref name="HasSurface"/> the rasterized world geometry the Configure wizard works on (which also
-/// makes a top-down block render available, <c>GET /api/map/{slug}/top-surface</c>). They are what the
-/// list draws a row's layer links from, so every tool a map has been through is one click away wherever the
-/// map is listed. <paramref name="Progress"/> is separate: how far the map has got, not which layers it
-/// holds.</para></summary>
+/// <summary>One entry in the map list (<c>GET /api/maps</c>).</summary>
 /// <param name="Slug">What every route names the map by.</param>
-/// <param name="Name">The map's own title, as its <c>map.xml</c> states it.</param>
-/// <param name="Gamemodes">Which objectives it is played for — <c>ctw</c>, <c>dtm</c>, <c>dtc</c> — derived
-/// from what it carries rather than read off a label.</param>
-/// <param name="Version">The version its <c>map.xml</c> states, or absent where it has none.</param>
+/// <param name="Name">The map's title, as its <c>map.xml</c> states it.</param>
+/// <param name="Gamemodes"><c>ctw</c>, <c>dtm</c>, <c>dtc</c>, from its objectives.</param>
+/// <param name="Version">The version its <c>map.xml</c> states, or absent.</param>
 /// <param name="Objective">The one-line objective sentence a player is shown, or absent.</param>
-/// <param name="Progress">How far the map has got, which is separate from which layers it holds.</param>
-/// <param name="Authors">Who the map is credited to, in the order its <c>map.xml</c> states them. An entry
-/// with an empty <c>uuid</c> is a name with no account behind it — the form an agent is credited in.</param>
+/// <param name="Progress">How far the map has got.</param>
+/// <param name="Authors">The credited authors in order; an empty <c>uuid</c> is an agent's.</param>
 /// <param name="UpdatedAt">When the map's row was last written (UTC).</param>
-/// <param name="HasSurface">Whether the rasterized world geometry exists — the layer the Configure wizard
-/// works on, and what makes a top-down block render available.</param>
+/// <param name="HasSurface">Whether the rasterized world, which the Configure wizard edits, exists.</param>
 /// <param name="HasSketch">Whether a drawn sketch layout is stored.</param>
-/// <param name="YouWroteAt">When the caller last changed the map's documents themselves, in a browser rather
-/// than through a token (UTC), or absent where they never have. It is what the landing page's continue card
-/// picks the map from.</param>
-/// <param name="AgentMade">Whether an agent made the map. Such a map is listed only to the admins and its
-/// owner, so anyone who sees the flag set is one of them.</param>
+/// <param name="YouWroteAt">When the caller last changed it in a browser (UTC), or absent.</param>
+/// <param name="AgentMade">Whether an agent made the map, listed only to admins and owner.</param>
 public sealed record MapSummary(
     string Slug,
     string Name,

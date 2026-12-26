@@ -2,26 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Geom;
 
-/// <summary>
-/// An axis-aligned block volume in world coordinates, as a PGM <c>cuboid</c> is: min inclusive and max exclusive,
-/// so its blocks are <c>MinX ≤ x &lt; MaxX</c> on each axis and at whole-block bounds its six numbers are the ones
-/// a <c>map.xml</c> states. <see cref="LastX"/>, <see cref="LastY"/> and <see cref="LastZ"/> name its last block,
-/// as PGM's own <c>Bounds.getBlockMaxInside</c> does. One type covers every role a block volume plays: the region
-/// an author boxed for a scan, the volume a stamper fills, the casing a detector proposes, the frame a view is
-/// drawn over.
-/// <para>
-/// It is the single source of truth for both halves of an objective: the blocks that get placed, and the
-/// <c>&lt;region&gt;</c> emitted around them. The two must agree, because PGM builds the goal from the blocks
-/// matching <c>materials</c> <i>inside</i> the region, so a region that misses the structure yields a
-/// zero-health goal with nothing but a warning. Compute it once and share it; never let the stamper and
-/// the region generator derive it independently.
-/// </para>
-/// <para>
-/// It sits in <c>Geom</c> because the Configure client is a consumer and, being WASM, reaches only
-/// <c>Contracts</c> and <c>Geom</c>. The type is geometry; what an objective's box <i>means</i> is the paragraph
-/// above, and that travels with it.
-/// </para>
-/// </summary>
+/// <summary>A block volume as a PGM <c>cuboid</c>: min inclusive and max exclusive, holding the blocks of an objective.</summary>
 public readonly record struct BlockCuboid
 {
     /// <summary>A volume from its first block on each axis to one past its last.</summary>
@@ -103,8 +84,7 @@ public readonly record struct BlockCuboid
         return new BlockCuboid(minX, minY, minZ, minX + inner.Width, minY + inner.Height, minZ + inner.Depth);
     }
 
-    /// <summary>The centre of the volume's footprint, on the block lattice's half-steps: a 5-wide casing
-    /// starting at x=0 is centred on 2.5. What an objective's marker is placed at.</summary>
+    /// <summary>The footprint's centre on half-steps, where an objective's marker goes.</summary>
     [JsonIgnore]
     public double CentreX => (MinX + MaxX) / 2.0;
 

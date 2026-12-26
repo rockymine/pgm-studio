@@ -86,8 +86,7 @@ public sealed record Refinement
     /// <summary>Who the map credits: a bare name, or <c>{name, contribution}</c>.</summary>
     [JsonPropertyName("authors")] public List<JsonElement>? Authors { get; init; }
 
-    /// <summary>The capture points, each stated once and fanned across the board's symmetry: an image is named
-    /// for its point and numbered on, and a point already standing where an image would go is that image.</summary>
+    /// <summary>The capture points, fanned across the board's symmetry.</summary>
     [JsonPropertyName("controlPoints")] public List<ControlPointIntent>? ControlPoints { get; init; }
 
     /// <summary>The score the match ends at.</summary>
@@ -111,8 +110,7 @@ public sealed record Refinement
     /// <summary>The height a player falls into the void below.</summary>
     [JsonPropertyName("killHeight")] public int? KillHeight { get; init; }
 
-    /// <summary>The generators the board mints from, each stated once and fanned across the board's symmetry
-    /// under its id numbered on, as the capture points are.</summary>
+    /// <summary>The generators, fanned across the board's symmetry.</summary>
     [JsonPropertyName("spawners")] public List<SpawnerIntent>? Spawners { get; init; }
 
     /// <summary>The shops, whose keepers stand at every team's spawn.</summary>

@@ -49,11 +49,7 @@ public sealed record SolidBiome(byte Id = Biome.Plains) : BiomeField
     public override byte At(int x, int z) => Id;
 }
 
-/// <summary>
-/// Jittered regions, each taking one biome from the palette — the shape a biome map actually has, and the
-/// reason this is the kind to reach for first. <paramref name="CellSize"/> is in <b>blocks</b>: at 48 a region
-/// is roughly three chunks across, and its edge is a jittered cell boundary rather than a chunk line.
-/// </summary>
+/// <summary>Jittered regions, each taking one biome from the palette, sized in blocks.</summary>
 public sealed record CellBiome(uint Seed, int CellSize, int Jitter, IReadOnlyList<byte> Palette) : BiomeField
 {
     public override byte At(int x, int z)
