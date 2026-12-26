@@ -199,6 +199,25 @@ public sealed class WaterPaintWorldTests
     }
 
     [Test]
+    [Arguments("")]
+    [Arguments("\"label\":\"path\",")]
+    public async Task A_later_rule_takes_the_place_of_a_slab_after_a_rule_between_them_dug_air(string label)
+    {
+        var slabs = $$$"""
+            {"paint":[{"id":"slab",{{{label}}}"material":{"kind":"solid","id":44},"outline":{"type":"polyline","vertices":[[-10,0],[10,0]],"radius":3}},
+               {"id":"pit","material":{"kind":"solid","id":0},"outline":{"type":"polyline","vertices":[[-10,12],[10,12]],"radius":2}},
+               {"id":"sand","material":{"kind":"solid","id":12}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":20}],"groups":[]}}]}
+            """;
+        var built = BuiltWorlds.Of(slabs, new MapIntent(), pastRefusals: true);
+
+        await Assert.That(built.World.GetBlock(0, 19, 0).Id).IsEqualTo(Sand);
+        await Assert.That(built.World.GetBlock(0, 18, 0).Id).IsNotEqualTo(Sand);
+        await Assert.That(built.World.GetBlock(0, 18, 12).Id).IsEqualTo(Sand).Because("the pit is one block deep");
+    }
+
+    [Test]
     public async Task A_later_rule_takes_the_place_of_a_slab_an_earlier_one_laid()
     {
         const string slabs = """

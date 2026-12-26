@@ -122,7 +122,7 @@ public sealed class RuledGround
         var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
-        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } paint ? paint : null;
+        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint or PieceKinds.Path } paint ? paint : null;
         bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
         if (ground.IsEmpty || !site.Terrain.Ground.TryGetValue(cell, out var over)) return null;
         var top = Math.Min(ground.Highest, over - 1);

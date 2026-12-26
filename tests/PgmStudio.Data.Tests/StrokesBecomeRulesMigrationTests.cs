@@ -89,6 +89,18 @@ public sealed class StrokesBecomeRulesMigrationTests
     }
 
     [Test]
+    public async Task A_stroke_of_a_refinement_minds_the_river_of_its_map()
+    {
+        var carried = await Carried("refinement_json", """
+            {"dressing":{"props":[
+              {"kind":"fluid","id":"canal"},
+              {"kind":"stroke","id":"ford","points":[[0,0],[30,0]],"radius":2}]}}
+            """, "{}", """{"modifiers":[{"id":"beck","op":"river"}]}""");
+
+        await Assert.That((string)carried["paint"]![0]!["masks"]![0]!["of"]!).IsEqualTo("canal");
+    }
+
+    [Test]
     public async Task A_stroke_between_two_storeys_is_held_from_both_as_far_from_its_own_ground_as_they_leave()
     {
         var carried = await Carried("sketch_layout_json", """

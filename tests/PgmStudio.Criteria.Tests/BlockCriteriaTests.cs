@@ -39,6 +39,15 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
+    public async Task Ground_a_path_coloured_is_painted()
+    {
+        var (world, record) = Column();
+        record.Lay(0, 0, 5, 5, new PieceId(PieceKinds.Path, "lane", 0));
+
+        await Assert.That(Faults(world, record, BlockCriteria.GroundPainted)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Bedrock_in_a_spawn_house_is_at_fault_and_in_a_defense_wall_or_the_floor_is_not()
     {
         var (world, record) = Column();
