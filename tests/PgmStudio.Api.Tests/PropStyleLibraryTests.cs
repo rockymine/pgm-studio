@@ -30,8 +30,12 @@ public sealed class PropStyleLibraryTests
         await client.PutAsJsonAsync($"/api/boulder-styles/{saved.Id}", stone with { Rough = null });
         await Assert.That((await Read(saved.Id)).Rough).IsNull();
 
-        var refused = await client.PostAsJsonAsync("/api/boulder-styles", stone with { Name = "b", Rough = new StatedRough { Share = 0.6 } });
-        await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo("rough.share");
+        foreach (var route in new[] { "/api/boulder-styles", "/api/boulder-styles/preview" })
+        {
+            var refused = await client.PostAsJsonAsync(route, stone with { Name = "b", Rough = new StatedRough { Share = 0.6 } });
+            await Assert.That(refused.StatusCode).IsEqualTo(System.Net.HttpStatusCode.BadRequest).Because(route);
+            await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo("rough.share");
+        }
     }
 
     [Test]

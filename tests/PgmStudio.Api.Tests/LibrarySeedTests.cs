@@ -135,6 +135,32 @@ public sealed class LibrarySeedTests
             .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
+    /// <summary>A seeded boulder that differs from its entry in one field is brought back to it.</summary>
+    [Test]
+    [Arguments("rough")]
+    [Arguments("width")]
+    [Arguments("height")]
+    public async Task A_seeded_boulder_takes_every_field_of_its_entry(string field)
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var _ = ApiTestFactory.Shared.CreateClient();
+        using var scope = ApiTestFactory.Shared.Services.CreateScope();
+        var seed = Seed(scope);
+        await seed.SeedAsync();
+        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var row = (await props.ListBouldersAsync())[0];
+        var (rough, width, height) = (row.Rough, row.Width, row.Height);
+        if (field == "rough") row.Rough = 0.45;
+        if (field == "width") row.Width = 0.55;
+        if (field == "height") row.Height = 2.2;
+        await props.UpdateBoulderAsync(row.Id, row);
+
+        await Assert.That((await seed.SeedAsync()).RecipesUpdated).IsEqualTo(1);
+
+        var held = (await props.GetBoulderAsync(row.Id))!;
+        await Assert.That((held.Rough, held.Width, held.Height)).IsEqualTo((rough, width, height));
+    }
+
     /// <summary>Every row a fresh seed puts down carries the key of the entry it holds, and no two rows of a kind
     /// carry one key.</summary>
     [Test]
