@@ -785,7 +785,7 @@ public static class Glossary
             [], ["modifier", "area"], GlossaryGroups.ShapesAndModifiers),
         new("theme",
             "A set of patterns that gives ground its look: one each for its rim, surface, wall and fill.",
-            [Old("palette"), Field("bucket")], ["pattern", "rim", "surface"], GlossaryGroups.Paint),
+            [Old("palette")], ["pattern", "rim", "surface"], GlossaryGroups.Paint),
         new("thickness",
             "The size through one slab, such as one band of a band stack or a wall, whichever way the slab lies.",
             [], ["band", "depth", "extent"], GlossaryGroups.LinesAndDistances),

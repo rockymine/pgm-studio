@@ -23,7 +23,7 @@ drawing state and the zoom survive the trip. Draw has three steps, Places, Groun
 Theme, Decoration and History have no steps: each swaps what the columns hold and which overlays the overlay bar offers, and the canvas is reused as it stands.
 
 **The address says where the author is.** It carries the phase by the rail's word — `identity`, `draw`, `terraform`,
-`palette`, `decoration`, `review`, `history` — and its step by the rail's (`?phase=draw&step=layout`), and is
+`theme`, `decoration`, `review`, `history` — and its step by the rail's (`?phase=draw&step=layout`), and is
 rewritten in place as the author moves, so a reload or a shared link opens there; a step the caller does not have,
 Places for anyone but an admin, opens on the phase's first step they do.
 

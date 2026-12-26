@@ -42,7 +42,7 @@ public static partial class RuleWords
         RuleConcern.Feature => "decoration",
         RuleConcern.Terrain => "ground",
         RuleConcern.Style => "pattern",
-        RuleConcern.Theme => "palette",
+        RuleConcern.Objective => "goal",
         _ => concern.ToString().ToLowerInvariant(),
     };
 
