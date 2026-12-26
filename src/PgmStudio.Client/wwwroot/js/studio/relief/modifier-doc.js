@@ -31,7 +31,7 @@ export const MODIFIER_OPS = [
   { op: "shatter", label: "Shatter", trace: "ring" },
   { op: "gullies", label: "Gullies", trace: "ring" },
   { op: "warp", label: "Warp", trace: "ring" },
-  { op: "tunnel", label: "Tunnel", trace: "line", width: 5, rough: { cell: 9, share: 0.2 } },
+  { op: "tunnel", label: "Tunnel", trace: "line", width: 5, rough: { cell: 9, share: 0.17 } },
   { op: "chamber", label: "Chamber", trace: "ring", rough: { cell: 5, share: 0.15 } },
   { op: "shaft", label: "Shaft", trace: "ring" },
 ];

@@ -8,11 +8,11 @@ public sealed class TunnelsStateRoughMigrationTests
 {
     [Test]
     [Arguments("""{"op":"tunnel","wander":0.3,"seed":5,"mask":{"areas":[{"type":"polyline","radius":3}]}}""",
-        """{"op":"tunnel","seed":5,"mask":{"areas":[{"type":"polyline","radius":3,"rough":{"cell":9,"share":0.3,"seed":5}}]}}""")]
+        """{"op":"tunnel","seed":5,"mask":{"areas":[{"type":"polyline","radius":3,"rough":{"cell":9,"share":0.231,"seed":5}}]}}""")]
     [Arguments("""{"op":"tunnel","mask":{"areas":[{"type":"polyline"},null,{"type":"ellipse"}]}}""",
-        """{"op":"tunnel","mask":{"areas":[{"type":"polyline","rough":{"cell":9,"share":0.2,"seed":1}},null,{"type":"ellipse"}]}}""")]
+        """{"op":"tunnel","mask":{"areas":[{"type":"polyline","rough":{"cell":9,"share":0.167,"seed":1}},null,{"type":"ellipse"}]}}""")]
     [Arguments("""{"op":"tunnel","wander":0,"mask":{"areas":[{"type":"polyline"}]}}""", """{"op":"tunnel","mask":{"areas":[{"type":"polyline"}]}}""")]
-    [Arguments("""{"op":"tunnel","wander":0.9,"mask":{"areas":[{"type":"polyline"}]}}""",
+    [Arguments("""{"op":"tunnel","wander":3,"mask":{"areas":[{"type":"polyline"}]}}""",
         """{"op":"tunnel","mask":{"areas":[{"type":"polyline","rough":{"cell":9,"share":0.5,"seed":1}}]}}""")]
     [Arguments("""{"op":"tunnel","wander":"far","mask":null}""", """{"op":"tunnel","mask":null}""")]
     [Arguments("""{"op":"gullies","wander":0.9,"seed":5}""", """{"op":"gullies","wander":0.9,"seed":5}""")]

@@ -35,7 +35,8 @@ public sealed class M0146_TunnelsStateRough : Migration
 
     private static bool Changed(JsonObject tunnel)
     {
-        var share = Math.Round(Math.Min(Math.Abs(Number(tunnel["wander"]) ?? Wander), Most), 3);
+        var wander = Math.Abs(Number(tunnel["wander"]) ?? Wander);
+        var share = Math.Round(Math.Min(wander / (1 + wander), Most), 3);
         var seed = tunnel["seed"] is JsonValue value && value.TryGetValue<int>(out var stated) ? stated : 1;
         var lines = ((tunnel["mask"] as JsonObject)?["areas"] as JsonArray ?? []).OfType<JsonObject>().Where(area => Text(area["type"]) == "polyline").ToList();
         if (share > 0)
