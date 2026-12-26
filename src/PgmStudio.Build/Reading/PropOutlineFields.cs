@@ -28,9 +28,7 @@ public static class PropOutlineFields
             new OutlineUse(Dressing, Field, [.. Cover, .. Line], DressingRules.UnreadableField, DressingRules.UnreadableField, Severity.Refusal, Flat, ["square", "round"]), Outlined),
     ];
 
-    /// <summary>The first fault of a placement's outline, or null.</summary>
-    /// <param name="prop">The placement.</param>
-    /// <param name="named">How a message names it.</param>
+    /// <summary>The first fault in the outline of <paramref name="prop"/>, or null.</summary>
     public static Finding? Fault(PlacedProp prop, string named) => FieldCheck.Of(Rows, new StatedProp(prop, named)).FirstOrDefault();
 
     private static FieldRow<StatedProp, string?> TypeOf(string[] kinds, Func<PlacedProp, bool> drawn) =>

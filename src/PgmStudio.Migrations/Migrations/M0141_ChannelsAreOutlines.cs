@@ -20,7 +20,7 @@ public sealed class M0141_ChannelsAreOutlines : Migration
     /// <inheritdoc/>
     public override void Down() { }
 
-    /// <summary>The document with its waters in the current words, or null where it has none in the old ones.</summary>
+    /// <summary>The document with each channel drawn by an outline, or null where no fluid changes.</summary>
     /// <param name="document">A layout or a refinement.</param>
     internal static byte[]? Converted(byte[] document)
     {
