@@ -399,7 +399,7 @@ and a `right`, named as the line is drawn from its first point to its last, each
 as `[least, most]`: how far out from the line's edge the ground reaches, in blocks, and how far it stands over
 the line there, in courses. `SideLoft.Rungs` walks the edge and lays a rung, a line of two points, square to it at
 stations 3 to 5 blocks apart, one point on the edge at the line's own height and one a drawn setback out and a
-drawn rise up, the draws read from the row `stroke_seed` names. The rungs are lofted in runs of seven, each
+drawn rise up, drawn from the shape's `seed`. The rungs are lofted in runs of seven, each
 run starting on the last rung of the one before.
 
 **Neighbouring rungs neither crowd nor cross, and their far points climb gently.** A rung whose far point
@@ -447,7 +447,7 @@ sheer face where the side ends under it.
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "lane", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
  "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
- "stroke_seed": 11,
+ "seed": 11,
  "sides": {"left": {"setback": [4, 6], "rise": [2, 4]},
            "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
 ```
@@ -460,7 +460,7 @@ floor.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
 {"id": "causeway", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
- "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "stroke_seed": 5,
+ "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "seed": 5,
  "sides": {"left": {"setback": [4, 6], "rise": [-3, 4]},
            "right": {"setback": [4, 6], "rise": [-3, 4]}}}
 ```
@@ -480,7 +480,7 @@ way up, so a section across the face has three points at most and no two stretch
 ground laid before the cliff stands within reach, the face ends on that ground's rim instead of at a drawn top.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "stroke_seed": 7,
+{"id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "seed": 7,
  "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
  "sides": {"right": {"setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true}}}
 ```
@@ -573,7 +573,7 @@ A board of a road, the land round it as a mesh, a pit in the open and noise over
       "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]], "points": [[70.5, 30.5, 20]] },
     { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
       "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
-      "stroke_seed": 11,
+      "seed": 11,
       "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } } }
   ] } } ],
   "modifiers": [
@@ -633,21 +633,19 @@ says how the shape meets the modifier stack (see *Groups and layers*): `hold` ke
 modifier, `ride` keeps its form and moves it with the ground, and `follow` lets the modifiers reshape it. Absent
 is `follow` for ground and `hold` for a solid. Play rooms always hold. The canvas
 bridge writes only the words `ReliefScopes` and `HeightModes` name, validated against one JS list
-(`shared/relief-words.js`) that a test holds equal to the C# sets. And a polyline carries `stroke_edge`
-(`solid`, `rough`, `tapered`) with a `stroke_seed`, and `stroke_ends` (`square`, `round`), since a polyline is stored as the open centreline it was
-drawn as and the band around it is derived.
+(`shared/relief-words.js`) that a test holds equal to the C# sets. And a polyline carries its `ends` and its `rough` edge, since it is
+stored as the open centreline it was drawn as and the band around it is derived.
 
 **A polyline is the layout's other curve, and it is the one that does not have to be authored.** The drawn
 points are run through a centripetal Catmull-Rom spline at eight samples a segment *before* the band is offset
 to either side, so four clicked points become a twenty-five-point smooth centreline and the band around it
 reads as a flowing wall rather than a chain of chords. Nothing has to be stated for that: it is what the
-rasterizer does with every polyline. `stroke_edge` then decides what the band's two long edges do along it —
-`solid` holds one width the whole way, `rough` lets the width wander up to 45% either side (the two sides
-reading noise rows far apart, so the band does not merely breathe), `tapered` runs fat in the middle and thin
-at the ends. `stroke_ends` decides how the band stops at its first and last point: `square`, the default, cuts it
-there, and `round` closes each end with a half circle of the half width. `opus5-millrace`'s canal
-walls are the worked example: `wall-s` is four points, `radius 1`, `stroke_edge: solid`, and it draws as a
-curve.
+rasterizer does with every polyline. `ends` decides how the band stops at its first and last point: `square`, the
+default, cuts it there, `round` closes each end with a half circle of the half width, and `tapered` narrows the
+band toward both ends. `rough` lets both edges wander: `cell` is the width of the widest
+bump in blocks, `share` the most the edge moves, as a share of its distance from the middle (0 to 0.5), and `seed`
+draws other bumps. It is read at the block, so the points a line is drawn through do not change its edge. `opus5-millrace`'s canal
+walls are the worked example: `wall-s` is four points with `radius 1`, and it draws as a curve.
 
 **A band that laps itself loses the lap, and `SK25` says so.** The two offset edges are one ring and a ring is
 filled even-odd, so a centreline that winds back beside itself — a spiral, a hairpin tighter than the band is
@@ -663,8 +661,8 @@ a spline it did not ask for.
 
 **A `polyline` shape is ground, and a `polyline` outline of a paint rule is colour.** The shape adds columns, from `floor`
 to `floor + height`, which a player stands on. The rule paints blocks that stand already and adds none. Both curve their
-line through `Centreline`. A shape's `stroke_edge` is `solid`, `rough` or `tapered`; a rule states its `ends`, and its
-masks thin or break the band.
+line through `Centreline`. Both state their `ends` and `rough`. A rule's masks thin
+or break the band.
 
 A shape tagged with a `role` is not terrain at all. It is something the plan placed, projected in so it stays
 visible instead of dissolving into the fused group, and loaded as a locked render-only overlay: never

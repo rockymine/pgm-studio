@@ -31,33 +31,24 @@ public partial class SketchInspector
     [Parameter] public EventCallback<string> OnToggleMirrors { get; set; }
     [Parameter] public EventCallback<(string Id, string Name)> OnRenameGroup { get; set; }
     [Parameter] public EventCallback<double> OnRotate { get; set; }
-    [Parameter] public EventCallback<(string Id, double Radius, string Edge, int Seed)> OnSetStrokeBand { get; set; }
+    [Parameter] public EventCallback<(string Id, double Radius, string Ends, StatedRough? Rough)> OnSetLineBand { get; set; }
 
     // "Rotate by" is a rotate-by box (rotation bakes into geometry, so there is no absolute angle to hold): its
     // value is always blank, so NumberField snaps back to blank after each entry and the same angle applies again.
     private Task RotateChanged(double degrees) => degrees != 0 ? OnRotate.InvokeAsync(degrees) : Task.CompletedTask;
 
-    // How a path's two long sides are drawn. Its blocks — gravel, a cell fabric, any pattern at all — are a
-    // palette assigned to the shape, so what is offered here is only the shape of the band.
-    private static readonly SelectOption[] StrokeEdges =
-    [
-        new("solid",   "Solid",   "One width the whole way."),
-        new("rough",   "Rough",   "The width varies by up to 45% on each side."),
-        new("tapered", "Tapered", "Wide at its centre, narrow at the ends."),
-    ];
+    internal static readonly SelectOption[] EndOptions = [new("square", "Square"), new("round", "Round"), new("tapered", "Tapered")];
 
     // The author sets a width; the shape stores the half-width the band is offset by, so the two edges are
     // always that far from the line the author is dragging.
     private Task WidthChanged(double width)
-        => Shape is null ? Task.CompletedTask : OnSetStrokeBand.InvokeAsync((Shape.Id, width / 2, Shape.StrokeEdge, Shape.StrokeSeed));
+        => Shape is null ? Task.CompletedTask : OnSetLineBand.InvokeAsync((Shape.Id, width / 2, Shape.Ends, Shape.Rough));
 
-    private Task EdgeChanged(string edge)
-        => Shape is null ? Task.CompletedTask
-            : OnSetStrokeBand.InvokeAsync((Shape.Id, Shape.Radius, edge.Length == 0 ? "solid" : edge, Shape.StrokeSeed));
+    private Task EndsChanged(string ends)
+        => Shape is null ? Task.CompletedTask : OnSetLineBand.InvokeAsync((Shape.Id, Shape.Radius, ends, Shape.Rough));
 
-    private Task SeedChanged(double seed)
-        => Shape is null ? Task.CompletedTask
-            : OnSetStrokeBand.InvokeAsync((Shape.Id, Shape.Radius, Shape.StrokeEdge, (int)seed));
+    private Task RoughChanged(StatedRough? rough)
+        => Shape is null ? Task.CompletedTask : OnSetLineBand.InvokeAsync((Shape.Id, Shape.Radius, Shape.Ends, rough));
 
     // NumberField clamps to its Min (height >= 1, floor >= 0) and snaps the display back, so these just
     // forward the already-valid value to the bridge.

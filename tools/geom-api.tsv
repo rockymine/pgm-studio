@@ -364,8 +364,9 @@ LinePlace.Beside(double)	A7	The place blocks square to the line, toward its Algo
 LinePlace.Column	A7	The column holding it.	
 LinePlace.Point	A7	The place as a point of a line, [x, z].	
 LineWidths	A7	The share of its half-width a line reaches at each of its points.	
+LineWidths.ByPlace(Func<double,double,double>,bool)	A7	A share for each place of the plan, however many points the line has.	
 LineWidths.Of(IReadOnlyList<(doubleLeft,doubleRight)>)	A7	A share for each point and side, Left where Algorithms.PolylineHit.Side is positive.	
-LineWidths.ShareAt(double,int,int)	A7	The share position points along a line, straight between two points.	
+LineWidths.ShareAt(double,int,int,double,double)	A7	The share position points along a line, straight between two points.	
 LineWidths.Tapered	A7	Whole at the middle of the line and 0.35 at both ends.	
 LobedOutline	O9	An ellipse pulled in and out as it goes round: lobes bulges spaced evenly about its centre, each reaching wobble of the radius past the ellipse and drawing in as far between them, the whole turned by turn degrees.	
 LobedOutline.Of(double,double,double,double,int,int,double,double,double)	O9	A lobed ellipse's points from its +x side round, each to a tenth of a block.	

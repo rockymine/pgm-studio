@@ -53,7 +53,7 @@ public sealed class SketchRasterizerTests
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """;
         var square = Raster(Path(""));
-        var round = Raster(Path(",\"stroke_ends\":\"round\""));
+        var round = Raster(Path(",\"ends\":\"round\""));
 
         await Assert.That(square.Contains((-2, 0))).IsFalse();
         await Assert.That(round.Contains((-2, 0))).IsTrue();

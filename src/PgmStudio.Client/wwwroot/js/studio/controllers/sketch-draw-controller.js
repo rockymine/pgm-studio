@@ -33,7 +33,6 @@ const LASSO_SIMPLIFY_TOLERANCE = 4;
 // What a freshly drawn path starts as: wide enough to walk two abreast, clean-edged, and a fixed seed so a
 // path is identical on every export until an author rerolls it. Width, edge and seed are all editable after.
 const POLYLINE_DEFAULT_RADIUS = 3;
-const POLYLINE_DEFAULT_SEED   = 0;
 
 // The in-progress outline: the operation's colours, dashed, over a light fill — "not committed yet".
 const PREVIEW_FILL_ALPHA = 0.20;
@@ -295,7 +294,7 @@ export class SketchDrawController {
     if (saved.vertices.length < 2) return;   // a path needs somewhere to go
     this.#callbacks.onShapeCreated?.({
       type: "polyline", operation: this.#activeOperation, override: false, vertices: saved.vertices,
-      radius: POLYLINE_DEFAULT_RADIUS, stroke_edge: "solid", stroke_seed: POLYLINE_DEFAULT_SEED,
+      radius: POLYLINE_DEFAULT_RADIUS,
     });
   }
 

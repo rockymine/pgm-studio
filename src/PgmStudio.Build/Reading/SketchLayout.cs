@@ -359,17 +359,11 @@ public sealed class SketchShape : StatedOutline
     // A path is the one shape not stored as its own outline: Vertices are an OPEN centerline and Radius its
     // half-width, and the band those imply is derived wherever a ring is wanted. That keeps it editable as
     // the line it was drawn as while every consumer below still sees a ring.
-    /// <summary>How a path's two long edges are drawn — <c>solid</c> holds one width the whole way,
-    /// <c>rough</c> lets it wander so the outline reads organic, <c>tapered</c> runs it fat in the middle and
-    /// thin at the ends. Absent is solid.</summary>
-    [JsonPropertyName("stroke_edge")] public string? StrokeEdge { get; set; }
+    /// <summary>How a polyline stops: <c>square</c> where absent, <c>round</c>, or <c>tapered</c>, narrow at both ends.</summary>
+    [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Ends { get; set; }
 
-    /// <summary>The noise row a rough edge reads, so a path's wander is identical on every export until the
-    /// author rerolls it.</summary>
-    [JsonPropertyName("stroke_seed")] public uint? StrokeSeed { get; set; }
-
-    /// <summary>How a path stops at its first and last point: <c>square</c> when absent, or <c>round</c>.</summary>
-    [JsonPropertyName("stroke_ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? StrokeEnds { get; set; }
+    /// <summary>The seed the ground beside a polyline is drawn from, where it states <see cref="Sides"/>.</summary>
+    [JsonPropertyName("seed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public uint? Seed { get; set; }
 
     /// <summary>How this shape's top is decided. Absent, the shape is ordinary ground, its top the height
     /// it states, and the modifier stack shapes it — which is what a shape drawn to make a landmass wants.
@@ -414,7 +408,7 @@ public sealed class SketchShape : StatedOutline
     /// <summary>The sides of a polyline the build lofts ground out from. The frames are derived, from the line's
     /// edge at the line's own height, and the columns they raise are part of the shape's stage. A polyline
     /// stating any stands as one stating <c>height_mode: level</c> does unless it states another word; its
-    /// <see cref="StrokeSeed"/> is the row the derivation draws from.</summary>
+    /// <see cref="Seed"/> is the row the derivation draws from.</summary>
     [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SketchSides? Sides { get; set; }
 

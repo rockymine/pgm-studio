@@ -1,11 +1,10 @@
 /** The browser twin of Geom's StrokeOutline and the pieces it stands on; its numbers match C#. */
 
 export const SMOOTH_SAMPLES = 8;    // curve samples per drawn segment
-const ROUGH_PERIOD = 8;             // curve samples per wander of a rough edge
-const ROUGH_SWING  = 0.45;          // how much of the width a rough edge may gain or lose
-const ROUGH_SIDE   = 512;           // the noise row the right edge reads, so the two sides differ
 const TAPER_ENDS   = 0.35;          // what is left of the width where a tapered stroke runs out
 const CAP_STEPS    = 8;
+const REACH_STEP   = 0.125;
+const ROUGH_OCTAVES = 3;
 
 /**
  * The drawn points as the dense curve the band is centred on — what a preview strokes, too.
@@ -33,28 +32,80 @@ function subdivide(from, to) {
 
 /** The closed ring round a stroke, empty for a route of one point. */
 export function strokeRing(prop) {
-  const centerline = strokeCenterline(prop.points);
+  const wanders = prop.rough?.share > 0;
+  const drawn = strokeCenterline(prop.points);
+  const centerline = wanders && drawn.length > 1 ? everyBlock(drawn) : drawn;
   const radius = prop.radius ?? 2;
   if (centerline.length < 2 || radius <= 0) return [];
-  // Only the two styles that vary a width change the outline; the rest gate cells inside it.
-  const edge = prop.ends === "tapered" ? "tapered" : prop.style === "tapered" || prop.style === "rough" ? prop.style : "solid";
-  const seed = prop.seed ?? 0;
-
-  const ring = edge === "solid"
-    ? ribbonUniform(centerline, radius * 2)
-    : ribbonVaried(centerline,
-        widths(centerline.length, radius, edge, seed, 0),
-        widths(centerline.length, radius, edge, seed, ROUGH_SIDE));
+  const last = centerline.length - 1;
+  const width = at => prop.ends === "tapered" ? radius * taperedShare(at / last) : radius;
+  // How far from the line's middle the edge stands, on the way that leads to `edge`.
+  const reach = (middle, edge, at) => {
+    if (!wanders) return width(at);
+    const [x, z] = way(middle, edge);
+    let found = 0;
+    for (let next = REACH_STEP; next <= width(at) / (1 + roughness(prop.rough, middle[0] + x * next, middle[1] + z * next)); next += REACH_STEP) found = next;
+    return found;
+  };
+  const moved = at => edge => {
+    const [x, z] = way(centerline[at], edge), far = reach(centerline[at], edge, at);
+    return [centerline[at][0] + x * far, centerline[at][1] + z * far];
+  };
+  const even = ribbon(centerline, () => [radius, radius]), count = centerline.length;
+  const ring = ribbon(centerline, at => [reach(centerline[at], even[at], at), reach(centerline[at], even[2 * count - 1 - at], at)]);
   if (ring.length < 3) return [];
   if (prop.ends === "round" && ring.length === 2 * centerline.length) {
     const n = centerline.length;
     const endCap = cap(centerline[n - 1], ring[n - 1], ring[n]);
     const startCap = cap(centerline[0], ring[ring.length - 1], ring[0]);
-    ring.splice(n, 0, ...endCap);
-    ring.push(...startCap);
+    ring.splice(n, 0, ...(wanders ? endCap.map(moved(n - 1)) : endCap));
+    ring.push(...(wanders ? startCap.map(moved(0)) : startCap));
   }
   ring.push(ring[0]);
   return ring;
+}
+
+function way(from, to) {
+  const x = to[0] - from[0], z = to[1] - from[1], length = Math.hypot(x, z);
+  return length > 0 ? [x / length, z / length] : [0, 0];
+}
+
+function everyBlock(line) {
+  const points = [line[0]];
+  for (let at = 1; at < line.length; at++) {
+    const from = line[at - 1], to = line[at];
+    const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1])));
+    for (let step = 1; step <= steps; step++)
+      points.push([from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]);
+  }
+  return points;
+}
+
+/** How far a rough edge moves at a place, a share of its distance from the middle; the twin of Fields' Roughness. */
+export function roughness({ cell, share, seed = 0 }, x, z) {
+  let sum = 0, amplitude = 1, total = 0, width = cell > 0 ? cell : 1;
+  for (let octave = 0; octave < ROUGH_OCTAVES; octave++) {
+    sum += amplitude * valueNoise(x / width, z / width, (seed + octave * 101) | 0);
+    total += amplitude;
+    amplitude *= 0.5;
+    width = Math.max(1, width / 2);
+  }
+  return share * (sum / total * 2 - 1);
+}
+
+function valueNoise(x, z, seed) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = fade(x - ix), fz = fade(z - iz);
+  const near = hash(ix, iz, seed) + (hash(ix + 1, iz, seed) - hash(ix, iz, seed)) * fx;
+  const far = hash(ix, iz + 1, seed) + (hash(ix + 1, iz + 1, seed) - hash(ix, iz + 1, seed)) * fx;
+  return near + (far - near) * fz;
+}
+
+function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+
+function hash(ix, iz, seed) {
+  let mixed = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 2147483647)) | 0;
+  mixed = Math.imul(mixed ^ (mixed >>> 13), 1274126177);
+  return ((mixed ^ (mixed >>> 16)) >>> 0) / 4294967296;
 }
 
 function cap(centre, from, to) {
@@ -71,19 +122,9 @@ function cap(centre, from, to) {
   return points;
 }
 
-// The half-width at each point of the dense centerline. A taper reads how far along the stroke a point is;
-// a rough edge reads a noise field, sampled a long way apart for the two sides so they wander independently
-// and the band does not merely breathe in and out.
-function widths(count, radius, edge, seed, row) {
-  const out = new Array(count);
-  for (let i = 0; i < count; i++) {
-    const along = count > 1 ? i / (count - 1) : 0;
-    let scale = 1;
-    if (edge === "tapered")    scale = TAPER_ENDS + (1 - TAPER_ENDS) * Math.sin(Math.PI * along);
-    else if (edge === "rough") scale = 1 - ROUGH_SWING + 2 * ROUGH_SWING * valueNoise(i, row, seed, ROUGH_PERIOD);
-    out[i] = radius * scale;
-  }
-  return out;
+// The share of its half-width a tapered line has: whole at its middle, least at both ends.
+function taperedShare(along) {
+  return TAPER_ENDS + (1 - TAPER_ENDS) * Math.sin(Math.PI * along);
 }
 
 function catmullRom(points, samplesPerEdge) {
@@ -114,23 +155,13 @@ function knot(a, b) {
 }
 function mix(a, b, wa, wb) { return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb]; }
 
-function ribbonUniform(centerline, width) {
-  const half = width / 2;
-  return ribbon(centerline, centerline.map(() => half), centerline.map(() => half));
-}
-function ribbonVaried(centerline, leftOffset, rightOffset) {
-  if (leftOffset.length !== centerline.length || rightOffset.length !== centerline.length) return [];
-  return ribbon(centerline, leftOffset, rightOffset);
-}
-function ribbon(centerline, leftOffset, rightOffset) {
-  const n = centerline.length;
-  if (n < 2) return [];
+function ribbon(centerline, offsetsAt) {
   const left = [], right = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < centerline.length; i++) {
     const [nx, nz] = vertexNormal(centerline, i);
-    const [px, pz] = centerline[i];
-    left.push([px + nx * leftOffset[i], pz + nz * leftOffset[i]]);
-    right.push([px - nx * rightOffset[i], pz - nz * rightOffset[i]]);
+    const [px, pz] = centerline[i], [toLeft, toRight] = offsetsAt(i);
+    left.push([px + nx * toLeft, pz + nz * toLeft]);
+    right.push([px - nx * toRight, pz - nz * toRight]);
   }
   right.reverse();
   return left.concat(right);
@@ -150,24 +181,4 @@ function normal(a, b) {
   const tx = b[0] - a[0], tz = b[1] - a[1];
   const len = Math.hypot(tx, tz);
   return len < 1e-9 ? [0, 0] : [-tz / len, tx / len];
-}
-
-function hash(x, z, seed) {
-  let h = (seed + 0x9E3779B9) >>> 0;
-  h = (h ^ Math.imul(x, 0x85EBCA77)) >>> 0; h = ((h << 13) | (h >>> 19)) >>> 0; h = Math.imul(h, 0xC2B2AE3D) >>> 0;
-  h = (h ^ Math.imul(z, 0x27D4EB2F)) >>> 0; h = ((h << 15) | (h >>> 17)) >>> 0; h = Math.imul(h, 0x165667B1) >>> 0;
-  return (h ^ (h >>> 16)) >>> 0;
-}
-function unit(x, z, seed) { return (hash(x, z, seed) & 0xFFFFFF) / 0x1000000; }
-
-/** Smooth (smoothstep-interpolated) value noise at a scale, in [0,1). */
-export function valueNoise(x, z, seed, scale) {
-  const fx = x / scale, fz = z / scale;
-  const x0 = Math.floor(fx), z0 = Math.floor(fz);
-  const tx = fx - x0, tz = fz - z0;
-  const v00 = unit(x0, z0, seed), v10 = unit(x0 + 1, z0, seed);
-  const v01 = unit(x0, z0 + 1, seed), v11 = unit(x0 + 1, z0 + 1, seed);
-  const sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
-  const a = v00 + (v10 - v00) * sx, b = v01 + (v11 - v01) * sx;
-  return a + (b - a) * sz;
 }

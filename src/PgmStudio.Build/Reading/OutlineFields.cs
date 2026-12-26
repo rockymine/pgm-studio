@@ -17,14 +17,18 @@ public sealed record OutlineAt(StatedOutline Outline, string Where, string Named
 /// <param name="DrawsNothing">The rule a missing or too small field cites.</param>
 /// <param name="TooSmall">The verdict on too few points or a radius of 0.</param>
 /// <param name="Flat">The words whose points take no height.</param>
+/// <param name="Rough">The words whose edge may be <c>rough</c>; null, none.</param>
 internal sealed record OutlineUse(string Document, string Field, IReadOnlyCollection<string> Kinds, string UnknownKind, string DrawsNothing, Severity TooSmall,
-    IReadOnlyCollection<string>? Flat = null);
+    IReadOnlyCollection<string>? Flat = null, IReadOnlyCollection<string>? Rough = null);
 
 /// <summary>The checked fields of a stated outline, for whatever is drawn with it.</summary>
 internal static class OutlineFields
 {
     private static readonly string[] Centred = [OutlineKinds.Ellipse, ShapeKinds.Cylinder, ShapeKinds.Sphere];
     private static readonly string[] Wide = [.. Centred, OutlineKinds.Polyline];
+    private const double RoughCellLeast = 2;
+    private const double RoughShareMost = 0.5;
+
     private static readonly string[] Pointed = [OutlineKinds.Point, OutlineKinds.Polygon, OutlineKinds.Polyline];
 
     /// <summary>The words drawn between four edges.</summary>
@@ -66,6 +70,13 @@ internal static class OutlineFields
             ? [Number("vertices", "points", new NumberIn("points", Least: 1, Most: 1), outline => outline.Type == OutlineKinds.Point ? outline.Vertices?.Length : null)]
             : [];
 
+        bool TakesRough(StatedOutline outline) => use.Rough?.Contains(outline.Type) == true;
+
+        FieldRow<TDocument> InRough(string field, string noun, NumberIn takes, Func<StatedRough, double?> read) =>
+            new FieldRow<TDocument, double?>(use.Document, $"{use.Field}.rough.{field}", noun, use.UnknownKind, Severity.Refusal, takes,
+                document => outlines(document).Where(at => at.Outline.Rough is not null && TakesRough(at.Outline))
+                    .Select(at => Place(at, $"rough.{field}", read(at.Outline.Rough!))), MustState: true);
+
         return
         [
             Of<TDocument, string?>(use, outlines, "type", "kind", use.UnknownKind, new WordOf(use.Kinds), outline => outline.Type, Severity.Refusal, mustState: true),
@@ -83,6 +94,11 @@ internal static class OutlineFields
             Number("vertices", "points", new NumberIn("points", Least: 2), outline => outline.Type == OutlineKinds.Polyline ? outline.Vertices?.Length : null),
             Number("radius", "radius", new NumberIn("blocks", Least: 0, Above: true), outline => Wide.Contains(outline.Type) ? outline.Radius : null),
             Number("radius_z", "second radius", new NumberIn("blocks", Least: 0, Above: true), outline => outline.Type == OutlineKinds.Ellipse ? outline.RadiusZ : null),
+            Of<TDocument, string?>(use, outlines, "rough", "rough edge on", use.UnknownKind,
+                use.Rough is { } rough ? new WordOf(rough) : new TextThat("an outline that takes one here", _ => false),
+                outline => outline.Rough is not null && !TakesRough(outline) ? outline.Type : null, Severity.Refusal),
+            InRough("cell", "cell", new NumberIn("blocks", Least: RoughCellLeast), rough => rough.Cell),
+            InRough("share", "share", new NumberIn("", Least: 0, Most: RoughShareMost), rough => rough.Share),
         ];
     }
 

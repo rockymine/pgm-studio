@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 public sealed class SketchPolylineShapeTests
 {
     // A straight east-west path across a plate, so the band's width is a column count and not an estimate.
-    private static string Layout(double radius, string? edge = null, double height = 3, bool mirrors = false) => $$"""
+    private static string Layout(double radius, string? ends = null, bool rough = false, double height = 3, bool mirrors = false) => $$"""
     {
       "symmetry": { "mode": "mirror_x", "centerX": 40, "centerZ": 40 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
@@ -22,7 +22,7 @@ public sealed class SketchPolylineShapeTests
           { "id": "road", "type": "polyline", "operation": "add",
             "vertices": [[10, 40], [40, 40], [70, 40]],
             "radius": {{radius}}, "height": {{height}}, "floor": 0
-            {{(edge is null ? "" : $", \"stroke_edge\": \"{edge}\", \"stroke_seed\": 7")}} }
+            {{(ends is null ? "" : $", \"ends\": \"{ends}\"")}}{{(rough ? """, "rough": { "cell": 6, "share": 0.4, "seed": 7 }""" : "")}} }
         ],
         "groups": [ { "id": "i1", "mirrors": {{(mirrors ? "true" : "false")}}, "shapeIds": ["plate", "road"] } ]
       } }]
@@ -78,26 +78,24 @@ public sealed class SketchPolylineShapeTests
     }
 
     [Test]
-    public async Task A_rough_edge_wanders_the_band_without_losing_it()
+    public async Task A_tapered_line_is_whole_in_the_middle_and_narrow_at_both_ends()
     {
-        // The two edges that vary a width must still produce a band: a rough path reads a noise field, and a
-        // solid one of the same radius is the baseline it wanders around.
-        var solid = Tops(Layout(radius: 4));
-        var rough = Tops(Layout(radius: 4, edge: "rough"));
+        var tops = Tops(Layout(radius: 5, ends: "tapered"));
+        int Width(int x) => Enumerable.Range(0, 80).Count(z => tops.GetValueOrDefault((x, z)) == 3);
 
-        var solidCells = solid.Count(c => c.Value == 3);
-        var roughCells = rough.Count(c => c.Value == 3);
-
-        await Assert.That(roughCells).IsGreaterThan(0);
-        await Assert.That(roughCells).IsNotEqualTo(solidCells);
+        await Assert.That(Width(40)).IsEqualTo(10);
+        await Assert.That(Width(10)).IsBetween(2, 5);
+        await Assert.That(Width(69)).IsBetween(2, 5);
     }
 
     [Test]
-    public async Task A_mirrored_path_lands_on_its_own_image()
+    [Arguments("tapered", false)]
+    [Arguments(null, true)]
+    public async Task A_mirrored_path_lands_on_its_own_image(string? ends, bool rough)
     {
         // A reflection reverses handedness, so a band re-derived on the far side would swap which edge a
         // varying width was drawn on. Mirroring the band itself is what keeps the two halves the same map.
-        var tops = Tops(Layout(radius: 4, edge: "rough", mirrors: true));
+        var tops = Tops(Layout(radius: 4, ends: ends, rough: rough, mirrors: true));
 
         var differing = 0;
         for (var x = 0; x < 80; x++)

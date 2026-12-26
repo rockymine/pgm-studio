@@ -1,0 +1,24 @@
+@* The rough edge of a line: how far it wanders, how wide its bumps are and what they are drawn from. *@
+<Field Label="Rough edge" Unit="%">
+  <NumberField Value="@((Value?.Share ?? 0) * 100)" Min="0" Max="50" Step="5"
+               ValueChanged="percent => ValueChanged.InvokeAsync(percent > 0 ? With(share: percent / 100) : null)" />
+</Field>
+@if (Value is not null)
+{
+  <Field Label="Bump size" Unit="blocks">
+    <NumberField Value="Cell" Min="2" ValueChanged="blocks => ValueChanged.InvokeAsync(With(cell: blocks))" />
+  </Field>
+  <SeedField Value="@((int)(Value.Seed ?? 0))" ValueChanged="seed => ValueChanged.InvokeAsync(With(seed: (uint)seed))" />
+}
+
+@code {
+    [Parameter] public StatedRough? Value { get; set; }
+    [Parameter] public EventCallback<StatedRough?> ValueChanged { get; set; }
+
+    private const double FreshCell = 8;
+
+    private double Cell => Value?.Cell ?? FreshCell;
+
+    private StatedRough With(double? cell = null, double? share = null, uint? seed = null) =>
+        new() { Cell = cell ?? Cell, Share = share ?? Value?.Share, Seed = seed ?? Value?.Seed };
+}

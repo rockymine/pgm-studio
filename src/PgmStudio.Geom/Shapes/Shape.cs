@@ -331,7 +331,7 @@ public sealed class Shape
         var hit = Polyline.Locate(Points, x, z, out var pastEnd);
         if (pastEnd && _ends != LineEnds.Round) return null;
         var here = halfWidthAt?.Invoke(hit)
-                   ?? HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side) ?? 1);
+                   ?? HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side, x, z) ?? 1);
         return hit.Distance <= here + EdgeTolerance ? hit : null;
     }
 

@@ -43,9 +43,11 @@
             <NumberField Value="@((Number(line, Radius) ?? 0) * 2)" Min="1" ValueChanged="v => Edit(edited => edited[Outline]![Radius] = v / 2)" />
           </Field>
           <Field Label="Ends" Half>
-            <Select Options="EndOptions" Value="@(Text(line, Ends) ?? "square")" ValueChanged="SetEnds" />
+            <Select Options="SketchInspector.EndOptions" Value="@(Text(line, Ends) ?? "square")" ValueChanged="SetEnds" />
           </Field>
         </div>
+        <RoughFields Value="@(line[Rough]?.Deserialize<StatedRough>())"
+                     ValueChanged="rough => Edit(edited => ((JsonObject)edited[Outline]!).SetOrRemove(Rough, rough is null ? null : JsonSerializer.SerializeToNode(rough)))" />
       }
       <Field Label="Used as">
         <Select Slim="false" Options="LabelOptions" Value="@(Text(rule, SketchPaintRuleSet.Label) ?? "")" ValueChanged="label => Edit(edited => edited.SetOrRemove(SketchPaintRuleSet.Label, label.Length == 0 ? null : label))" />
@@ -160,8 +162,6 @@
         [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it")];
 
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
-
-    private static readonly IReadOnlyList<SelectOption> EndOptions = [new("square", "Square"), new("round", "Round"), new("tapered", "Tapered")];
 
     private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
 

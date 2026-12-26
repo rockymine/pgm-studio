@@ -23,11 +23,10 @@ public sealed record SketchShapeRow(
     // Whether the modifiers leave the shape's ground out: `hold` keeps it at its own height, empty lets them
     // reshape it.
     [property: JsonPropertyName("reliefScope")] string ReliefScope = "",
-    // A path's band: half-width, how its edges are drawn, and the seed a rough edge wanders by. Empty on
-    // every other kind of shape, which is what the inspector reads to know whether to offer them.
+    // A line's band: its half-width, how it stops and its rough edge, empty on every other kind of shape.
     [property: JsonPropertyName("radius")] double Radius = 0,
-    [property: JsonPropertyName("strokeEdge")] string StrokeEdge = "",
-    [property: JsonPropertyName("strokeSeed")] int StrokeSeed = 0,
+    [property: JsonPropertyName("ends")] string Ends = "",
+    [property: JsonPropertyName("rough")] StatedRough? Rough = null,
     [property: JsonPropertyName("turn")] double Turn = 0,
     [property: JsonPropertyName("tilt")] double Tilt = 0,
     [property: JsonPropertyName("sunk")] double Sunk = 0)

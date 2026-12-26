@@ -14,7 +14,7 @@ namespace PgmStudio.Export.Authors.Composition;
 /// 2 rather than as cell offsets under version 1.</summary>
 public static class ComposerVersion
 {
-    public const string Current = "wool-thirty-off-spawn-1";
+    public const string Current = "line-ends-1";
 }
 
 /// <summary>

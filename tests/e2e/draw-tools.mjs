@@ -115,8 +115,8 @@ for (let attempt = 0; attempt < 20 && !line; attempt++) {
 }
 checks.add("the stored shape is a polyline", !!line, shapes.map((shape) => shape.type).join(", "));
 checks.add("holding the three points it was clicked through", line?.vertices?.length === 3, `${line?.vertices?.length}`);
-checks.add("with the band the tool gives it", line?.radius === 3 && line?.stroke_edge === "solid",
-  `${line?.radius} · ${line?.stroke_edge}`);
+checks.add("with the band the tool gives it", line?.radius === 3 && line?.ends === undefined,
+  `${line?.radius} · ${line?.ends}`);
 
 // ── a dragged rectangle is stored as a shape, without the drag that drew it ───────────────────────────────
 checks.section("a dragged rectangle is stored without the two blocks the drag ran between");
