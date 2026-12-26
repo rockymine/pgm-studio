@@ -119,7 +119,11 @@ public sealed class RecordQuestionEndpointTests
     [Arguments("to=9999", "to", "steps")]
     [Arguments("box=0,0,0,5,5", "box", "six whole numbers")]
     [Arguments("from=caves&to=ground", "from", "comes after")]
-    [Arguments("format=png", "format", "text, json")]
+    [Arguments("format=svg", "format", "text, json, png")]
+    [Arguments("format=png&tone=mood", "tone", "piece")]
+    [Arguments("format=png&corner=overhead", "corner", "south-west")]
+    [Arguments("format=png&scale=big", "scale", "whole number")]
+    [Arguments("format=png&upside=perhaps", "upside", "true or false")]
     public async Task A_word_that_cannot_be_read_is_refused_with_what_it_takes(string query, string field, string says)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -159,5 +163,35 @@ public sealed class RecordQuestionEndpointTests
 
         await Assert.That(empty).Contains("No step of the record answers it.");
         await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task Png_draws_the_blocks_of_the_answer_and_each_picture_word_changes_it()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        Task<HttpResponseMessage> Ask(string words) => client.GetAsync($"/api/map/{slug}/record?format=png&{words}");
+
+        var plain = await Ask("piece=carve");
+        var picture = await plain.Content.ReadAsByteArrayAsync();
+
+        await Assert.That(plain.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(plain.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+        await Assert.That(picture.Take(4)).IsEquivalentTo(new byte[] { 137, 80, 78, 71 });
+        foreach (var word in new[] { "tone=kind", "corner=north-west", "scale=5", "upside=true" })
+            await Assert.That((await (await Ask($"piece=carve&{word}")).Content.ReadAsByteArrayAsync()).SequenceEqual(picture))
+                .IsFalse().Because(word);
+    }
+
+    [Test]
+    public async Task A_picture_of_no_block_is_refused_as_nothing_to_draw()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var answer = await client.GetAsync($"/api/map/{slug}/record?format=png&piece=house");
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await answer.Content.ReadAsStringAsync()).Contains("no block to draw");
     }
 }

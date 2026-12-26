@@ -88,12 +88,38 @@ public static class DebugTones
         : Families.TryGetValue(word, out var family) ? family
         : ("game piece", GamePieceColor);
 
-    private static (string Label, string Color) StageOf(string stage) => (stage, Stages.GetValueOrDefault(stage, GroundColor));
+    private const string LaidColor = "#3c7ec8", PaintedColor = "#c8a32e", RemovedColor = "#c8603c";
+
+    /// <summary>The name and colour of what a step did to blocks, a <see cref="StepBlocks"/> word.</summary>
+    public static (string Label, string Color) DidOf(string did) =>
+        (did, did switch { StepBlocks.Laid => LaidColor, StepBlocks.Painted => PaintedColor, _ => RemovedColor });
+
+    /// <summary>The name and colour of a kind of piece, a family's colour where it has one.</summary>
+    public static (string Label, string Color) KindOf(string kind) =>
+        (kind, GroundKinds.TryGetValue(kind, out var ground) ? ground
+            : Families.TryGetValue(kind, out var family) ? family.Color : Hashed(kind));
+
+    private static readonly Dictionary<string, string> GroundKinds = new()
+    {
+        [PieceKinds.Shape] = "#c9b458",
+        [PieceKinds.Modifier] = "#8e5cc2",
+        [PieceKinds.Fix] = "#e0518c",
+        [PieceKinds.Carve] = RemovedColor,
+        [PieceKinds.CaveDressing] = "#7a5236",
+    };
+
+    /// <summary>The name and colour of one piece with its images, as <see cref="Piece"/> colours it.</summary>
+    public static (string Label, string Color) PieceOf(PieceId piece) =>
+        ($"{piece.Kind}:{piece.Unit}".TrimEnd(':'), Hashed($"{piece.Kind}:{piece.Unit}"));
+
+    /// <summary>The name and colour of a stage of the build.</summary>
+    public static (string Label, string Color) StageOf(string stage) => (stage, Stages.GetValueOrDefault(stage, GroundColor));
 
     private static string Words(string kind) =>
         string.Concat(kind.Select(letter => char.IsUpper(letter) ? $" {char.ToLowerInvariant(letter)}" : $"{letter}"));
 
-    private static string Hashed(string name)
+    /// <summary>A colour that is the same for the same name.</summary>
+    public static string Hashed(string name)
     {
         var hash = 2166136261u;
         foreach (var letter in name) hash = (hash ^ letter) * 16777619u;

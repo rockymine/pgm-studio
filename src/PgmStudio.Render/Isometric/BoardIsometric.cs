@@ -134,43 +134,25 @@ public static class BoardIsometric
         : string.Create(CultureInfo.InvariantCulture,
             $" - x {box.MinX}..{box.LastX} y {box.MinY}..{box.LastY} z {box.MinZ}..{box.LastZ}");
 
-    private static readonly int[] MoldColours = [0xC8603C, 0x3C7EC8, 0x57A043, 0xC8A32E, 0x8A5BB5, 0x2F9E94, 0xC0527A, 0x7A7A7A];
+    /// <summary>One colour of a picture, the name beside it and how many blocks carry it.</summary>
+    public sealed record LegendRow(string Label, int Rgb, int Blocks);
 
-    /// <summary>What was taken away, solid, one colour an entry.</summary>
-    /// <returns>The picture, or null where the box holds no block.</returns>
-    /// <param name="removed">The blocks each piece and its copies took away.</param>
+    /// <summary>The stated blocks as solid cubes with a legend beside them, or null where there is none.</summary>
+    /// <param name="coloured">The colour of each block that is drawn.</param>
+    /// <param name="legend">The rows beside the picture, top to bottom.</param>
     /// <param name="quarter">Which of <see cref="Corners"/> the camera stands at.</param>
     /// <param name="scale">Half a cube's width in pixels.</param>
     /// <param name="upsideDown">Whether the lowest block is drawn highest.</param>
-    /// <param name="within">The box that is drawn, or null for the whole board.</param>
-    public static byte[]? Mold(IReadOnlyList<IReadOnlyCollection<BlockPlace>> removed,
-        int quarter, int scale, string name, bool upsideDown, BlockCuboid? within = null)
+    /// <param name="caption">What the picture shows, under it.</param>
+    public static byte[]? Cubes(IReadOnlyDictionary<BlockPlace, int> coloured, IReadOnlyList<LegendRow> legend,
+        int quarter, int scale, bool upsideDown, string caption)
     {
-        var coloured = new Dictionary<BlockPlace, int>();
-        for (var index = 0; index < removed.Count; index++)
-            foreach (var cell in removed[index])
-                if (within is not { } box || box.Contains(cell.X, cell.Y, cell.Z))
-                    coloured[upsideDown ? new BlockPlace(cell.X, -cell.Y, cell.Z) : cell] = MoldColours[index % MoldColours.Length];
         if (coloured.Count == 0) return null;
-        var turned = Turn(coloured, quarter);
+        var turned = Turn(coloured.ToDictionary(
+            block => upsideDown ? new BlockPlace(block.Key.X, -block.Key.Y, block.Key.Z) : block.Key, block => block.Value), quarter);
         var shown = turned.Where(block => Shows(turned, block.Key)).ToDictionary();
-        var view = upsideDown ? "mold upside down" : "mold";
-        return Paint(shown, scale, $"{name} - {view} from the {Corners[Quarter(quarter)]}{Framed(within)}");
-    }
-
-    /// <summary>For each piece, how many blocks it took away, between which heights, and its floor's columns by height.</summary>
-    public static string MoldText(IReadOnlyList<(string Piece, IReadOnlyCollection<BlockPlace> Blocks)> removed)
-    {
-        var text = new StringBuilder("blocks taken away, and the floor: the columns by the height of their lowest taken block\n\n");
-        foreach (var (piece, blocks) in removed)
-        {
-            var floor = blocks.GroupBy(cell => (cell.X, cell.Z)).Select(column => column.Min(cell => cell.Y))
-                .GroupBy(height => height).OrderBy(height => height.Key);
-            text.Append(CultureInfo.InvariantCulture,
-                $"{piece}  {blocks.Count} blocks  y {blocks.Min(cell => cell.Y)}..{blocks.Max(cell => cell.Y)}\n  floor  ");
-            text.AppendJoin(", ", floor.Select(height => $"y{height.Key} x{height.Count()}")).Append('\n');
-        }
-        return text.ToString();
+        var view = upsideDown ? " upside down" : "";
+        return Paint(shown, scale, $"{caption} -{view} from the {Corners[Quarter(quarter)]}", legend);
     }
 
     // ── the blocks ─────────────────────────────────────────────────────────────────
@@ -215,7 +197,10 @@ public static class BoardIsometric
 
     // ── painting ───────────────────────────────────────────────────────────────────
 
-    private static byte[] Paint(Dictionary<BlockPlace, int> shown, int scale, string caption)
+    private const int Swatch = 10, LegendGap = 6, LegendLine = 18;
+
+    private static byte[] Paint(Dictionary<BlockPlace, int> shown, int scale, string caption,
+        IReadOnlyList<LegendRow>? legend = null)
     {
         int across = scale, down = Math.Max(1, scale / 2), up = scale;
         int leftmost = int.MaxValue, rightmost = int.MinValue, topmost = int.MaxValue, bottommost = int.MinValue;
@@ -232,8 +217,11 @@ public static class BoardIsometric
         // A caption wider than the drawing is set at half size rather than stretching the picture round it.
         var drawn = rightmost - leftmost + Margin * 2;
         var captionPixel = Raster.TextWidth(caption, CaptionPixel) + Margin * 2 <= drawn ? CaptionPixel : 1;
-        var width = Math.Max(drawn, Margin * 2 + Raster.TextWidth(caption, captionPixel));
-        var height = bottommost - topmost + Margin * 2 + Foot;
+        var rows = (legend ?? []).Select(row => (row.Rgb, Text: string.Create(CultureInfo.InvariantCulture, $"{row.Label}  {row.Blocks}"))).ToList();
+        var panel = rows.Count == 0 ? 0 : Swatch + LegendGap + rows.Max(row => Raster.TextWidth(row.Text, CaptionPixel)) + Margin;
+        var pictured = Math.Max(drawn, Margin * 2 + Raster.TextWidth(caption, captionPixel));
+        var width = pictured + panel;
+        var height = Math.Max(bottommost - topmost + Margin * 2 + Foot, rows.Count * LegendLine + Margin * 2 + Foot);
         var pixels = new byte[width * height * 3];
         Raster.FillRect(pixels, width, height, 0, 0, width, height, BackgroundRgb);
 
@@ -261,6 +249,12 @@ public static class BoardIsometric
             }
         }
         Raster.DrawText(pixels, width, height, Margin, height - Foot + 6, caption, CaptionRgb, captionPixel);
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var top = Margin + index * LegendLine;
+            Raster.FillRect(pixels, width, height, pictured, top, Swatch, Swatch, rows[index].Rgb);
+            Raster.DrawText(pixels, width, height, pictured + Swatch + LegendGap, top, rows[index].Text, CaptionRgb, CaptionPixel);
+        }
         return PngWriter.Encode(width, height, pixels);
 
         (int X, int Y) Drawn(BlockPlace cell) => ((cell.X - cell.Z) * across, (cell.X + cell.Z) * down - cell.Y * up);

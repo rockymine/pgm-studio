@@ -1,11 +1,12 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 
-public sealed class MoldWorldTests
+public sealed class RemovedBlocksTests
 {
     private const string Layout =
         """
@@ -17,12 +18,13 @@ public sealed class MoldWorldTests
         """{"id":"way","op":"tunnel","mouth":0,"cover":1,"dress":false,"mask":{"areas":[{"type":"polyline","vertices":[[-14,0,6],[0,6,8],[14,0,6]],"radius":2.5}],"mirror":false}}""";
 
     [Test]
-    public async Task The_mold_holds_the_blocks_the_map_has_without_the_cave_and_not_with_it()
+    public async Task The_removed_blocks_of_a_cave_are_those_the_map_has_without_it()
     {
         var (with, without) = (Built(Layout.Replace("CAVE", Cave)), Built(Layout.Replace("CAVE", "")));
 
-        var mold = Losses.Of(with.Provenance).Where(loss => loss.How == Taken.Removed && loss.By.Piece.Unit == "way")
-            .SelectMany(loss => loss.Blocks).ToHashSet();
+        var asked = RecordNarrowing.Narrow(with.Provenance, step => step.Piece.Unit == "way", new HashSet<string> { StepBlocks.Removed })
+            .SelectMany(step => step.Removed).SelectMany(part => part.Columns)
+            .SelectMany(column => column.Value.Courses().Select(y => new BlockPlace(column.Key.X, y, column.Key.Z))).ToHashSet();
         var gone = new HashSet<BlockPlace>();
         for (var x = -24; x < 24; x++)
             for (var z = -24; z < 24; z++)
@@ -31,7 +33,7 @@ public sealed class MoldWorldTests
                         gone.Add(new BlockPlace(x, y, z));
 
         await Assert.That(gone).IsNotEmpty();
-        await Assert.That(mold).IsEquivalentTo(gone);
+        await Assert.That(asked).IsEquivalentTo(gone);
     }
 
     private static BuiltWorld Built(string layout) => BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
