@@ -38,7 +38,8 @@ internal static class Tunnel
         {
             if (ground.Top(x, z) is not { } top) continue;
             var along = hit.Arc / Math.Max(path.Arcs[^1], 1e-9) * length;
-            var breathing = radius / drawn.RoughAt(x + 0.5, z + 0.5);
+            var centre = new Column(x, z).Centre;
+            var breathing = radius / drawn.RoughAt(centre[0], centre[1]);
             if (hit.Distance > breathing) continue;
             var floor = Math.Round(floors.HeightAlong(along)!.Value - sag * Wave.Arch(along, length));
             var axis = floor + CarveDefaults.TunnelLift * breathing;
