@@ -56,7 +56,7 @@
           <Select Slim="false" Options="ClearOptions" Value="@(rule[KeepClear]?.GetValue<bool>() == true ? KeepClear : "")" ValueChanged="clear => Edit(edited => edited.SetOrRemove(KeepClear, clear.Length == 0 ? null : true))" />
         </Field>
       }
-      <Field Label="Smallest patch" Unit="columns">
+      <Field Label="Smallest patch" Unit="cells">
         <NumberField Value="@(Number(rule, PatchFloor) ?? 1)" Min="1" ValueChanged="v => Edit(edited => edited.SetOrRemove(PatchFloor, (int)v <= 1 ? null : (int)v))" />
       </Field>
     </Section>
@@ -84,7 +84,7 @@
                 <input class="field-input" value="@Listed(mask, Groups)" @onchange="e => SetList(at, Groups, e.Value?.ToString())" />
               </Field>
               <Field Label="Only those of">
-                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="A shape, modifier or fluid" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
+                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="A shape's id" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
               </Field>
               <Field Label="Side" Half>
                 <Select Options="SideOptions" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
