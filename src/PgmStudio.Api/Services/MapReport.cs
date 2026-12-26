@@ -154,13 +154,13 @@ internal sealed class MapReport(
         reads.Add(Answered("voids", "render/xray?format=text",
             () => blocks == 0 ? null : BoardIsometric.VoidText(cavities, blocks), NoGround));
 
-        var (worstRoute, greatestDifference) = routes.Where(route => route.GreatestDifference is not null)
+        var (greatestRoute, greatestDifference) = routes.Where(route => route.GreatestDifference is not null)
             .OrderByDescending(route => route.GreatestDifference)
             .Select(route => ((string?)route.Read.Name, route.GreatestDifference)).FirstOrDefault();
         var (walked, climbOne, climbMore) = (slopes?.Walked ?? 0, slopes?.ClimbOne ?? 0, slopes?.ClimbMore ?? 0);
         var (placed, declined) = (built.Dressing.Placements.Count, built.Dressing.Declines.Count(finding => finding.Declines));
-        var headline = new MapReportHeadlineDto(walked, climbOne, climbMore, placed, declined, greatestDifference, worstRoute,
-            [.. Says(walked, climbOne, climbMore, placed, declined, greatestDifference, worstRoute)]);
+        var headline = new MapReportHeadlineDto(walked, climbOne, climbMore, placed, declined, greatestDifference, greatestRoute,
+            [.. Says(walked, climbOne, climbMore, placed, declined, greatestDifference, greatestRoute)]);
 
         var named = Pictures(read, layoutJson, extent,
                              cavities.Any(cavity => cavity.Underground && cavity.Cells >= RoomWorthAnXRay), coverage,
@@ -191,7 +191,7 @@ internal sealed class MapReport(
     }
 
     private static IEnumerable<string> Says(int walked, int climbOne, int climbMore, int placed, int declined,
-                                            int? greatestDifference, string? worstRoute)
+                                            int? greatestDifference, string? greatestRoute)
     {
         var cells = walked + climbOne + climbMore;
         yield return cells == 0
@@ -201,7 +201,7 @@ internal sealed class MapReport(
                 + $"{100.0 * (climbOne + climbMore) / cells:0.0}% more than a player walks");
         yield return string.Create(CultureInfo.InvariantCulture, $"props    {placed} placed, {declined} declined");
         yield return greatestDifference is { } step
-            ? string.Create(CultureInfo.InvariantCulture, $"routes   greatest difference {step} on the walk placing the fewest blocks, {worstRoute}")
+            ? string.Create(CultureInfo.InvariantCulture, $"routes   greatest difference {step} on the walk placing the fewest blocks, {greatestRoute}")
             : "routes   no route walked between a spawn and a goal";
     }
 

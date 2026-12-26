@@ -22,7 +22,7 @@ public enum StepKind
 /// <summary>A player's move across one block edge, and the one set of heights every measure of it reads.</summary>
 public static class Step
 {
-    /// <summary>The tallest move walked without a jump, in blocks.</summary>
+    /// <summary>The tallest move walked without placing a block, in blocks.</summary>
     public const int MaxWalk = 1;
 
     /// <summary>The greatest rise one placed block crosses.</summary>

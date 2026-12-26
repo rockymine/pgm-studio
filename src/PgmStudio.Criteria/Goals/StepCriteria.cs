@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria that players walk without a jump or a fall.</summary>
+/// <summary>The criteria that players walk without placing a block or falling.</summary>
 public static class StepCriteria
 {
     /// <summary>The most blocks a player may go up or down between two columns.</summary>

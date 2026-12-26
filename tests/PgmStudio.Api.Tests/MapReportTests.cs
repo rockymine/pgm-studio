@@ -124,7 +124,7 @@ public sealed partial class MapReportTests
         var worst = steps.Max(route => route.Step);
         await Assert.That(headline.GetProperty("greatestDifference").GetInt32()).IsEqualTo(worst);
         await Assert.That(steps.First(route => route.Step == worst).Name)
-            .IsEqualTo(headline.GetProperty("worstRoute").GetString());
+            .IsEqualTo(headline.GetProperty("greatestRoute").GetString());
     }
 
     [Test]

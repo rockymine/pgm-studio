@@ -780,11 +780,11 @@ public static class Walk
         public Tally Then(WalkPlace from, WalkPlace to, WalkGround ground)
         {
             var step = StepBetween(from, to, ground);
-            var (falls, worst) = step.Fall > Step.MaxSafeFall
+            var (falls, greatest) = step.Fall > Step.MaxSafeFall
                 ? (Falls + 1, Math.Max(GreatestFall, step.Fall))
                 : (Falls, GreatestFall);
             return new Tally(Hundredths + step.Hundredths, Blocks + StandingBlocks(to, ground) + step.Blocks,
-                falls, worst);
+                falls, greatest);
         }
 
         public WalkCost Cost(WalkGround ground)

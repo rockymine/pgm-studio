@@ -813,7 +813,7 @@ public static class Glossary
             "The one rule in a map.xml that stops players placing or breaking blocks over the void outside every build region.",
             [], ["build region", "void", "apply rule"]),
         new("walk",
-            "A step of at most one block up or down, walked without a jump.",
+            "A step of at most one block up or down, walked without placing a block.",
             [], ["step", "height difference"]),
         new("walking distance",
             "How far a player goes on foot between two places over the ground, going around void, never the straight line through the air.",

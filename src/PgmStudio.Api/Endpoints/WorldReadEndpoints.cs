@@ -600,7 +600,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
 
 /// <summary>GET /api/map/{slug}/slopes: each sampled cell classed walk, climb 1 block or climb 2 or more.</summary>
 [Queued]
-[Operation(Area.World, "Read the worst height difference to a neighbour per cell")]
+[Operation(Area.World, "Read the greatest height difference to a neighbour per cell")]
 internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SlopesDto>
 {

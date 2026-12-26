@@ -151,7 +151,7 @@ public sealed record CoverageMarkerDto(string Kind, int X, int Z, string Color);
 /// <param name="MaxZ">Its south edge.</param>
 public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int MaxZ);
 
-/// <summary>GET /api/map/{slug}/slopes: each sampled cell's worst difference, as walk or climb classes.</summary>
+/// <summary>GET /api/map/{slug}/slopes: each sampled cell's greatest difference, as walk or climb classes.</summary>
 /// <param name="Bounds">The ground the grid covers, in blocks.</param>
 /// <param name="Every">Blocks between sampled cells.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
