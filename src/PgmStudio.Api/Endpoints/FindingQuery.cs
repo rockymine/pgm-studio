@@ -60,5 +60,6 @@ internal static class FindingQuery
     /// <summary>What a column that does not read is refused with.</summary>
     public static string Unreadable(string? at) => $"the request's `at` '{at}' is not two whole numbers x,z";
 
-    private static string? Stated(HttpContext http, string word) => http.Request.Query[word].ToString() is { Length: > 0 } stated ? stated : null;
+    /// <summary>The value of the query word <paramref name="word"/>, or null where it is absent or empty.</summary>
+    public static string? Stated(HttpContext http, string word) => http.Request.Query[word].ToString() is { Length: > 0 } stated ? stated : null;
 }

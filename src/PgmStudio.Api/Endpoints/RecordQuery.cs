@@ -1,0 +1,138 @@
+using System.Globalization;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Api.Endpoints;
+
+/// <summary>The words that narrow the read of a build record.</summary>
+/// <param name="Stated">The words as the request stated them, empty where it stated none.</param>
+/// <param name="Piece">Which pieces are asked about, or null for all.</param>
+/// <param name="Did">The <see cref="StepBlocks"/> words asked for, or null for all.</param>
+/// <param name="Box">The volume of <c>box=</c>, or null.</param>
+/// <param name="After">The position <c>from=</c> states.</param>
+/// <param name="Through">The position <c>to=</c> states, or null.</param>
+/// <param name="Json">Whether the answer is asked as JSON.</param>
+internal sealed record RecordQuery(string Stated, Func<PieceId, bool>? Piece, IReadOnlySet<string>? Did, BlockCuboid? Box,
+    int After, int? Through, bool Json)
+{
+    private const int ListedPieces = 40;
+
+    /// <summary>The words as the schema publishes them.</summary>
+    public static readonly QueryWord[] Words =
+    [
+        new("piece", "List only the steps of these pieces, several with a comma: a piece with its copies as `carve:adit`, one copy as "
+            + "`carve:adit#1`, a whole kind as `fix` or `house,tree`, or the use of a house as `spawn`."),
+        new("did", "List only what a step did to blocks, several with a comma: " + string.Join(", ", StepBlocks.All.Select(word => $"`{word}`"))
+            + ". A removed block counts only where one stood."),
+        new("from", "Leave out every step up to and with this one: a name `?stage=` takes, or a number from the first column."),
+        new("to", "List the steps up to and with this one, named as `from` is."),
+        new("box", "List only the blocks in a volume, as `x0,y0,z0,x1,y1,z1` with the far corner one past the last block."),
+        new("format", "`json` answers the steps in the shape of `provenance.json`; absent and `text` answer a table.", ["text", "json"]),
+    ];
+
+    /// <summary>Whether any word narrows the record.</summary>
+    public bool Narrows => Piece is not null || Did is not null || Box is not null || After > 0 || Through is not null;
+
+    /// <summary>The words of the request, or null where it was refused and answered.</summary>
+    /// <param name="http">The request.</param>
+    /// <param name="intent">What the map is played for.</param>
+    /// <param name="record">The build record asked.</param>
+    /// <param name="stages">The names of the steps, built when named.</param>
+    /// <param name="stageNames">The names <c>stage=</c> takes here.</param>
+    /// <param name="ct">Cancels the answer.</param>
+    public static async Task<RecordQuery?> ReadAsync(HttpContext http, MapIntent intent, WorldProvenance record,
+        Lazy<RecordStages> stages, IReadOnlyList<string> stageNames, CancellationToken ct)
+    {
+        var (piece, did, from, to, box, format) = (FindingQuery.Stated(http, "piece"), FindingQuery.Stated(http, "did"), FindingQuery.Stated(http, "from"), FindingQuery.Stated(http, "to"),
+            FindingQuery.Stated(http, "box"), FindingQuery.Stated(http, "format"));
+
+        if (format is not null && format != TextAnswer.Text && format != "json")
+            return await Refuse("no such format", $"the format '{format}' is not one of text, json", "format");
+
+        Func<PieceId, bool>? asked = null;
+        if (piece is not null)
+        {
+            var wanted = new List<IReadOnlyList<PieceWord>>();
+            var kinds = new List<string>();
+            foreach (var word in Listed(piece))
+            {
+                if (PieceKinds.All.Contains(word)) { kinds.Add(word); continue; }
+                var names = PieceNames.Called(intent, [PieceWord.Of(word)]);
+                if (!Exists(names, record, stageNames) && names.Count == 1)
+                    return await Refuse("no such piece", $"the map has no piece '{word}'. {Vocabulary(record)}", "piece");
+                wanted.Add(names);
+            }
+            asked = id => kinds.Any(kind => record.Is(id, kind))
+                || wanted.Any(names => names.Any(PieceWord.Of(id.ToString()).Meets));
+        }
+
+        HashSet<string>? done = null;
+        if (did is not null)
+        {
+            done = [.. Listed(did)];
+            if (done.FirstOrDefault(word => !StepBlocks.All.Contains(word)) is { } other)
+                return await Refuse("no such deed", $"'{other}' is not one of {string.Join(", ", StepBlocks.All)}", "did");
+        }
+
+        var after = 0;
+        int? through = null;
+        foreach (var (word, stated) in (ReadOnlySpan<(string, string?)>)[("from", from), ("to", to)])
+        {
+            if (stated is null) continue;
+            int position;
+            if (int.TryParse(stated, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                if (number > record.Steps.Count)
+                    return await Refuse("no such step", $"the record has {record.Steps.Count} steps, so `{word}={stated}` names none", word);
+                position = number;
+            }
+            else if (!stageNames.Contains(stated) || !stages.Value.Through.TryGetValue(stated, out position))
+                return await Refuse("no such step", $"'{stated}' is not a step: state a number up to {record.Steps.Count} or one of "
+                    + string.Join(", ", stageNames), word);
+            if (word == "from") after = position;
+            else through = position;
+        }
+        if (through < after)
+            return await Refuse("steps out of order", $"`from={from}` comes after `to={to}` in the record", "from");
+
+        BlockCuboid? within = null;
+        if (box is not null)
+        {
+            if (!BlockCuboid.TryParse(box, out var parsed))
+                return await Refuse("unreadable box", $"the request's `box` '{box}' is not six whole numbers x0,y0,z0,x1,y1,z1", "box");
+            within = parsed;
+        }
+
+        var said = string.Join(", ", new[] { ("piece", piece), ("did", did), ("from", from), ("to", to), ("box", box) }
+            .Where(word => word.Item2 is not null).Select(word => $"{word.Item1}={word.Item2}"));
+        return new RecordQuery(said, asked, done, within, after, through, format == "json");
+
+        async Task<RecordQuery?> Refuse(string title, string message, string field)
+        {
+            await Refusals.UnreadableAsync(http, title, message, ct, field: field);
+            return null;
+        }
+    }
+
+    private static bool Exists(IReadOnlyList<PieceWord> names, WorldProvenance record, IReadOnlyList<string> stageNames) =>
+        Known(record).Any(id => names.Any(PieceWord.Of(id.ToString()).Meets))
+        || names.Any(name => name.Kind is { } kind && stageNames.Contains($"{kind}:{name.Unit}"));
+
+    private static IEnumerable<PieceId> Known(WorldProvenance record) =>
+        record.Steps.Select(step => step.Piece).Concat(record.Pieces.Select(piece => piece.Id)).Distinct();
+
+    private static string Vocabulary(WorldProvenance record)
+    {
+        var pieces = Known(record).Select(id => $"{id.Kind}:{id.Unit}").Distinct().Order(StringComparer.Ordinal).ToList();
+        var listed = string.Join(", ", pieces.Take(ListedPieces));
+        var more = pieces.Count > ListedPieces ? $" and {pieces.Count - ListedPieces} more" : "";
+        var kinds = string.Join(", ", Known(record).Select(id => id.Kind).Distinct().Order(StringComparer.Ordinal));
+        return $"Its kinds are {kinds}, its pieces {listed}{more}";
+    }
+
+    private static IEnumerable<string> Listed(string words) => words.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+}

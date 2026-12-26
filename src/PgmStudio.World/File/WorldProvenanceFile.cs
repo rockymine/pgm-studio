@@ -69,6 +69,17 @@ public static class WorldProvenanceFile
         File.WriteAllText(Path.Combine(regionDir, FileName), JsonSerializer.Serialize(Encode(provenance)));
     }
 
+    /// <summary>Some steps of a record in the sidecar's shape, with the pieces they name.</summary>
+    /// <param name="provenance">The record the pieces are listed in.</param>
+    /// <param name="steps">The steps written.</param>
+    public static string Json(WorldProvenance provenance, IReadOnlyList<BuildStep> steps)
+    {
+        var named = steps.Select(step => step.Piece).ToHashSet();
+        foreach (var piece in provenance.Pieces.Where(piece => named.Contains(piece.Id)))
+            if (piece.Parent is { } parent) named.Add(parent);
+        return JsonSerializer.Serialize(Encode(provenance.Pieces.Where(piece => named.Contains(piece.Id)).ToList(), steps));
+    }
+
     /// <summary>Read the record back, or null for a folder without one or with one of another shape.</summary>
     public static WorldProvenance? TryRead(string regionDir)
     {
@@ -102,7 +113,9 @@ public static class WorldProvenanceFile
         runs.SelectMany(run => ColumnRect.FromLast(run.MinX, run.Z, run.MaxX, run.Z).Cells().Select(cell => (Cell: cell, Courses: CoursesOf(run))))
             .ToDictionary(entry => entry.Cell, entry => entry.Courses);
 
-    private static Sidecar Encode(WorldProvenance provenance)
+    private static Sidecar Encode(WorldProvenance provenance) => Encode(provenance.Pieces, provenance.Steps);
+
+    private static Sidecar Encode(IReadOnlyList<Piece> listed, IReadOnlyList<BuildStep> built)
     {
         var slots = new OrderedDictionary<PieceId, int>();
         int SlotOf(PieceId piece)
@@ -111,11 +124,11 @@ public static class WorldProvenanceFile
             return slots[piece];
         }
 
-        foreach (var piece in provenance.Pieces) SlotOf(piece.Id);
-        foreach (var piece in provenance.Pieces) if (piece.Parent is { } parent) SlotOf(parent);
-        var steps = provenance.Steps.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
+        foreach (var piece in listed) SlotOf(piece.Id);
+        foreach (var piece in listed) if (piece.Parent is { } parent) SlotOf(parent);
+        var steps = built.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
             Encode(step.Laid), Encode(step.Coloured), Encode(step.Removed))).ToList();
-        var placed = provenance.Pieces.ToDictionary(piece => piece.Id);
+        var placed = listed.ToDictionary(piece => piece.Id);
         var pieces = slots.Keys.Select(id =>
         {
             var entry = new PieceEntry(id.Kind, id.Unit, id.Image);

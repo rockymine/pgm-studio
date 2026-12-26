@@ -225,6 +225,9 @@ operation, its piece, the blocks it laid, painted and removed and where, then on
 of its line and how many courses it still paves, so an agent sees
 which stage changed what without drawing a picture.
 
+**The record answers a question.** `piece`, `did`, `from`, `to` and `box` narrow it to the steps and blocks asked
+for, and `format=json` answers them in the shape of the record file.
+
 ---
 
 ## 1. Terrain
