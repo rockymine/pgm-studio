@@ -72,11 +72,6 @@ public static class Extent
             record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece is { } held && other.Names(record, held));
     }
 
-    /// <summary>How far a build zone reaches across the front between two teams' spawns and goals, or null where nothing reads.</summary>
-    public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone,
-        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
-        ZoneFront.Read(GridOf(world, record, zone, floor), first, second);
-
     /// <summary>The courses of a column the record holds a block in, of the pieces <paramref name="counted"/> takes or of all.</summary>
     public static CourseSet Held(WorldProvenance record, int x, int z, Func<ColumnPiece, bool>? counted = null)
     {
@@ -135,23 +130,6 @@ public static class Extent
             return (side, Math.Round((double)meet / along.Count, 2));
         }),
     ];
-
-    /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
-    public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
-    {
-        var frame = (world.ChunkBounds is { } chunks ? ColumnRect.FromLast(chunks.MinX, chunks.MinZ, chunks.MaxX, chunks.MaxZ) : default)
-            .Around(zone.Count == 0 ? default : ColumnRect.Around(zone));
-        if (frame.IsEmpty) return new ZoneFront.Grid(0, 0, 0, 0, [], []);
-        var isVoid = new bool[frame.Area];
-        var inZone = new bool[frame.Area];
-        foreach (var column in frame.Cells())
-        {
-            var index = frame.IndexOf(column);
-            isVoid[index] = Void(world, record, column.X, column.Z, floor);
-            inZone[index] = zone.Contains(column);
-        }
-        return new ZoneFront.Grid(frame.MinX, frame.MinZ, frame.Width, frame.Depth, isVoid, inZone);
-    }
 
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
     public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0) =>

@@ -152,7 +152,7 @@ public static class Preflights
     }
 
     // The middle zone's measures in one line, every span as its first and last block.
-    private static string Line(ZoneFront.Reading reading)
+    private static string Line(ZoneFront reading)
     {
         static string Blocks(Span span) => $"{span.Min} to {span.Max - 1}";
         static string Ends(Alignment ends) => $"{ends.Low} and {ends.High}";
@@ -169,7 +169,7 @@ public static class Preflights
         return $"Middle build area: {string.Join(", ", parts)}.";
     }
 
-    private static BuildZoneReadDto Dto(ZoneFront.Reading reading)
+    private static BuildZoneReadDto Dto(ZoneFront reading)
     {
         static BlockSpanDto SpanOf(Span span) => new(span.Min, span.Max);
         static AlignmentDto Ends(Alignment ends) => new(ends.Low, ends.High);

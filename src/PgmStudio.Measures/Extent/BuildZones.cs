@@ -39,9 +39,9 @@ public static class BuildZones
     }
 
     /// <summary>The middle zone against the front the coasts offer, or null where it is not read.</summary>
-    public static ZoneFront.Reading? Front(Space space) =>
+    public static ZoneFront? Front(Space space) =>
         Judged(space) is { } zones ? space.Once(nameof(Front), () => new Known(
-            Extent.Front(space.World!, space.Record, zones.Zone, zones.First, zones.Second, zones.Floor))).Front : null;
+            ZoneFront.Read(Extent.Ground(space), Columns.Of(zones.Zone), zones.First, zones.Second))).Front : null;
 
     /// <summary>Every strip of void nobody may build in, from a coast to a zone or a wool's room, largest first.</summary>
     public static IReadOnlyList<ZoneGap> Slits(Space space) =>
@@ -67,5 +67,5 @@ public static class BuildZones
     private static double Nearest(IReadOnlyList<(double X, double Z)> points, Column cell) =>
         points.Min(point => Polyline.Length([cell.Centre, [point.X, point.Z]]));
 
-    private sealed record Known(ZoneFront.Reading? Front);
+    private sealed record Known(ZoneFront? Front);
 }

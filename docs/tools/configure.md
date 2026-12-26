@@ -318,9 +318,9 @@ wide. The fix is a build zone over the gap, extended or added to overlap the isl
 zone's edge.
 
 **The mid build zone has to close the front the two teams' coasts offer.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
-there falls. `ZoneFront` reads the zone grid in rows running across the line between the teams, whose sides are
+there falls. `ZoneFront` reads the ground and the zone in rows running across the line between the teams, whose sides are
 where their spawns, the wools they defend and the goals they own stand. Where the teams lie diagonally apart, the
-grid is sampled on a lattice turned to their line, one block a step, so the rows still run across it and the axis
+columns are read on a lattice turned to their line, one block a step, so the rows still run across it and the axis
 reads `slant`, its spans counted in blocks from the line's middle.
 
 **The front is read row by row from the centre line.** Each row is walked out to the first coast on either side,

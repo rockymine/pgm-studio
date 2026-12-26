@@ -11,7 +11,6 @@ CodeComments.Read(string)	-	PgmStudio.CodeCheck	the checker project takes over t
 CodeComments.ShingleOwners(IReadOnlyDictionary<string,List<CodeComment>>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Shingles(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Text(XmlElementSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
-EdgeRun.Runs(IEnumerable<((intAt,intInward)Line,intAt)>)	PgmStudio.Render	PgmStudio.Geom	joining block edges into straight lines is geometry, and the painter only strokes them
 Geometry.NamesGeom(string,HashSet<string>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Signature(MethodDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Squared(ExpressionSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
@@ -195,3 +194,4 @@ FeatureExtractors.SegmentExclude(int)	PgmStudio.Build	PgmStudio.Minecraft	the ex
 FeatureExtractors.IsSolid(int,int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 FeatureExtractors.IsFloorMark(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 OutlineControl	PgmStudio.Build	PgmStudio.Vocabulary	a place, a flora patch and a modifier state curved edges with the handles the ground states; was SketchControl
+ZoneFront.Mean(IReadOnlyList<(doubleX,doubleZ)>)	PgmStudio.Geom	PgmStudio.Measures	the front knows teams, coasts and build zones, so it is a reading and no geometry
