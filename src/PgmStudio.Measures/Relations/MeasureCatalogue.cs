@@ -146,7 +146,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Ratio), MeasureUnit.Share, LogQuestion.Position, typeof(Joints), nameof(Joints.Shared), JointReadings.Shared),
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Count), MeasureUnit.Count, LogQuestion.Position, typeof(Joints), nameof(Joints.RidgesAlong), JointReadings.Ridges, Counts: "ridges"),
         new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), MeasureUnit.Blocks, LogQuestion.Owner, typeof(Cover), nameof(Cover.Over), BuiltReadings.AirOver),
-        new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), MeasureUnit.Blocks, LogQuestion.Owner, typeof(Cover), nameof(Cover.FreeUnder), BuiltReadings.FreeUnder),
+        new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), MeasureUnit.Blocks, LogQuestion.Owner, typeof(Cover), nameof(Cover.Below), BuiltReadings.FreeUnder),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Count, MeasuredPlaces.Floor), MeasureUnit.Columns, LogQuestion.Digger, typeof(Cover), nameof(Cover.Unfounded), BuiltReadings.Unfounded),
         new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Count, MeasuredPlaces.Void), MeasureUnit.Columns, LogQuestion.Digger, typeof(VoidCover), nameof(VoidCover.BareBedrock), UndergroundReadings.BareBedrock),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Count, MeasuredPlaces.Void), MeasureUnit.Columns, LogQuestion.Digger, typeof(VoidCover), nameof(VoidCover.Unmarked), UndergroundReadings.Unmarked),

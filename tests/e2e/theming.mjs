@@ -238,8 +238,13 @@ try {
   checks.add("adding a rule lists it in the sidebar and opens it", await rows().count() === before + 1
     && await page.locator(".workspace-inspector", { hasText: "Paint rule" }).count() === 1,
     `${before} → ${await rows().count()} rows`);
-  checks.add("its fields sit two to a row, and Delete is at the inspector's foot",
-    await page.locator(".workspace-inspector .field-grid .field--half").count() >= 4
+  const halves = () => page.locator(".workspace-inspector .field-grid .field--half").count();
+  const bare = await halves();
+  await page.locator(".workspace-inspector select", { hasText: "Add a mask" }).selectOption("blocks");
+  await page.waitForTimeout(1500);
+  const bin = await page.locator('.workspace-inspector button[title="Delete this mask"]').boundingBox();
+  checks.add("a mask added brings its fields two to a row, and Delete is at the inspector's foot",
+    await halves() >= bare + 3 && bin?.height < 40
     && await page.locator(".workspace-inspector .inspector-delete button").count() === 1);
   await page.click(".workspace-inspector .inspector-delete button");
   await page.waitForTimeout(1500);

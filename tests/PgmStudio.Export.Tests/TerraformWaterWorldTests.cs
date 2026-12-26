@@ -159,7 +159,7 @@ public sealed class TerraformWaterWorldTests
     public async Task A_paint_rule_near_a_river_lays_its_bank_and_leaves_the_rest_of_the_board_to_its_theme()
     {
         var layout = Board(River).TrimEnd().TrimEnd('}') + """
-            , "paint": [ { "id": "bank", "material": { "kind": "solid", "id": 12 }, "near": { "modifier": "river", "width": 6 } } ] }
+            , "paint": [ { "id": "bank", "material": { "kind": "solid", "id": 12 }, "masks": [ { "kind": "depth", "to": 1 }, { "kind": "blocks", "of": "river", "side": "around", "within": 6 } ] } ] }
             """;
         var built = BuiltWorlds.Of(layout, Intent());
         var plain = BuiltWorlds.Of(Board(River), Intent());

@@ -214,9 +214,9 @@ public static class SiteReadings
         var frame = piece.Placement.Frame;
         CaveRun Run(Column at, int floor, int top)
         {
-            var (under, over) = (Cover.FreeUnder(site.World, at.X, floor, at.Z), Cover.BlockOver(site.World, at.X, top - 1, at.Z));
+            var (under, over) = (Cover.Below(site.World, at.X, floor, at.Z), Cover.Above(site.World, at.X, top - 1, at.Z, within: 1).Until);
             var stands = under is { Count: 0, Until: { } on } && !on.Is(BlockGroups.Named(BlockGroups.Water)!) && on.Id is not (Blocks.Bedrock or Blocks.Ladder);
-            return new CaveRun(frame.ToLocal(at), floor, top, stands, !over.IsAir && !over.Is(BlockGroups.Named(BlockGroups.Water)!), under.Count);
+            return new CaveRun(frame.ToLocal(at), floor, top, stands, over is { } roof && !roof.Is(BlockGroups.Named(BlockGroups.Water)!), under.Count);
         }
         var runs = carved.Columns.SelectMany(at => carved.CoursesAt(at).Runs().Select(run => Run(at, run.Floor, run.TopCourse + 1))).ToList();
         return new(new CaveDressingSettings(((CaveDressing)piece.Settings!).Seed, runs,

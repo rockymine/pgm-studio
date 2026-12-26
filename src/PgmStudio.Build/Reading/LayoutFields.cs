@@ -4,11 +4,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The paint of a layout with the ids of the map's places.</summary>
-/// <param name="Layout">The layout that states the paint rules.</param>
-/// <param name="Places">The ids the places document states.</param>
-public sealed record PlacedPaint(SketchLayout Layout, IReadOnlyCollection<string> Places);
-
 /// <summary>The checked fields of a sketch layout, its shapes aside.</summary>
 public static class LayoutFields
 {
@@ -46,6 +41,7 @@ public static class LayoutFields
         new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "theme", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => [new("mapTheme", layout.MapTheme, "the layout's `mapTheme`")], Ids: Palettes),
         .. ModifierFields.Masks,
+        .. PaintRuleFields.Rows,
     ];
 
     /// <summary>What a finished layout has to state at least one of.</summary>
@@ -54,27 +50,6 @@ public static class LayoutFields
             SketchRules.NoFinish, Severity.Complaint, new AnyValue(),
             layout => [new("themes", layout.Themes is { Count: > 0 } || layout.Modifiers is { Count: > 0 } || Props(layout).Any() ? layout : null, "the layout")],
             MustState: true);
-
-    /// <summary>What a paint rule held to a modifier, a place or a fluid names.</summary>
-    public static IReadOnlyList<FieldRow<PlacedPaint>> Near { get; } =
-    [
-        new FieldRow<PlacedPaint, double?>(Layout, "paint[].near", "names", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new NumberIn("names", Least: 1, Most: 1),
-            paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0) + (near.Fluid is { Length: > 0 } ? 1 : 0))),
-            Reason: "`near` takes one modifier, place or fluid"),
-        new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.modifier", "modifier", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId(), paint => Held(paint, ".modifier", near => near is { Place: null or "", Fluid: null or "" } ? near.Modifier : null),
-            Ids: paint => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal)),
-        new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.place", "place", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId("map"), paint => Held(paint, ".place", near => near is { Modifier: null or "", Fluid: null or "" } ? near.Place : null),
-            Ids: paint => paint.Places),
-        new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.fluid", "fluid", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId(), paint => Held(paint, ".fluid", near => near is { Modifier: null or "", Place: null or "" } ? near.Fluid : null),
-            Ids: paint => Props(paint.Layout).Where(prop => Text(prop, "kind") == "fluid").Select(prop => Text(prop, "id"))
-                .Concat((paint.Layout.Modifiers ?? []).Where(modifier => modifier.Op is ModifierOps.River or ModifierOps.Coast)
-                    .Select(modifier => (string?)modifier.Id))
-                .OfType<string>().ToHashSet(StringComparer.Ordinal)),
-    ];
 
     /// <summary>Every shape of a layout with the path to it.</summary>
     internal static IEnumerable<DrawnShape> Shapes(SketchLayout layout) =>
@@ -104,11 +79,7 @@ public static class LayoutFields
     private static IReadOnlyCollection<string> Palettes(SketchLayout layout) =>
         (IReadOnlyCollection<string>?)layout.Themes?.Keys ?? [];
 
-    private static IEnumerable<FieldPlace<TValue>> Held<TValue>(PlacedPaint paint, string field, Func<PaintNearJson, TValue> read) =>
-        (paint.Layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule.Near is not null)
-            .Select(entry => new FieldPlace<TValue>($"paint[{entry.at}].near{field}", read(entry.rule.Near!), $"paint rule '{entry.rule.Id}'", [entry.rule.Id]));
-
-    private static IEnumerable<JsonElement> Props(SketchLayout layout) =>
+    internal static IEnumerable<JsonElement> Props(SketchLayout layout) =>
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("props", out var props)
         && props.ValueKind == JsonValueKind.Array ? props.EnumerateArray() : [];
 
@@ -125,7 +96,7 @@ public static class LayoutFields
                 return new FieldPlace<string?>($"dressing.props[{entry.at}].style", Text(entry.prop, "style"), $"prop '{id}'", [id]);
             });
 
-    private static string? Text(JsonElement prop, string field) =>
+    internal static string? Text(JsonElement prop, string field) =>
         prop.ValueKind == JsonValueKind.Object && prop.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() : null;
 

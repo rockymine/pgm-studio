@@ -2227,26 +2227,59 @@ the same tools a modifier row carries — *Move up*, *Move down* and the eye tha
 picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
 none* and *claims none: a later rule lies over it* where the rules under it in the list cover all it lays; hovering a row tints its
 columns on the canvas. *+* adds a rule at the end and opens it, and how the rules lie over each other is the section's help, behind
-the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading. Picking a rule closes any group or shape and opens the rule's inspector
-(`SketchPaintRuleInspector`): its *Name*, with the eye in its header; its *Material*, a block or a library
-pattern, reading *Choose a material* until one is picked; and its *Mask*, which says where and how the material is
-laid — *Steeper than* and *At most* in degrees, *From* and *To* in world y, each reading *Any* while empty, *Near* one of the board's modifiers
-*Within* so many blocks of its area, a *Thickness* in blocks down from the top, and a *Coverage*: at 100% the material
-takes all the masked ground, and below it lays in patches a *Patch size* wide over that share of it (a noise
-`above` of one less the share). Delete is at the inspector's foot. Both write through `SketchPaintRuleSet`, so every edit replaces the list in one
-undo step and the Blocks overlay repaints. A rule naming a modifier is how a
-river's bank becomes sand.
+the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading.
 
-**Over the API a rule's `near` may name a water instead.** `{"fluid":"mere","width":0}` takes the columns the water
-of `mere` fills on every copy of it, and a `width` of 2 also the columns within 2 blocks of one. The id is a fluid
-prop's, or a `river` or `coast` modifier's. No bed or bank of a fluid is laid on a column such a rule holds.
+**Picking a rule closes any group or shape and opens the rule's inspector (`SketchPaintRuleInspector`).** It holds its *Name*, with the eye in its header; its *Material*, a block or a library
+pattern, reading *Choose a material* until one is picked; its *Ground*, all of it or that of one of the map's
+modifiers, with the *Smallest patch*, the fewest connected columns the rule lays on; and its *Masks*, one section each,
+added and deleted by hand. The list and the inspector write through `SketchPaintRuleSet`, so
+every edit replaces the list in one undo step and the Blocks overlay repaints.
 
-A channel or a pool digs its bed after the paint. The dug bed asks only the rules that name its water, in list order,
-and takes the first whose other conditions it meets, over a bank the fluid states. A rule without `near.fluid` never
-reaches it. Its slope is read from the levels of the dug bed, and ground beside the bed counts as level.
+**A paint rule is a material, an outline and masks.** The rules lie after the caves and the water, in the order of the list, a later one
+over an earlier one. The bed of a river is ground like any other.
 
-A fluid stands on the ground the layers draw and never on a carved floor, so no rule reaches one. The painted
-preview does not judge such a rule; its row reads *water, not previewed*.
+```json layout.paint[]
+[{"id": "scree", "material": {"kind": "solid", "id": 13}, "masks": [{"kind": "slope", "from": 41}]},
+ {"id": "shore", "material": {"kind": "solid", "id": 12},
+  "masks": [{"kind": "depth", "to": 1}, {"kind": "blocks", "blocks": ["water"], "of": "beck", "side": "around", "within": 2}]},
+ {"id": "adit-floor", "material": {"kind": "solid", "id": 4}, "outline": {"type": "polyline", "vertices": [[0, 0], [30, 4]], "radius": 2},
+  "masks": [{"kind": "blocks", "of": "adit", "side": "above"}]}]
+```
+
+**The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
+line is curved as a drawn stroke is, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
+place. Without an outline a rule lays on all ground whose shape states no `material`. With one it also paints the shapes
+that state theirs.
+
+**The `masks` say which blocks of that ground it lays, and all of them have to hold.** A rule lays the top block, unless
+a mask says where else: `depth`, or `blocks` with a `side`. A mask without a side, or one with `not`, only takes blocks
+away. Both `from` and `to` are included, and either may be left out.
+
+| `kind` | asks | other fields |
+|---|---|---|
+| `depth` | how far down the ground the block lies, the top one being 1, as far as the first gap | |
+| `height` | its y | |
+| `slope` | the degrees of the ground's top, also for a block inside a cave | |
+| `blocks` | which block stands there or near it, or whose | `blocks`, `groups`, `of`, `side`, `within`, `not` |
+| `cell` | a number from 0 to 1 drawn once for each cell | `seed`, `cellSize`, `jitter`, `warp`, `rise` |
+| `voronoi` | how many blocks it lies from the seam between two cells | `seed`, `cellSize`, `rise` |
+| `noise`, `turbulence`, `electric` | the noise there, from 0 to 1 | `seed`, `scale`, `octaves`, `rise` |
+
+**A `blocks` mask looks for blocks by name, by group or by their owner.** `blocks` takes names of `GET /api/blocks`; `water`
+and `lava` stand for still and flowing. `of` takes the id of a ground shape, a modifier or a fluid, and counts what it
+dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
+
+**Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
+is measured from. An id of a house, a tree or a thing is refused, and so is one that two things have.
+
+**The `side` is where that block stands, seen from the painted one.** `at` is the place itself and the default. `above`
+finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in
+blocks, from middle to middle, 1 where it is left out: at most 8 across and 16 up or down.
+
+**Every mask is asked before the rule lays its first block.** A rule that lays gravel around gravel therefore adds one ring.
+
+The painted preview has no caves, no water and no blocks of other rules. A rule with a `blocks` mask is not judged there,
+and its row reads *looks for blocks, not previewed*.
 
 **The map default is the board's; the built-in is stone.** Every part of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and

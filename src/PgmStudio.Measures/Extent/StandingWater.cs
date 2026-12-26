@@ -16,7 +16,7 @@ public readonly record struct StandingWater(int Surface, int Bed)
         var group = BlockGroups.Named(fluid)!;
         if (BlockRead.Top(world, x, z, Math.Min(top + Reach, VoxelWorld.MaxHeight - 2)) is not { Data: 0 } open || !open.Is(group)
             || open.At.Y < Math.Max(1, top - Reach)) return null;
-        var under = Cover.FreeUnder(world, x, open.At.Y, z, block => block.Is(group));
+        var under = Cover.Below(world, x, open.At.Y, z, block => block.Is(group));
         return new(open.At.Y, Math.Max(1, open.At.Y - under.Count));
     }
 

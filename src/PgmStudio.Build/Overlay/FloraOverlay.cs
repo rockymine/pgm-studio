@@ -13,7 +13,7 @@ public static class FloraOverlay
 {
     private const double FlowersInAPatch = 0.7;
 
-    private static readonly BlockMask OnFertile = new(BlockGroups.Named(BlockGroups.RootingSoil)!.Blocks, Below: true);
+    private static readonly BlockMask OnFertile = new(BlockGroups.Named(BlockGroups.RootingSoil)!.Blocks, Side: MaskSides.Below);
     private static readonly BlockMask OnDirt = On((Blocks.Dirt, null));
     private static readonly BlockMask OnSand = On((Blocks.Sand, null));
     private static readonly BlockMask OnDry = On((Blocks.Sand, null), (Blocks.HardenedClay, null), (Blocks.StainedClay, null));
@@ -87,7 +87,7 @@ public static class FloraOverlay
         return [(block, Math.Clamp(stage, 0, DressingPalette.CropRipe))];
     }
 
-    private static BlockMask On(params (int Id, int? Data)[] blocks) => new(blocks, Below: true);
+    private static BlockMask On(params (int Id, int? Data)[] blocks) => new(blocks, Side: MaskSides.Below);
 }
 
 /// <summary>Clumps of cover, thinner on ground that takes less.</summary>

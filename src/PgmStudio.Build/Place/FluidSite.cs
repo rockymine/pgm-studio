@@ -154,7 +154,7 @@ public sealed class FluidSite
                let map = carry.ToMap(at)
                where context.OpenToFluid(map.X, map.Z) && !claims.Holds(map.X, map.Z)
                let top = GroundAt(at, least: 0)
-               where top is not null && !WetInAnother(map, top.Value) && Cover.BlockOver(site.World, map.X, top.Value, map.Z).Id != fluid.FluidBlock
+               where top is not null && !WetInAnother(map, top.Value) && Cover.Above(site.World, map.X, top.Value, map.Z, within: 1).Until?.Id != fluid.FluidBlock
                select new ColumnCourse(at, top.Value),
         ];
     }
@@ -173,7 +173,7 @@ public sealed class FluidSite
                 where Stands(column.Key, lip)
                 from beside in column.Key.Beside()
                 where !context.SurfaceTop.ContainsKey(beside)
-                let free = Cover.FreeUnder(site.World, beside.X, lip + 1, beside.Z).Count
+                let free = Cover.Below(site.World, beside.X, lip + 1, beside.Z).Count
                 from down in Enumerable.Range(0, free)
                 where lip - down >= water.FallFloor
                 select new BlockPlace(beside.X, lip - down, beside.Z)).Distinct(),

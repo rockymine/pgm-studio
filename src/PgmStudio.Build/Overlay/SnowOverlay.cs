@@ -12,7 +12,7 @@ public static class SnowOverlay
     private const int WholeBlock = 8;
 
     private static readonly BlockMask OnDryGround = new(
-        [.. BlockGroups.Named(BlockGroups.Water)!.Blocks, .. BlockGroups.Named(BlockGroups.Lava)!.Blocks, (Blocks.Air, null)], Below: true, Not: true);
+        [.. BlockGroups.Named(BlockGroups.Water)!.Blocks, .. BlockGroups.Named(BlockGroups.Lava)!.Blocks, (Blocks.Air, null)], Side: MaskSides.Below, Not: true);
 
     private static readonly IReadOnlyList<Mask> OnBareGround =
         [new OwnerMask([.. PieceKinds.OfTheGround, PieceKinds.Enclosure], Below: true), new OwnerMask([null])];

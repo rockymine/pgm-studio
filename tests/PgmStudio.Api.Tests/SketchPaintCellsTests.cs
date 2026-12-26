@@ -74,7 +74,7 @@ public sealed class SketchPaintCellsTests
     public async Task A_rule_held_to_water_is_answered_as_unjudged_rather_than_as_taking_nothing()
     {
         const string layout = """
-            {"paint":[{"id":"bed","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":0}}],
+            {"paint":[{"id":"bed","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"mere","side":"above"}]}],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,"height":6}],"groups":[]}}]}
             """;

@@ -11,7 +11,7 @@ public sealed class DocumentCheckTests
 {
     private const string Layout = """
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
-         "paint":[{"id":"p","near":{"place":"nowhere"},"material":{"kind":"block","block":"minecraft:stone"}}]}
+         "paint":[{"id":"p","outline":{"of":"nowhere"},"material":{"kind":"block","block":"minecraft:stone"}}]}
         """;
 
     private static MapIntent Intent() => new()

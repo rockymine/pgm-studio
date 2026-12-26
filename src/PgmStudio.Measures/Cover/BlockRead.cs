@@ -10,10 +10,10 @@ namespace PgmStudio.Measures;
 /// <param name="At">Where it stands.</param>
 public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
 {
-    /// <summary>What stands at x, y, z; for a run of blocks ask Extent.Run, for free courses Cover.FreeOver or Cover.FreeUnder.</summary>
+    /// <summary>What stands at x, y, z; for a run of blocks ask Extent.Run, for free courses Cover.Above or Cover.Below.</summary>
     public static BlockRead Of(IBlockSource world, int x, int y, int z) => world.GetBlock(x, y, z) is var (id, data) ? new(id, data, (x, y, z)) : default;
 
-    /// <summary>The highest block of a column from <paramref name="from"/> down, or null; for free courses ask Cover.FreeOver or Cover.FreeUnder.</summary>
+    /// <summary>The highest block of a column from <paramref name="from"/> down, or null; for free courses ask Cover.Above or Cover.Below.</summary>
     public static BlockRead? Top(IBlockSource world, int x, int z, int from = VoxelWorld.MaxHeight - 1)
     {
         for (var y = from; y >= 0; y--)
@@ -21,7 +21,7 @@ public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
         return null;
     }
 
-    /// <summary>The lowest block of a column from <paramref name="from"/> up, or null; for free courses ask Cover.FreeOver or Cover.FreeUnder.</summary>
+    /// <summary>The lowest block of a column from <paramref name="from"/> up, or null; for free courses ask Cover.Above or Cover.Below.</summary>
     public static BlockRead? Bottom(IBlockSource world, int x, int z, int from = 0)
     {
         for (var y = from; y < VoxelWorld.MaxHeight; y++)

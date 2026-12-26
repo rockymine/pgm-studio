@@ -21,7 +21,7 @@ public static class GroupShare
 
     /// <summary>The block under the lowest block of each column of a piece.</summary>
     public static IReadOnlyList<BlockRead>? Under(Space space, Subject subject) => space.World is not { } world ? null
-        : [.. subject.BlocksIn(space.Record).Where(own => own.Value.Lowest > 0).Select(own => Cover.BlockUnder(world, own.Key.X, own.Value.Lowest, own.Key.Z))];
+        : [.. subject.BlocksIn(space.Record).Where(own => own.Value.Lowest > 0).Select(own => Cover.Below(world, own.Key.X, own.Value.Lowest, own.Key.Z, _ => false).Until).OfType<BlockRead>()];
 
     /// <summary>The ground in the ring of columns round a piece's foot, at the blocks that stand against it.</summary>
     /// <param name="space">What is read.</param>
@@ -33,7 +33,7 @@ public static class GroupShare
         var own = subject.BlocksIn(space.Record);
         return Beside(world, space.Record, own.Where(column => Rests(column.Key, column.Value.Lowest)).ToDictionary(column => column.Key, column => column.Value), bare, subject.Piece);
 
-        bool Rests(Column cell, int lowest) => lowest > 0 && Cover.BlockUnder(world, cell.X, lowest, cell.Z) is { IsAir: false } under && !under.Is(BlockTag.OnGround);
+        bool Rests(Column cell, int lowest) => lowest > 0 && Cover.Below(world, cell.X, lowest, cell.Z, within: 1).Until is { } under && !under.Is(BlockTag.OnGround);
     }
 
     /// <summary>The ground in the ring round the columns a foot takes.</summary>

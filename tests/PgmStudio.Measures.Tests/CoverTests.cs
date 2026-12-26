@@ -74,11 +74,11 @@ public sealed class CoverTests
         world.SetBlock(0, 7, 0, Blocks.Chest);
         world.SetBlock(0, 10, 0, Blocks.Glass);
 
-        await Assert.That(Cover.FreeUnder(world, 0, 10, 0)).IsEqualTo(new FreeCourses(2, new BlockRead(Blocks.Chest, 0, (0, 7, 0))));
-        await Assert.That(Cover.FreeUnder(world, 0, 10, 0, block => block.Id is Blocks.Air or Blocks.Chest))
+        await Assert.That(Cover.Below(world, 0, 10, 0)).IsEqualTo(new FreeCourses(2, new BlockRead(Blocks.Chest, 0, (0, 7, 0))));
+        await Assert.That(Cover.Below(world, 0, 10, 0, block => block.Id is Blocks.Air or Blocks.Chest))
             .IsEqualTo(new FreeCourses(5, new BlockRead(Blocks.Stone, 0, (0, 4, 0))));
-        await Assert.That(Cover.FreeOver(world, 0, 4, 0).Count).IsEqualTo(2);
-        await Assert.That(() => Cover.FreeOver(world, 0, -1, 0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(Cover.Above(world, 0, 4, 0).Count).IsEqualTo(2);
+        await Assert.That(() => Cover.Above(world, 0, -1, 0)).Throws<ArgumentOutOfRangeException>();
     }
 
     [Test]
@@ -87,8 +87,8 @@ public sealed class CoverTests
         var world = new VoxelWorld();
         world.SetBlock(0, 4, 0, Blocks.Stone);
 
-        await Assert.That(Cover.FreeUnder(world, 0, 4, 0)).IsEqualTo(new FreeCourses(4, null));
-        await Assert.That(Cover.FreeOver(world, 0, 4, 0)).IsEqualTo(new FreeCourses(VoxelWorld.MaxHeight - 5, null));
+        await Assert.That(Cover.Below(world, 0, 4, 0)).IsEqualTo(new FreeCourses(4, null));
+        await Assert.That(Cover.Above(world, 0, 4, 0)).IsEqualTo(new FreeCourses(VoxelWorld.MaxHeight - 5, null));
     }
 
     [Test]
@@ -122,8 +122,8 @@ public sealed class CoverTests
         world.SetBlock(3, 0, 3, Blocks.Ice);
         world.SetBlock(3, 1, 3, Blocks.SnowBlock);
 
-        await Assert.That(Cover.BlockOver(world, 3, 0, 3).Is(BlockGroups.Named(BlockGroups.Snow)!)).IsTrue();
-        await Assert.That(Cover.BlockUnder(world, 3, 1, 3).Id).IsEqualTo(Blocks.Ice);
-        await Assert.That(Cover.BlockUnder(world, 3, 0, 3).IsAir).IsTrue();
+        await Assert.That(Cover.Above(world, 3, 0, 3, within: 1).Until!.Value.Is(BlockGroups.Named(BlockGroups.Snow)!)).IsTrue();
+        await Assert.That(Cover.Below(world, 3, 1, 3, within: 1).Until!.Value.Id).IsEqualTo(Blocks.Ice);
+        await Assert.That(Cover.Below(world, 3, 0, 3, within: 1).Until).IsNull();
     }
 }

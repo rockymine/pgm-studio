@@ -85,7 +85,24 @@ public sealed class BuildSite
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
     /// <summary>What the masks of a piece look at here.</summary>
-    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log);
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
+
+    /// <summary>Every block the ground, the caves and the water of an id filled or dug, on all images.</summary>
+    /// <param name="id">The id of a shape, a modifier or a fluid.</param>
+    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id)
+    {
+        var places = new Dictionary<Column, CourseSet>();
+        void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
+        foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
+            foreach (var part in step.Laid.Concat(step.Removed).Where(part => !StampParts.IsShore(part.Name)))
+                foreach (var (cell, courses) in part.Columns) Add(cell, courses);
+        if (Map.Options.StackWater?.Columns is { } stack)
+            foreach (var (cell, courses) in Log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))
+                if (stack.GetValueOrDefault(cell).Body == id) Add(cell, courses);
+        return places;
+    }
+
+    private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
 
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));

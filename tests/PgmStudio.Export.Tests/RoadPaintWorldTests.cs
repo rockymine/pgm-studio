@@ -10,7 +10,7 @@ public sealed class RoadPaintWorldTests
         """
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
          "modifiers":[{"id":"way","op":"road","grade":0,"shoulder":0,"mask":{"areas":[{"type":"polyline","vertices":[[-25,-5],[0,15],[25,-5]],"radius":2.5}],"mirror":false}}],
-         "paint":[{"id":"lay","material":{"kind":"solid","id":4},"near":{"modifier":"way","width":0}}],
+         "paint":[{"id":"lay","material":{"kind":"solid","id":4},"outline":{"of":"way"}}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":30,"height":6}],"groups":[]}}]}
         """;

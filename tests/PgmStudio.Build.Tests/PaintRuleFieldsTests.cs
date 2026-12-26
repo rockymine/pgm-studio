@@ -1,0 +1,123 @@
+using PgmStudio.Build.Paint;
+using PgmStudio.Build.Reading;
+using PgmStudio.Vocabulary;
+using TUnit.Assertions.Enums;
+
+namespace PgmStudio.Build.Tests;
+
+/// <summary>What a layout is answered where a paint rule states a mask or an outline that cannot be read.</summary>
+public sealed class PaintRuleFieldsTests
+{
+    private const string Layout = """
+        {"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
+         "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
+         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"}]},
+         "things":[{"id":"arch","kind":"object"}],
+         "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"}],"groups":[]}},
+                   {"id":"arch-layer","thing":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
+        """;
+
+    private static List<Finding> Found(string mask, string outline = "") =>
+        [.. FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(Layout.Replace("MASK", mask).Replace("OUTLINE", outline.Length == 0 ? "" : $",\"outline\":{outline}"))!)];
+
+    [Test]
+    [Arguments("""{"kind":"depth","to":3}""")]
+    [Arguments("""{"kind":"height","from":10,"to":10}""")]
+    [Arguments("""{"kind":"blocks","blocks":["Water","sand"],"groups":["grey"],"side":"around","within":8}""")]
+    [Arguments("""{"kind":"blocks","of":"beck","side":"above","within":16,"not":true}""")]
+    [Arguments("""{"kind":"blocks","of":"plate"}""")]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"of":"beck","side":"around"}""")]
+    [Arguments("""{"kind":"blocks","of":"mere","side":"beside"}""")]
+    [Arguments("""{"kind":"cell","seed":3,"cellSize":1,"jitter":0,"warp":0,"rise":2,"to":0.3}""")]
+    [Arguments("""{"kind":"voronoi","cellSize":5,"from":1}""")]
+    [Arguments("""{"kind":"noise","scale":4,"octaves":3,"from":0.5}""")]
+    public async Task A_mask_that_can_be_read_is_answered_with_nothing(string mask) => await Assert.That(Found(mask)).IsEmpty();
+
+    [Test]
+    [Arguments("""{"kind":"steepness"}""", "kind")]
+    [Arguments("""{"to":2}""", "kind")]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"side":"over"}""", "side")]
+    [Arguments("""{"kind":"blocks","blocks":["water","rainbow"]}""", "blocks")]
+    [Arguments("""{"kind":"blocks","groups":["pinks"]}""", "groups")]
+    [Arguments("""{"kind":"blocks","of":"nowhere"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"twice"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"oak"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"arch"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"pillar"}""", "of")]
+    [Arguments("""{"kind":"blocks","side":"above"}""", "")]
+    [Arguments("""{"kind":"blocks","of":"mere","side":"around","within":9}""", "within")]
+    [Arguments("""{"kind":"blocks","of":"mere","side":"below","within":17}""", "within")]
+    [Arguments("""{"kind":"depth","to":0}""", "to")]
+    [Arguments("""{"kind":"depth","from":0,"to":3}""", "from")]
+    [Arguments("""{"kind":"noise","scale":4,"from":50}""", "from")]
+    [Arguments("""{"kind":"cell","cellSize":4,"to":1.5}""", "to")]
+    [Arguments("""{"kind":"height","from":10,"to":9}""", "to")]
+    [Arguments("""{"kind":"cell","to":0.3}""", "cellSize")]
+    [Arguments("""{"kind":"electric","from":0.3}""", "scale")]
+    public async Task A_mask_that_cannot_be_read_is_refused_at_its_field(string mask, string field)
+    {
+        var found = Found(mask);
+
+        await Assert.That(found.Select(finding => ($"{finding.Severity}", $"{finding.Field}")))
+            .IsEquivalentTo([($"{Severity.Refusal}", field.Length == 0 ? "paint[0].masks[0]" : $"paint[0].masks[0].{field}")]);
+        await Assert.That(found[0].Subjects!).IsEquivalentTo(["lay"]);
+    }
+
+    [Test]
+    public async Task What_is_no_ground_is_refused_with_that_reason()
+    {
+        await Assert.That(Found("""{"kind":"blocks","of":"oak"}""")[0].Message).Contains("houses, trees and things are no ground");
+        await Assert.That(Found("""{"kind":"blocks","of":"twice"}""")[0].Message).Contains("stated 2 times");
+    }
+
+    [Test]
+    public async Task A_field_its_kind_does_not_read_is_named()
+    {
+        var found = Found("""{"kind":"depth","to":2,"within":3}""");
+
+        await Assert.That(found.Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}"))).IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].masks[0].within")]);
+    }
+
+    [Test]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"within":2}""")]
+    [Arguments("""{"kind":"blocks","blocks":["water"],"side":"at","within":2}""")]
+    public async Task A_distance_without_a_side_is_named(string mask) =>
+        await Assert.That(Found(mask).Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}")))
+            .IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].masks[0].within")]);
+
+    [Test]
+    public async Task What_is_drawn_beside_the_id_of_an_outline_is_named() =>
+        await Assert.That(Found("""{"kind":"depth","to":1}""", """{"of":"beck","radius":4}""").Select(finding => ($"{finding.Severity}", $"{finding.Rule}", $"{finding.Field}")))
+            .IsEquivalentTo([($"{Severity.Complaint}", RequestRules.Unread, "paint[0].outline.radius")]);
+
+    [Test]
+    [Arguments("""{"type":"polyline","vertices":[[0,0],[4,0]],"radius":2}""", 0)]
+    [Arguments("""{"of":"beck"}""", 0)]
+    [Arguments("""{"type":"point","vertices":[[0,0]]}""", 1)]
+    [Arguments("""{"type":"polyline","vertices":[[0,0],[4,0]]}""", 1)]
+    [Arguments("{}", 1)]
+    public async Task An_outline_is_drawn_with_the_kinds_that_cover_ground(string outline, int faults) =>
+        await Assert.That(Found("""{"kind":"depth","to":1}""", outline).Count).IsEqualTo(faults);
+
+    [Test]
+    [Arguments("""{"of":"beck"}""", 0)]
+    [Arguments("""{"of":"yard"}""", 0)]
+    [Arguments("""{"of":"mere"}""", 1)]
+    [Arguments("""{"of":"beck","type":"rectangle"}""", 1)]
+    public async Task An_outline_is_of_a_modifier_or_a_place_and_drawn_or_of_one(string outline, int faults)
+    {
+        var layout = SketchLayout.Parse(Layout.Replace("MASK", "").Replace("OUTLINE", $",\"outline\":{outline}"))!;
+        var held = FieldCheck.Of(PaintRuleFields.Held, new PlacedPaint(layout, ["yard"])).ToList();
+
+        await Assert.That(held.Select(finding => finding.Rule ?? "")).IsEquivalentTo(Enumerable.Repeat(TerrainThemeRules.HeldToNothing, faults), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Every_field_of_a_mask_is_read_by_some_kind()
+    {
+        var fields = typeof(PaintMaskJson).GetProperties().Select(field => ((System.Text.Json.Serialization.JsonPropertyNameAttribute)field
+            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind"]);
+
+        await Assert.That(MaskKinds.All.SelectMany(PaintRuleFields.ReadBy).Distinct()).IsEquivalentTo(fields);
+    }
+}

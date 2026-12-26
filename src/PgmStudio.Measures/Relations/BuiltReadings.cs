@@ -56,7 +56,7 @@ internal static class BuiltReadings
     internal static IEnumerable<Reading>? FreeUnder(Space space, Subject subject, Other? against, int broken) =>
         space.World is not { } world ? null
         : [.. subject.BlocksIn(space.Record).OrderBy(column => column.Key)
-            .Select(column => (At: new BlockPlace(column.Key.X, column.Value.Lowest, column.Key.Z), Free: Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z).Count))
+            .Select(column => (At: new BlockPlace(column.Key.X, column.Value.Lowest, column.Key.Z), Free: Cover.Below(world, column.Key.X, column.Value.Lowest, column.Key.Z).Count))
             .Select(under => new Reading(Value: under.Free, Where: [under.At], Says: $"{Wording.Count(under.Free, "block")} of air under it"))];
 
     private static Reading[] Columns(Space space, Subject subject, IReadOnlyList<Column> found, string words)

@@ -9,6 +9,13 @@ public readonly record struct BlockPlace(int X, int Y, int Z) : IComparable<Bloc
     /// <summary>The column it stands in.</summary>
     public Column Column => new(X, Z);
 
+    /// <summary>The straight-line distance between the middles of the two blocks.</summary>
+    public double DistanceTo(BlockPlace other)
+    {
+        long dx = X - other.X, dy = Y - other.Y, dz = Z - other.Z;
+        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
     /// <summary>Orders blocks by x, then y, then z.</summary>
     public int CompareTo(BlockPlace other) => (X, Y, Z).CompareTo((other.X, other.Y, other.Z));
 
