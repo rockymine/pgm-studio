@@ -1,0 +1,5 @@
+{
+  "summary": "A note about the whole map",
+  "route": "POST /api/map/{slug}/notes",
+  "body": {"body": "The monuments sit too close to the spawns.", "anchor": {"kind": "map"}}
+}

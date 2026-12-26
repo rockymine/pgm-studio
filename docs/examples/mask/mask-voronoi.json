@@ -1,0 +1,11 @@
+{
+  "summary": "Paint the seams between cells",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "seams",
+    "material": { "kind": "solid", "id": 4 },
+    "masks": [
+      { "kind": "voronoi", "cellSize": 12, "to": 1, "seed": 3 }
+    ]
+  }
+}

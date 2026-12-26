@@ -1,0 +1,21 @@
+{
+  "summary": "A board with a stack of modifiers over its ground",
+  "route": "PUT /api/map/{slug}/sketch",
+  "body": {
+    "layers": [ { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
+      { "id": "s0", "type": "rectangle", "operation": "add",
+        "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "height": 10 } ], "groups": [] } } ],
+    "modifiers": [
+      { "id": "west-hills", "op": "mound", "mask": { "areas": [
+          { "type": "ellipse", "center_x": -40, "center_z": 8, "radius": 14, "radius_z": 10 },
+          { "type": "ellipse", "center_x": -26, "center_z": 14, "radius": 9, "radius_z": 8 } ], "mirror": true },
+        "rise": 9, "join": 2, "soft": 0.3, "seed": 1 },
+      { "id": "brook", "op": "river", "depth": 2, "water": 1, "bank": 4, "mask": { "areas": [
+          { "type": "polyline", "vertices": [[-58, -20], [-20, -12], [20, -18], [58, -26]], "radius": 3 } ], "mirror": true } },
+      { "id": "plaza", "op": "level", "mask": { "areas": [ { "type": "ellipse", "center_x": 0, "center_z": 0, "radius": 10, "radius_z": 7 } ],
+          "mirror": false }, "top": 12, "seed": 1 },
+      { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
+        "sizes": [ { "cell": 12, "octaves": 2, "rise": 1 } ], "seed": 7 }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "summary": "A monument built of gold block",
+  "route": "PATCH /api/map/{slug}/intent/pieces/{id}/settings",
+  "body": { "key": "materials", "text": "gold block" }
+}

@@ -1,0 +1,5 @@
+{
+  "summary": "A block tinted in the team colour",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 8 } }
+}

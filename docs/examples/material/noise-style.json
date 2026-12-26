@@ -1,0 +1,6 @@
+{
+  "summary": "A style that mixes quartz and diorite by noise",
+  "route": "POST /api/styles",
+  "body": { "name": "quartz and diorite rim", "kind": "noise",
+    "params": "{\"kind\":\"noise\",\"seed\":4021,\"scale\":2,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":155,\"data\":0},{\"kind\":\"solid\",\"id\":1,\"data\":3}]}" }
+}

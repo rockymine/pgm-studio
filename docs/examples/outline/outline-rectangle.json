@@ -1,0 +1,9 @@
+{
+  "summary": "Paint a rectangle of ground",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "yard",
+    "material": { "kind": "solid", "id": 13 },
+    "outline": { "type": "rectangle", "min_x": -20, "min_z": -10, "max_x": -6, "max_z": 4 }
+  }
+}

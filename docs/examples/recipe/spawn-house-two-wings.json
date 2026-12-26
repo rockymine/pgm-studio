@@ -1,0 +1,5 @@
+{
+  "summary": "A spawn house made of two wings",
+  "route": "PUT /api/map/{slug}/intent/pieces/{id}/house",
+  "body": { "house": { "wings": [ { "corners": [[-16, -16], [-5, -5]] }, { "corners": [[-4, -14], [-1, -7]] } ] } }
+}

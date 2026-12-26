@@ -1,0 +1,5 @@
+{
+  "summary": "Hand the open notes to an agent again",
+  "route": "POST /api/notes/handoff",
+  "body": {"again": true}
+}

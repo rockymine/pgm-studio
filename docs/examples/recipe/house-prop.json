@@ -1,0 +1,7 @@
+{
+  "summary": "A house prop of two wings, one with its own roof ridge",
+  "route": "POST /api/map/{slug}/sketch/props",
+  "body": { "kind": "house", "id": "h1", "seed": 1, "wings": [
+    { "corners": [[0, 6], [9, 10]] },
+    { "corners": [[0, 0], [4, 5]], "spec": { "ridge": "alongZ", "projects": true } } ] }
+}

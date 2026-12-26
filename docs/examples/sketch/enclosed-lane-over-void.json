@@ -1,0 +1,11 @@
+{
+  "summary": "An enclosed lane whose entry stands beyond a void",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
+   "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
+   "entries": [{"edge": 0, "width": 5, "rise": 4}],
+   "added_void": [[[3, 6], [8, 6], [8, 20], [3, 20]]],
+   "no_void": [[[5, 30], [8, 30], [8, 35], [5, 35]]],
+   "openings": [[[-13, 26], [-7, 26], [-7, 31], [-13, 31]], [[-13, 38], [-7, 38], [-7, 43], [-13, 43]]],
+   "cores": [[[-13, 34], [-9, 34], [-9, 35], [-13, 35]]]}
+}

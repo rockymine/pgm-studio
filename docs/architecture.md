@@ -193,7 +193,7 @@ success's `warnings` and raises a refusal with its findings; `find()` over every
 which rebuilds a document through the constructors. Its `ETag` is the document's hash, so a kit held by a
 driver says which studio it was written for. It is the drivers' replacement for the hand-written constructors
 they each carried — `solid` defined by hand in 54 scripts — and `KitEndpointTests` compiles it, counts a method
-for every route, and rebuilds every worked body in the tool documents through it.
+for every route, and rebuilds every worked example through it.
 
 **Each route states its own summary and area, and the schema is the only table.** An `[Operation]` attribute
 on the endpoint class names the area its route is filed under and one sentence saying what it does;
@@ -445,11 +445,11 @@ consolidation was possible at all.
 `Finding` and `Findings` are one shape with one verb, in the lowest project every gate reaches.
 `MapArtifactStore` is one row per `(map_id, kind)` and the only place that table is touched. `RuleCatalog`
 reading docstrings is documentation-as-data, and it is the pattern the rest of this document keeps asking
-for. `DocumentedBodyTests` posts every body a tool document routes in its fence and holds it to that route's
-schema, and holds every other block to the shape its fence names, so a document carrying an example the API
-stopped accepting — or one it accepts while ignoring half of it — fails a test. Each posted body is its route's
-example in the published document (`DocumentedExamples`), read from the copies the API assembly carries: 34
-bodies over 18 of the 103 write routes that take one, a count `SchemaCompletenessTests` holds as it falls.
+for. Every worked example is a file of `docs/examples`, named once over all folders, which `GET /api/examples`
+serves. `WorkedExampleTests` posts each routed one and holds it to that route's schema, and holds every other
+one to the shape it names, so an example the API stopped accepting, or accepts while ignoring half of it, fails a
+test. Each routed one is its route's example in the published document (`DocumentedExamples`), and
+`SchemaCompletenessTests` counts the write routes still without one as that count falls.
 
 And the standing refusal of backward compatibility is what makes every finding above fixable in one commit
 rather than negotiable across a deprecation window.

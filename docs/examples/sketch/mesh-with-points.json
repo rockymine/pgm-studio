@@ -1,0 +1,7 @@
+{
+  "summary": "A land solved as a mesh through stated points",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "land", "type": "polygon", "operation": "add", "floor": 0,
+   "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]],
+   "points": [[70.5, 30.5, 20], [99.5, 0.5, 12], [20.5, -40.5, 9]]}
+}

@@ -1,0 +1,5 @@
+{
+  "summary": "A house style that states only a gable roof",
+  "route": "POST /api/room-styles/preview-snapshot",
+  "body": {"roof": {"form": "gable"}}
+}

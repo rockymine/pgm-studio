@@ -1,0 +1,5 @@
+{
+  "summary": "A place taken over as ground at a floor and a road width",
+  "route": "POST /api/map/{slug}/places/{id}/shape",
+  "body": {"floor": 24, "radius": 2}
+}

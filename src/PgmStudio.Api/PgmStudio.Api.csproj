@@ -14,10 +14,10 @@
     <ProjectReference Include="..\PgmStudio.Client\PgmStudio.Client.csproj" />
   </ItemGroup>
 
-  <!-- The tool documents' worked bodies are the examples the API publishes (DocumentedBodies), carried in the
-       assembly so a running studio hands out the ones its own build was tested against. -->
+  <!-- The worked examples the API publishes (WorkedExamples), carried in the assembly so a running studio hands
+       out the ones its own build was tested against. -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\docs\tools\*.md" LogicalName="docs/tools/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\docs\examples\**\*.json" LogicalName="examples/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

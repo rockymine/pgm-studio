@@ -1,0 +1,5 @@
+{
+  "summary": "Biomes laid in cells",
+  "route": "POST /api/biome-patterns/preview",
+  "body": { "kind": "cell", "seed": 91, "cellSize": 45, "jitter": 85, "palette": [1, 4, 5] }
+}

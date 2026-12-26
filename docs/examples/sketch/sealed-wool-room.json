@@ -1,0 +1,6 @@
+{
+  "summary": "An enclosed wool room with its own air above the floor",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "wool-room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 11,
+   "vertices": [[-27.5, 80.5], [-18.5, 80.5], [-18.5, 92.5], [-27.5, 92.5]], "clearance": 6}
+}

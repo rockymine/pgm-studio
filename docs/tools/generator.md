@@ -70,10 +70,7 @@ re-rolls every seed downstream of it. That is why any change to composition geom
 
 The descriptor is the card's identity and the whole of what making a map needs:
 
-```json ComposeRequestDto
-{ "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
-  "composerVersion": "line-before-the-door-1", "schema": 1 }
-```
+Example: [`compose-request`](../examples/generator/compose-request.json).
 
 `schema` is the descriptor's own shape version, bumped if these fields change, so an old stored descriptor
 still reads.

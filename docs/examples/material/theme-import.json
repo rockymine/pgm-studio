@@ -1,0 +1,5 @@
+{
+  "summary": "Import a theme from its JSON",
+  "route": "POST /api/themes/import",
+  "body": {"themeJson": "{\"rimEdges\":\"drop\"}"}
+}

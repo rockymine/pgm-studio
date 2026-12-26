@@ -1,0 +1,7 @@
+{
+  "summary": "A checker of two blocks named by id",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "checker", "size": 1,
+    "even": { "kind": "solid", "id": 155 },
+    "odd":  { "kind": "solid", "id": 159, "data": 15 } }
+}

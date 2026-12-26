@@ -1,0 +1,11 @@
+{
+  "summary": "Paint the three blocks under the top one",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "under-the-top",
+    "material": { "kind": "solid", "id": 82 },
+    "masks": [
+      { "kind": "depth", "from": 2, "to": 4 }
+    ]
+  }
+}

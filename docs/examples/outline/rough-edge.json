@@ -1,0 +1,10 @@
+{
+  "summary": "Paint a line whose edge wanders",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "worn-track",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "outline": { "type": "polyline", "vertices": [[-28, -10], [-14, 2], [2, -4], [20, 8]], "radius": 3,
+      "rough": { "cell": 5, "share": 0.4, "seed": 2 } }
+  }
+}

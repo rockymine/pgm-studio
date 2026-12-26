@@ -1,0 +1,5 @@
+{
+  "summary": "A log laid along the wall",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "laidLog", "id": 17, "data": 0 }
+}

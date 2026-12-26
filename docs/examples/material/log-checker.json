@@ -1,0 +1,5 @@
+{
+  "summary": "A checker of one log laid two ways",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "logChecker", "size": 1, "id": 162, "data": 0 }
+}

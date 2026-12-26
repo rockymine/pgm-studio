@@ -1,0 +1,7 @@
+{
+  "summary": "A framed wall of an edge and a fill",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "wallFrame", "angle": 45, "thickness": 1,
+    "edge": { "kind": "solid", "id": 159, "data": 15 },
+    "fill": { "kind": "solid", "id": 155 } }
+}

@@ -1,0 +1,11 @@
+{
+  "summary": "Paint ground steeper than 20 degrees",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "scree",
+    "material": { "kind": "solid", "id": 13 },
+    "masks": [
+      { "kind": "slope", "from": 20 }
+    ]
+  }
+}

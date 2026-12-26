@@ -1,0 +1,11 @@
+{
+  "summary": "Paint thin ridges of noise",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "veins",
+    "material": { "kind": "solid", "id": 49 },
+    "masks": [
+      { "kind": "electric", "scale": 12, "from": 0.8, "seed": 3 }
+    ]
+  }
+}

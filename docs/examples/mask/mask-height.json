@@ -1,0 +1,11 @@
+{
+  "summary": "Paint ground from height 10 up",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "high-ground",
+    "material": { "kind": "solid", "id": 80 },
+    "masks": [
+      { "kind": "height", "from": 10 }
+    ]
+  }
+}

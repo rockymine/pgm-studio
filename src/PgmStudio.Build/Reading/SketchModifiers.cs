@@ -4,14 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// One terraform operation over the built ground (<c>docs/tools/sketch.md</c>, <i>Terraform</i>). A sketch's
-/// <c>modifiers[]</c> run in list order after every layer is rasterized, each over the top of the ground as the
-/// one before it left it, inside its mask. A room's ground holds: no modifier moves it.
-///
-/// <para>One flat shape carries every operation, discriminated by <see cref="Op"/>; a number an operation does
-/// not read is left out of the document.</para>
-/// </summary>
+/// <summary>One terraform operation over the built ground, run in list order inside its mask.</summary>
 public sealed class SketchModifierJson
 {
     /// <summary>What the list and every read name this modifier by, unique in the document.</summary>

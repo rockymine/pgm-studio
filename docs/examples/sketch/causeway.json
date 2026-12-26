@@ -1,0 +1,8 @@
+{
+  "summary": "A causeway at one height across the ground",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "causeway", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+   "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "seed": 5,
+   "sides": {"left": {"setback": [4, 6], "rise": [-3, 4]},
+             "right": {"setback": [4, 6], "rise": [-3, 4]}}}
+}

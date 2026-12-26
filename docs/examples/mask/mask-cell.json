@@ -1,0 +1,11 @@
+{
+  "summary": "Paint two cells in five",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "patches",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "masks": [
+      { "kind": "cell", "cellSize": 9, "to": 0.4, "seed": 3 }
+    ]
+  }
+}

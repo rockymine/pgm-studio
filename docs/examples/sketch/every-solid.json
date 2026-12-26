@@ -1,0 +1,22 @@
+{
+  "summary": "A board with a box, a sphere and a cylinder standing on a plate",
+  "route": "PUT /api/map/{slug}/sketch",
+  "body": {
+    "layers": [
+      { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
+        { "id": "plate", "type": "rectangle", "operation": "add",
+          "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "height": 10 },
+        { "id": "monolith", "type": "box", "operation": "add",
+          "min_x": 6, "min_z": -3, "max_x": 10, "max_z": 3, "floor": 10, "height": 14, "sunk": 2, "turn": 20 },
+        { "id": "fallen", "type": "box", "operation": "add",
+          "min_x": -30, "min_z": -6, "max_x": -18, "max_z": -3, "floor": 11, "height": 3, "sunk": 1, "turn": 15, "tilt": 8 },
+        { "id": "dome", "type": "sphere", "operation": "add",
+          "center_x": 0, "center_z": -12, "radius": 5, "floor": 10, "sunk": 2 },
+        { "id": "ramp", "type": "box", "operation": "add",
+          "min_x": 14, "min_z": 6, "max_x": 22, "max_z": 14, "floor": 10, "height": 2, "tilt": 30 },
+        { "id": "drum", "type": "cylinder", "operation": "add",
+          "center_x": -8, "center_z": 24, "radius": 4, "floor": 10, "height": 5, "relief_scope": "follow" }
+      ], "groups": [] } }
+    ]
+  }
+}

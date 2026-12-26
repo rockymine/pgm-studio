@@ -173,10 +173,7 @@ seen from above, which is where a voronoi and the three noise fields vary, and a
 columns cut open downward, which is the axis a layer stack varies along and the elevation a wall material is
 seen as. A stored style's `params` is exactly one of the nodes below, and a saved row is that node plus a name:
 
-```json POST /api/styles
-{ "name": "quartz and diorite rim", "kind": "noise",
-  "params": "{\"kind\":\"noise\",\"seed\":4021,\"scale\":2,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":155,\"data\":0},{\"kind\":\"solid\",\"id\":1,\"data\":3}]}" }
-```
+Example: [`noise-style`](../examples/material/noise-style.json).
 
 ### A theme is a terrain finish made of styles
 
@@ -229,22 +226,7 @@ terrain are painted as wall or left to the fill.
 That is the whole of a theme, and this is one written out — the form `GET /themes/{id}/json` returns, the form
 a sketch stores in its `themes` registry, and the form the export consumes:
 
-```json POST /api/terrain/theme-preview
-{
-  "bedrock": { "relative": false, "value": 1 },
-  "rimEdges": "drop",
-  "wallOnTerrainFaces": true,
-  "rim":     { "material": { "kind": "solid", "id": 155 }, "depth": 1, "enabled": true },
-  "surface": { "material": { "kind": "banded", "stack": { "ending": "hold", "bands": [
-                 { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
-                 { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } },
-               "depth": 3, "enabled": true },
-  "wall":    { "kind": "teamTint", "blockId": 159,
-               "neutral": { "kind": "solid", "id": 159, "data": 8 } },
-  "wallEnabled": true,
-  "fill":    { "kind": "solid", "id": 1 }
-}
-```
+Example: [`quartz-theme`](../examples/material/quartz-theme.json).
 
 Note the shape: the rim and the surface are **band objects** — a material plus a depth plus a toggle — while
 the wall and the fill are **bare materials**, the wall's toggle riding beside it as `wallEnabled`. That is the
@@ -323,9 +305,7 @@ which is the shape a biome map actually has, and states a `seed`, a `cellSize` i
 band, so regions wander into one another rather than meeting on a cell wall; it states a `seed`, a `scale` in
 blocks and `octaves`.
 
-```json POST /api/biome-patterns/preview
-{ "kind": "cell", "seed": 91, "cellSize": 45, "jitter": 85, "palette": [1, 4, 5] }
-```
+Example: [`cell-biome-pattern`](../examples/material/cell-biome-pattern.json).
 
 **The card is a patch of grass seen from above, under the field.** Grass because it is the block a biome moves
 most and the one a board is mostly made of, so the picture shows the difference an author is actually choosing
@@ -515,39 +495,7 @@ birch stairs in the two corners of the opening's top course, so the doorway lose
 This is what `GET /api/room-styles/{id}/json` answers for it, unwrapped from its `styleJson` string — the form
 the stamper takes, a sketch's Theme phase stores, and a placed building carries:
 
-```json POST /api/room-styles/preview-snapshot
-{
-  "foundation": {
-    "plate": { "extent": 1, "stack": { "ending": "hold", "bands": [
-        { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 1 } ] } },
-    "surface": { "field": null, "border": null, "borderWidth": 1,
-                 "inlay": null, "inlayInset": 2, "isPlain": true },
-    "footing": null },
-  "roof": {
-    "form": "gable", "pitch": 1, "overhang": 1,
-    "slab": -1, "slabData": 0,
-    "ridgeCap": false, "hole": false,
-    "body":   { "kind": "solid", "id": 45,  "data": 0 },
-    "verge":  { "kind": "solid", "id": 45,  "data": 0 },
-    "gable":  { "kind": "solid", "id": 121, "data": 0 },
-    "gableWindows": { "form": "none", "block": 102, "data": 0,
-                      "hostBlock": -1, "hostData": 0,
-                      "sill": 2, "width": 2, "height": 2, "spacing": 3 } },
-  "wall": { "extent": 7, "stack": { "ending": "hold", "bands": [
-      { "material": { "kind": "solid", "id": 121, "data": 0 }, "thickness": 2 },
-      { "material": { "kind": "solid", "id": 24,  "data": 0 }, "thickness": 5 } ] } },
-  "post": { "kind": "solid", "id": 24, "data": 2 },
-  "windows": { "form": "stairLattice", "block": 135, "data": 0,
-               "hostBlock": -1, "hostData": 0,
-               "sill": 4, "width": 2, "height": 2, "spacing": 3 },
-  "doorway": {
-    "door": "air", "width": null, "height": 3,
-    "head": { "form": "arched", "block": 135,
-              "fill": "upperSlab", "fillBlock": 126, "fillData": 2 } },
-  "storeys": [], "porch": null, "front": null,
-  "beams": { "block": -1, "data": 0, "reach": 1, "any": false }
-}
-```
+Example: [`seeded-house-style`](../examples/recipe/seeded-house-style.json).
 
 Read it against the levels above and the whole model is visible in one object. **A part the building has more
 than one statement about is an object of its own**: `foundation` is what the building stands on — its plate,
@@ -652,9 +600,7 @@ as `StatedName`, offered beside the type it stands for at a refinement's `themes
 whole, so a theme can be the library's with one part changed. A name stated inside those fields is resolved
 in its turn and replaces what it stands in:
 
-```json Refinement
-{"themes": {"heath": {"library": "dunes", "rimEdges": "boundary", "wall": {"library": "sandstone"}}}}
-```
+Example: [`refinement-themes`](../examples/material/refinement-themes.json).
 
 **A room style is stated as the shell's own fields beside its name.** Under `roomStyles.<part>` and a house
 prop's own `style`, the `{library, kind: "house", shell: {…}}` a `dressing.styles` recipe takes refuses the
@@ -740,109 +686,6 @@ different — the only honest way to say whether a house survived being stored.
 Each style kind's fields and defaults are served by `GET /api/terrain/patterns`. Every route, its body and the
 codes it fails with are in the schema at `/api/openapi/v1.json` under the `Library` tag, and every refusal is
 in `GET /api/rules`.
-
-## Worked requests
-
-Each request below is posted by a test and served as its route's example in the schema.
-
-```json POST /api/terrain/material-preview
-{ "kind": "solid", "id": 1, "data": 0 }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "stack": { "ending": "hold", "bands": [
-  { "material": { "kind": "solid", "id": 2 }, "thickness": 1 },
-  { "material": { "kind": "solid", "id": 3 }, "thickness": 2 } ] } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "axis": "slope", "stack": { "ending": "hold", "bands": [
-  { "material": { "kind": "solid", "id": 2 }, "thickness": 20 },
-  { "material": { "kind": "solid", "id": 3, "data": 1 }, "thickness": 15 },
-  { "material": { "kind": "solid", "id": 4 }, "thickness": 55 } ] } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
-  { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
-  { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "checker", "size": 2, "even": { "kind": "solid", "name": "Andesite" },
-  "odd": { "kind": "solid", "id": 1, "data": 3, "name": "Diorite" } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 8 } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "voronoi", "seed": 1, "cellSize": 10, "rise": 0, "bands": [
-  { "material": { "kind": "solid", "id": 155 }, "depth": 1 },
-  { "material": { "kind": "solid", "id": 3 },   "depth": 2 },
-  { "material": { "kind": "solid", "id": 1 },   "depth": 1 } ] }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "cell", "seed": 1, "cellSize": 10, "jitter": 50, "warp": 4, "rise": 0,
-  "palette": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 24 },
-               { "kind": "solid", "id": 3, "data": 1 } ] }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "noise", "seed": 1, "scale": 16, "octaves": 3, "rise": 0,
-  "stops": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 2 },
-             { "kind": "solid", "id": 3 }, { "kind": "solid", "id": 24 } ] }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallRun", "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "length": 3 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallDiagonal", "slope": 1, "runs": [
-  { "material": { "kind": "solid", "id": 155 },           "length": 2 },
-  { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "wallFrame", "angle": 45, "thickness": 1,
-  "edge": { "kind": "solid", "id": 159, "data": 15 },
-  "fill": { "kind": "solid", "id": 155 } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "checker", "size": 1,
-  "even": { "kind": "solid", "id": 155 },
-  "odd":  { "kind": "solid", "id": 159, "data": 15 } }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "logChecker", "size": 1, "id": 162, "data": 0 }
-```
-
-```json POST /api/terrain/material-preview
-{ "kind": "laidLog", "id": 17, "data": 0 }
-```
-
-```json POST /api/styles
-{"name": "example-field", "kind": "noise", "params": "{\"kind\":\"noise\",\"seed\":4022,\"scale\":3,\"octaves\":1,\"stops\":[{\"kind\":\"solid\",\"id\":1,\"data\":0},{\"kind\":\"solid\",\"id\":4,\"data\":0}]}"}
-```
-
-```json POST /api/themes/import
-{"themeJson": "{\"rimEdges\":\"drop\"}"}
-```
-
-```json POST /api/terrain/material-preview
-{"kind": "solid", "id": 1, "data": 0}
-```
-
-```json POST /api/room-styles/preview-snapshot
-{"roof": {"form": "gable"}}
-```
 
 ## Limits
 

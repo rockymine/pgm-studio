@@ -1,0 +1,7 @@
+{
+  "summary": "A place drawn as one point with a reach",
+  "route": "PUT /api/map/{slug}/places",
+  "body": {"verdict": "approved", "places": [
+    {"id": "old-well", "name": "Old Well", "outline": {"type": "point", "vertices": [[4, 6]]}, "reach": 8}
+  ]}
+}

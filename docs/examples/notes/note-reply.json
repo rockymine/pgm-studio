@@ -1,0 +1,5 @@
+{
+  "summary": "A reply that answers a note",
+  "route": "POST /api/map/{slug}/notes/{id}/replies",
+  "body": {"body": "Read as look, not gameplay: swapped the roof to spruce slabs under a dark-oak ridge.", "status": "answered"}
+}

@@ -1,0 +1,8 @@
+{
+  "summary": "A knoll raised through rings of points",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "knoll", "type": "polygon", "operation": "add", "floor": 4,
+   "vertices": [[10, -12], [34, -12], [34, 12], [10, 12]], "anchor_heights": [2, 2, 2, 2],
+   "frames": [[[16.5, -6.5, 8], [28.5, -6.5, 8], [28.5, 5.5, 8], [16.5, 5.5, 8]],
+              [[20.5, -2.5, 12], [24.5, -2.5, 12], [24.5, 1.5, 12], [20.5, 1.5, 12]]]}
+}

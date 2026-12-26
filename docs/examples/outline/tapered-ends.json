@@ -1,0 +1,9 @@
+{
+  "summary": "Paint a line that narrows at both ends",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "stream-bed",
+    "material": { "kind": "solid", "id": 13 },
+    "outline": { "type": "polyline", "vertices": [[-28, -10], [-14, 2], [2, -4], [20, 8]], "radius": 3, "ends": "tapered" }
+  }
+}

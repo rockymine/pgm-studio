@@ -1,0 +1,9 @@
+{
+  "summary": "Paint a line with a width to each side",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "track",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "outline": { "type": "polyline", "vertices": [[-28, -10], [-14, 2], [2, -4], [20, 8]], "radius": 2 }
+  }
+}

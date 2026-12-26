@@ -1,0 +1,7 @@
+{
+  "summary": "Layers of blocks by height",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "banded", "axis": "height", "stack": { "ending": "cycle", "bands": [
+    { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 3 },
+    { "material": { "kind": "solid", "id": 24, "data": 2 }, "thickness": 6 } ] } }
+}

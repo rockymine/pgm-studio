@@ -1,0 +1,6 @@
+{
+  "summary": "A checker of two blocks named by name",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "checker", "size": 2, "even": { "kind": "solid", "name": "Andesite" },
+    "odd": { "kind": "solid", "id": 1, "data": 3, "name": "Diorite" } }
+}

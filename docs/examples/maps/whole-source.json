@@ -1,0 +1,35 @@
+{
+  "summary": "A drawing, its purpose, its refinement and where they came from as one source",
+  "route": "PUT /api/map/{slug}/source",
+  "body": {
+    "layout": {
+      "layers": [{"id": "ground", "name": "Ground", "base_y": 0, "layout": {
+        "shapes": [
+          {"id": "dale", "type": "polygon", "operation": "add",
+           "vertices": [[-30, 10], [30, 10], [30, 40], [-30, 40]], "floor": 0, "height": 9},
+          {"id": "ford", "type": "rectangle", "operation": "add",
+           "min_x": -5, "max_x": 5, "min_z": -10, "max_z": 10, "floor": 0, "height": 9},
+          {"id": "tor", "type": "rectangle", "operation": "add",
+           "min_x": 15, "max_x": 25, "min_z": 25, "max_z": 40, "floor": 0, "height": 13}],
+        "groups": [{"id": "team", "name": "Team", "mirrors": true, "shapeIds": ["dale", "tor"]},
+                   {"id": "mid", "name": "Middle", "shapeIds": ["ford"]}]}}]
+    },
+    "intent": {"symmetry": {"mode": "rot_180", "centerX": 0, "centerZ": 0},
+               "meta": {"name": "Weirgate", "authors": [], "contributors": []}},
+    "refinement": {
+      "themes": {
+        "heath": {"rim": {"material": {"kind": "solid", "id": 3}, "depth": 1},
+                  "surface": {"material": {"kind": "solid", "id": 2}, "depth": 1},
+                  "wall": {"kind": "solid", "id": 1}, "fill": {"kind": "solid", "id": 3}}},
+      "modifiers": [{"id": "knoll", "op": "mound", "rise": 6,
+                     "mask": {"areas": [{"type": "ellipse", "center_x": 20, "center_z": 32, "radius": 9}], "mirror": true}}],
+      "editShapes": {"dale": [{"pulls": {"0": [[0.5, 2]]}}]},
+      "bend": {"dale": {"wander": 1.5, "step": 5, "seed": 3, "side": "in", "edges": [2, 4]}},
+      "outlines": {"tor": {"at": [20, 32], "radius": 5, "radiusZ": 7, "lobes": 3, "wobble": 0.12, "turn": 10}},
+      "created": "2026-09-30",
+      "authors": ["Opus 5"]
+    },
+    "origin": {"repo": "rockymine/pgm-studio-mapgen", "commit": "5daa56f", "path": "specs/weirgate", "dirty": false},
+    "note": "the first pass"
+  }
+}

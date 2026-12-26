@@ -171,15 +171,15 @@ public sealed class SchemaCompletenessTests
     }
 
     /// <summary>The fields whose encoding is open by design. The map document's are the <c>map.xml</c> codec's
-    /// own encodings, which <c>MapDocumentDto</c> keeps open rather than walk them a second time; the other three
-    /// hold any value a field can.</summary>
+    /// own encodings, which <c>MapDocumentDto</c> keeps open rather than walk them a second time; an example's body is
+    /// shaped by the route or shape it names; the other three hold any value a field can.</summary>
     private static readonly string[] Open =
     [
         "MapDocumentDto.kits", "MapDocumentDto.spawners", "MapDocumentDto.renewables",
         "MapDocumentDto.block_drop_rules", "MapDocumentDto.filters", "MapDocumentDto.regions",
         "MapDocumentDto.apply_rules", "MapDocumentDto.destroyables", "MapDocumentDto.cores", "MapDocumentDto.modes",
         "MapSpawnRegionDto.region", "MapWoolDto.location", "MapMonumentDto.location",
-        "DocumentEdit.before", "DocumentEdit.value", "MaterialFieldDto.default",
+        "DocumentEdit.before", "DocumentEdit.value", "MaterialFieldDto.default", "ExampleDto.body",
     ];
 
     /// <summary>A schema's own fields, and those of the part of its <c>allOf</c> that is not its base.</summary>
@@ -323,15 +323,15 @@ public sealed class SchemaCompletenessTests
     }
 
     /// <summary>The count of write routes whose schema carries no example body, and it only moves down: a
-    /// tool document's worked body, routed in its fence, becomes its route's example once a test has posted it
+    /// worked example naming a route becomes that route's example once a test has posted it
     /// (<c>DocumentedExamples</c>). Two of them are joining and moving accounts (<c>POST /api/auth/join</c>,
     /// <c>POST /api/users/{uuid}/account</c>), which, like the other whitelist routes, the open studio that test
     /// posts in cannot accept: a join needs a Discord sign-in waiting, and the whitelist is an invited studio's.
     /// </summary>
-    private const int StillWithoutExample = 87;
+    private const int StillWithoutExample = 86;
 
     /// <summary><b>Every write route's schema carries a body known to be accepted.</b> An example is what a
-    /// reader copies first, so the one the document hands out is one <c>DocumentedBodyTests</c> has posted and
+    /// reader copies first, so the one the document hands out is one <c>WorkedExampleTests</c> has posted and
     /// held to the route's schema rather than one written to look right.</summary>
     [Test]
     public async Task Every_write_route_carries_a_body_known_to_be_accepted()

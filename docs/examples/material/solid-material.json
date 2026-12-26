@@ -1,0 +1,5 @@
+{
+  "summary": "One block everywhere",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "solid", "id": 1, "data": 0 }
+}

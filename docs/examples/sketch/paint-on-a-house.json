@@ -1,0 +1,10 @@
+{
+  "summary": "Paint rules that reach the walls of a house and the yard round it",
+  "shape": "PaintRuleJson[]",
+  "body": [{"id": "moss", "material": {"kind": "solid", "id": 48},
+    "masks": [{"kind": "blocks", "of": "mill", "parts": ["wall"]}, {"kind": "height", "to": 9}]},
+   {"id": "yard", "material": {"kind": "solid", "id": 13},
+    "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3}, {"kind": "depth", "to": 1}]},
+   {"id": "sand", "material": {"kind": "solid", "id": 12},
+    "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3, "not": true}, {"kind": "depth", "to": 1}]}]
+}
