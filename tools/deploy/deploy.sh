@@ -3,20 +3,21 @@
 #
 #   sudo /opt/pgm-studio/bin/deploy.sh [git-ref]      default: origin/main
 #
-# Publishes the API and the migrator into releases/<sha>, dumps the database, runs --migrate-only, points
+# Clears up and asks for room, publishes the API and the migrator into releases/<sha>, dumps the database, runs --migrate-only, points
 # /opt/pgm-studio/app at the release and restarts, then asks /api/health; a studio that does not answer is
 # pointed back at the release before it. Last, it installs this commit's copies of tools/deploy/*.sh into
 # /opt/pgm-studio/bin, so the server runs the scripts the deployed commit carries.
 set -euo pipefail
 
-REPO=${PGM_STUDIO_REPO:-/opt/pgm-studio/repo}
-BASE=/opt/pgm-studio
+ROOT=${PGM_STUDIO_ROOT:-}
+BASE=$ROOT/opt/pgm-studio
+REPO=${PGM_STUDIO_REPO:-$BASE/repo}
 RELEASES=$BASE/releases
-BACKUPS=/var/backups/pgm-studio
-STATE=/var/lib/pgm-studio-deploy
-ENV_FILE=/etc/pgm-studio/pgm-studio.env
+BACKUPS=$ROOT/var/backups/pgm-studio
+STATE=$ROOT/var/lib/pgm-studio-deploy
+ENV_FILE=$ROOT/etc/pgm-studio/pgm-studio.env
 REF=${1:-origin/main}
-KEEP=3
+NEEDED_MB=${PGM_STUDIO_NEEDED_MB:-2048}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 # One deploy at a time, whether a person or the timer started it.
@@ -25,6 +26,16 @@ exec 9>"$STATE/lock"
 flock -n 9 || { echo "another deploy is running"; exit 75; }
 
 log() { printf '\n== %s\n' "$*"; }
+says() { echo "$(date -u +%Y-%m-%dT%H:%MZ) $*" > "$STATE/says"; echo "$*"; }
+
+# Room first: what no deploy needs any more goes before anything is written, and too little room waits for the
+# next tick, since nothing has failed.
+log "making room"
+"$(dirname "$0")/prune.sh"
+for folder in "$BASE" "$BACKUPS" "$ROOT/var/lib"; do
+  free=$(df --output=avail -BM "$folder" | tail -n 1 | tr -dc 0-9)
+  (( free >= NEEDED_MB )) || { says "waits: $free MB free, a deploy needs $NEEDED_MB"; exit 0; }
+done
 
 log "fetching $REF"
 git -C "$REPO" fetch -q origin
@@ -33,27 +44,33 @@ SHA=$(git -C "$REPO" rev-parse --short=12 HEAD)
 REL=$RELEASES/$SHA
 echo "commit $SHA: $(git -C "$REPO" log -1 --format=%s)"
 
-fail() { echo "$SHA" > "$STATE/failed"; echo "!! $*"; exit 1; }
+# The commit counts as failed until the last line takes the mark away, so whatever ends this script early leaves it.
+WHY="the deploy stopped before its end"
+git -C "$REPO" rev-parse HEAD > "$STATE/failed"
+trap '[[ ! -e $STATE/failed ]] || says "failed: $SHA, $WHY"' EXIT
+fail() { WHY=$*; echo "!! $*"; exit 1; }
 
 if [[ -d $REL/app && -d $REL/migrator ]]; then
   log "release $SHA already published, reusing it"
 else
   log "publishing into $REL"
-  rm -rf "$REL"
+  rm -rf "$REL" "$REL.part"
   # Nice'd: the publish shares two cores with the studio that is still serving.
-  nice -n 10 dotnet publish "$REPO/src/PgmStudio.Api" -c Release -o "$REL/app" --nologo -v quiet \
+  nice -n 10 dotnet publish "$REPO/src/PgmStudio.Api" -c Release -o "$REL.part/app" --nologo -v quiet \
     || fail "publishing the API failed"
-  nice -n 10 dotnet publish "$REPO/src/PgmStudio.Import" -c Release -o "$REL/migrator" --nologo -v quiet \
+  nice -n 10 dotnet publish "$REPO/src/PgmStudio.Import" -c Release -o "$REL.part/migrator" --nologo -v quiet \
     || fail "publishing the migrator failed"
+  mv -T "$REL.part" "$REL"
   # The MSBuild nodes and the compiler server otherwise idle on ~800 MB of a box with no swap.
   dotnet build-server shutdown >/dev/null 2>&1 || true
   pkill -f 'MSBuild.dll.*nodemode' 2>/dev/null || true
 fi
 
 log "backing up the database"
-install -d -m 700 "$BACKUPS"
 DUMP=$BACKUPS/pgm_studio-$(date -u +%Y%m%dT%H%M%SZ)-before-$SHA.sql.gz
-mariadb-dump --single-transaction --routines --triggers pgm_studio | gzip > "$DUMP"
+mariadb-dump --single-transaction --routines --triggers pgm_studio | gzip > "$DUMP.part" \
+  || fail "the backup could not be written"
+mv "$DUMP.part" "$DUMP"
 echo "$DUMP ($(du -h "$DUMP" | cut -f1))"
 
 # The pictures notes carry are files beside the database rather than rows in it. Each is named by its hash and
@@ -67,7 +84,7 @@ fi
 
 log "migrating"
 ( set -a; . "$ENV_FILE"; set +a; cd "$REL/migrator" && dotnet PgmStudio.Import.dll --migrate-only ) \
-  || fail "the migration failed; the studio still runs the release before, and $DUMP restores the schema"
+  || { echo "!! the studio still runs the release before, and $DUMP restores the schema"; fail "the migration failed"; }
 
 log "switching and restarting"
 PREV=$(readlink -f "$BASE/app" || true)
@@ -100,11 +117,6 @@ systemd-run --unit=pgm-studio-library --uid=pgm-studio --gid=pgm-studio \
   --working-directory="$REL/migrator" "$(command -v dotnet)" PgmStudio.Import.dll --compose-library \
   || echo "!! the board library could not be started; the studio serves the library it has"
 
-log "pruning old releases (keeping $KEEP)"
-ls -1dt "$RELEASES"/*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
-  [[ $(readlink -f "$BASE/app") == "${old%/}/app" ]] || rm -rf "$old"
-done
-
 # Each script is written beside its old copy and renamed over it, so a script that is running (this one,
 # under autodeploy) keeps reading the file it opened.
 log "installing this commit's deploy scripts"
@@ -117,4 +129,4 @@ done
 git -C "$REPO" checkout -q main && git -C "$REPO" merge -q --ff-only origin/main || true
 git -C "$REPO" rev-parse "$SHA" > "$STATE/deployed"
 rm -f "$STATE/failed"
-log "deployed $SHA"
+log "$(says "deployed: $SHA")"

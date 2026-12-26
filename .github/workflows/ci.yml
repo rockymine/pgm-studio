@@ -50,6 +50,9 @@ jobs:
           done
           exit $failed
 
+      - name: Deploy scripts against a pretend server
+        run: bash tests/deploy/deploy-test.sh
+
       - name: JS tests
         run: bash tools/js-test.sh
 
