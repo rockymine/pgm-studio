@@ -33,4 +33,30 @@ public sealed class ModifiersLeaveShapesByMaskMigrationTests
             SchemaMigrator.MigrateUp(TestDb.ConnectionString);
         }
     }
+
+    [Test]
+    [Arguments("""{"layers":[{"id":"deck","shapes":[{"id":"plank"}]}],""", """["plank"]""")]
+    [Arguments("""{"addLayers":[{"id":"deck","shapes":[{"id":"plank"}]}],""", """["pad","plank"]""")]
+    public async Task A_name_no_shape_has_is_dropped_from_a_layout_alone(string head, string kept)
+    {
+        var stored = head + """ "modifiers":[{"id":"a","op":"mound","mask":{"areas":[],"leaves":["pad","plank"]}}]} """;
+        await TestDb.ResetSchemaAsync();
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 138);
+        try
+        {
+            long artifactId;
+            await using (var db = TestDb.Connect()) artifactId = StoredDocumentRows.Artifact(db, "board", "sketch_layout_json", stored);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 140);
+            await using (var db = TestDb.Connect())
+            {
+                var masks = JsonNode.Parse(StoredDocumentRows.Data(db, artifactId))!["modifiers"]![0]!["masks"]!.AsArray();
+                await Assert.That(new JsonArray([.. masks.Select(mask => (JsonNode)mask!["of"]!.GetValue<string>())]).ToJsonString())
+                    .IsEqualTo(kept);
+            }
+        }
+        finally
+        {
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+        }
+    }
 }
