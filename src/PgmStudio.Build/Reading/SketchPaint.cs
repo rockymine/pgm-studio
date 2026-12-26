@@ -72,7 +72,7 @@ public sealed class PaintMaskJson
     [JsonPropertyName("of"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Of { get; set; }
 
     /// <summary>Parts of the house or hall in <c>of</c>, words of <see cref="StampParts"/>; a modifier reads <c>floor</c> alone.</summary>
-    [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
+    [WordSet(typeof(StampParts), nameof(StampParts.OfHouse)), JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
 
     /// <summary>Where the block stands, a word of <see cref="MaskSides"/>; absent, at the place itself.</summary>
     [WordSet(typeof(MaskSides)), JsonPropertyName("side"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Side { get; set; }

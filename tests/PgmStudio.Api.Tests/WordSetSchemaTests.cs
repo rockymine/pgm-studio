@@ -65,6 +65,16 @@ public sealed class WordSetSchemaTests
         }
     }
 
+    [Test]
+    public async Task A_paint_mask_publishes_the_parts_of_a_house()
+    {
+        var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");
+        var parts = schemas.GetProperty(nameof(PaintMaskJson)).GetProperty("properties").GetProperty("parts");
+
+        await Assert.That(parts.GetProperty("items").GetProperty("enum").EnumerateArray().Select(word => word.GetString()!))
+            .IsEquivalentTo(StampParts.OfHouse);
+    }
+
     /// <summary>Every marked field publishes exactly the words its class declares, in that order — so a word
     /// added to a set reaches the document with no second edit, and one removed cannot linger there.</summary>
     [Test]
