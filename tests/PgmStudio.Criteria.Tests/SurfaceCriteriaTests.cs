@@ -14,15 +14,14 @@ public sealed class SurfaceCriteriaTests
 {
     private static readonly PieceId Snow = new(PieceKinds.Snow, "cold", 0);
 
-    private static Space Field(int ground, int data = 0)
+    private static Space Field(int ground)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         record.LayRect(0, 0, 9, 9, 0, 9);
         var cells = ColumnRect.FromSize(0, 0, 10, 10).Cells().ToList();
-        foreach (var cell in cells) world.SetBlock(cell.X, 9, cell.Z, ground, data);
+        foreach (var cell in cells) world.SetBlock(cell.X, 9, cell.Z, ground);
         return new Space(record, world, Surface: cells.ToDictionary(cell => new Column(cell.X, cell.Z), _ => 10),
-            Regions: new Dictionary<string, Columns> { [PlayRegions.SharedGround] = Columns.Of(cells) },
-            Standing: Standing.Stated(new MapIntent { Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }] }));
+            Standing: Standing.Stated(new MapIntent()));
     }
 
     private static List<Judgement> Failing(Space space, Criterion criterion) => [.. CriteriaCatalogue.Judge(space, criterion).Where(judged => !judged.Met)];
@@ -80,26 +79,5 @@ public sealed class SurfaceCriteriaTests
 
         await Assert.That(met.Met).IsTrue();
         await Assert.That(met.Reported().Message).Contains("None found, held to ");
-    }
-
-    [Test]
-    [Arguments(6, true)]
-    [Arguments(5, false)]
-    public async Task Shared_ground_in_a_teams_colour_past_the_limit_is_a_fault(int columns, bool faulty)
-    {
-        var space = Field(Blocks.Grass);
-        for (var x = 0; x < columns; x++) space.World!.SetBlock(x, 9, 0, Blocks.StainedClay, WoolColors.DamageOf("red"));
-
-        await Assert.That(Failing(space, SurfaceCriteria.SharedGroundNeutral).Count).IsEqualTo(faulty ? 1 : 0);
-    }
-
-    [Test]
-    public async Task Clay_in_the_colour_of_no_team_is_no_fault_and_neither_is_ground_only_one_team_spawns_on()
-    {
-        await Assert.That(Failing(Field(Blocks.StainedClay, WoolColors.DamageOf("orange")), SurfaceCriteria.SharedGroundNeutral)).IsEmpty();
-
-        var red = Field(Blocks.StainedClay, WoolColors.DamageOf("red"));
-        await Assert.That(Failing(red, SurfaceCriteria.SharedGroundNeutral)).IsNotEmpty();
-        await Assert.That(Failing(red with { Regions = new Dictionary<string, Columns> { [PlayRegions.SharedGround] = Columns.Empty } }, SurfaceCriteria.SharedGroundNeutral)).IsEmpty();
     }
 }

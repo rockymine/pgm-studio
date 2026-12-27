@@ -6,20 +6,9 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
-/// <summary>Asks and notes the props that stand at one point: trees, boulders, chests, clouds and every stated recipe.</summary>
+/// <summary>Notes the props that stand at one point: trees, boulders, chests, clouds and every stated recipe.</summary>
 public static class PropOperations
 {
-    /// <summary>Whether a prop and its copies may stand.</summary>
-    public static bool Stands(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
-    {
-        if (copies[0].Settings is not PlacedProp prop) return true;
-        List<PropSite> seats = [.. ready.Select(piece => new PropSite(prop, piece))];
-        if (seats.All(seat => seat.Wanted.Count == 0)) return false;
-        if (PropChecks.Declines(site, prop, seats) is not { } declined) return true;
-        site.Dressing.Answers.Add(declined);
-        return false;
-    }
-
     /// <summary>Counts a prop and its copies, and notes the blocks that did not land.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {

@@ -200,7 +200,7 @@ public sealed class PlainCriteriaTests
     [Test]
     [Arguments(1, true)]
     [Arguments(2, false)]
-    public async Task A_boulder_is_placed_on_ground_of_forty_five_degrees_at_most(int rise, bool holds)
+    public async Task A_boulder_is_placed_on_ground_of_sixty_degrees_at_most(int rise, bool holds)
     {
         var site = new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(0, 0, 1, 1), Name: "rock");
         var space = new Space(new WorldProvenance(), Surface: Ground(x => 60 + x * rise), Layout: new StatedLayout([site]));

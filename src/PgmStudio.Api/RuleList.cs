@@ -58,7 +58,10 @@ public static class RuleList
     };
 
     private static List<JsonElement>? Stated(Criterion criterion) =>
-        PlacementRules.Holds(criterion) ? [.. PlacementRules.LinesOf(criterion).Select(line => JsonSerializer.SerializeToElement(line))] : null;
+        PlacementRules.Holds(criterion) ? Serialized(PlacementRules.LinesOf(criterion))
+        : criterion == SlopeCriteria.BoulderOffSteepGround ? Serialized([PlacementRules.SteepGround]) : null;
+
+    private static List<JsonElement> Serialized(IReadOnlyList<PlacementRuleJson> lines) => [.. lines.Select(line => JsonSerializer.SerializeToElement(line))];
 
     private static string[] RefusesAt(Criterion criterion) =>
         criterion.Verdict != Severity.Refusal ? []
