@@ -11,7 +11,8 @@ namespace PgmStudio.CodeCheck.Rules;
 /// <param name="Project">The project's name without the PgmStudio prefix.</param>
 /// <param name="MayReference">What it may reference; a star allows every project.</param>
 /// <param name="Folders">Its folders, or null where unset.</param>
-public sealed record Home(string Project, IReadOnlyList<string> MayReference, IReadOnlyList<string>? Folders);
+/// <param name="NamespaceByFolder">Whether a file declares the namespace of the folder it sits in.</param>
+public sealed record Home(string Project, IReadOnlyList<string> MayReference, IReadOnlyList<string>? Folders, bool NamespaceByFolder = false);
 
 /// <summary>Holds every project under src to the table of homes: what it references, and where its files sit.</summary>
 public sealed partial class Homes : IDebtFamily
@@ -30,7 +31,7 @@ public sealed partial class Homes : IDebtFamily
         new("Measures", ["Intent", "World", "Geom", "Minecraft", "Vocabulary"], ["Distance", "Extent", "HeightDifference", "Cover", "Sight", "Relations", "Space"]),
         new("Criteria", ["Measures", "Intent", "World", "Geom", "Minecraft", "Vocabulary"], ["Judging", "Ground", "Zones", "Goals", "Pieces", "Layout", "Blocks"]),
         new("Build", ["Criteria", "Measures", "Intent", "World", "Minecraft", "Geom", "Fields", "Vocabulary"],
-            ["Reading", "Lay", "Change", "Solve", "Paint", "Overlay", "Place", "Brushes", "Composition", "Builder"]),
+            ["Reading", "Lay", "Change", "Solve", "Paint", "Overlay", "Place", "Brushes", "Composition", "Builder"], NamespaceByFolder: true),
         new("Pgm", ["Intent", "World", "Geom", "Vocabulary"], ["Write", "Read", "Edit", "Check"]),
         new("Export", ["Build", "Pgm", "Criteria", "Measures", "Intent", "World", "Minecraft", "Geom", "Fields", "Vocabulary"], ["Authors", "Request", "Files"]),
         new("Render", ["World", "Minecraft", "Geom", "Fields", "Vocabulary"], ["Debug", "Eye", "Isometric", "Colour", "Grid", "Image"]),
@@ -47,7 +48,7 @@ public sealed partial class Homes : IDebtFamily
     public string Name => "homes";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace, CodeShape.NamespaceFolder];
 
     /// <inheritdoc/>
     public Run Find(Repository repository)
@@ -88,6 +89,8 @@ public sealed partial class Homes : IDebtFamily
                     var declared = space.Name.ToString();
                     if (declared != project.Name && !declared.StartsWith(project.Name + ".", StringComparison.Ordinal))
                         hits.Add(new Hit(CodeShape.HomeNamespace, file, Code.LineOf(space), declared, $"declares {declared} inside {project.Name}"));
+                    else if (home.NamespaceByFolder && declared != FolderNamespace(project, file))
+                        hits.Add(new Hit(CodeShape.NamespaceFolder, file, Code.LineOf(space), "-", $"declares {declared}, not {FolderNamespace(project, file)}"));
                 }
                 if (home.Folders is null) continue;
                 var inProject = file[(project.Folder.Length + 1)..];
@@ -99,6 +102,9 @@ public sealed partial class Homes : IDebtFamily
         }
         return new Run(hits, read, failures);
     }
+
+    private static string FolderNamespace(Project project, string file) =>
+        string.Join('.', file[(project.Folder.Length + 1)..].Split('/')[..^1].Prepend(project.Name));
 
     /// <summary>The projects a project file references, with the line each reference stands on.</summary>
     public static IEnumerable<(string Target, int Line)> ProjectReferences(Repository repository, Project project)

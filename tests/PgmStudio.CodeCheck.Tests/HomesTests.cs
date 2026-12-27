@@ -100,4 +100,18 @@ public sealed class HomesTests
         await Assert.That(hits.Where(hit => hit.Rule == CodeShape.HomeNamespace).Select(hit => hit.Member))
             .IsEquivalentTo(new[] { "PgmStudio.Build.Stray" });
     }
+
+    [Test]
+    public async Task A_file_of_Build_whose_namespace_is_not_its_folder_is_refused_and_one_elsewhere_is_not()
+    {
+        using var fixture = Fixture.Of(
+            Fixture.Project("Build"), Fixture.Project("Pgm"),
+            ("src/PgmStudio.Build/Place/Houses/Right.cs", "namespace PgmStudio.Build.Place.Houses;\npublic static class Right { }\n"),
+            ("src/PgmStudio.Build/Place/Wrong.cs", "namespace PgmStudio.Build;\npublic static class Wrong { }\n"),
+            ("src/PgmStudio.Pgm/Write/Free.cs", "namespace PgmStudio.Pgm;\npublic static class Free { }\n"));
+        var hits = new Homes().Find(fixture.Read()).Hits;
+
+        await Assert.That(hits.Where(hit => hit.Rule == CodeShape.NamespaceFolder).Select(hit => hit.File))
+            .IsEquivalentTo(new[] { "src/PgmStudio.Build/Place/Wrong.cs" });
+    }
 }
