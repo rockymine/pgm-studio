@@ -61,30 +61,6 @@ public static class SiteReadings
     internal static int StandsAt(BuildSite site, Piece piece, IReadOnlyDictionary<Column, int> ground, Column column) =>
         piece.Placement.Writes == Writes.Wade ? StandingWater.BedUnder(site.World, column.X, ground[column], column.Z) : ground[column];
 
-    /// <summary>The ground over a carve.</summary>
-    public static SiteReading Carve(BuildSite site, Piece piece)
-    {
-        var (carve, frame) = ((CarveSpec)piece.Settings!, piece.Placement.Frame);
-        var ground = new CarveGround((x, z) => site.Terrain.Ground.TryGetValue(frame.ToMap((x, z)), out var top) ? top : null);
-        return new(new CarveSettings(carve, [.. carve.Areas.Where(area => area.Images.Contains(piece.Id.Image)).Select(area => area.Drawn)], ground));
-    }
-
-    /// <summary>What a carve opened, run by run, with what stands under and over each, or nothing where it opened nothing.</summary>
-    public static SiteReading? CaveDressing(BuildSite site, Piece piece)
-    {
-        if (site.Log.Steps.LastOrDefault(step => step.Piece == piece.Parent) is not { } carved) return null;
-        var frame = piece.Placement.Frame;
-        CaveRun Run(Column at, int floor, int top)
-        {
-            var (under, over) = (Cover.Below(site.World, at.X, floor, at.Z), Cover.Above(site.World, at.X, top - 1, at.Z, within: 1).Until);
-            var stands = under is { Count: 0, Until: { } on } && !on.Is(BlockGroups.Named(BlockGroups.Water)!) && on.Id is not (Blocks.Bedrock or Blocks.Ladder);
-            return new CaveRun(frame.ToLocal(at), floor, top, stands, over is { } roof && !roof.Is(BlockGroups.Named(BlockGroups.Water)!), under.Count);
-        }
-        var runs = carved.Columns.SelectMany(at => carved.CoursesAt(at).Runs().Select(run => Run(at, run.Floor, run.TopCourse + 1))).ToList();
-        return new(new CaveDressingSettings(((CaveDressing)piece.Settings!).Seed, runs,
-            (x, z) => frame.ToMap((x, z)) is var at ? site.Map.Fold.Canonical(at.X, at.Z) : default));
-    }
-
     /// <summary>The columns and level of a fluid, or nothing where it finds no ground.</summary>
     public static SiteReading? Fluid(BuildSite site, Piece piece) =>
         (piece.Settings is StackedWater water ? FluidSite.Of(site, piece, water) : FluidSite.Of(site, piece, (FluidProp)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;

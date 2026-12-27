@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Caves;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Paint;
@@ -28,7 +29,7 @@ public sealed class CaveRecipesTests
     {
         var area = MaskArea.Of(Shape.Polygon([[2, 2], [6, 2], [6, 6], [2, 6]]));
         var carve = new CarveSpec { Op = CarveOp.Shaft, Areas = [new CarveArea(area, [0])], Floor = floor };
-        return CaveRecipes.Carve(new CarveSettings(carve, [area], new CarveGround((_, _) => Top)));
+        return CarveRecipe.Build(new CarveSettings(carve, [area], new CarveGround((_, _) => Top)));
     }
 
     private static WorldProvenance Lay(VoxelWorld world, Stamp stamp, Piece piece, Func<BlockPlace, bool>? held = null)
@@ -99,7 +100,7 @@ public sealed class CaveRecipesTests
             foreach (var (x, y, z) in Cells.Box(CaveFloor, CaveTop - 1).Blocks()) world.SetBlock(x, y, z, Blocks.Air);
         });
         var runs = Columns.Of(Cells).Select(at => new CaveRun(at, CaveFloor, CaveTop, stands, Roofed: true, FreeUnder: 0)).ToList();
-        var stamp = CaveRecipes.Dressing(new CaveDressingSettings(seed, runs, sampleOf ?? ((x, z) => new Column(x, z))));
+        var stamp = CaveDressingRecipe.Build(new CaveDressingSettings(seed, runs, sampleOf ?? ((x, z) => new Column(x, z))));
         return (world, Lay(world, stamp, new Piece(new PieceId(PieceKinds.CaveDressing, "pit", 0), new Placement(frame, new Height.Absolute(0)), Pit.Id)));
     }
 
@@ -122,7 +123,7 @@ public sealed class CaveRecipesTests
         IReadOnlyList<LaidBlock> On(string name, bool roofed)
         {
             var runs = Columns.Of(new ColumnRect(0, 0, 100, 100)).Select(at => new CaveRun(at, CaveFloor, CaveTop, Stands: true, roofed, FreeUnder: 0)).ToList();
-            return CaveRecipes.Dressing(new CaveDressingSettings(3, runs, (x, z) => new Column(x, z))).Parts.OfType<StampPart>()
+            return CaveDressingRecipe.Build(new CaveDressingSettings(3, runs, (x, z) => new Column(x, z))).Parts.OfType<StampPart>()
                 .Single(part => part.Name == name).Blocks;
         }
 
