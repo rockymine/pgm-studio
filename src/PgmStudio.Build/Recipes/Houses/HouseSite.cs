@@ -1,10 +1,8 @@
 using PgmStudio.Build.Place;
 using static PgmStudio.Build.Place.SiteReadings;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

@@ -1,5 +1,4 @@
 using PgmStudio.Build.Place;
-using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

@@ -1,7 +1,5 @@
 using Palette = PgmStudio.Minecraft.Palette.Blocks;
-using PgmStudio.Build.Paint;
 using PgmStudio.Build.Place;
-using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Measures;

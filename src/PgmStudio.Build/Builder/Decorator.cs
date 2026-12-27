@@ -1,6 +1,5 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Fluids;
-using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Paint;

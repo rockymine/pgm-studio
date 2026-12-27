@@ -1,13 +1,10 @@
 using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.World;
 
 namespace PgmStudio.Build.Recipes.Caves;
 
