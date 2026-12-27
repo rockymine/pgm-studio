@@ -12,12 +12,11 @@ public static class BuildRecordText
     /// <param name="name">The map's name.</param>
     /// <param name="provenance">The record.</param>
     /// <param name="dressing">The props' clipped blocks.</param>
-    /// <param name="called">A step's own name where it differs from <see cref="BuildStep.Name"/>, or null.</param>
-    public static string Of(string name, WorldProvenance provenance, DressingPlacement dressing, Func<BuildStep, string?>? called = null)
+    public static string Of(string name, WorldProvenance provenance, DressingPlacement dressing)
     {
         var written = new System.Text.StringBuilder();
         written.AppendLine($"=== build record of {name}: {provenance.Steps.Count} steps ===");
-        Table(written, provenance.Steps, called);
+        Table(written, provenance.Steps);
         var paths = provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Path && piece.Shape is not null).ToList();
         written.AppendLine($"=== paths: {paths.Count} ===");
         written.AppendLine($"     {"path",-16} {"image",5}  {"from",-12}  {"to",-12}  {"line",5}  {"painted",7}");
@@ -39,8 +38,7 @@ public static class BuildRecordText
     /// <param name="name">The map's name.</param>
     /// <param name="asked">The question's words as they were stated.</param>
     /// <param name="steps">The steps cut to the question.</param>
-    /// <param name="called">A step's own name where it differs from <see cref="BuildStep.Name"/>, or null.</param>
-    public static string Asked(string name, string asked, IReadOnlyList<BuildStep> steps, Func<BuildStep, string?>? called = null)
+    public static string Asked(string name, string asked, IReadOnlyList<BuildStep> steps)
     {
         var written = new System.Text.StringBuilder();
         written.AppendLine($"=== build record of {name}, asked {asked}: {steps.Count} steps, "
@@ -48,11 +46,11 @@ public static class BuildRecordText
             + $"{steps.Sum(step => Blocks(step.Coloured.SelectMany(part => part.Columns)))} painted, "
             + $"{steps.Sum(step => Blocks(step.Removed.SelectMany(part => part.Columns)))} removed ===");
         if (steps.Count == 0) written.AppendLine("No step of the record answers it.");
-        else Table(written, steps, called);
+        else Table(written, steps);
         return written.ToString();
     }
 
-    private static void Table(System.Text.StringBuilder written, IEnumerable<BuildStep> steps, Func<BuildStep, string?>? called)
+    private static void Table(System.Text.StringBuilder written, IEnumerable<BuildStep> steps)
     {
         written.AppendLine($"{"#",3}  {"stage",-11}  {"does",-7}  {"piece",-40} {"laid",7} {"painted",7} {"removed",7}  {"courses",-9}  {"x",-11}  {"z",-11}");
         foreach (var step in steps)
@@ -60,7 +58,7 @@ public static class BuildRecordText
             var (laid, coloured, removed) = (step.Laid.SelectMany(part => part.Columns).ToList(),
                 step.Coloured.SelectMany(part => part.Columns).ToList(), step.Removed.SelectMany(part => part.Columns).ToList());
             var all = laid.Concat(coloured).Concat(removed).ToList();
-            written.Append($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {called?.Invoke(step) ?? step.Name,-40} "
+            written.Append($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {step.Called,-40} "
                 + $"{Blocks(laid),7} {Blocks(coloured),7} {Blocks(removed),7}");
             if (all.Count == 0) { written.AppendLine(); continue; }
             var over = ColumnRect.Around(all.Select(column => column.Key));

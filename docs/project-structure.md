@@ -62,7 +62,7 @@ record in `Pgm` mirroring the DTO.
 **`World` holds the build record and the one writer of blocks.** `Commit.Write` sets a piece's blocks and appends the step
 that says so. A `BuildStep` names its stage, its operation and its piece, with the blocks it laid, coloured and removed;
 `WorldProvenance` is the list of them, answers who owns a block, and lists every piece that was placed with its placement
-and the piece it belongs to. `Commit/`, `Log/`, `Piece/` and `File/` hold the four. `World` sits below every project that
+and the piece it belongs to. `RecordPlayback` sets those blocks again. `Commit/`, `Log/`, `Piece/` and `File/` hold the four. `World` sits below every project that
 lays a block.
 
 **`Export` added no edge and inverted none.** Every project it reaches (`Build`, `Pgm`, `Criteria`) was already reachable from `Api` — directly, or through `Data` — so the cut is free in graph terms:

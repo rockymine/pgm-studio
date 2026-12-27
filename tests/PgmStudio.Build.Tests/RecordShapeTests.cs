@@ -46,8 +46,8 @@ public class RecordShapeTests
     {
         var stated = typeof(BuildStep).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.SetMethod is not null).Select(property => property.Name);
-        await Assert.That(stated).IsEquivalentTo(new[] { "Coloured", "Index", "Laid", "Operation", "Piece", "Removed", "Stage" });
-        await Assert.That(Declared(typeof(StepPart))).IsEquivalentTo(new[] { "Columns", "Name" });
+        await Assert.That(stated).IsEquivalentTo(new[] { "Coloured", "Index", "Laid", "Move", "Operation", "Piece", "Removed", "Stage" });
+        await Assert.That(Declared(typeof(StepPart))).IsEquivalentTo(new[] { "Block", "Columns", "Name" });
         await Assert.That(Declared(typeof(ColumnPiece))).IsEquivalentTo(new[] { "Courses", "Part", "Piece" });
         await Assert.That(Declared(typeof(RecordedBlock))).IsEquivalentTo(new[] { "Colour", "Coloured", "Laid", "Part", "Piece" });
     }

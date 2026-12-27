@@ -113,7 +113,8 @@ grass that a theme or a drawn shape buries, because that was stated and the mate
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
 ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,
 paint, overlay or place. `Laid` holds the blocks of each part, `Coloured` the standing blocks each part gave another
-material, and `Removed` the blocks each part turned to air. A door of a house is read there: the cells of the part
+material, and `Removed` the blocks each part turned to air. A part that sets a block names it, id and data, so a part of
+three materials is three parts of one name; a part that takes blocks away names none. A door of a house is read there: the cells of the part
 `house/door`, laid or removed.
 
 **Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
@@ -142,9 +143,14 @@ together again for a reader of the whole ground.
 (`GroundMove.Drawn`). Each lays its own courses as a step, and a subtract removes the courses of its half as a step.
 Then the shape that holds a column at the end takes it back.
 
-**Three things have no step of their own there.** A copy lays nothing its own shape already drew. A column that stays
-empty in the finished ground has no step. A shape on the layers of a thing is not logged as
-drawn, since the thing is still seated on the ground.
+**Two things have no step of their own there.** A copy lays nothing its own shape already drew. A shape on the layers of a thing is not logged as
+drawn, since the thing is still seated on the ground. A column that is empty in the finished ground keeps the steps
+that laid it and took it away. A step of the ground keeps the move that laid it (`BuildStep.Move`), a repeated one
+counted (`fix:corners #2`), which is what `from` and `to` name.
+
+**The record plays back to the blocks.** `WorldProvenance.Played(through)` sets the blocks of the first steps in their
+order, removals before what a step lays, into an empty world. Played to the end it is the built map block for block.
+Biomes and what a chest holds are not in the record.
 
 **The paint is a step for each theme and team image of a layer.** Its piece is `paint:<theme>#<image>`: a theme id the
 layout names, the map default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts
@@ -167,8 +173,9 @@ library recipe it was built from, what a house is used for as `use`, and the pie
 monument and a spawn's iron cube belong to the house of their spawn, and a marker to its goal (`WorldProvenance.ChildrenOf`). The height is stored as the placement
 states it: `over` the ground under the whole footprint, `each` over the ground of every column, or `at` a course. A
 piece nothing placed, such as a drawn shape or a road, is in the list by its name alone. `steps` holds each step with its
-stage, its operation, its piece by its place in the list, and the blocks it laid, coloured and removed as runs along each
-row.
+stage, its operation, its piece by its place in the list, the move of a ground step as `move`, and the blocks it laid,
+coloured and removed as runs along each row. A part that sets a block holds it as `block`, id then data; a file written
+before that reads without.
 
 A path drawn as a line also holds that line, a list of points and half its width in map coordinates (`line`). A path owns no
 block. The courses it still paves are the ones it was the last to colour, so two

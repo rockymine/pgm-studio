@@ -54,7 +54,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
     /// <param name="stageNames">The names <c>stage=</c> takes here.</param>
     /// <param name="ct">Cancels the answer.</param>
     public static async Task<RecordQuery?> ReadAsync(HttpContext http, MapIntent intent, WorldProvenance record,
-        Lazy<RecordStages> stages, IReadOnlyList<string> stageNames, CancellationToken ct)
+        Lazy<IReadOnlyDictionary<string, int>> stages, IReadOnlyList<string> stageNames, CancellationToken ct)
     {
         var (piece, did, from, to, box, format) = (FindingQuery.Stated(http, "piece"), FindingQuery.Stated(http, "did"), FindingQuery.Stated(http, "from"), FindingQuery.Stated(http, "to"),
             FindingQuery.Stated(http, "box"), FindingQuery.Stated(http, "format"));
@@ -102,7 +102,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             }
             asked = step => kinds.Any(kind => record.Is(step.Piece, kind))
                 || wanted.Any(names => names.Any(PieceWord.Of(step.Piece.ToString()).Meets))
-                || (runs.Count > 0 && stages.Value.Named.TryGetValue(step.Index, out var run) && runs.Contains(run));
+                || (step.Move is { } run && runs.Contains(run));
         }
 
         HashSet<string>? done = null;
@@ -127,7 +127,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
                     return await Refuse("no such step", $"the record has {record.Steps.Count} steps, so `{word}={stated}` names none", word);
                 position = number;
             }
-            else if (!stageNames.Contains(stated) || !stages.Value.Through.TryGetValue(stated, out position))
+            else if (!stageNames.Contains(stated) || !stages.Value.TryGetValue(stated, out position))
                 return await Refuse("no such step", $"'{stated}' is not a step: state a number up to {record.Steps.Count} or one of "
                     + string.Join(", ", stageNames), word);
             if (word == "from") after = position;

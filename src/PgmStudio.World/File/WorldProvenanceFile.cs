@@ -48,7 +48,8 @@ public static class WorldProvenanceFile
 
     private sealed record PartEntry(
         [property: JsonPropertyName("part"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Part,
-        [property: JsonPropertyName("blocks")] List<Run> Blocks);
+        [property: JsonPropertyName("blocks")] List<Run> Blocks,
+        [property: JsonPropertyName("block"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? Block = null);
 
     private sealed record StepEntry(
         [property: JsonPropertyName("stage")] string Stage,
@@ -58,7 +59,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("coloured"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Coloured = null,
         [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Removed = null,
         [property: JsonPropertyName("number"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null,
-        [property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null);
+        [property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
+        [property: JsonPropertyName("move"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Move = null);
 
     private sealed record Sidecar(
         [property: JsonPropertyName("pieces")] List<PieceEntry> Pieces,
@@ -74,13 +76,13 @@ public static class WorldProvenanceFile
     /// <summary>Some steps of a record in the sidecar's shape, with the pieces they name.</summary>
     /// <param name="provenance">The record the pieces are listed in.</param>
     /// <param name="steps">The steps written.</param>
-    /// <param name="called">Each step's name, written with its number, or null.</param>
-    public static string Json(WorldProvenance provenance, IReadOnlyList<BuildStep> steps, Func<BuildStep, string>? called = null)
+    /// <param name="numbered">Whether each step carries its number and name.</param>
+    public static string Json(WorldProvenance provenance, IReadOnlyList<BuildStep> steps, bool numbered = false)
     {
         var named = steps.Select(step => step.Piece).ToHashSet();
         foreach (var piece in provenance.Pieces.Where(piece => named.Contains(piece.Id)))
             if (piece.Parent is { } parent) named.Add(parent);
-        return JsonSerializer.Serialize(Encode(provenance.Pieces.Where(piece => named.Contains(piece.Id)).ToList(), steps, called));
+        return JsonSerializer.Serialize(Encode(provenance.Pieces.Where(piece => named.Contains(piece.Id)).ToList(), steps, numbered));
     }
 
     /// <summary>Read the record back, or null for a folder without one or with one of another shape.</summary>
@@ -105,12 +107,12 @@ public static class WorldProvenanceFile
                     entry.Line is { } line ? Shape.Line(line.Points, line.HalfWidth) : null, Material: entry.Material, Use: entry.Use));
         foreach (var step in steps)
             provenance.AddStep(new BuildStep(step.Stage, step.Operation, IdOf(step.PieceSlot))
-                { Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Parts(step.Removed) });
+                { Move = step.Move, Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Parts(step.Removed) });
         return provenance;
     }
 
     private static List<StepPart> Parts(List<PartEntry>? parts) =>
-        [.. (parts ?? []).Select(part => new StepPart(part.Part, Columns(part.Blocks)))];
+        [.. (parts ?? []).Select(part => new StepPart(part.Part, Columns(part.Blocks)) { Block = part.Block is [var id, var data] ? (id, data) : null })];
 
     private static Dictionary<Column, CourseSet> Columns(IEnumerable<Run> runs) =>
         runs.SelectMany(run => ColumnRect.FromLast(run.MinX, run.Z, run.MaxX, run.Z).Cells().Select(cell => (Cell: cell, Courses: CoursesOf(run))))
@@ -118,7 +120,7 @@ public static class WorldProvenanceFile
 
     private static Sidecar Encode(WorldProvenance provenance) => Encode(provenance.Pieces, provenance.Steps);
 
-    private static Sidecar Encode(IReadOnlyList<Piece> listed, IReadOnlyList<BuildStep> built, Func<BuildStep, string>? called = null)
+    private static Sidecar Encode(IReadOnlyList<Piece> listed, IReadOnlyList<BuildStep> built, bool numbered = false)
     {
         var slots = new OrderedDictionary<PieceId, int>();
         int SlotOf(PieceId piece)
@@ -131,7 +133,7 @@ public static class WorldProvenanceFile
         foreach (var piece in listed) if (piece.Parent is { } parent) SlotOf(parent);
         var steps = built.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
             Encode(step.Laid), Encode(step.Coloured), Encode(step.Removed),
-            called is null ? null : step.Index + 1, called?.Invoke(step))).ToList();
+            numbered ? step.Index + 1 : null, numbered ? step.Called : null, step.Move)).ToList();
         var placed = listed.ToDictionary(piece => piece.Id);
         var pieces = slots.Keys.Select(id =>
         {
@@ -148,7 +150,7 @@ public static class WorldProvenanceFile
     }
 
     private static List<PartEntry>? Encode(IReadOnlyList<StepPart> parts) =>
-        parts.Count == 0 ? null : [.. parts.Select(part => new PartEntry(part.Name, Runs(part.Columns)))];
+        parts.Count == 0 ? null : [.. parts.Select(part => new PartEntry(part.Name, Runs(part.Columns), part.Block is { } block ? [block.Id, block.Data] : null))];
 
     private static List<Run> Runs(IReadOnlyDictionary<Column, CourseSet> columns)
     {
