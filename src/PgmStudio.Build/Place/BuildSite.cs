@@ -21,7 +21,7 @@ public sealed class BuildSite
     private readonly Lazy<Columns> protectedGround;
     private readonly Lazy<IReadOnlyDictionary<string, Columns>> regions;
     private readonly Lazy<Func<int, int, bool>> goalGround;
-    private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>> barred = [];
+    private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, int?, string?>> barred = [];
     private PlacedSoFar? placed;
     private int staged;
 
@@ -117,7 +117,7 @@ public sealed class BuildSite
     public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
 
     /// <summary>Which line keeps the plants or water <paramref name="id"/> off a column of <paramref name="ground"/>, if any.</summary>
-    public Func<Column, string?> Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
+    public Func<Column, int?, string?> Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
     {
         var lines = PlacementRules.ForCover(kind, id, Lines);
         var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
@@ -128,7 +128,7 @@ public sealed class BuildSite
         {
             Stands = (named, parts, seen, lowest) => PiecePlaces.Stands(Log, World, Regions, Enclosures, Map.Options.StackWater, named, parts, seen, lowest),
         });
-        return barred[key] = column => !ground.TryGetValue(column, out var over) ? null : stops(column, over)?.Name ?? rest.Bars(column)?.Id;
+        return barred[key] = (column, at) => !ground.TryGetValue(column, out var over) ? null : stops(column, at ?? over)?.Name ?? rest.Bars(column, at)?.Id;
     }
 
     private IReadOnlyDictionary<string, Columns> RegionsNow() => DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures,

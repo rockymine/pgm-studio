@@ -26,7 +26,8 @@ public static class PaintRuleReader
         foreach (var rule in layout?.Paint ?? [])
         {
             if (rule.Off) continue;
-            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || things.ContainsKey(named)));
+            var grows = PaintRuleFields.Grows(rule, things, halls);
+            late |= !grows && (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || things.ContainsKey(named)));
             if (rule.Material is null && rule.Biome is null) continue;
             TerrainMaterial? material;
             BiomeField? biome;
@@ -38,15 +39,15 @@ public static class PaintRuleReader
             catch (System.Text.Json.JsonException) { continue; }
             var target = PaintRuleFields.TargetOf(rule, things, halls);
             if (material is null && target is not null) continue;
-            List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskReader.MaskOf).OfType<Mask>()];
+            List<Mask> masks = [.. MaskReader.MasksOf(rule.Masks, rule.Id)];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
             IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Biome = target is null ? biome : null, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
                 Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, things, halls),
-                Label = material is not null && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
+                Label = material is not null && !grows && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }
         return rules;
@@ -68,7 +69,7 @@ public static class PaintRuleReader
         }
         catch (System.Text.Json.JsonException exception) { return ([], [$"`masks` will not read: {exception.Message}"]); }
         var wrong = FieldCheck.Of(PaintRuleFields.Rows, layout!).Select(finding => finding.Message).ToList();
-        return wrong.Count > 0 ? ([], wrong) : ([.. layout!.Paint![0].Masks!.Select(MaskReader.MaskOf).OfType<Mask>()], []);
+        return wrong.Count > 0 ? ([], wrong) : ([.. MaskReader.MasksOf(layout!.Paint![0].Masks, layout.Paint[0].Id)], []);
     }
 
     /// <summary>The rules a house style states that are switched on, in order.</summary>
@@ -83,7 +84,7 @@ public static class PaintRuleReader
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(material, [.. (StylePaintFields.Named(rule, house).Masks ?? []).Select(MaskReader.MaskOf).OfType<Mask>()], rule.Id));
+            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(StylePaintFields.Named(rule, house).Masks, rule.Id)], rule.Id));
         }
         return rules;
     }

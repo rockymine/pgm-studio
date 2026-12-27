@@ -21,19 +21,20 @@ public sealed class AskedMasks
     public AskedMasks(IReadOnlyList<PlacementRuleJson> lines, IReadOnlyDictionary<Column, int> ground, MaskSurroundings around)
     {
         (this.ground, this.around) = (ground, around);
-        asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select(stated => (stated, MaskReader.MaskOf(stated)!.Read(around))).ToArray()))];
+        asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select((stated, index) => (stated, MaskReader.MaskOf(stated, line.Id, index)!.Read(around))).ToArray()))];
     }
 
     /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
-    public (PlacementRuleJson Line, int Mask)? Stops(Column column, int from, int to, bool raised = false)
+    public (PlacementRuleJson Line, int Mask)? Stops(Column column, int from, int to, bool raised = false, int? at = null)
     {
         if (asked.Count == 0 || !ground.TryGetValue(column, out var over)) return null;
+        over = at ?? over;
         if (known.TryGetValue((column, from, to), out var before)) return before;
         var slope = TerrainProfile.LedgeSlope((dx, dz) => ground.TryGetValue(column.Shifted(dx, dz), out var beside) ? beside - 1 : over - 1);
         var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Thing: (from, to, PgmStudio.Measures.Space.LookedDownTo(raised, from))).At(over - 1);
         foreach (var (line, masks) in asked)
-            for (var at = 0; at < masks.Length; at++)
-                if (!masks[at].Read.Holds(in position)) return known[(column, from, to)] = (line, at);
+            for (var index = 0; index < masks.Length; index++)
+                if (!masks[index].Read.Holds(in position)) return known[(column, from, to)] = (line, index);
         return known[(column, from, to)] = null;
     }
 
@@ -47,7 +48,7 @@ public sealed class AskedMasks
     {
         foreach (var line in lines.Where(line => line.Parts is not null))
         {
-            var masks = line.Masks!.Select(stated => MaskReader.MaskOf(stated)!.Read(around)).ToList();
+            var masks = MaskReader.MasksOf(line.Masks, line.Id).Select(mask => mask.Read(around)).ToList();
             var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, StampParts.Of(piece.Kind, part)))).Select(at => at.Block).ToList();
             var passing = places.Count(at => Mask.AllHold(masks, new MaskPosition((at.X, at.Z), around.SampleOf(at.X, at.Z), ground.GetValueOrDefault((at.X, at.Z)) - 1, Around: around).At(at.Y)));
             var least = line.Share ?? 1;
@@ -58,7 +59,7 @@ public sealed class AskedMasks
     }
 
     /// <summary>The line that keeps a plant or water out of a column, or null.</summary>
-    public PlacementRuleJson? Bars(Column column) => ground.TryGetValue(column, out var over) && Stops(column, over, over) is var (line, _) ? line : null;
+    public PlacementRuleJson? Bars(Column column, int? at = null) => ground.TryGetValue(column, out var over) && Stops(column, at ?? over, at ?? over, at: at) is var (line, _) ? line : null;
 
     /// <summary>What keeps a foot from standing, told of one piece, or null.</summary>
     public Finding? Declines(IEnumerable<Column> foot, PieceId piece, int from, int to, bool raised)

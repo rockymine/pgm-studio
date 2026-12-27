@@ -36,13 +36,13 @@ public sealed class MaskJson
     /// <summary>Whether the places without such a block pass instead.</summary>
     [JsonPropertyName("not"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Not { get; set; }
 
-    /// <summary>What a field is drawn from; absent, 1.</summary>
+    /// <summary>What a field is drawn from; absent, a number made of the rule's id and the mask's place.</summary>
     [JsonPropertyName("seed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public uint? Seed { get; set; }
 
-    /// <summary>The width of a cell in blocks.</summary>
+    /// <summary>The width of a cell in blocks; absent, a <c>cell</c> is one block.</summary>
     [JsonPropertyName("cellSize"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? CellSize { get; set; }
 
-    /// <summary>How far a <c>cell</c> leaves its square, 0 to 100; absent, 100.</summary>
+    /// <summary>How far a <c>cell</c> leaves its square, 0 to 100; absent, 100, and 0 without a <c>cellSize</c>.</summary>
     [JsonPropertyName("jitter"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Jitter { get; set; }
 
     /// <summary>How many blocks the edge of a <c>cell</c> wanders; absent, 0.</summary>

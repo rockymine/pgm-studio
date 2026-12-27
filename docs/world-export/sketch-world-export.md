@@ -167,6 +167,10 @@ each connected patch of it with fewer columns. A rule `of` a house, tree, boulde
 `paint:rule:<id>` over its blocks, laid after everything stands with every rule after it; the piece's record takes the
 painted blocks, so it still stands whole. The floor inside a house's walls is recorded as `floor` whether a surface is laid over the foundation or not.
 
+**A paint rule that lays into the air is a step of the last stage.** Its piece is `flora:<id>#<image>`, which owns its
+blocks. `Growing` lays these rules one after the other over the finished map, before the snow, and `Growing.Stands`
+holds what Minecraft asks of each plant.
+
 **The biome is a step that holds no block.** `biome:biome#0` says that the map or a paint rule states a biome and that it was laid.
 The biomes themselves are in the region files, one for each column.
 

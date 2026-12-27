@@ -116,7 +116,7 @@
             @foreach (var (field, label, unset) in FieldsOf(kind))
             {
               <Field Label="@label" Half>
-                <NumberField Value="@(Number(mask, field) ?? unset)" Min="0" ValueChanged="v => SetNumber(at, field, v)" />
+                <NumberField Value="@(Number(mask, field) ?? unset)" placeholder="Automatic" Min="0" ValueChanged="v => SetNumber(at, field, v)" OnCleared="() => SetNumber(at, field, null)" />
               </Field>
             }
           </div>
