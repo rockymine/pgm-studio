@@ -32,6 +32,32 @@ public sealed class GroundPiecesTests
 
     private static readonly MapIntent Turned = new() { Symmetry = new Fold(FoldMode.Rot180) };
 
+    // A gate of two legs under a beam and a post under the land, each with its turned copy.
+    private const string Gate = """
+        {"things":[{"id":"gate","kind":"object"},{"id":"prop","kind":"object"}],"layers":[
+          {"id":"ground","base_y":0,"layout":{"shapes":[
+            {"id":"land","type":"rectangle","operation":"add","min_x":-20,"min_z":4,"max_x":20,"max_z":40,"height":12}],"groups":[]}},
+          {"id":"legs","base_y":12,"thing":"gate","layout":{"shapes":[
+            {"id":"left","type":"rectangle","operation":"add","min_x":0,"min_z":10,"max_x":2,"max_z":13,"height":6},
+            {"id":"right","type":"rectangle","operation":"add","min_x":9,"min_z":10,"max_x":11,"max_z":13,"height":6}],"groups":[]}},
+          {"id":"beam","base_y":18,"thing":"gate","layout":{"shapes":[
+            {"id":"top","type":"rectangle","operation":"add","min_x":0,"min_z":10,"max_x":11,"max_z":13,"height":2}],"groups":[]}},
+          {"id":"timber","base_y":3,"thing":"prop","layout":{"shapes":[
+            {"id":"post","type":"rectangle","operation":"add","min_x":-10,"min_z":20,"max_x":-9,"max_z":21,"height":4}],"groups":[]}}]}
+        """;
+
+    [Test]
+    [Arguments("gate", 2 * (2 * 2 * 3 * 6 + 11 * 3 * 2))]
+    [Arguments("prop", 2 * 4)]
+    public async Task A_thing_is_recorded_with_every_block_of_every_layer(string thing, int blocks)
+    {
+        var map = PieceReader.Read(Gate, Turned);
+        var piece = map.Ground.DrawnPieces.Single(drawn => drawn.Id == thing);
+        var recorded = WorldBuilder.BuildOn(map).Provenance.WholeOf(new PieceId(piece.Kind, piece.Id, 0));
+
+        await Assert.That(recorded.Sum(column => column.Value.Courses().Count())).IsEqualTo(blocks);
+    }
+
     [Test]
     public async Task The_moves_of_the_pieces_put_together_are_the_moves_the_ground_was_solved_by()
     {
