@@ -8,7 +8,7 @@ namespace PgmStudio.Build.Tests;
 
 /// <summary>
 /// The dressing pass's rule ids as the catalogue serves them. The standoff's numbers live once, on the prop
-/// kinds (<see cref="PlacedProp.RouteStandoff"/>) — so the sentence <c>GET /api/rules</c> answers for
+/// kinds (<see cref="PropCriteria.RoadLeast"/>) — so the sentence <c>GET /api/rules</c> answers for
 /// DR-ROAD, which is this assembly's docstring, must carry those values and not a stale transcription.
 /// </summary>
 public sealed class DressingRulesTests
@@ -19,7 +19,7 @@ public sealed class DressingRulesTests
         var road = RuleCatalog.Read([typeof(DressingRules).Assembly])
             .Single(rule => rule.Rule == DressingRules.RoadStandoff);
 
-        await Assert.That(road.Means).Contains($"A tree or an object stands less than {new TreeProp().RouteStandoff} blocks from a road");
+        await Assert.That(road.Means).Contains($"A tree or an object stands less than {PropCriteria.RoadLeast} blocks from a road");
         await Assert.That(road.Fix).IsNotNull();
     }
 
