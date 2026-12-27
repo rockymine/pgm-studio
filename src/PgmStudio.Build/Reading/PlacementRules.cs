@@ -39,7 +39,7 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
 
     /// <summary>The masked lines of a thing laid on a stated course: none of the ground under it.</summary>
-    public IReadOnlyList<PlacementRuleJson> Aloft => [.. Masked.Where(line => line != PlacementRules.SteepGround)];
+    public IReadOnlyList<PlacementRuleJson> Aloft => [.. Masked.Where(line => line.Id != PlacementRules.SteepGround.Id)];
 
     /// <summary>Whether any line keeps the thing, of <paramref name="kind"/>, off a fluid.</summary>
     public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name)

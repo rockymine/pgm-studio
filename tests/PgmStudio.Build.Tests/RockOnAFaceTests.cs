@@ -16,15 +16,15 @@ public sealed class RockOnAFaceTests
 {
     private const string Line = "boulder off steep ground";
 
-    /// <summary>A shelf 20 high that drops 12 blocks east of <c>x</c> 31.</summary>
-    private static (VoxelWorld World, Dictionary<Column, int> Top) Ledge()
+    /// <summary>A shelf <paramref name="shelf"/> high that drops to 8 east of <c>x</c> 31.</summary>
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Ledge(int shelf = 20)
     {
         var world = new VoxelWorld();
         var top = new Dictionary<Column, int>();
         for (var z = 0; z < 60; z++)
         for (var x = 0; x < 60; x++)
         {
-            var height = x <= 31 ? 20 : 8;
+            var height = x <= 31 ? shelf : 8;
             for (var y = 0; y < height; y++) world.SetBlock(x, y, z, Blocks.Stone);
             top[(x, z)] = height;
         }
@@ -67,6 +67,24 @@ public sealed class RockOnAFaceTests
 
         await Assert.That(Steep(placed)).IsNull();
         await Assert.That(placed.Boulders).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_line_of_the_map_with_the_same_id_states_its_own_angle_and_stays_the_studios_rule()
+    {
+        PlacementRuleJson[] lines = [new() { Id = Line, For = [PieceKinds.Boulder], Masks = [new PaintMaskJson { Kind = MaskKinds.Slope, To = 80 }] }];
+        var (gentle, gentleTop) = Slope(70);
+        var (sheer, sheerTop) = Ledge(200);
+        var (aloft, aloftTop) = Ledge(200);
+
+        var stands = Decorator.Decorate(gentle, Context(gentleTop, [Crag(30)], lines));
+        var refused = Decorator.Decorate(sheer, Context(sheerTop, [Crag(29)], lines));
+        var stated = Decorator.Decorate(aloft, Context(aloftTop, [Crag(29, course: 210)], lines));
+
+        await Assert.That(stands.Boulders).IsEqualTo(1);
+        await Assert.That(Steep(refused)!.Rule).IsEqualTo(DressingRules.BoulderOnAFace);
+        await Assert.That(Steep(stated)).IsNull();
+        await Assert.That(stated.Boulders).IsEqualTo(1);
     }
 
     [Test]
