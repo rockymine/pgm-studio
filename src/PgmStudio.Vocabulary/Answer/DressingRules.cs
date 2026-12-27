@@ -143,10 +143,8 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
-    /// <summary>The slope under a boulder is at least the angle at which its theme paints a cliff, or 30 degrees
-    /// where the theme has no band stack by slope, or more than 45 degrees.</summary>
-    /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
-    /// and the angle at which the theme paints a cliff.</remarks>
+    /// <summary>The ground under a boulder is inclined more than 60 degrees at one of its columns.</summary>
+    /// <remarks>Move the boulder in <c>dressing.props</c>, or give a placement line of the same name that lets it stand.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 

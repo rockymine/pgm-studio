@@ -43,7 +43,7 @@ public sealed class AskedMasks
     {
         foreach (var column in foot)
             if (Stops(column, from, to) is var (line, mask))
-                return new Finding(DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
+                return new Finding(line == PlacementRules.SteepGround ? DressingRules.BoulderOnAFace : DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
                     Severity.Decline, Subjects: [piece.Unit]) { Name = line.Id };
         return null;
     }

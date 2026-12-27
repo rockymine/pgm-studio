@@ -129,7 +129,7 @@ the record (`WorldProvenance.ColumnsOf`).
 objects, chests and stated houses: ground under every column of the foot, and how many columns the foot keeps from each
 goal, room, door lane, house, road, fluid, rock and chest. `TreeCriteria` adds the spacing of two trees and the soil
 under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the blocks a prop loses to other pieces.
-`PropChecks` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
+`Questions` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
 finished map answers the same criteria again. Two orbit images on one trunk column are one tree.
 
 **A drawn building is asked a part of the same list.** The columns of its walls need ground, and keep clear of every goal
@@ -268,7 +268,7 @@ does is not ported again.
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Build/Lay/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
-| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
+| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; a boulder with a column on ground over 60 degrees is declined as `DR-STEEP` | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
 | Snow | the `snow` stage (`SnowOverlay`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
@@ -417,7 +417,7 @@ read with trees, plants and water left out:
 | D34 | What happens to duplicate rules | **removed:** `EX2` and `WX17` stay, `PL2` and `PL8` go, their ids never reused |
 | D35 | How far a boulder may meet a path | **by one block at its edge,** the path staying passable |
 | D36 | What a place gains for the stepwise ground | **an optional kind and an optional height, and nothing else;** step parameters stay in the board script |
-| D37 | How steep a boulder may lie | **up to 45°;** steeper ground is a face, where `DR-STEEP` refuses it. On the seven walked maps 16 of the 19 rocks laid at the slope's angle sat at 0–41°, and the three over 45° (51°, 56°, 66°) would not be placed |
+| D37 | How steep a boulder may lie | **up to 45°,** changed on 27 December to 60° at every column under it (`boulder off steep ground`). On the seven walked maps 16 of the 19 rocks laid at the slope's angle sat at 0–41°, and the three over 45° (51°, 56°, 66°) would not be placed |
 | D38 | Where the lofted ground is stated (4 December 2026; supersedes `D29` and the second ground source) | **in the sketch document, built by the sketch's ground stage.** No build-source type, no hand-over format and no finish document beside the layout; three hybrid maps built over a hand-over are the exception, and they become stored sketch maps |
 | D39 | What the stepwise forms are in a sketch | **a road and a crest are polylines with `anchor_heights`, a flat is a polygon stating `level`, a loft is any of those with further `frames` (ordered), and the mesh is a polygon with `points` (unordered). No shape type is new.** A polygon with heights is a loft of one frame, so adding points to it makes a loft and no type changes A step is the build's word for laying one of them, never a document's |
 | D40 | What an underground section is in a sketch | **a polygon with the operation `enclose`,** beside `add` and `subtract`: the floor's outline, height, cover and entries are stated and the build derives the air, the surround, the roof and the lips. A natural cave stays a carve |

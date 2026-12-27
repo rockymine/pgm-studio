@@ -229,10 +229,6 @@ public static class PlacementQuestion
         public string? Refuses(Column column)
         {
             if (thing.Kind == PieceKinds.House) return RefusesHouse(column);
-            if (thing.Kind == PieceKinds.Boulder && thing.Prop is BoulderProp { Course: null }
-                && StatedCheck.Declines(SlopeCriteria.BoulderOffSteepGround, new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(column.X, column.Z, 1, 1), Name: thing.Id ?? "asked"), Ground) is not null)
-                return SlopeCriteria.BoulderOffSteepGround.Name;
-
             var form = FormFor(column);
             var aloft = thing.Prop is IPointPlacement { Course: not null };
             var copies = Frames(column).Select(frame => Copy(form, frame, aloft)).ToList();
@@ -269,7 +265,7 @@ public static class PlacementQuestion
 
         private string? Masked(IEnumerable<Column> foot, int from, int to)
         {
-            masks ??= new AskedMasks(counting.Masked, Ground, new MaskSurroundings(built.World, fold.Canonical, null, space.Record,
+            masks ??= new AskedMasks(thing.Prop is IPointPlacement { Course: not null } ? counting.Aloft : counting.Masked, Ground, new MaskSurroundings(built.World, fold.Canonical, null, space.Record,
                 (id, parts) => PiecePlaces.Of(space.Record, built.Enclosures ?? [], stacked, id, parts),
                 (named, parts, seen) => PiecePlaces.Stands(space.Record, built.World, space.Regions, built.Enclosures ?? [], stacked, named, parts, seen)));
             foreach (var cell in foot)

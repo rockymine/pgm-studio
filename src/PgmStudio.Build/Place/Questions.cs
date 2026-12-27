@@ -62,14 +62,12 @@ public static class Questions
         var (dressing, around) = (site.Dressing, site.Around);
         var first = seats[0].Ready.Piece;
         var aloft = prop is IPointPlacement { Course: not null };
-        if (first.Id.Kind == PieceKinds.Boulder && !aloft && Lies(dressing, prop, first) is { } steep) return asked.Declines(steep);
-
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
         if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, dressing.Context.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
         var ground = dressing.Context.GroundFor(prop);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],
-            seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks));
+            seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks, aloft));
     }
 
     private static bool BuildingKeptOff(Placing asked)
@@ -100,15 +98,16 @@ public static class Questions
     private static Finding? Stops(BuildSite site, CountingLines counting,
         IReadOnlyList<(Space Over, List<(Piece, BuildStep)> Images, IReadOnlyList<Criterion> Rows)> feet,
         IEnumerable<(Piece Piece, IEnumerable<Column> Foot, IReadOnlyDictionary<Column, int> Ground, IEnumerable<int> Courses)> standing,
-        List<Finding> remarks)
+        List<Finding> remarks, bool aloft = false)
     {
         foreach (var (over, images, rows) in feet)
             if (Asking.Stops(over, images, remarks, rows) is { } stopped) return stopped;
         AskedMasks? masks = null;
         foreach (var (piece, foot, ground, courses) in standing)
         {
-            masks ??= new AskedMasks(counting.Masked, ground, site.Around);
-            if (Masked(masks, piece, foot, ground, courses) is { } stopped) return stopped;
+            masks ??= new AskedMasks(aloft ? counting.Aloft : counting.Masked, ground, site.Around);
+            if (Masked(masks, piece, foot, ground, courses) is { } stopped
+                && (stopped.Rule != DressingRules.BoulderOnAFace || TurnsAway(stopped, remarks, out _))) return stopped;
         }
         return null;
     }
@@ -167,17 +166,6 @@ public static class Questions
     /// <summary>The columns a prop is asked by before it is laid.</summary>
     public static IReadOnlyList<Column> FootOf(PropSite seat) =>
         [.. Footed(seat).Where(at => at.Part == StampParts.Foot).Concat(seat.FootUnderWorld).Select(at => new Column(at.Block.X, at.Block.Z)).Distinct()];
-
-    private static Finding? Lies(DressingSite site, PlacedProp prop, Piece piece)
-    {
-        var (context, drawn) = (site.Context, ((IPointPlacement)prop).ToFrame().Origin);
-        var stated = new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(drawn.X, drawn.Z, 1, 1), Name: piece.Id.Unit);
-        Finding? Fails(Criterion criterion) => StatedCheck.Declines(criterion, stated, context.GroundFor(prop));
-        if (Fails(SlopeCriteria.BoulderOffSteepGround) is { } steep) return PropAnswers.TurnsAway(steep, site.Answers, out var decline) ? decline : null;
-        if (context.SteepAngleAt?.Invoke(prop.Layer, drawn.X, drawn.Z) is { } cliff
-            && Fails(SlopeCriteria.BoulderOffTheSteepBand with { Limits = [Limit.Most(nameof(SlopeCriteria.ThemeMost), cliff - 1, MeasureUnit.Degrees)] }) is { } painted) site.Answers.Add(painted);
-        return null;
-    }
 
     private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, MaskSurroundings around, Func<PartBlock, bool> always,
         Func<PropSite, IEnumerable<PartBlock>>? besides = null) =>

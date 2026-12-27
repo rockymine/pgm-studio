@@ -688,7 +688,7 @@ that use whose only blocks of its own are the stone that levels its ground.
 use, and one on `Subject.Each(PieceKinds.House)` of every house, a spawn and a wool room included.
 
 **A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, how far the ground
-rises under it and how deep its site has to be dug. `PropChecks` asks it the criteria of a prop on its walls and eaves. The recipe of a building reads the same site (`SiteReadings.House`), and its
+rises under it and how deep its site has to be dug. The catalogue row names what it is asked, in order (`Questions`): distances and masks are asked on its walls and eaves. The recipe of a building reads the same site (`SiteReadings.House`), and its
 stamp carries the ground it digs as the part `opened`.
 
 **Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and

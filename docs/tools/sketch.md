@@ -234,6 +234,10 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 `across`: `GET /api/rules?measure=distance` gives the line of each row as `statement`, and the group `placement` of
 `GET /api/examples` states them.
 
+**A boulder keeps off steep ground by a line too.** `boulder off steep ground` holds a `slope` mask of at most 60
+degrees, asked at every column of the foot (`DR-STEEP`). A line of the map with the same `id` takes its place, and one
+without masks lets the boulder stand. A boulder on a stated height is not asked.
+
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
 kind, a use, the id of a prop or the name of a style. A studio id takes the place of that row, a line without masks
 exempts, and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
