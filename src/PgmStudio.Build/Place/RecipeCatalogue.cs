@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Recipes.Clouds;
 using PgmStudio.Build.Recipes.Boulders;
@@ -29,7 +30,7 @@ public static class RecipeCatalogue
         new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall), Reads: SiteReadings.Wall),
         new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(StructureRecipes.IronCube), Reads: SiteReadings.OnLaidGround),
-        new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipes.Build), Reads: SiteReadings.Chest, Asks: OfProps, Notes: PropOperations.Noted),
+        new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipe.Build), Reads: ChestSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(StructureRecipes.RedstoneLine)),
         new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build), Reads: SiteReadings.Outline),
         new(PieceKinds.ZoneWater, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ZoneWaterSettings>(ZoneWaterRecipe.Build), Reads: SiteReadings.ZoneWater),

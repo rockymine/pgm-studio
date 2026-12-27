@@ -110,7 +110,7 @@ public static class MaterialCheck
 
     private static Findings Loadouts(string layoutJson)
     {
-        try { Build.ChestLoadouts.OfSketch(layoutJson); return Findings.None; }
+        try { PgmStudio.Build.Recipes.Chests.ChestLoadouts.OfSketch(layoutJson); return Findings.None; }
         catch (DressingParseException fault) { return new List<Finding> { fault.Finding }; }
     }
 

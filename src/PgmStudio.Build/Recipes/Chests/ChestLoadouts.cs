@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Reading;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Chests;
 
 /// <summary>The loadouts a map's stamped chests hold, by role: the map's own copy where its sketch states one, else the library seed's.</summary>
 public sealed class ChestLoadouts(IReadOnlyDictionary<string, IReadOnlyList<ChestItem>> stated)

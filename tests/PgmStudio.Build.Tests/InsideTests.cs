@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Lay;
@@ -69,7 +70,7 @@ public sealed class InsideTests
         var (world, record) = Standing();
         var chest = new Piece(new PieceId(PieceKinds.Chest, "loot", 0), new Placement(new Frame((9, 0)), new Height.Absolute(Floor + 1)), House);
 
-        Placer.Place(world, record, ChestRecipes.Chest([]), chest);
+        Placer.Place(world, record, ChestRecipe.Chest([]), chest);
 
         await Assert.That(world.GetBlock(9, Floor + 1, 0).Id).IsEqualTo(Blocks.Chest);
         await Assert.That(Contents.Foreign(record, House)).IsEmpty();

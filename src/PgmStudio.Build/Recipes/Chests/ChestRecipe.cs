@@ -6,10 +6,10 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using fNbt;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Chests;
 
 /// <summary>What every built chest is laid from, opening to the north, and the item stacks it holds.</summary>
-public static class ChestRecipes
+public static class ChestRecipe
 {
     /// <summary>One chest holding <paramref name="items"/>, as the part called <paramref name="part"/>.</summary>
     public static Stamp Chest(IReadOnlyList<ChestItem> items, string part = StampParts.Chest) =>

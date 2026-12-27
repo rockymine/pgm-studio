@@ -140,11 +140,6 @@ public static class SiteReadings
         return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, frame.ToMap(ObserverRecipe.Footprint(sides)), course)), ObserverRecipe.Default(sides, name, authors, intent.Gamemodes));
     }
 
-    /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
-    public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)
-        : new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
-        : OnFoot(site, piece, settings, ChestRecipes.Build(settings));
-
     /// <summary>A stated recipe at its course, or its height over the lowest ground or bed under its foot.</summary>
     public static SiteReading Stated(BuildSite site, Piece piece)
     {

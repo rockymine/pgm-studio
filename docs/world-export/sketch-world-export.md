@@ -314,7 +314,7 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 ### 2a. Wool-cage chests
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
-house states the cells they stand on. Both are the one chest recipe (`ChestRecipes.Chest`), holding the library
+house states the cells they stand on. Both are the one chest recipe (`ChestRecipe.Chest`), holding the library
 loadouts `wool lower` and `wool upper`: the map's own copy under the layout's `loadouts`, else the seed
 folder's `loadouts.json`. A "row" = 9 slots. The stacks below are the seed's.
 
@@ -345,7 +345,7 @@ pair asks for is bounded by the terrain the board has, not by a slab the stamper
 is a core's all the same.
 
 **A defence chest stands on the ground under the goal** unless its `loot` is switched off, at the footprint's centre, in the air the goal
-floats over, with the block over it left air so the lid opens (`ChestRecipes.Defence`, placed on the ground); a defender
+floats over, with the block over it left air so the lid opens (`ChestRecipe.Defence`, placed on the ground); a defender
 reaches it from any side of the monument. It fronts south on the authored goal and turns with each copy. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
 (`docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
@@ -657,8 +657,8 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
-| `ChestRecipes.Chest` | `chest` | a decoration chest |
-| `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
+| `ChestRecipe.Chest` | `chest` | a decoration chest |
+| `ChestRecipe.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `WoolSpawnRecipe.Build` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
 | `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the decoration |

@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using fNbt;
-using static PgmStudio.Build.ChestRecipes;
+using static PgmStudio.Build.Recipes.Chests.ChestRecipe;
 
 namespace PgmStudio.Build.Recipes.WoolSpawns;
 

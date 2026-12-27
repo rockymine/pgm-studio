@@ -51,13 +51,6 @@ public sealed record ControlPointSettings(int Size, string Shape, string? Layer 
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
 public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 
-/// <summary>What a chest states.</summary>
-/// <param name="Items">What it holds.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
-/// <param name="Lid">Whether the block over it is cleared.</param>
-/// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
-public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
-
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
 /// <param name="Yaw">The way it faces, or null for south.</param>

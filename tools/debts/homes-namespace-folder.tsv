@@ -3,7 +3,6 @@
 src/PgmStudio.Build/Place/AskedMasks.cs	-	1
 src/PgmStudio.Build/Place/Asking.cs	-	1
 src/PgmStudio.Build/Place/BuildSite.cs	-	1
-src/PgmStudio.Build/Place/ChestLoadouts.cs	-	1
 src/PgmStudio.Build/Place/DestroyableBlocks.cs	-	1
 src/PgmStudio.Build/Place/DressingContext.cs	-	1
 src/PgmStudio.Build/Place/DressingLimits.cs	-	1
@@ -27,7 +26,6 @@ src/PgmStudio.Build/Place/RecipeCatalogue.cs	-	1
 src/PgmStudio.Build/Place/RecipeOperations.cs	-	1
 src/PgmStudio.Build/Place/RecipeSettings.cs	-	1
 src/PgmStudio.Build/Place/Recipes/CaveRecipes.cs	-	1
-src/PgmStudio.Build/Place/Recipes/ChestRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/FluidRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/GoalRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ObserverRecipe.cs	-	1

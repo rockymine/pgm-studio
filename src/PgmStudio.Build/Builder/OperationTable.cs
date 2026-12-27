@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
