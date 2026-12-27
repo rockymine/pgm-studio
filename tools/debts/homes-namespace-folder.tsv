@@ -35,7 +35,6 @@ src/PgmStudio.Build/Place/Recipes/ScoreBoxRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/SignRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StageCopyRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StatedRecipe.cs	-	1
-src/PgmStudio.Build/Place/Recipes/StructureRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ZoneWaterRecipe.cs	-	1
 src/PgmStudio.Build/Place/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Place/SeedFolder.cs	-	1

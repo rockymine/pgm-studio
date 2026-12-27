@@ -46,12 +46,6 @@ public sealed record CoreSettings(int Size, int Height, int Shell, bool OpenTop 
 /// <param name="Falls">How far the ground falls under each column, once read.</param>
 public sealed record ControlPointSettings(int Size, string Shape, string? Layer = null, IReadOnlyList<ColumnCourse>? Falls = null) : IOnLayer;
 
-/// <summary>What a flag's banner states.</summary>
-/// <param name="Color">Its colour.</param>
-/// <param name="Yaw">The way it faces, or null for south.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record BannerSettings(string Color, double? Yaw = null, string? Layer = null) : IOnLayer;
-
 /// <summary>What a goal's sky marker states.</summary>
 /// <param name="Color">The colour of its wool.</param>
 /// <param name="Width">Its columns along x.</param>

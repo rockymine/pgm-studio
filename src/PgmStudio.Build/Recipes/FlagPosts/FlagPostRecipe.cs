@@ -5,13 +5,13 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using fNbt;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.FlagPosts;
 
-/// <summary>What the structures of a match are built of, each facing north in its own frame.</summary>
-public static class StructureRecipes
+/// <summary>What a flag's post is laid from.</summary>
+public static class FlagPostRecipe
 {
     /// <summary>A flag's standing banner, turned to its yaw.</summary>
-    public static Stamp Banner(BannerSettings banner) =>
+    public static Stamp Build(BannerSettings banner) =>
         new([new StampPart(StampParts.Banner, [new LaidBlock(0, 0, 0, Blocks.StandingBanner, BlockGeometry.Standing(banner.Yaw ?? 0))],
         [
             new NbtCompound

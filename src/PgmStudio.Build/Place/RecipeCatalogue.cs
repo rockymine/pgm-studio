@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.FlagPosts;
 using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Walls;
@@ -42,7 +43,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Destroyable, [typeof(DestroyableSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.InMaterial<DestroyableSettings>(GoalRecipes.Destroyable)),
         new(PieceKinds.Core, [typeof(CoreSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreSettings>(GoalRecipes.Core)),
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(GoalRecipes.ControlPoint), Reads: SiteReadings.ControlPoint),
-        new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(StructureRecipes.Banner)),
+        new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(FlagPostRecipe.Build)),
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(GoalRecipes.Marker), Reads: SiteReadings.OverBuildHeight),
         new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build)),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: SiteReadings.ScoreBox),
