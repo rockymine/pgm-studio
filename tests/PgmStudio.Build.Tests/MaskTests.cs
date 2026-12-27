@@ -114,7 +114,7 @@ public sealed class MaskTests
 
     private static MaskPosition Over(WorldProvenance record, int x, int y, int z) =>
         new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(new VoxelWorld(), (atX, atZ) => (atX, atZ), Record: record,
-            Stands: (named, _, seen) => new Space(record).Holding(Other.Called(named), seen))).At(y);
+            Stands: (named, _, seen, lowest) => new Space(record).Holding(Other.Called(named), seen, lowest: lowest))).At(y);
 
     private static bool Reaches(WorldProvenance record, string named, double within, int x, int y, int z)
     {

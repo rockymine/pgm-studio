@@ -101,13 +101,13 @@ public sealed class BuildSite
     public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf, Stands);
 
     /// <summary>Which columns hold what a word names, by <see cref="PiecePlaces.Stands"/>.</summary>
-    public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen)
+    public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen, int lowest)
     {
         var regions = Array.IndexOf(PlayRegions.All, named) >= 0
             ? DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures, Terrain.SurfaceTop.Keys, Ground,
                 DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object))
             : null;
-        return PiecePlaces.Stands(Log, World, regions, Enclosures, Map.Options.StackWater, named, parts, seen);
+        return PiecePlaces.Stands(Log, World, regions, Enclosures, Map.Options.StackWater, named, parts, seen, lowest);
     }
 
     /// <summary>The blocks an id names, by <see cref="PiecePlaces.Of"/>.</summary>

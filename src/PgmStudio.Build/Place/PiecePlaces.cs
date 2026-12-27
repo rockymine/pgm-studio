@@ -50,10 +50,10 @@ public static class PiecePlaces
 
     /// <summary>Which columns hold what <paramref name="named"/> names, seen from <paramref name="seen"/>.</summary>
     public static Func<Column, (bool Holds, PieceId? Piece)> Stands(WorldProvenance log, VoxelWorld? world, IReadOnlyDictionary<string, Columns>? regions,
-        IReadOnlyList<Enclosure> halls, StackedWater? stacked, string named, IReadOnlyList<string>? parts, CourseSet seen)
+        IReadOnlyList<Enclosure> halls, StackedWater? stacked, string named, IReadOnlyList<string>? parts, CourseSet seen, int lowest = 0)
     {
         var space = new Space(log, world, Regions: regions);
-        return parts is null ? space.Holding(Other.Called(named), seen) : space.Holding(Of(log, halls, stacked, named, parts), seen);
+        return parts is null ? space.Holding(Other.Called(named), seen, lowest: lowest) : space.Holding(Of(log, halls, stacked, named, parts), seen, lowest);
     }
 
     /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>

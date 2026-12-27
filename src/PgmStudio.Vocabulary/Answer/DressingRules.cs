@@ -27,8 +27,8 @@ public static class DressingRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string SpansTheLand = "DR-SPAN";
 
-    /// <summary>A building overlaps a road and leaves the road in more separate runs than before, where cells of
-    /// road 2 blocks apart or less are one run.</summary>
+    /// <summary>A building overlaps a road or the air over it and leaves the road in more separate runs than before,
+    /// where cells of road 2 blocks apart or less are one run.</summary>
     /// <remarks>Either move the building in <c>dressing.props</c> off the road, or change the <c>points</c> of the
     /// road in <c>dressing.props</c> until the road ends at the building.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,

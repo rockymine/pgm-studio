@@ -24,12 +24,12 @@ public sealed class AskedMasks
     }
 
     /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
-    public (PlacementRuleJson Line, int Mask)? Stops(Column column, int from, int to)
+    public (PlacementRuleJson Line, int Mask)? Stops(Column column, int from, int to, bool raised = false)
     {
         if (asked.Count == 0 || !ground.TryGetValue(column, out var over)) return null;
         if (known.TryGetValue((column, from, to), out var before)) return before;
         var slope = TerrainProfile.LedgeSlope((dx, dz) => ground.TryGetValue(column.Shifted(dx, dz), out var beside) ? beside - 1 : over - 1);
-        var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Thing: (from, to)).At(over - 1);
+        var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Thing: (from, to, PgmStudio.Measures.Space.LookedDownTo(raised, from))).At(over - 1);
         foreach (var (line, masks) in asked)
             for (var at = 0; at < masks.Length; at++)
                 if (!masks[at].Read.Holds(in position)) return known[(column, from, to)] = (line, at);
@@ -40,10 +40,10 @@ public sealed class AskedMasks
     public PlacementRuleJson? Bars(Column column) => ground.TryGetValue(column, out var over) && Stops(column, over, over) is var (line, _) ? line : null;
 
     /// <summary>What keeps a foot from standing, told of one piece, or null.</summary>
-    public Finding? Declines(IEnumerable<Column> foot, PieceId piece, int from, int to)
+    public Finding? Declines(IEnumerable<Column> foot, PieceId piece, int from, int to, bool raised)
     {
         foreach (var column in foot)
-            if (Stops(column, from, to) is var (line, mask))
+            if (Stops(column, from, to, raised) is var (line, mask))
                 return new Finding(line.Id == PlacementRules.SteepGround.Id ? SlopeCriteria.BoulderOffSteepGround.Alias! : DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
                     Severity.Decline, Subjects: [piece.Unit]) { Name = line.Id };
         return null;

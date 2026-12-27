@@ -48,7 +48,7 @@ public abstract record PlacedProp
 }
 
 /// <summary>A piece placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
-public interface IPointPlacement
+public interface IPointPlacement : IStatedHeight
 {
     /// <summary>The turns a placement may state, in degrees clockwise.</summary>
     static readonly IReadOnlyList<int> Turns = [0, 90, 180, 270];
@@ -61,9 +61,6 @@ public interface IPointPlacement
 
     /// <summary>Its turn about its anchor in degrees, clockwise as the canvas draws it: 0, 90, 180 or 270.</summary>
     int Turn { get; }
-
-    /// <summary>How high it stands, or null for standing on the ground.</summary>
-    Height? Height { get; }
 
     /// <summary>The absolute course its height states, or null.</summary>
     int? Course { get; }

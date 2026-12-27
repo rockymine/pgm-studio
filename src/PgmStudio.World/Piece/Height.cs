@@ -17,6 +17,9 @@ public abstract record Height
     /// <summary>Its frame's y 0 at course <paramref name="Y"/>.</summary>
     public sealed record Absolute(int Y) : Height;
 
+    /// <summary>Whether it can hold its frame clear of the ground: at a course, or a difference over it.</summary>
+    [JsonIgnore] public bool Raised => this is Absolute or Area { Difference: > 0 } or Local { Difference: > 0 };
+
     /// <summary>The difference to the ground under the whole footprint; null for any other height.</summary>
     [JsonIgnore] public int? OverGround => (this as Area)?.Difference;
 
