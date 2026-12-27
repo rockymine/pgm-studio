@@ -7,9 +7,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 
-// Match phase body: edits the intent's match members: scoreLimit, timeLimit, respawn, lives, rage and killHeight.
-// A member never stated is left out, so the generator's default applies; one that was stated and is taken back is
-// written as its "no", since leaving it out keeps what the map has (docs/pgm/match.md §7). Edits patch the cascaded wizard's working Intent and mark it dirty.
+/// <summary>The Match step: a cleared rule is written as off.</summary>
 public partial class MatchPhase
 {
     [CascadingParameter] public ConfigureTool Wizard { get; set; } = default!;

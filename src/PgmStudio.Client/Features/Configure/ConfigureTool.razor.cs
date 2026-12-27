@@ -121,7 +121,7 @@ public partial class ConfigureTool : IDisposable
     {
         "info" => MetaValid(),
         "world" => fromSketch || Obj("symmetry") is not null,
-        "teams" => NonEmptyArray("teams"),
+        "teams" => NonEmptyArray("teams") || NonEmptyArray("starts"),
         "build" => Obj("build") is not null,
         _ when ConfigurePhases.IsObjective(phase.Id) => HasObjective(),
         // Every member of the match has a default, so a board that states none is a board that takes them.

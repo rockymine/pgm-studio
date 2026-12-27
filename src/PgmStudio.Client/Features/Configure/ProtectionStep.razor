@@ -10,7 +10,7 @@
       <Section Title="Spawn protection" Description="Drag a rectangle around a spawn with the rectangle tool. Several rectangles make one larger zone. Every other team gets a symmetry copy.">
         @{ var rows = Rows(); }
         <div class="panel-list">
-          @if (authored.Count == 0) { <EmptyState>No protection yet. Drag a rectangle around a spawn.</EmptyState> }
+          @if (authored.Count == 0) { <EmptyState>@(Wizard.Intent["starts"] is null ? "No protection yet. Drag a rectangle around a spawn." : "Starting points have no protection.")</EmptyState> }
           @foreach (var row in rows)
           {
             <ListRow Compact Selected="selectedRegionId == row.RegionId"

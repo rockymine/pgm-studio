@@ -13,10 +13,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 
-// Teams · step 1 ("Teams & island assignment"): create the teams (symmetry suggests the count) and
-// tag islands to them. Writes the intent's teams + maxPlayers slice, plus the islandTeams authoring aid.
-// The reused WorldCanvas runs in island-select mode (base layer only): selecting a team then clicking an
-// island tints it that team's colour. Orbit-fill mirrors team 0 onto the rest from the confirmed symmetry.
+/// <summary>The first Teams step: who plays, the teams and the islands each one owns.</summary>
 public partial class TeamAssignStep
 {
     [CascadingParameter] public ConfigureTool Wizard { get; set; } = default!;
@@ -41,7 +38,8 @@ public partial class TeamAssignStep
 
     // Teams the symmetry suggests = its orbit order (rot_90 → 4, mirror/rot_180 → 2); no symmetry → no suggestion.
     private int SuggestedCount => FoldModes.OfWord(symMode)?.Order() is > 1 and var order ? order : 0;
-    private bool ShowSuggestion => !dismissedSuggestion && teams.Count == 0 && SuggestedCount > 0;
+    private bool Alone => Wizard.Intent["starts"] is JsonArray;
+    private bool ShowSuggestion => !Alone && !dismissedSuggestion && teams.Count == 0 && SuggestedCount > 0;
     private IReadOnlyList<GameColors.Color> SuggestedColors => GameColors.FirstTeamColors(SuggestedCount);
     private int IslandsFor(string teamId) => islandTeams.Count(kv => kv.Value == teamId);
 
@@ -77,6 +75,22 @@ public partial class TeamAssignStep
             kv => kv.Key,
             kv => Hex(teams.FirstOrDefault(t => t.Id == kv.Value)?.Color ?? ""));
         await canvas.SetIslandTeamsAsync(map);
+    }
+
+    private async Task SetAlone(bool alone)
+    {
+        if (alone == Alone || WriteReason is not null) return;
+        if (alone)
+        {
+            foreach (var key in (string[])["teams", "spawns", "islandTeams"]) Wizard.Intent.Remove(key);
+            Wizard.Intent["starts"] = new JsonArray();
+            WriteMaxPlayers();
+        }
+        else Wizard.Intent.Remove("starts");
+        LoadFromIntent();
+        disagreements = ObjectiveTeams.Disagreements(Wizard.Intent, islands, islandTeams);
+        Wizard.MarkDirty();
+        await PaintIslands();
     }
 
     // ── teams ────────────────────────────────────────────────────────────────

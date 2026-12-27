@@ -66,6 +66,7 @@ public partial class ProtectionStep
     // A spawn no copy reaches keeps the protection it was loaded with, so a team's further spawn keeps its own.
     protected override void Write()
     {
+        if (Wizard.Intent["starts"] is not null) return;
         if (AuthoredSpawn is { } drawnSpawn) stored.Remove(drawnSpawn);
         foreach (var (key, rects) in stored) ghosts.TryAdd(key, rects);
 
