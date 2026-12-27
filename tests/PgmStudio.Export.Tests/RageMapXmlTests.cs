@@ -52,4 +52,20 @@ public sealed class RageMapXmlTests
         await Assert.That(xml).Contains("golden apple");
         await Assert.That(xml).DoesNotContain("sharpness");
     }
+
+    [Test]
+    public async Task A_map_that_already_states_rage_keeps_its_weapons_when_the_intent_says_nothing()
+    {
+        var doc = new Dictionary<string, object?>();
+        var spawns = new List<SpawnIntent> { new() { Team = "red", Point = new Pt(0, 8, 0) } };
+        IntentGenerator.Apply(doc, new MapIntent { Rage = true, Spawns = spawns });
+        var silent = new MapIntent { Spawns = spawns };
+        IntentGenerator.Apply(doc, silent);
+        var xml = MapXmlFile.Write(doc, isIntent: true, silent, worldBlocks: null, resources: []);
+
+        await Assert.That(xml).Contains("<rage");
+        await Assert.That(xml).Contains(">sharpness</enchantment>");
+        await Assert.That(xml).Contains(">power</enchantment>");
+        await Assert.That(xml).DoesNotContain("infinity");
+    }
 }

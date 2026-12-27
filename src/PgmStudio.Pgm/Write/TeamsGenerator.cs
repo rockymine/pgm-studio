@@ -63,7 +63,7 @@ public static class TeamsGenerator
         var kits = DocAccess.EnsureList(doc, "kits");
         kits.Clear();
         if (intent.Spawns.Count > 0)
-            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage == true));
+            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true));
     }
 
     private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf, bool rage) => new()
