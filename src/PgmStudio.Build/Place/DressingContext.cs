@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -35,7 +36,7 @@ public sealed record DressingContext(
     IReadOnlySet<PieceId>? DrawnPieces = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,
     IReadOnlyList<PlacementRuleJson>? Lines = null,
-    Func<string, string, IReadOnlyDictionary<Column, int>, AskedMasks>? Cover = null)
+    Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? Cover = null)
 {
     public DressingContext(IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, Fold.None) { }
@@ -50,11 +51,22 @@ public sealed record DressingContext(
         {
             Stands = (named, parts, seen) => PiecePlaces.Stands(site.Log, site.World, regions, site.Enclosures, options.StackWater, named, parts, seen),
         };
+        var asked = new Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>>();
+        Func<Column, string?> Cover(string kind, string id, IReadOnlyDictionary<Column, int> ground)
+        {
+            var lines = PlacementRules.ForCover(kind, id, options.Lines);
+            var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
+            if (asked.TryGetValue(key, out var known)) return known;
+            var (rows, masked) = PlacementRules.Split(lines, kind);
+            var stops = KeptColumns.Stops(new Space(site.Log, site.World, Regions: regions, Surface: ground), kind, 1, rows);
+            var rest = new AskedMasks(masked, ground, around);
+            return asked[key] = column => !ground.TryGetValue(column, out var over) ? null : stops(column, over)?.Name ?? rest.Bars(column)?.Id;
+        }
         return new DressingContext(terrain.Ground, options.Props, site.Map.Fold,
             DressingScope.GoalGroundAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.SteepAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
             options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions, options.Lines,
-            (kind, id, ground) => new AskedMasks(PlacementRules.ForCover(kind, id, options.Lines), ground, around));
+            Cover);
     }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>

@@ -34,16 +34,21 @@ public static class FloraOverlay
             var cells = CellsOf(drawn, carry).OrderBy(cell => cell.Z).ToList();
             var open = new HashSet<Column>();
             foreach (var cell in cells)
-                if (lines?.Bars(cell) is not { } line) open.Add(cell);
-                else (barred.TryGetValue(line.Id, out var held) ? held : barred[line.Id] = []).Add(cell);
+                if (lines?.Invoke(cell) is not { } line) open.Add(cell);
+                else (barred.TryGetValue(line, out var held) ? held : barred[line] = []).Add(cell);
             return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {
                 Masks = [new CellsMask(open), new ClaimMask(claims)],
             };
         }).ToList();
-        site.Answers.AddRange(barred.Select(held => new Finding(DressingRules.PlacementLine,
-            $"flora '{copies.Pieces[0].Id.Unit}' is bare in {Wording.Count(held.Value.Count, "column", "columns")} where '{held.Key}' does not hold, first at ({held.Value[0].X}, {held.Value[0].Z})",
-            Severity.Complaint, Subjects: [copies.Pieces[0].Id.Unit]) { Name = held.Key }));
+        if (barred.Count > 0 && covers.All(cover => cover.Masks.OfType<CellsMask>().First().Cells.Count == 0))
+        {
+            var (line, columns) = barred.MaxBy(held => held.Value.Count);
+            var unit = copies.Pieces[0].Id.Unit;
+            site.Answers.Add(new Finding(DressingRules.PlacementLine,
+                $"flora '{unit}' holds no plant: its columns are barred, {Wording.Count(columns.Count, "column", "columns")} of them by '{line}', first at ({columns[0].X}, {columns[0].Z})",
+                Severity.Complaint, Subjects: [unit]) { Name = line });
+        }
         return covers;
     }
 

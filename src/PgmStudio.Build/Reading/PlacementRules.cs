@@ -68,10 +68,9 @@ public static class PlacementRules
     /// <summary>The studio's lines for what grows and flows, asked column by column.</summary>
     public static IReadOnlyList<PlacementRuleJson> Cover { get; } =
     [
-        Kept(PropCriteria.PropOffDoorApproach, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.DoorApproach),
+        Kept(PropCriteria.PropOffDoorApproach, [PieceKinds.Fluid], PlayRegions.DoorApproach),
         Kept(PropCriteria.PropOffKeptClear, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.KeptClear),
         Kept(PropCriteria.PropKeepsClear, [PieceKinds.Flora, PieceKinds.Fluid], BuildStages.GamePieces, PieceKinds.Spawner),
-        Kept(PropCriteria.PropOffObject, [PieceKinds.Flora], PieceKinds.Object, PieceKinds.Enclosure),
     ];
 
     private static PlacementRuleJson Kept(Criterion named, List<string> kinds, params string[] of) =>
@@ -94,6 +93,20 @@ public static class PlacementRules
         return [.. lines.Values.Where(line => line.Masks is { Count: > 0 })];
     }
 
+    /// <summary>The distances of <paramref name="lines"/> as rows on one kind, and what else they ask.</summary>
+    public static (IReadOnlyList<Criterion> Rows, IReadOnlyList<PlacementRuleJson> Masked) Split(IEnumerable<PlacementRuleJson> lines, string kind)
+    {
+        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
+        foreach (var line in lines)
+        {
+            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
+            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
+            var rest = (line.Masks ?? []).Except(distances).ToList();
+            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
+        }
+        return (made, masked);
+    }
+
     /// <summary>The studio's lines a map may not replace, by name.</summary>
     public static readonly IReadOnlyList<string> Fixed = [.. new[]
     {
@@ -111,17 +124,10 @@ public static class PlacementRules
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
             if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
-        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
-        foreach (var line in own.Values)
-        {
-            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
-            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
-            var rest = (line.Masks ?? []).Except(distances).ToList();
-            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
-        }
+        var (made, masked) = Split(own.Values, kind);
         return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
-            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = made, Lines = [.. own.Values],
+            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Lines = [.. own.Values],
         };
     }
 

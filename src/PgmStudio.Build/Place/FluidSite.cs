@@ -22,7 +22,7 @@ public sealed class FluidSite
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
-    private readonly AskedMasks? lines;
+    private readonly Func<Column, string?>? lines;
 
     private FluidSite(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
     {
@@ -79,9 +79,9 @@ public sealed class FluidSite
         {
             if (over is not { } top) continue;
             var (level, map) = (line(at), carry.ToMap(at));
-            var barring = lines?.Bars(map);
+            var barring = lines?.Invoke(map);
             var kept = barring is not null;
-            if (kept && !Pours(map, top, level)) dry.Add((map, barring!.Id));
+            if (kept && !Pours(map, top, level)) dry.Add((map, barring!));
             else columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
         }
         return (columns, dry);

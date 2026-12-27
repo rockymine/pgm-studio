@@ -243,10 +243,13 @@ keeps off a thing placed later. Every other mask is asked at the top block of gr
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
 id or a style.
 
-**Plants and water are asked lines too, column by column.** Neither is laid in front of a door, on kept-clear ground
-or on what the match is played on, and no plant grows on an object or a cave. A column a line bars is left as it was,
-with one finding for each line: `DR-PLACE` for plants, `DR-HELD` for water that would have stood under its level. A map
-states `flora` or `fluid` in `for` to ask more, as the `bare verge` line of `GET /api/examples` does.
+**Plants and water are asked lines too, column by column.** Neither is laid on kept-clear ground or on what the match
+is played on, and no water in front of a door. Grass and flowers are walked through, so they grow everywhere else they
+can stand, up to the walls and in front of the doors. A column a line bars is left as it was.
+Water
+that would have stood under its level is named once for each line (`DR-HELD`). Plants are named only where the lines
+leave a whole area without one (`DR-PLACE`). A map
+states `flora` or `fluid` in `for` to ask more; the `bare verge` line of `GET /api/examples` keeps water off the walls.
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
 a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the

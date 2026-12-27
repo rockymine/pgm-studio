@@ -25,12 +25,12 @@ public sealed class CoverLineTests
     private static readonly MapIntent Intent = new() { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-10, 10, -10), Yaw = 0, Protection = [new PgmStudio.Geom.Rectangle(-20, -20, 0, 0)] }] };
 
     [Test]
-    public async Task Nothing_grows_on_kept_clear_ground_and_the_line_is_named()
+    public async Task Nothing_grows_on_kept_clear_ground_and_nothing_is_said_where_the_rest_grows()
     {
         var built = Built(Map);
 
         await Assert.That(Planted(built, (column) => column.X is >= 10 and < 20 && column.Z is >= 10 and < 20)).IsEqualTo(0);
-        await Assert.That(built.Dressing.Declines.Select(finding => finding.Name)).Contains("prop off kept clear");
+        await Assert.That(built.Dressing.Declines.Where(finding => finding.Rule == DressingRules.PlacementLine)).IsEmpty();
     }
 
     [Test]
@@ -40,7 +40,6 @@ public sealed class CoverLineTests
         var verged = Built(With(Verge));
 
         await Assert.That(Planted(verged, _ => true)).IsLessThan(Planted(free, _ => true));
-        await Assert.That(verged.Dressing.Declines.Select(finding => finding.Name)).Contains("bare verge");
     }
 
     [Test]
@@ -49,6 +48,27 @@ public sealed class CoverLineTests
         var built = Built(With("""{"id":"prop off kept clear","for":["flora"]}"""));
 
         await Assert.That(Planted(built, column => column.X is >= 10 and < 20 && column.Z is >= 10 and < 20)).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task An_area_the_lines_leave_without_a_plant_is_named_once()
+    {
+        const string meadow = """
+            "id":"meadow","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24}
+            """;
+        var built = Built(Map.Replace(meadow, meadow.Replace("-24", "12").Replace("24", "18")));
+
+        await Assert.That(Planted(built, _ => true)).IsEqualTo(0);
+        var said = built.Dressing.Declines.Single(finding => finding.Rule == DressingRules.PlacementLine);
+        await Assert.That(said.Name).IsEqualTo("prop off kept clear");
+    }
+
+    [Test]
+    public async Task Grass_grows_in_front_of_a_spawn_door()
+    {
+        var built = Built(Map);
+
+        await Assert.That(Planted(built, column => column.X is >= -14 and < -6 && column.Z is >= -6 and < -2)).IsGreaterThan(0);
     }
 
     private static string With(string line)
