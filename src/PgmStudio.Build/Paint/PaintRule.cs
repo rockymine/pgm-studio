@@ -17,7 +17,7 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
-    /// <summary>What the rule paints by its id, a hall or a placed piece, or null for the ground.</summary>
+    /// <summary>What the rule paints by its name, a hall or placed pieces, or null for the ground.</summary>
     public PaintTarget? Target { get; init; }
 
     /// <summary>What it paints, in words, as the read of the rules answers it.</summary>
@@ -67,8 +67,8 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     }
 }
 
-/// <summary>What a paint rule paints by its id.</summary>
-/// <param name="Id">The id of a hall or of a placed piece.</param>
+/// <summary>What a paint rule paints by its name.</summary>
+/// <param name="Id">The id of a hall or piece, or a kind of piece.</param>
 /// <param name="Parts">The parts it names, or null for all of a placed piece.</param>
 /// <param name="Placed">Whether it is painted block for block, or as ground.</param>
 public sealed record PaintTarget(string Id, IReadOnlyList<string>? Parts, bool Placed);

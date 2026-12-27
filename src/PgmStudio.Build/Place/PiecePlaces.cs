@@ -14,8 +14,6 @@ public static class PiecePlaces
 {
     private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
 
-    private static readonly string[] Placed = [PieceKinds.House, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Cloud];
-
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="log">The log as it stands.</param>
     /// <param name="halls">The sections whose floor and roof an id may name.</param>
@@ -34,7 +32,7 @@ public static class PiecePlaces
                 Add(cell, courses);
             return places;
         }
-        if (log.Pieces.Where(piece => id == PieceKinds.House ? piece.Id.Kind == PieceKinds.House : piece.Id.Unit == id && Array.IndexOf(Placed, piece.Id.Kind) >= 0).ToList()
+        if (log.Pieces.Where(piece => IsNamed(piece.Id, id)).ToList()
             is { Count: > 0 } standing)
         {
             foreach (var piece in standing)
@@ -65,6 +63,10 @@ public static class PiecePlaces
         var space = new Space(log, world, Regions: regions);
         return parts is null ? space.Holding(Other.Called(named), seen, lowest: lowest) : space.Holding(Of(log, halls, stacked, named, parts), seen, lowest);
     }
+
+    /// <summary>Whether <paramref name="named"/> is the id of a placed piece, or its kind.</summary>
+    public static bool IsNamed(PieceId piece, string named) =>
+        Array.IndexOf(ThingWords.Placed, piece.Kind) >= 0 && (ThingWords.Listed(named) ? piece.Kind : piece.Unit) == named;
 
     /// <summary>The blocks a placed piece owns, of the parts named or of all of them.</summary>
     public static IReadOnlyDictionary<Column, CourseSet> OwnedBy(WorldProvenance log, PieceId piece, IReadOnlyList<string>? parts)

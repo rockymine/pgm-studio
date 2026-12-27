@@ -349,6 +349,48 @@ public sealed class PiecePaintWorldTests
         await Assert.That(changed.Select(at => Tall(map)[at].Id).Distinct()).IsEquivalentTo([Quartz]);
     }
 
+    private const string Air = """{"kind":"blocks","blocks":["air"],"side":"around","within":1}""";
+
+    private static BuiltWorld TwoOaks(params string[] rules) =>
+        BuiltWorlds.Of(Yard.Replace("\"x\":200,\"z\":200", "\"x\":-14,\"z\":10").Replace("RULES", string.Join(",", rules)),
+            new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+    [Test]
+    public async Task A_rule_on_a_kind_paints_every_piece_of_it()
+    {
+        var one = TwoOaks(Rule("p", Quartz, $"{Of("tree", "crown")},{Air}"));
+        var each = TwoOaks(Rule("p", Quartz, $"{Of("oak", "crown")},{Air}"), Rule("q", Quartz, $"{Of("lost", "crown")},{Air}"));
+
+        await Assert.That(Said(one)).DoesNotContain(line => line.Contains("paints nothing"));
+        await Assert.That(Painted(TwoOaks(), one)).IsNotEmpty();
+        await Assert.That(Painted(each, one)).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_layer_behind_the_outer_one_touches_no_air()
+    {
+        var plain = TwoOaks();
+        var blocks = Tall(plain);
+        var changed = Painted(plain, TwoOaks(Rule("p", Quartz, $"{Of("tree", "crown")},{Air.Replace("\"within\":1", "\"within\":2")},{Air.Replace("\"within\":1", "\"within\":1,\"not\":true")}")));
+
+        await Assert.That(changed).IsNotEmpty();
+        await Assert.That(changed.Where(at => Geom.BlockStep.Faces.Any(face => face.From(at) is var beside && !blocks.ContainsKey((beside.X, beside.Y, beside.Z))))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_round_a_kind_paints_the_ground_beside_every_piece_of_it()
+    {
+        var plain = TwoOaks();
+        var changed = Painted(plain, TwoOaks(Rule("p", Quartz, """{"kind":"blocks","of":"tree","side":"across","within":1}""")));
+
+        await Assert.That(changed.Select(at => plain.Provenance.BlockAt(at.X, at.Y, at.Z)?.Piece.OfTheGround).Distinct()).IsEquivalentTo([(bool?)true]);
+        await Assert.That(changed.Any(at => at is { X: > 0, Z: > 0 }) && changed.Any(at => at is { X: < 0, Z: > 0 })).IsTrue();
+    }
+
+    [Test]
+    public async Task A_rule_on_a_kind_the_map_has_none_of_says_so() =>
+        await Assert.That(Said(Yarded(Rule("p", Quartz, Of("house", "roof"))))).Contains("paint rule 'p' paints nothing: no house was placed");
+
     [Test]
     public async Task A_rule_on_a_tree_that_was_not_placed_says_so()
     {
