@@ -230,6 +230,10 @@ the wall a road runs through a gate of has to keep its own columns and not a ver
 the marked shape's own footprint rather than what survives the layer's set algebra, and it travels through the
 symmetry fan with its group, so a marked shape on a mirrored group keeps its images clear too.
 
+**A distance a prop keeps is a placement line.** A line names what it is asked of in `for` and holds `blocks` masks
+`across`: `GET /api/rules?measure=distance` gives the line of each row as `statement`, and the group `placement` of
+`GET /api/examples` states them. A map cannot state lines of its own yet.
+
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
 and is ground: five parts whose choice is made per column by whether that column is an edge — a rim on the
 lip, a wall down the riser, a surface over the middle. `material` states one `TerrainMaterial` and is what

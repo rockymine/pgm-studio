@@ -1,0 +1,5 @@
+{
+  "summary": "The shape of a line a map may later state so that a tree may stand one block nearer a road than the studio's line",
+  "shape": "PlacementRuleJson",
+  "body": {"id": "prop back from road", "for": ["tree"], "masks": [{"kind": "blocks", "of": "path", "side": "across", "within": 1, "not": true}]}
+}
