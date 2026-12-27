@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;

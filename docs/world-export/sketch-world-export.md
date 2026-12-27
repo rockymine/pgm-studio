@@ -72,7 +72,7 @@ A chest has a row for each document that states one: the wall chest of the inten
 Every word has a row in the ground stage as well, because a sketch may draw a thing of any word in layers of its own.
 
 **One loop builds the list.** `BuildLoop.Run` opens a stage in the log and runs the operation of each of its pieces on
-the `BuildSite`; what the pieces read and write of the dressed ground is the `DressingSite`.
+the `BuildSite`; what the pieces read and write of the dressed ground is the `PlacedSoFar`.
 
 **Every piece with a recipe is built by one method, `RecipeOperations.Lay`.** It reads and builds the piece and its
 copies before one is laid, asks the `Asks` of the recipe whether they may stand, lays them and runs its `Notes`. They
@@ -314,7 +314,7 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 ### 2a. Wool-cage chests
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
-house states the cells they stand on. Both are the one chest recipe (`ChestRecipes.Chest`), holding the library
+house states the cells they stand on. Both are the one chest recipe (`ChestRecipe.Chest`), holding the library
 loadouts `wool lower` and `wool upper`: the map's own copy under the layout's `loadouts`, else the seed
 folder's `loadouts.json`. A "row" = 9 slots. The stacks below are the seed's.
 
@@ -345,7 +345,7 @@ pair asks for is bounded by the terrain the board has, not by a slab the stamper
 is a core's all the same.
 
 **A defence chest stands on the ground under the goal** unless its `loot` is switched off, at the footprint's centre, in the air the goal
-floats over, with the block over it left air so the lid opens (`ChestRecipes.Defence`, placed on the ground); a defender
+floats over, with the block over it left air so the lid opens (`ChestRecipe.Defence`, placed on the ground); a defender
 reaches it from any side of the monument. It fronts south on the authored goal and turns with each copy. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
 (`docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
@@ -654,24 +654,24 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 
 | Recipe | Parts | Owner |
 |---|---|---|
-| `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
-| `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
-| `ChestRecipes.Chest` | `chest` | a decoration chest |
-| `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
-| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
+| `IronCubeRecipe.Build` | `cube` | the intent's `ironCube` stamp |
+| `WallRecipe.Build` | `wall` | the intent's `wall` stamp |
+| `RedstoneLineRecipe.Build` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
+| `ChestRecipe.Chest` | `chest` | a decoration chest |
+| `ChestRecipe.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
+| `WoolSpawnRecipe.Build` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
 | `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the decoration |
-| `GoalRecipes.Marker` | `marker` | `marker` of the goal |
+| `MarkerRecipe.Build` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
-| `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
-| `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's monument stamp |
-| `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
-| `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
-| `StructureRecipes.Banner` | `banner` | the intent's post stamp |
+| `PadRecipe.Build` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
+| `DestroyableRecipe.Build` | `body`, `core`, `plate` | the intent's monument stamp |
+| `CoreRecipe.Build` | `casing`, `lava` | the intent's core stamp |
+| `ControlPointRecipe.Build` | `pad`, `air`, `skirt` | the intent's control point stamp |
+| `FlagPostRecipe.Build` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
-| `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the house of the spawn |
+| `WoolMonumentRecipe.Build` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the house of the spawn |
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
 the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
@@ -692,7 +692,7 @@ that use whose only blocks of its own are the stone that levels its ground.
 use, and one on `Subject.Each(PieceKinds.House)` of every house, a spawn and a wool room included.
 
 **A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, how far the ground
-rises under it and how deep its site has to be dug. The catalogue row names what it is asked, in order (`Questions`): distances and masks are asked on its walls and eaves. The recipe of a building reads the same site (`SiteReadings.House`), and its
+rises under it and how deep its site has to be dug. The catalogue row names what it is asked, in order (`Questions`): distances and masks are asked on its walls and eaves. The recipe of a building reads the same site (`HouseSite.Read`), and its
 stamp carries the ground it digs as the part `opened`.
 
 **Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and

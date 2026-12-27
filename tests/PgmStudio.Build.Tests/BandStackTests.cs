@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;

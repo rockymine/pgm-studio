@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Builder;
 using PgmStudio.Criteria;
 using PgmStudio.Build.Reading;
@@ -49,7 +50,7 @@ public sealed class DressingRulesTests
             top[(x, z)] = 8;
         }
 
-        var tally = PaintedRoads.Decorate(world, new DressingContext(top,
+        var tally = PaintedRoads.Decorate(world, new PropGround(top,
         [
             new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
         ], Fold.None), [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);

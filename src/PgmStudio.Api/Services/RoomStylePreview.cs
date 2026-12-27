@@ -1,3 +1,7 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Pads;
+using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
@@ -6,7 +10,7 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build;

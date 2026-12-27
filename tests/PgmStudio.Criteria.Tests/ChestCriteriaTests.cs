@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build;
 using PgmStudio.Geom;
 using PgmStudio.World;
@@ -13,8 +14,8 @@ public sealed class ChestCriteriaTests
     public async Task An_empty_chest_is_not_filled_and_one_holding_a_stack_is()
     {
         var world = new VoxelWorld();
-        world.AddTileEntity(0, 0, ChestRecipes.Chest(0, 5, 0, []));
-        world.AddTileEntity(4, 0, ChestRecipes.Chest(4, 5, 0, [(0, ChestRecipes.Item("minecraft:planks", 16))]));
+        world.AddTileEntity(0, 0, ChestRecipe.Chest(0, 5, 0, []));
+        world.AddTileEntity(4, 0, ChestRecipe.Chest(4, 5, 0, [(0, ChestRecipe.Item("minecraft:planks", 16))]));
 
         var faults = Failing.Of(new Space(new WorldProvenance(), world), ChestCriteria.All);
 

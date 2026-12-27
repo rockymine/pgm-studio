@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

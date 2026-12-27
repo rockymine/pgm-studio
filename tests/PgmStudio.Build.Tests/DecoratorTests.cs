@@ -1,3 +1,7 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Fluids;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Tests;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
@@ -8,7 +12,7 @@ using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
@@ -42,13 +46,12 @@ public sealed class DecoratorTests
         return (world, top);
     }
 
-    private static DressingContext Context(
+    private static PropGround Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, bool>? keptClear = null, FoldMode symmetry = FoldMode.None, double centreX = 0, double centreZ = 0,
         (string Word, Columns Ground)? region = null)
         => new(top, props, new Fold(symmetry, centreX, centreZ),
-               Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null,
-               Cover: keptClear is null ? null : Barring.Columns(cell => keptClear(cell.X, cell.Z)));
+               Regions: (keptClear is null ? region : Kept(keptClear)) is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
     private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
 
@@ -78,7 +81,7 @@ public sealed class DecoratorTests
     public async Task An_undressed_map_is_left_exactly_as_the_painter_left_it()
     {
         var (world, top) = Plateau();
-        var placed = Decorator.Decorate(world, Context(top, []));
+        var placed = PropGround.Decorate(world, Context(top, []));
 
         await Assert.That(placed).IsEqualTo(new DressingPlacement());
         await Assert.That(Placed(world, top.Keys, 8, 40)).IsEmpty();
@@ -243,13 +246,13 @@ public sealed class DecoratorTests
         // One tree on the plateau, one clicked past its edge: the seated one stands, the void one is a
         // reported decline rather than a silently smaller count — and a board with no drops answers null.
         var (world, top) = Plateau();
-        var seated = Decorator.Decorate(world, Context(top,
+        var seated = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "t-on", X = 14, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 16 } }]));
         await Assert.That(seated.Trees).IsEqualTo(1);
         await Assert.That(seated.Declines).IsEmpty();
 
         var (world2, top2) = Plateau();
-        var dropped = Decorator.Decorate(world2, Context(top2,
+        var dropped = PropGround.Decorate(world2, Context(top2,
             [new TreeProp { Id = "t-off", X = 200, Z = 200, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 16 } }]));
         await Assert.That(dropped.Trees).IsEqualTo(0);
         var drop = dropped.Declines.Single(d => d.SubjectIds.Contains("t-off"));
@@ -272,7 +275,7 @@ public sealed class DecoratorTests
     public async Task A_copied_tree_stands_block_for_block_with_its_leaves_kept_and_its_stairs_turned()
     {
         var (world, top) = Plateau(size: 60);
-        var placed = Decorator.Decorate(world, Context(top,
+        var placed = PropGround.Decorate(world, Context(top,
             [new RecipeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() }],
             symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
         await Assert.That(placed.Trees).IsEqualTo(4);
@@ -282,8 +285,8 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((Blocks.Log, 12));
         await Assert.That(world.GetBlock(20, 10, 20)).IsEqualTo((Blocks.Log, 12));
         await Assert.That(world.GetBlock(21, 11, 20)).IsEqualTo((164, Blocks.StairEast));
-        await Assert.That(world.GetBlock(20, 11, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
-        await Assert.That(world.GetBlock(19, 11, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
+        await Assert.That(world.GetBlock(20, 11, 20)).IsEqualTo((Blocks.Leaves, PlantPalette.LeafNoDecay));
+        await Assert.That(world.GetBlock(19, 11, 20)).IsEqualTo((Blocks.Leaves, PlantPalette.LeafNoDecay));
 
         // Its quarter-turned image about (30, 30): the anchor lands at (39, 20) and the stair, which stood a
         // block east of the trunk, stands a block along the turned axis — climbing that way, not east.
@@ -308,7 +311,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
         var cart = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast]);
-        var placed = Decorator.Decorate(world, Context(top,
+        var placed = PropGround.Decorate(world, Context(top,
             [new RecipeProp { Id = "cart", X = 20, Z = 20, StyleKey = "cart", Style = cart, Turn = 90 }]));
 
         await Assert.That(placed.Declines).IsEmpty();
@@ -327,7 +330,7 @@ public sealed class DecoratorTests
         {
             Builder = "rockymine",
         };
-        var placed = Decorator.Decorate(world, Context(top,
+        var placed = PropGround.Decorate(world, Context(top,
             [new RecipeProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
             symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
 
@@ -336,7 +339,7 @@ public sealed class DecoratorTests
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((5, 0));
         await Assert.That(world.GetBlock(21, 9, 20)).IsEqualTo((164, Blocks.StairEast));
-        await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
+        await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, PlantPalette.LeafNoDecay));
         await Assert.That(placed.ObjectBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
         await Assert.That(placed.Placements.Count(claim => claim.Piece.Kind == PieceKinds.Object)).IsEqualTo(4);
@@ -352,7 +355,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         var cart = Cart([0, 0, 0, 5, 0]) with { Label = label };
-        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Style = cart }],
+        var placed = PropGround.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Style = cart }],
             symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Declines).IsEmpty();
@@ -367,7 +370,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         Height height = over ? new Height.Area(3) : new Height.Absolute(20);
-        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0]) }]));
+        var placed = PropGround.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0]) }]));
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(Enumerable.Range(8, 30).Where(y => world.GetBlock(20, y, 20).Id == 5)).IsEquivalentTo([course]);
@@ -384,8 +387,8 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         RecipeProp Half(Height? height) => new() { Id = "cart", X = 59, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) with { Label = label } };
 
-        await Assert.That(Decorator.Decorate(world, Context(top, [Half(null)])).Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
-        await Assert.That(Decorator.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
+        await Assert.That(PropGround.Decorate(world, Context(top, [Half(null)])).Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
+        await Assert.That(PropGround.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
     }
 
     /// <summary>A raised thing looks down three courses, so a roof far under it keeps nothing away.</summary>
@@ -398,12 +401,12 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         var hut = new HouseProp { Id = "hut", Wings = [new AuthoredWing([[17, 18], [23, 22]])] };
-        Decorator.Decorate(world, Context(top, [hut]));
+        PropGround.Decorate(world, Context(top, [hut]));
         var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
 
         var (again, ground) = Plateau(size: 60);
         var deck = new RecipeProp { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + above), Style = Cart([0, 0, 0, 5, 0]) };
-        var placed = Decorator.Decorate(again, Context(ground, [hut, deck]));
+        var placed = PropGround.Decorate(again, Context(ground, [hut, deck]));
 
         await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropBackFromHouse.Name] : Array.Empty<string>());
     }
@@ -414,16 +417,16 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         var hut = new HouseProp { Id = "hut", Wings = [new AuthoredWing([[17, 18], [23, 22]])] };
-        Decorator.Decorate(world, Context(top, [hut]));
+        PropGround.Decorate(world, Context(top, [hut]));
         var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
         PlacementRuleJson[] lines =
         [
-            new() { Id = "off the roof", For = [PieceKinds.Object], Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.House, Parts = [StampParts.Roof], Side = MaskSides.Across, Within = 3, Not = true }] },
+            new() { Id = "off the roof", For = [PieceKinds.Object], Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.House, Parts = [StampParts.Roof], Side = MaskSides.Across, Within = 3, Not = true }] },
         ];
 
         var (again, ground) = Plateau(size: 60);
         var deck = new RecipeProp { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + 4), Style = Cart([0, 0, 0, 5, 0]) };
-        var placed = Decorator.Decorate(again, new DressingContext(ground, [hut, deck], Fold.None, Lines: lines));
+        var placed = PropGround.Decorate(again, new PropGround(ground, [hut, deck], Fold.None, Lines: lines));
 
         await Assert.That(placed.Declines).IsEmpty();
     }
@@ -441,7 +444,7 @@ public sealed class DecoratorTests
             Style = Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0]),
         };
 
-        var placed = Decorator.Decorate(world, Context(top, [cart], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
+        var placed = PropGround.Decorate(world, Context(top, [cart], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Clips.Count > 0).IsEqualTo(cut);
     }
@@ -458,7 +461,7 @@ public sealed class DecoratorTests
             new RecipeProp { Id = "cart", X = 280, Z = 200, Style = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) },
         ];
 
-        var declines = Decorator.Decorate(world, Context(top, [.. props])).Declines;
+        var declines = PropGround.Decorate(world, Context(top, [.. props])).Declines;
         await Assert.That(declines.Select(decline => $"{decline.Rule} {decline.SubjectIds[0]}")).IsEquivalentTo(props.Select(prop => $"{DressingRules.NoGround} {prop.Id}"));
     }
 
@@ -468,7 +471,7 @@ public sealed class DecoratorTests
     public async Task The_builders_of_the_copied_trees_that_stand_are_reported_once_each()
     {
         var (world, top) = Plateau();
-        var placed = Decorator.Decorate(world, Context(top,
+        var placed = PropGround.Decorate(world, Context(top,
         [
             new RecipeProp { Id = "a", X = 10, Z = 10, Seed = 5, Style = Copied() with { Builder = "rockymine" } },
             new RecipeProp { Id = "b", X = 30, Z = 30, Seed = 5, Style = Copied() with { Builder = "Rockymine" } },
@@ -480,7 +483,7 @@ public sealed class DecoratorTests
         await Assert.That(placed.TreeBuilders).IsEquivalentTo(["rockymine"]);
 
         var (bare, bareTop) = Plateau();
-        var none = Decorator.Decorate(bare, Context(bareTop, [new RecipeProp { Id = "c", X = 10, Z = 10, Seed = 5, Style = Copied() }]));
+        var none = PropGround.Decorate(bare, Context(bareTop, [new RecipeProp { Id = "c", X = 10, Z = 10, Seed = 5, Style = Copied() }]));
         await Assert.That(none.Builders).IsNull();
     }
 
@@ -491,7 +494,7 @@ public sealed class DecoratorTests
         // The whole point of the rework: dressing is authored, so a tree is at (14, 20) because someone put it
         // there. Nothing anywhere else on a forty-block plateau.
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "t", X = 14, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 16 } }]));
 
         await Assert.That(tally.Trees).IsEqualTo(1);
@@ -517,7 +520,7 @@ public sealed class DecoratorTests
         // block, in the tree the same prop actually stamps, stands further from the trunk than it claims.
         var tree = new TreeProp { Id = "t", X = 20, Z = 20, Seed = 7, Style = new TreeStyle { Species = species, Height = height } };
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [tree]));
+        PropGround.Decorate(world, Context(top, [tree]));
 
         var radius = TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(tree.Style, tree.Seed)));
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
@@ -564,9 +567,9 @@ public sealed class DecoratorTests
         // How wide the crown is at each of its courses, bottom first.
         List<int> Crown(string name)
         {
-            var species = DressingPalette.Species.First(row => row.Name == name);
+            var species = PlantPalette.Species.First(row => row.Name == name);
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top,
+            PropGround.Decorate(world, Context(top,
                 [new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = name, Height = species.Height } }]));
 
             return [.. Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2)
@@ -580,11 +583,11 @@ public sealed class DecoratorTests
     {
         // Height is the number in the inspector, so a tree that overshot it would make the slider a lie — and
         // a tree's height is a sightline, which is a thing about how the map plays.
-        foreach (var species in DressingPalette.Species)
+        foreach (var species in PlantPalette.Species)
         foreach (var height in (double[])[8, 14, 22])
         {
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top,
+            PropGround.Decorate(world, Context(top,
                 [new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = species.Name, Height = height } }]));
 
             var tree = Placed(world, top.Keys, 8, 40).ToList();
@@ -604,7 +607,7 @@ public sealed class DecoratorTests
         // most of the tree still lands, and near enough that the crown reaches into it. An acacia because its
         // canopy is the widest the species table carries: a flat disc, so it meets a wall the others clear.
         var (world, top) = Wall(gap: 8);
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 20 } }]));
 
         var cut = report.Declines.SingleOrDefault(finding => finding.Rule == DressingRules.PropCut);
@@ -621,7 +624,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Wall(gap: 8);
         var record = new WorldProvenance();
-        var clipped = Decorator.Decorate(world, Context(top,
+        var clipped = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 20 } }]), record);
 
         await Assert.That(clipped.Clips.Count).IsGreaterThan(0);
@@ -633,7 +636,7 @@ public sealed class DecoratorTests
         }
         var (open, openTop) = Wall(gap: 40);
         var openRecord = new WorldProvenance();
-        var whole = Decorator.Decorate(open, Context(openTop,
+        var whole = PropGround.Decorate(open, Context(openTop,
             [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 20 } }]), openRecord);
         await Assert.That(whole.Clips).IsEmpty();
     }
@@ -645,9 +648,9 @@ public sealed class DecoratorTests
     public async Task A_boulder_flattened_against_a_wall_states_the_blocks_the_wall_kept()
     {
         var (bare, bareTop) = Wall(gap: 40);
-        var open = Decorator.Decorate(bare, Context(bareTop, [Erratic()]));
+        var open = PropGround.Decorate(bare, Context(bareTop, [Erratic()]));
         var (world, top) = Wall(gap: 2);
-        var report = Decorator.Decorate(world, Context(top, [Erratic()]));
+        var report = PropGround.Decorate(world, Context(top, [Erratic()]));
 
         var stamp = report.WholeStamps.Single();
         await Assert.That(stamp.Piece).IsEqualTo(new PieceId(PieceKinds.Boulder, "rock", 0));
@@ -666,7 +669,7 @@ public sealed class DecoratorTests
     public async Task A_house_states_the_blocks_it_stamped_and_a_block_taken_later_is_missing()
     {
         var (world, top) = Plateau();
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])], Style = new HouseStyle() }]));
 
         var stamp = report.WholeStamps.Single();
@@ -686,7 +689,7 @@ public sealed class DecoratorTests
     public async Task A_small_tree_at_the_same_clearance_says_nothing()
     {
         var (world, top) = Wall(gap: 8);
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "acacia", X = 0, Z = 0, Seed = 7, Style = new TreeStyle { Species = "acacia", Height = 8 } }]));
 
         await Assert.That(report.Trees).IsEqualTo(1);
@@ -705,7 +708,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Sunken(rise);
         if (inTrunk > 0) world.SetBlock(-1, 10, 0, Blocks.Stone);
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
 
         await Assert.That(report.Trees).IsEqualTo(1);
@@ -721,7 +724,7 @@ public sealed class DecoratorTests
         var (world, top) = Terrain((_, _) => 7);
         for (var y = 8; y < 40; y++) world.SetBlock(-1, y, 0, Blocks.Stone);
 
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
 
         await Assert.That(report.Trees).IsEqualTo(1);
@@ -741,10 +744,10 @@ public sealed class DecoratorTests
             with
         {
             Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
+                Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
         };
 
-        var report = Decorator.Decorate(world, context);
+        var report = PropGround.Decorate(world, context);
 
         await Assert.That(report.Trees).IsEqualTo(trees);
         await Assert.That(report.Declines.Count(finding => finding.Name == "trunk over the ground")).IsEqualTo(said);
@@ -760,10 +763,10 @@ public sealed class DecoratorTests
             with
         {
             Lines = [new PlacementRuleJson { Id = "crown high up", For = [PieceKinds.Tree], Parts = [StampParts.Crown],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
+                Masks = [new MaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
         };
 
-        var report = Decorator.Decorate(world, context);
+        var report = PropGround.Decorate(world, context);
 
         var found = report.Declines.Where(finding => finding.Name == "crown high up").ToList();
         await Assert.That(found.Count).IsEqualTo(said);
@@ -777,10 +780,10 @@ public sealed class DecoratorTests
         var context = Context(top, [LevelHouse("h", 10)]) with
         {
             Lines = [new PlacementRuleJson { Id = "low roof", For = [PieceKinds.House], Parts = [StampParts.Roof],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, To = 2 }] }],
+                Masks = [new MaskJson { Kind = MaskKinds.Height, To = 2 }] }],
         };
 
-        var report = Decorator.Decorate(world, context);
+        var report = PropGround.Decorate(world, context);
 
         await Assert.That(report.Houses).IsEqualTo(0);
         await Assert.That(report.Declines.Single(finding => finding.Name == "low roof").Message).Contains("blocks pass");
@@ -795,12 +798,12 @@ public sealed class DecoratorTests
             Lines =
             [
                 new PlacementRuleJson { Id = "walls kept", For = [PieceKinds.House], Parts = [StampParts.Wall],
-                    Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
+                    Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
                 .. new[] { "prop back from house" }.Select(keep => new PlacementRuleJson { Id = keep, For = [PieceKinds.House] }),
             ],
         };
 
-        var report = Decorator.Decorate(world, context);
+        var report = PropGround.Decorate(world, context);
 
         await Assert.That(report.Houses).IsEqualTo(1);
         await Assert.That(report.Declines.Any(finding => finding.Name == "walls kept")).IsTrue();
@@ -816,7 +819,7 @@ public sealed class DecoratorTests
             Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk] }],
         };
 
-        var report = Decorator.Decorate(world, context);
+        var report = PropGround.Decorate(world, context);
 
         await Assert.That(report.Trees).IsEqualTo(1);
         await Assert.That(report.Declines.Any(finding => finding.Name == "trunk over the ground")).IsFalse();
@@ -834,7 +837,7 @@ public sealed class DecoratorTests
     public async Task A_wide_trunk_on_a_step_counts_its_blocks_over_the_foot(int rise, int inTrunk)
     {
         var (world, top) = Stepped(rise);
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }]));
 
         await Assert.That(report.Trees).IsEqualTo(1);
@@ -848,7 +851,7 @@ public sealed class DecoratorTests
     public async Task A_tree_beside_a_step_it_stands_over_says_nothing()
     {
         var (world, top) = Stepped(rise: 9);
-        var report = Decorator.Decorate(world, Context(top,
+        var report = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7,
                             Style = new TreeStyle { Species = "oak", Height = 10 } }]));
 
@@ -915,7 +918,7 @@ public sealed class DecoratorTests
     public async Task A_boulder_stands_on_the_ground_and_is_bedded_into_it()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 5 } }]));
 
         await Assert.That(tally.Boulders).IsEqualTo(1);
@@ -936,11 +939,11 @@ public sealed class DecoratorTests
         // A leaf placed without the flag is checked for decay and the crown falls apart the moment a player
         // joins — a built map has no growing tree behind it.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 }]));
+        PropGround.Decorate(world, Context(top, [new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 }]));
 
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id == Blocks.Leaves).ToList();
         await Assert.That(leaves).IsNotEmpty();
-        await Assert.That(leaves.All(b => (b.Data & DressingPalette.LeafNoDecay) != 0)).IsTrue();
+        await Assert.That(leaves.All(b => (b.Data & PlantPalette.LeafNoDecay) != 0)).IsTrue();
     }
 
     [Test]
@@ -949,12 +952,12 @@ public sealed class DecoratorTests
         // A built tree's wood is scenery, so it wears bark on every face rather than the pale end grain of an
         // upright log wherever a limb turns. The wood the log paints as still reads through the low two bits.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "birch", Height = 16 } }]));
 
         var logs = Placed(world, top.Keys, 8, 40).Where(b => b.Id == Blocks.Log).ToList();
         await Assert.That(logs).IsNotEmpty();
-        await Assert.That(logs.All(b => (b.Data & DressingPalette.LogAllBark) == DressingPalette.LogAllBark)).IsTrue();
+        await Assert.That(logs.All(b => (b.Data & PlantPalette.LogAllBark) == PlantPalette.LogAllBark)).IsTrue();
         await Assert.That(logs.All(b => (b.Data & 3) == 2)).IsTrue();   // still birch
     }
 
@@ -985,7 +988,7 @@ public sealed class DecoratorTests
         var record = new WorldProvenance().Grounded(top);
         record.LayRect(20, 20, 20, 20, 7, 7, new PieceId(kind, "m", 0));
 
-        Decorator.Decorate(world, Context(top, []), record, [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
+        PropGround.Decorate(world, Context(top, []), record, [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(left);
         await Assert.That(world.GetBlock(21, 7, 20).Id).IsEqualTo(Blocks.Gravel);
@@ -1010,18 +1013,18 @@ public sealed class DecoratorTests
     public async Task A_willow_is_dark_oak_under_oak_leaves_and_its_curtains_hang()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "w", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "willow", Height = 11 } }]));
 
         await Assert.That(tally.Trees).IsEqualTo(1);
-        await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((Blocks.Log2, 1 | DressingPalette.LogAllBark));
+        await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((Blocks.Log2, 1 | PlantPalette.LogAllBark));
         var leaves = new List<BlockPlace>();
         for (var x = 10; x <= 30; x++)
         for (var z = 10; z <= 30; z++)
         for (var y = 8; y < 24; y++)
             if (world.GetBlock(x, y, z).Id == Blocks.Leaves) leaves.Add((x, y, z));
         await Assert.That(leaves.Count).IsGreaterThan(100);
-        await Assert.That(leaves.All(cell => world.GetBlock(cell.X, cell.Y, cell.Z).Data == DressingPalette.LeafNoDecay))
+        await Assert.That(leaves.All(cell => world.GetBlock(cell.X, cell.Y, cell.Z).Data == PlantPalette.LeafNoDecay))
             .IsTrue();
         await Assert.That(leaves.Min(cell => cell.Y)).IsLessThanOrEqualTo(11);
     }
@@ -1032,7 +1035,7 @@ public sealed class DecoratorTests
     public async Task Sand_grows_dead_bushes_and_never_grass_or_flowers()
     {
         var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, DeadBushShare: 1.0), Seed = 7 }]));
 
         var grown = Enumerable.Range(0, 40).SelectMany(x => Enumerable.Range(0, 40).Select(z => world.GetBlock(x, 8, z).Id))
@@ -1057,7 +1060,7 @@ public sealed class DecoratorTests
             world.SetBlock(x, height - 1, z, Blocks.Grass);
             top[(x, z)] = height;
         }
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var face = top.Keys.Where(cell => cell.X is > 1 and < 18 && cell.Z is > 1 and < 18).ToList();
@@ -1071,7 +1074,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         for (var z = 0; z < 40; z++)
         for (var x = 13; x < 40; x++)
-            world.SetBlock(x, 7, z, x < 26 ? Blocks.Dirt : Blocks.Mycelium, x < 26 ? DressingPalette.PodzolData : 0);
+            world.SetBlock(x, 7, z, x < 26 ? Blocks.Dirt : Blocks.Mycelium, x < 26 ? PlantPalette.PodzolData : 0);
         return (world, top);
     }
 
@@ -1089,7 +1092,7 @@ public sealed class DecoratorTests
     public async Task Podzol_and_mycelium_grow_mushrooms_and_grass_never_does()
     {
         var (world, top) = Strips();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, MushroomShare: 0.5), Seed = 7 }]));
 
         var grown = Grown(world, top);
@@ -1113,7 +1116,7 @@ public sealed class DecoratorTests
     public async Task Without_a_mushroom_share_mycelium_stays_bare()
     {
         var (world, top) = Strips();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var grown = Grown(world, top);
@@ -1147,7 +1150,7 @@ public sealed class DecoratorTests
     public async Task Farmland_is_sown_whole_and_grass_never_grows_a_crop()
     {
         var (world, top) = Field();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp
             {
                 Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 7,
@@ -1170,7 +1173,7 @@ public sealed class DecoratorTests
     public async Task A_plot_is_one_crop_at_one_ripeness()
     {
         var (world, top) = Field();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp
             {
                 Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 11,
@@ -1193,7 +1196,7 @@ public sealed class DecoratorTests
         IReadOnlyList<int> Stages(double ripeness)
         {
             var (world, top) = Field();
-            Decorator.Decorate(world, Context(top,
+            PropGround.Decorate(world, Context(top,
                 [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 5, Spec = new FloraSpec(CropShare: 1.0, Ripeness: ripeness) }]));
             return [.. Sown(top).Select(cell => world.GetBlock(cell.X, 8, cell.Z).Data)];
         }
@@ -1201,9 +1204,9 @@ public sealed class DecoratorTests
         var sown = Stages(0.0);
         var ready = Stages(1.0);
         await Assert.That(sown.Max()).IsLessThanOrEqualTo(1);
-        await Assert.That(ready.Min()).IsGreaterThanOrEqualTo(DressingPalette.CropRipe - 2);
-        await Assert.That(ready.Max()).IsEqualTo(DressingPalette.CropRipe);
-        await Assert.That(ready.Count(stage => stage == DressingPalette.CropRipe)).IsGreaterThan(ready.Count / 2);
+        await Assert.That(ready.Min()).IsGreaterThanOrEqualTo(PlantPalette.CropRipe - 2);
+        await Assert.That(ready.Max()).IsEqualTo(PlantPalette.CropRipe);
+        await Assert.That(ready.Count(stage => stage == PlantPalette.CropRipe)).IsGreaterThan(ready.Count / 2);
     }
 
     /// <summary><b>Without a crop share farmland stays bare</b>: no crop, and no grass or flower either.</summary>
@@ -1211,7 +1214,7 @@ public sealed class DecoratorTests
     public async Task Without_a_crop_share_farmland_stays_bare()
     {
         var (world, top) = Field();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var grown = Grown(world, top);
@@ -1225,7 +1228,7 @@ public sealed class DecoratorTests
     public async Task A_mirrored_field_is_sown_alike()
     {
         var (world, top) = Plateau(surfaceBlock: Blocks.Farmland);
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp
             {
                 Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] }, Seed = 3,
@@ -1250,7 +1253,7 @@ public sealed class DecoratorTests
     public async Task Cacti_stand_one_to_four_tall_apart_from_each_other_and_mirrored()
     {
         var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp
             {
                 Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] },
@@ -1269,7 +1272,7 @@ public sealed class DecoratorTests
             if (Tall(x, z) is > 0 and var tall) cacti.Add((x, z, tall));
 
         await Assert.That(cacti.Count).IsGreaterThan(4);
-        await Assert.That(cacti.All(cactus => cactus.Tall is >= 1 and <= DressingPalette.CactusTallest)).IsTrue();
+        await Assert.That(cacti.All(cactus => cactus.Tall is >= 1 and <= PlantPalette.CactusTallest)).IsTrue();
         await Assert.That(cacti.Select(cactus => cactus.Tall).Distinct().Count()).IsGreaterThan(1);
         var at = cacti.ToDictionary(cactus => (cactus.X, cactus.Z), cactus => cactus.Tall);
         await Assert.That(cacti.Any(cactus => at.ContainsKey((cactus.X + 1, cactus.Z)) || at.ContainsKey((cactus.X, cactus.Z + 1))))
@@ -1286,7 +1289,7 @@ public sealed class DecoratorTests
         for (var z = 0; z < 40; z++)
         for (var y = 9; y < 12; y++)
             world.SetBlock(21, y, z, Blocks.Stone);
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[20, 0], [21, 0], [21, 40], [20, 40]] }, Spec = new FloraSpec(Coverage: 1.0, CactusShare: 1.0), Seed = 3 }]));
 
         var standing = Enumerable.Range(0, 40).Where(z => world.GetBlock(20, 8, z).Id == Blocks.Cactus).ToList();
@@ -1325,7 +1328,7 @@ public sealed class DecoratorTests
     public async Task A_chest_stands_at_every_image_fronting_its_turn_and_holding_what_it_was_given()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new ChestProp { Id = "loot", X = 10, Z = 12, Items = ABowAndArrows }],
             symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
@@ -1349,7 +1352,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         foreach (var (x, z) in new[] { (10, 12), (29, 27) }) world.SetBlock(x, 17, z, Blocks.Planks);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
             symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
@@ -1358,7 +1361,7 @@ public sealed class DecoratorTests
 
         var (bare, bareTop) = Plateau();
         bare.SetBlock(10, 17, 12, Blocks.Planks);
-        var refused = Decorator.Decorate(bare, Context(bareTop,
+        var refused = PropGround.Decorate(bare, Context(bareTop,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
             symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
         await Assert.That(refused.Chests).IsEqualTo(0);
@@ -1373,7 +1376,7 @@ public sealed class DecoratorTests
         // The distinction water is built on: a path repaints the surface, water takes the surface *out*. So the
         // centreline is water down through several courses, over a bed floor — not a single repainted block.
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top, [new FluidProp
+        var tally = PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3,
         }]));
@@ -1410,7 +1413,7 @@ public sealed class DecoratorTests
     public async Task A_channel_down_a_slope_steps_down_in_reaches_and_never_stands_over_its_ground()
     {
         var (world, top) = Ground(x => 20 - x / 4);
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
+        var report = PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "beck", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [57, 20]], Radius = 3 }, Depth = 2,
         }]));
@@ -1430,7 +1433,7 @@ public sealed class DecoratorTests
     public async Task A_channel_the_symmetry_runs_back_onto_itself_holds_one_line_at_both_images()
     {
         var (world, top) = Ground(x => 12 + Math.Abs(2 * x + 1 - 60) / 8);
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [58, 20]], Radius = 3 }, Depth = 2,
         }], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 20));
@@ -1465,7 +1468,7 @@ public sealed class DecoratorTests
 
         var record = new WorldProvenance();
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "mere", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[12, 20], [28, 20]], Radius = 4 }, Depth = 2,
         }]), record);
@@ -1483,7 +1486,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var record = new WorldProvenance();
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "mere", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[12, 20], [28, 20]], Radius = 4 }, Depth = 2,
         }]), record);
@@ -1512,7 +1515,7 @@ public sealed class DecoratorTests
     public async Task Lily_pads_float_on_the_open_water_of_a_flora_area()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
         [
             Channel(),
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
@@ -1532,7 +1535,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         bool kept(int x, int z) => x is >= 18 and <= 21;
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
             keptClear: kept));
 
@@ -1546,13 +1549,13 @@ public sealed class DecoratorTests
     public async Task No_lily_pad_floats_without_a_lily_share_or_on_lava()
     {
         var (water, waterTop) = Plateau();
-        Decorator.Decorate(water, Context(waterTop,
+        PropGround.Decorate(water, Context(waterTop,
         [
             Channel(),
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
         ]));
         var (lava, lavaTop) = Plateau();
-        Decorator.Decorate(lava, Context(lavaTop,
+        PropGround.Decorate(lava, Context(lavaTop,
         [
             Channel(Fluid.Lava),
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
@@ -1570,7 +1573,7 @@ public sealed class DecoratorTests
     public async Task A_mirrored_board_floats_its_lily_pads_alike_on_both_halves()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
         [
             Channel(),
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
@@ -1591,7 +1594,7 @@ public sealed class DecoratorTests
     public async Task A_boulder_in_a_channel_seats_on_the_bed_and_the_water_refuses_a_tree()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
         [
             Channel(),
             new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 2 } },
@@ -1619,7 +1622,7 @@ public sealed class DecoratorTests
         // The rule the tool has to keep: it lowers the ground and fills the hollow, but it writes nothing into
         // what was already air. So there is no water above the old surface anywhere on the plateau.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3,
         }]));
@@ -1641,7 +1644,7 @@ public sealed class DecoratorTests
             top[(x, z)] = 3;
         }
 
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 16], [20, 24]], Radius = 6 }, Depth = 2, Level = 6,
         }]));
@@ -1660,7 +1663,7 @@ public sealed class DecoratorTests
         // Water rises to the line inside the prop's own cells and nowhere else — the rim is the author's, and
         // the pass never floods outward looking for one.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 16], [20, 24]], Radius = 3 }, Depth = 2, Level = 9,
         }]));
@@ -1691,7 +1694,7 @@ public sealed class DecoratorTests
 
         bool hull(int x, int z) =>
             x is >= 19 and <= 21 && z is >= 19 and <= 21 ? true : false;
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "harbour", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[14, 14], [26, 14], [26, 26], [14, 26]] },
             Shallows = 3, Depth = 2, Level = 6,
@@ -1722,8 +1725,8 @@ public sealed class DecoratorTests
         };
         var (water, waterTop) = Plateau();
         var (lava, lavaTop) = Plateau();
-        Decorator.Decorate(water, Context(waterTop, [Channel(Fluid.Water)]));
-        Decorator.Decorate(lava, Context(lavaTop, [Channel(Fluid.Lava)]));
+        PropGround.Decorate(water, Context(waterTop, [Channel(Fluid.Water)]));
+        PropGround.Decorate(lava, Context(lavaTop, [Channel(Fluid.Lava)]));
 
         var filled = 0;
         for (var x = 0; x < 40; x++)
@@ -1757,7 +1760,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         bool approach(int x, int z) => x is >= 18 and <= 21 ? true : false;
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
+        var report = PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 4], [20, 35]], Radius = 5 }, Depth = 2,
         }], keptClear: approach));
@@ -1782,7 +1785,7 @@ public sealed class DecoratorTests
         // A pool is the footprint a harbour needs: a filled outline rather than a stroked line, its bed one
         // block deep at the ring and full depth once the shelf is crossed.
         var (world, top) = Plateau(size: 60);
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "lake", Shape = FluidShape.Pool,
             Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Shallows = 8, Depth = 5,
@@ -1819,7 +1822,7 @@ public sealed class DecoratorTests
     public async Task A_basin_fills_the_hollow_inside_its_ring_and_cuts_nothing()
     {
         var (world, top) = Hollow();
-        var report = Decorator.Decorate(world, Context(top, [new FluidProp
+        var report = PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [30, 10], [30, 30], [10, 30]] },
             Level = 6,
@@ -1861,7 +1864,7 @@ public sealed class DecoratorTests
             [(10, 10)] = 7, [(11, 10)] = 7, [(12, 10)] = 6, [(13, 10)] = 6, [(14, 10)] = 6,
             [(20, 10)] = 7,
         };
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        var tally = PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                                      StackWater: Stacked(water)));
 
         foreach (var x in new[] { 10, 11 })
@@ -1886,7 +1889,7 @@ public sealed class DecoratorTests
         var (world, top) = Trench();
         var floor = Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10)).ToList();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                       StackWater: Stacked(water)));
 
         await Assert.That(Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10))).IsEquivalentTo(floor);
@@ -1915,7 +1918,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_beside_a_cell_with_no_ground_falls_down_past_it_to_the_floor()
     {
         var (world, top) = EdgeChannel();
-        var record = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        var record = PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                                    StackWater: Stacked(ChannelWater()))).Record!;
 
         for (var y = 0; y <= 6; y++)
@@ -1933,7 +1936,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                       StackWater: Stacked(water)));
 
         var falling = 0;
@@ -1948,7 +1951,7 @@ public sealed class DecoratorTests
     public async Task A_fall_stops_at_the_floor_it_is_given()
     {
         var (world, top) = EdgeChannel();
-        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                       StackWater: Stacked(ChannelWater(), fallFloor: 3)));
 
         await Assert.That(world.GetBlock(-1, 3, 10).Id).IsEqualTo(Blocks.Water);
@@ -1960,7 +1963,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = EdgeChannel();
         world.SetBlock(-1, 3, 10, Blocks.Stone);
-        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                       StackWater: Stacked(ChannelWater())));
 
         await Assert.That(world.GetBlock(-1, 4, 10).Id).IsEqualTo(Blocks.Water);
@@ -1972,7 +1975,7 @@ public sealed class DecoratorTests
     public async Task A_board_with_no_water_from_the_stack_is_dressed_as_before()
     {
         var (world, top) = Trench();
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
+        var tally = PropGround.Decorate(world, new PropGround(top, [], Fold.None,
                                                                      StackWater: Stacked(new Dictionary<Column, int>())));
 
         await Assert.That(tally.FluidCells).IsEqualTo(0);
@@ -1986,7 +1989,7 @@ public sealed class DecoratorTests
         // ground — not one hung across a gap. The cell is skipped rather than floored with water.
         var (world, top) = Plateau();
         top.Remove((20, 20));
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3,
         }]));
@@ -2002,7 +2005,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         world.SetBlock(20, 7, 20, Blocks.Wool, 14);
 
-        Decorator.Decorate(world, Context(top, [new FluidProp
+        PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3,
         }]));
@@ -2014,7 +2017,7 @@ public sealed class DecoratorTests
     public async Task A_channel_is_mirrored_as_a_whole_route_for_every_team()
     {
         var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top, [new FluidProp
+        var tally = PropGround.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[6, 6], [20, 14], [30, 8]], Radius = 3 }, Depth = 3,
         }], symmetry: FoldMode.Rot180));
@@ -2037,7 +2040,7 @@ public sealed class DecoratorTests
     public async Task Cover_grows_the_same_plant_at_a_cell_and_at_its_image()
     {
         var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new FloraProp
             {
                 Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[-40, -40], [40, -40], [40, 0], [-40, 0]] },
@@ -2061,7 +2064,7 @@ public sealed class DecoratorTests
     public async Task Cover_grows_inside_the_drawn_area_and_stops_at_its_edge()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[4, 4], [16, 4], [16, 16], [4, 16]] }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         await Assert.That(tally.Plants).IsGreaterThan(50);
@@ -2082,7 +2085,7 @@ public sealed class DecoratorTests
     public async Task Cover_grows_on_the_columns_of_whatever_outline_it_states(StatedOutline outline)
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new FloraProp { Id = "f", Outline = outline, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+        PropGround.Decorate(world, Context(top, [new FloraProp { Id = "f", Outline = outline, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air);
         await Assert.That(grown).IsEquivalentTo(OutlineReader.ShapeOf(outline)!.Cells());
@@ -2095,7 +2098,7 @@ public sealed class DecoratorTests
         foreach (var shape in new[] { FluidShape.Pool, FluidShape.Basin })
         {
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Shallows = 2, Depth = 2 }]));
+            PropGround.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Shallows = 2, Depth = 2 }]));
 
             var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.StationaryWater).ToList();
             await Assert.That(wet.All(cell => cell.Centre is var at && Math.Sqrt((at[0] - 20) * (at[0] - 20) + (at[1] - 20) * (at[1] - 20)) <= 6.5)).IsTrue();
@@ -2115,7 +2118,7 @@ public sealed class DecoratorTests
         for (uint seed = 1; seed <= 8; seed++)
         {
             var (world, top) = Plateau(side);
-            Decorator.Decorate(world, Context(top,
+            PropGround.Decorate(world, Context(top,
                 [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [side, 0], [side, side], [0, side]] }, Spec = new FloraSpec(Coverage: coverage), Seed = seed }]));
             var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air).ToList();
 
@@ -2132,8 +2135,8 @@ public sealed class DecoratorTests
         var paved = Plateau(20, Blocks.QuartzBlock);
         var area = new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 };
 
-        await Assert.That(Decorator.Decorate(lush.World, Context(lush.SurfaceTop, [area])).Plants).IsGreaterThan(50);
-        await Assert.That(Decorator.Decorate(paved.World, Context(paved.SurfaceTop, [area])).Plants).IsEqualTo(0);
+        await Assert.That(PropGround.Decorate(lush.World, Context(lush.SurfaceTop, [area])).Plants).IsGreaterThan(50);
+        await Assert.That(PropGround.Decorate(paved.World, Context(paved.SurfaceTop, [area])).Plants).IsEqualTo(0);
     }
 
     [Test]
@@ -2141,14 +2144,14 @@ public sealed class DecoratorTests
     {
         // Without the upper-half flag a double plant drops as an item on the first block update.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top,
+        PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, TallShare: 1.0, FlowerShare: 0), Seed = 7 }]));
 
         var tall = Placed(world, top.Keys, 8, 8).Where(b => b.Id == Blocks.DoublePlant).ToList();
         await Assert.That(tall).IsNotEmpty();
         foreach (var stem in tall.Take(20))
             await Assert.That(world.GetBlock(stem.X, stem.Y + 1, stem.Z))
-                .IsEqualTo((Blocks.DoublePlant, DressingPalette.DoublePlantUpper));
+                .IsEqualTo((Blocks.DoublePlant, PlantPalette.DoublePlantUpper));
     }
 
     // ── what must be left bare ─────────────────────────────────────────────────────────────────────
@@ -2156,7 +2159,7 @@ public sealed class DecoratorTests
     public async Task Nothing_is_placed_on_ground_the_map_is_played_through()
     {
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
         [
             new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 },
             new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
@@ -2177,7 +2180,7 @@ public sealed class DecoratorTests
         var stand = new TreeProp { Id = "t", X = 7, Z = 7, Seed = 5, Style = new TreeStyle { Species = "oak" } };
         var (edge, edgeTop) = Plateau(14);
 
-        await Assert.That(Decorator.Decorate(edge, Context(edgeTop, [stand])).Trees).IsEqualTo(1);
+        await Assert.That(PropGround.Decorate(edge, Context(edgeTop, [stand])).Trees).IsEqualTo(1);
     }
 
     [Test]
@@ -2191,18 +2194,18 @@ public sealed class DecoratorTests
         var stand = new TreeProp { Id = "t", X = 10, Z = 10, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } };
 
         var (open, openTop) = Plateau(20);
-        await Assert.That(Decorator.Decorate(open, Context(openTop, [stand])).Trees).IsEqualTo(1);
+        await Assert.That(PropGround.Decorate(open, Context(openTop, [stand])).Trees).IsEqualTo(1);
 
         // Everything but a small core around the trunk is protected, so the crown necessarily overhangs it —
         // and the tree still stands, because its trunk never leaves the unprotected core.
         var (overhung, overhungTop) = Plateau(20);
-        var overhanging = Decorator.Decorate(overhung, Context(overhungTop, [stand],
+        var overhanging = PropGround.Decorate(overhung, Context(overhungTop, [stand],
             region: Kept((x, z) => x is < 9 or > 11 || z is < 9 or > 11)));
         await Assert.That(overhanging.Trees).IsEqualTo(1);
 
         // But a trunk asked to root on the protected column itself is still refused.
         var (rooted, rootedTop) = Plateau(20);
-        var onProtection = Decorator.Decorate(rooted, Context(rootedTop, [stand],
+        var onProtection = PropGround.Decorate(rooted, Context(rootedTop, [stand],
             region: Kept((x, z) => x == 10 && z == 10)));
         await Assert.That(onProtection.Trees).IsEqualTo(0);
     }
@@ -2224,7 +2227,7 @@ public sealed class DecoratorTests
         } };
         var tree = new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } };
 
-        var tally = Decorator.Decorate(world, Context(top, [house, tree]));
+        var tally = PropGround.Decorate(world, Context(top, [house, tree]));
 
         await Assert.That(tally.Houses).IsEqualTo(1);
         await Assert.That(tally.Trees).IsEqualTo(0);
@@ -2250,7 +2253,7 @@ public sealed class DecoratorTests
             top[(x, z)] = 12;
         }
 
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[14, 14], [26, 26]])], Style = new HouseStyle
             {
                 Doorway = new Doorway
@@ -2278,7 +2281,7 @@ public sealed class DecoratorTests
         // Eight of fourteen corpus-run houses came out four blocks deep — a wall with a roof. The floor is
         // 5×5 on the plan's box (DR-SIZE); exactly at the floor stands.
         var (world, top) = Plateau();
-        var shallow = Decorator.Decorate(world, Context(top,
+        var shallow = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 10], [19, 13]])], Style = new HouseStyle
             {
                 Doorway = new Doorway { Door = DoorMaterial.Air },
@@ -2287,7 +2290,7 @@ public sealed class DecoratorTests
         await Assert.That(shallow.Declines.Single().Rule).IsEqualTo(DressingRules.FootprintFloor);
 
         var (world2, top2) = Plateau();
-        var atFloor = Decorator.Decorate(world2, Context(top2,
+        var atFloor = PropGround.Decorate(world2, Context(top2,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 10], [14, 14]])], Style = new HouseStyle
             {
                 Doorway = new Doorway { Door = DoorMaterial.Air },
@@ -2309,7 +2312,7 @@ public sealed class DecoratorTests
         for (var y = 8 - pitDepth; y < 8; y++) world.SetBlock(12, y, 18, Blocks.Air);
         top[(12, 18)] = 8 - pitDepth;
 
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])],
                              Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } } }]));
 
@@ -2332,7 +2335,7 @@ public sealed class DecoratorTests
     public async Task A_house_on_level_ground_digs_nothing()
     {
         var (flat, flatTop) = Plateau();
-        var level = Decorator.Decorate(flat, Context(flatTop,
+        var level = PropGround.Decorate(flat, Context(flatTop,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])],
                              Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } } }]));
         await Assert.That(level.Declines.Where(finding => finding.Rule == DressingRules.SiteDug)).IsEmpty();
@@ -2355,7 +2358,7 @@ public sealed class DecoratorTests
             hillTop[(x, z)] = 8 + lift;
         }
 
-        var buried = Decorator.Decorate(hill, Context(hillTop,
+        var buried = PropGround.Decorate(hill, Context(hillTop,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])],
                              Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } } }]));
         await Assert.That(buried.Houses).IsEqualTo(0);
@@ -2365,7 +2368,7 @@ public sealed class DecoratorTests
 
         // The same house on level ground stands: the rule is about the site, not about the building.
         var (flat, flatTop) = Plateau();
-        var seated = Decorator.Decorate(flat, Context(flatTop,
+        var seated = PropGround.Decorate(flat, Context(flatTop,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])],
                              Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } } }]));
         await Assert.That(seated.Houses).IsEqualTo(1);
@@ -2393,7 +2396,7 @@ public sealed class DecoratorTests
             },
         } };
 
-        var tally = Decorator.Decorate(world, Context(top, [first, second]));
+        var tally = PropGround.Decorate(world, Context(top, [first, second]));
 
         await Assert.That(tally.Houses).IsEqualTo(1);
     }
@@ -2411,7 +2414,7 @@ public sealed class DecoratorTests
 
         // Overhang 1, so the first stamps x9…19 and the second x20…30 — adjacent, with nothing between them.
         var (world, top) = Plateau(60);
-        var flush = Decorator.Decorate(world, Context(top, [At("h1", 10, 18), At("h2", 21, 29)]));
+        var flush = PropGround.Decorate(world, Context(top, [At("h1", 10, 18), At("h2", 21, 29)]));
         await Assert.That(flush.Houses).IsEqualTo(1);
         var drop = flush.Declines.Single(d => d.SubjectIds.Contains("h2"));
         await Assert.That(drop.Name).IsEqualTo(PropCriteria.PropBackFromHouse.Name);
@@ -2419,7 +2422,7 @@ public sealed class DecoratorTests
         for (var apart = 3; apart <= 16; apart++)
         {
             var (field, fieldTop) = Plateau(60);
-            var pair = Decorator.Decorate(field, Context(fieldTop, [At("h1", 10, 18), At("h2", 19 + apart, 27 + apart)]));
+            var pair = PropGround.Decorate(field, Context(fieldTop, [At("h1", 10, 18), At("h2", 19 + apart, 27 + apart)]));
             await Assert.That(pair.Houses).IsEqualTo(2).Because($"{apart} blocks between the walls");
             await Assert.That(pair.Declines).IsEmpty().Because($"{apart} blocks between the walls");
         }
@@ -2439,7 +2442,7 @@ public sealed class DecoratorTests
             Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
         };
 
-        var tally = Decorator.Decorate(world, Context(top, [house]));
+        var tally = PropGround.Decorate(world, Context(top, [house]));
 
         await Assert.That(tally.Houses).IsEqualTo(0);
         var drop = tally.Declines.Single();
@@ -2456,7 +2459,7 @@ public sealed class DecoratorTests
         var first = new BoulderProp { Id = "b1", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } };
         var second = new BoulderProp { Id = "b2", X = 20, Z = 20, Seed = 11, Style = new BoulderStyle { Size = 3 } };
 
-        var tally = Decorator.Decorate(world, Context(top, [first, second]));
+        var tally = PropGround.Decorate(world, Context(top, [first, second]));
 
         await Assert.That(tally.Boulders).IsEqualTo(1);
     }
@@ -2477,7 +2480,7 @@ public sealed class DecoratorTests
         } };
         var tree = new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 16 } };
 
-        var tally = Decorator.Decorate(world, Context(top, [house, tree]));
+        var tally = PropGround.Decorate(world, Context(top, [house, tree]));
 
         await Assert.That(tally.Houses).IsEqualTo(1);
         await Assert.That(tally.Trees).IsEqualTo(1);
@@ -2490,7 +2493,7 @@ public sealed class DecoratorTests
         // Fanning the *position* is not enough and this is the case that shows it: a rock whose lobe points
         // east must point west on the mirrored half, or the cover each team gets differs cell by cell.
         var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 3 } }],
             symmetry: FoldMode.Rot180));
 
@@ -2518,7 +2521,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(80, from: -40);
         var images = new Fold(symmetry);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new HouseProp
             {
                 Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])], Front = Side.North,
@@ -2538,7 +2541,7 @@ public sealed class DecoratorTests
     public async Task Without_symmetry_a_prop_is_placed_once()
     {
         var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3 } }]));
 
         await Assert.That(tally.Boulders).IsEqualTo(1);
@@ -2551,7 +2554,7 @@ public sealed class DecoratorTests
         // other one, leaving a rock on one side of the board and nothing where its mirror should stand — the
         // exact asymmetry a mirrored map is not allowed to show. Deciding for the whole orbit drops both.
         var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3 } }],
             region: (PlayRegions.KeptClear, Columns.Of([ColumnRect.FromSize(10, 7, 5, 5)])),
             symmetry: FoldMode.Rot180));
@@ -2572,7 +2575,7 @@ public sealed class DecoratorTests
             for (var z = 4; z <= 8; z++)
                 top.Remove((x, z));
 
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[4, 4], [10, 8]])], Style = new HouseStyle
             {
                 Doorway = new Doorway
@@ -2658,7 +2661,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(80, from: -40);
         var rock = new CellPalette(9, 3, 100, 0,
             [new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Sand)]);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }],
             symmetry: FoldMode.Rot180));
 
@@ -2677,7 +2680,7 @@ public sealed class DecoratorTests
     public async Task A_banded_rock_weathers_its_crust_and_not_the_ground_it_sits_in()
     {
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = new BandedMaterial(new BandStack([
+        PropGround.Decorate(world, Context(top, [new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = new BandedMaterial(new BandStack([
                 new Band(new SolidMaterial(Blocks.Cobblestone), 1),
                 new Band(new SolidMaterial(Blocks.Stone), 1)])) } }]));
 
@@ -2754,7 +2757,7 @@ public sealed class DecoratorTests
         // The bound is not merely arithmetic: the pass has to finish and place wood on the plateau it was
         // given, which is what a runaway reach did not do.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new TreeProp { X = 20, Z = 20, Seed = 3, Style = new TreeStyle { Height = 999 } }]));
+        PropGround.Decorate(world, Context(top, [new TreeProp { X = 20, Z = 20, Seed = 3, Style = new TreeStyle { Height = 999 } }]));
 
         var logs = Placed(world, top.Keys, 8, 60).Where(block => block.Id == Blocks.Log).ToList();
         await Assert.That(logs).IsNotEmpty().Because("a bounded tree is still a tree");
@@ -2771,7 +2774,7 @@ public sealed class DecoratorTests
     public async Task Every_drop_the_pass_makes_is_a_decline()
     {
         var (world, top) = Plateau(60);
-        var dropped = Decorator.Decorate(world, Context(top,
+        var dropped = PropGround.Decorate(world, Context(top,
         [
             // no ground under it at all
             new TreeProp { Id = "t-void", X = 400, Z = 400, Seed = 1, Style = new TreeStyle { Species = "oak", Height = 8 } },
@@ -2799,7 +2802,7 @@ public sealed class DecoratorTests
     public async Task A_tree_inside_a_goals_clearance_is_declined_under_OB19()
     {
         var (world, top) = Plateau(60);
-        var dropped = Decorator.Decorate(world, Context(top,
+        var dropped = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "t-goal", X = 20, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }],
             region: GoalAt20));
 
@@ -2817,7 +2820,7 @@ public sealed class DecoratorTests
     public async Task A_building_whose_footprint_reaches_the_clearance_is_declined()
     {
         var (world, top) = Plateau(60);
-        var dropped = Decorator.Decorate(world, Context(top,
+        var dropped = PropGround.Decorate(world, Context(top,
             [new HouseProp { Id = "h-goal", Wings = [new AuthoredWing([[23, 23], [29, 29]])] }],
             region: GoalAt20));
 
@@ -2835,7 +2838,7 @@ public sealed class DecoratorTests
     public async Task A_prop_whose_mirror_lands_in_the_clearance_is_declined_whole()
     {
         var (world, top) = Plateau(60, from: -30);
-        var dropped = Decorator.Decorate(world, Context(top,
+        var dropped = PropGround.Decorate(world, Context(top,
             [new TreeProp { Id = "t-mirror", X = -20, Z = -20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }],
             symmetry: FoldMode.Rot180, region: GoalAt20));
 
@@ -2850,7 +2853,7 @@ public sealed class DecoratorTests
     public async Task Ground_cover_crosses_a_goals_clearance()
     {
         var (world, top) = Plateau(60);
-        var covered = Decorator.Decorate(world, Context(top,
+        var covered = PropGround.Decorate(world, Context(top,
             [new FloraProp { Id = "f1", Seed = 1, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[16, 16], [24, 16], [24, 24], [16, 24]] } }],
             region: GoalAt20));
 
@@ -2868,7 +2871,7 @@ public sealed class DecoratorTests
     public async Task Every_kind_is_placed_in_the_order_its_own_type_declares()
     {
         var (world, top) = Plateau(60);
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PropGround.Decorate(world, Context(top,
         [
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(60) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
             new TreeProp { Id = "t", X = 44, Z = 34, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },

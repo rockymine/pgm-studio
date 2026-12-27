@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
@@ -213,7 +214,7 @@ public sealed class PaintRuleFieldsTests
     [Test]
     public async Task Every_field_of_a_mask_is_read_by_some_kind()
     {
-        var fields = typeof(PaintMaskJson).GetProperties().Select(field => ((System.Text.Json.Serialization.JsonPropertyNameAttribute)field
+        var fields = typeof(MaskJson).GetProperties().Select(field => ((System.Text.Json.Serialization.JsonPropertyNameAttribute)field
             .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind"]);
 
         await Assert.That(MaskKinds.All.SelectMany(PaintRuleFields.ReadBy).Distinct()).IsEquivalentTo(fields);

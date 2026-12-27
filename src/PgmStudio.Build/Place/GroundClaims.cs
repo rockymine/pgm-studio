@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What kind of thing claimed a cell of ground during the dressing pass. The kind is what lets one
 /// rule differ by claimant where the rules genuinely differ: a building collides with a fluid and with another
@@ -28,7 +28,7 @@ public sealed class GroundClaims
 
     /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
     public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<Column, int>?> surface,
-                        int clearance = DressingLimits.StructureClearance, IReadOnlySet<PieceId>? drawnPieces = null) =>
+                        int clearance = PropLimits.StructureClearance, IReadOnlySet<PieceId>? drawnPieces = null) =>
         (Record, Surface, Clearance, DrawnPieces) = (record, surface, Math.Max(0, clearance), drawnPieces ?? new HashSet<PieceId>());
 
     /// <summary>The build record the claims are read from.</summary>

@@ -1,9 +1,7 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The answers the placing of props gives, and whether each turns a prop away.</summary>
 public static class PropAnswers
@@ -27,7 +25,7 @@ public static class PropAnswers
     }
 
     /// <summary>A decline for each prop that names a layer without ground.</summary>
-    public static IEnumerable<Finding> Stranded(DressingContext context) => context.Props.Where(context.Strands).Select(prop =>
+    public static IEnumerable<Finding> Stranded(BuildSite site) => site.Map.Options.Props.Where(site.Strands).Select(prop =>
         new Finding(DressingRules.NoSuchLayer, $"prop '{prop.Id}' names layer '{prop.Layer}', which has no ground",
             Severity.Decline, Subjects: [prop.Id]));
 }

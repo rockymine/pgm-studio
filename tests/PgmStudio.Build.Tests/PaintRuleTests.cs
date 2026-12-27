@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;

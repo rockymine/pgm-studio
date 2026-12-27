@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Globalization;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Paint;

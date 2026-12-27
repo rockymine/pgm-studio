@@ -3,7 +3,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>One placed prop with its copies, which stand together or not at all.</summary>
 /// <param name="Prop">The prop as its document states it.</param>

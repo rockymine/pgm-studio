@@ -1,6 +1,7 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -116,8 +117,8 @@ public class PiersInFluidTests
         {
             Id = "channel", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, Middle], [Side - 5, Middle]], Radius = 4 }, Depth = 3, Fluid = fluid,
         };
-        var context = new DressingContext(Surface(), [channel, .. props], new Fold(FoldMode.None, 0, 0));
-        return (world, record, Decorator.Decorate(world, context, record, roads));
+        var context = new PropGround(Surface(), [channel, .. props], new Fold(FoldMode.None, 0, 0));
+        return (world, record, PropGround.Decorate(world, context, record, roads));
     }
 
     private static List<string> RoadsShort(VoxelWorld world, WorldProvenance record) =>

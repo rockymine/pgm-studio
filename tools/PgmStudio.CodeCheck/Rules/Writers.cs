@@ -38,7 +38,7 @@ public sealed class Writers : IDebtFamily
             ["src/PgmStudio.Export/Authors/Composition/Boards/ComposedSketch.cs",
              "src/PgmStudio.Export/Authors/Refinement.cs", "src/PgmStudio.Api/Endpoints/PreviewEndpoint.cs"],
             ["src/PgmStudio.Build/Reading", "src/PgmStudio.Migrations"]),
-        new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place"]),
+        new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place", "src/PgmStudio.Build/Recipes"]),
         new(CodeShape.MakesImages, ["src/PgmStudio.Build"], [".cs"], new(@"\.(ImageCell|Images|Image)\(|\bSymmetryExpander\.|\bMaskArea\.Fanned\(|\b[Ff]old(\(\))?\.(Copies|Frames)\b"),
             ["src/PgmStudio.Build/Lay/SolvedHalf.cs", "src/PgmStudio.Build/Lay/ShapeLoft.cs"],
             ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Render"]),

@@ -1,4 +1,6 @@
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
@@ -112,7 +114,7 @@ public static class PiecePaint
     /// <summary>Restates the stamp of a piece by the blocks painted on it.</summary>
     internal static void Restate(BuildSite site, PieceId piece, IReadOnlyList<LaidBlock> blocks)
     {
-        var stamps = site.Dressing.Stamps;
+        var stamps = site.Placed.Stamps;
         var at = stamps.FindIndex(stated => stated.Piece == piece);
         if (at < 0) return;
         var painted = blocks.GroupBy(block => (block.X, block.Y, block.Z)).ToDictionary(same => same.Key, same => same.Last());

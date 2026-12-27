@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -36,10 +38,10 @@ public sealed class ControlPointRecipeTests
         var record = new WorldProvenance().Grounded(surface);
         var point = new ControlPointSettings(size, round ? ControlPointShapes.Disc : ControlPointShapes.Square);
         var placement = new Placement(new Frame((0, 0)), new Height.Area(-1));
-        var level = Placer.FloorOf(record, GoalRecipes.ControlPoint(point), placement)(default);
-        Placer.Place(world, record, GoalRecipes.ControlPoint(point with
+        var level = Placer.FloorOf(record, ControlPointRecipe.Build(point), placement)(default);
+        Placer.Place(world, record, ControlPointRecipe.Build(point with
         {
-            Falls = [.. GoalRecipes.ControlPoint(point).Footprint.Select(cell => new ColumnCourse(cell, level - surface[cell]))],
+            Falls = [.. ControlPointRecipe.Build(point).Footprint.Select(cell => new ColumnCourse(cell, level - surface[cell]))],
         }), placement, Point);
         var pad = record.LaidBox(Point, StampParts.Pad)!.Value;
         return (world, pad, ObjectiveFootprint.Capture(pad));
@@ -77,7 +79,7 @@ public sealed class ControlPointRecipeTests
     public async Task A_disc_pad_is_round_about_its_middle_and_leaves_the_corners(int size)
     {
         var middle = size / 2.0;
-        var cells = GoalRecipes.ControlPoint(new ControlPointSettings(size, ControlPointShapes.Disc)).Footprint.ToHashSet();
+        var cells = ControlPointRecipe.Build(new ControlPointSettings(size, ControlPointShapes.Disc)).Footprint.ToHashSet();
         var corner = ObjectiveFootprint.Centred(0, 0, size, size);
         var round = from x in Enumerable.Range(0, size) from z in Enumerable.Range(0, size)
                     where Math.Pow(x + 0.5 - middle, 2) + Math.Pow(z + 0.5 - middle, 2) <= middle * middle
@@ -158,8 +160,8 @@ public sealed class ControlPointRecipeTests
 
         var (world, pad, _) = Laid(surface, 7);
 
-        await Assert.That(world.GetBlock(0, pad.MinY - GoalRecipes.MaxSkirt, 0).Id).IsEqualTo(Blocks.StainedClay);
-        await Assert.That(world.GetBlock(0, pad.MinY - GoalRecipes.MaxSkirt - 1, 0).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(world.GetBlock(0, pad.MinY - ControlPointRecipe.MaxSkirt, 0).Id).IsEqualTo(Blocks.StainedClay);
+        await Assert.That(world.GetBlock(0, pad.MinY - ControlPointRecipe.MaxSkirt - 1, 0).Id).IsEqualTo(Blocks.Air);
     }
 
     // ── the volume is cleared ───────────────────────────────────────────────────────

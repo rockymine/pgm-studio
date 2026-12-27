@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
@@ -6,12 +7,12 @@ using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Asks the masks of placement lines at the ground under a column, as paint asks them.</summary>
 public sealed class AskedMasks
 {
-    private readonly IReadOnlyList<(PlacementRuleJson Line, (PaintMaskJson Stated, Mask Read)[] Masks)> asked;
+    private readonly IReadOnlyList<(PlacementRuleJson Line, (MaskJson Stated, Mask Read)[] Masks)> asked;
     private readonly IReadOnlyDictionary<Column, int> ground;
     private readonly MaskSurroundings around;
     private readonly Dictionary<(Column, int, int), (PlacementRuleJson Line, int Mask)?> known = [];
@@ -20,7 +21,7 @@ public sealed class AskedMasks
     public AskedMasks(IReadOnlyList<PlacementRuleJson> lines, IReadOnlyDictionary<Column, int> ground, MaskSurroundings around)
     {
         (this.ground, this.around) = (ground, around);
-        asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select(stated => (stated, PaintRuleReader.MaskOf(stated)!.Read(around))).ToArray()))];
+        asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select(stated => (stated, MaskReader.MaskOf(stated)!.Read(around))).ToArray()))];
     }
 
     /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
@@ -46,7 +47,7 @@ public sealed class AskedMasks
     {
         foreach (var line in lines.Where(line => line.Parts is not null))
         {
-            var masks = line.Masks!.Select(stated => PaintRuleReader.MaskOf(stated)!.Read(around)).ToList();
+            var masks = line.Masks!.Select(stated => MaskReader.MaskOf(stated)!.Read(around)).ToList();
             var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, StampParts.Of(piece.Kind, part)))).Select(at => at.Block).ToList();
             var passing = places.Count(at => Mask.AllHold(masks, new MaskPosition((at.X, at.Z), around.SampleOf(at.X, at.Z), ground.GetValueOrDefault((at.X, at.Z)) - 1, Around: around).At(at.Y)));
             var least = line.Share ?? 1;

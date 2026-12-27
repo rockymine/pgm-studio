@@ -3,7 +3,7 @@ using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Asks a piece's criteria on the build with the piece in it, before a block is laid.</summary>
 public static class Asking

@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

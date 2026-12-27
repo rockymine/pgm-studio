@@ -1,3 +1,5 @@
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
@@ -28,8 +30,8 @@ public sealed class PropLayerTests
             yield return (x, z);
     }
 
-    private static DressingContext Context(BuiltTerrain terrain, params PlacedProp[] props) =>
-        new(terrain.SurfaceTop, props, Fold.None, null,
+    private static PropGround Context(BuiltTerrain terrain, params PlacedProp[] props) =>
+        new(terrain.SurfaceTop, props, Fold.None,
             terrain.SurfaceByLayer);
 
     /// <summary><b>A thing is not the ground under it, and <c>SurfaceFor</c> is where that is answered.</b>
@@ -61,9 +63,9 @@ public sealed class PropLayerTests
     public async Task A_prop_naming_no_layer_rests_on_the_top_surface()
     {
         var terrain = Stacked();
-        var context = Context(terrain, new BoulderProp { Id = "b", X = 8, Z = 8, Seed = 3 });
+        var context = Context(terrain, new BoulderProp { Id = "b", X = 8, Z = 8, Seed = 3 }).Site(new VoxelWorld());
 
-        await Assert.That(context.GroundFor(context.Props[0])[(8, 8)]).IsEqualTo(26);
+        await Assert.That(context.GroundFor(context.Map.Options.Props[0])[(8, 8)]).IsEqualTo(26);
     }
 
     /// <summary>The whole point: a prop stated for the lower storey reads the lower storey's ground, twenty
@@ -72,9 +74,9 @@ public sealed class PropLayerTests
     public async Task A_prop_naming_a_layer_rests_on_that_layer()
     {
         var terrain = Stacked();
-        var context = Context(terrain, new BoulderProp { Id = "b", X = 8, Z = 8, Seed = 3, Layer = "yard" });
+        var context = Context(terrain, new BoulderProp { Id = "b", X = 8, Z = 8, Seed = 3, Layer = "yard" }).Site(new VoxelWorld());
 
-        await Assert.That(context.GroundFor(context.Props[0])[(8, 8)]).IsEqualTo(6);
+        await Assert.That(context.GroundFor(context.Map.Options.Props[0])[(8, 8)]).IsEqualTo(6);
     }
 
     /// <summary>Naming a storey the board does not have is not the same as naming none. Falling back to the
@@ -85,7 +87,7 @@ public sealed class PropLayerTests
     {
         var terrain = Stacked();
         var world = terrain.World;
-        var placed = Decorator.Decorate(world,
+        var placed = PropGround.Decorate(world,
             Context(terrain, new BoulderProp { Id = "b", X = 8, Z = 8, Seed = 3, Layer = "cellar" }));
 
         var decline = placed.Declines.Single(finding => finding.Rule == DressingRules.NoSuchLayer);
@@ -103,10 +105,10 @@ public sealed class PropLayerTests
             [.. Cells().Select(cell => new ColumnSegment(cell.X, cell.Z, 0, 6, "ground"))]);
         var context = Context(terrain,
             new BoulderProp { Id = "a", X = 4, Z = 4, Seed = 1 },
-            new BoulderProp { Id = "b", X = 4, Z = 4, Seed = 1, Layer = "ground" });
+            new BoulderProp { Id = "b", X = 4, Z = 4, Seed = 1, Layer = "ground" }).Site(new VoxelWorld());
 
-        await Assert.That(context.GroundFor(context.Props[0])[(4, 4)]).IsEqualTo(6);
-        await Assert.That(context.GroundFor(context.Props[1])[(4, 4)]).IsEqualTo(6);
+        await Assert.That(context.GroundFor(context.Map.Options.Props[0])[(4, 4)]).IsEqualTo(6);
+        await Assert.That(context.GroundFor(context.Map.Options.Props[1])[(4, 4)]).IsEqualTo(6);
     }
 
     /// <summary>The terrain's own resolver answers the same question for a stamped thing — a spawn, a room,

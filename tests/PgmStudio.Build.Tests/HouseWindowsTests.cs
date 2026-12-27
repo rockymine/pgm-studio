@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -422,8 +422,8 @@ public sealed class HouseWindowsTests
 
         for (var step = 0; step < 4; step++)
         {
-            var over = PgmStudio.Build.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, beam);
-            var under = PgmStudio.Build.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, BlockState.Air);
+            var over = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, beam);
+            var under = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, BlockState.Air);
             var corner = step is 0 or 3;
 
             await Assert.That((step, over == under)).IsEqualTo((step, corner));
@@ -433,7 +433,7 @@ public sealed class HouseWindowsTests
 
         // Two cells wide is corners and nothing else, so the two arches are the same block for block.
         for (var step = 0; step < 2; step++)
-            await Assert.That(PgmStudio.Build.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, beam))
-                .IsEqualTo(PgmStudio.Build.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, BlockState.Air));
+            await Assert.That(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, beam))
+                .IsEqualTo(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, BlockState.Air));
     }
 }

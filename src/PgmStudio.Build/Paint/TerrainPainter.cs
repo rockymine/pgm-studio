@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Measures;

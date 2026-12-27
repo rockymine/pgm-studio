@@ -108,7 +108,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Playability/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Solve/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Lay/` · `Masks/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Recipes/` · `Render/` · `Solve/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -154,12 +154,15 @@ through a shape's points (`ShapeMesh`) and the fixes that even the laid ground o
 build options: room shapes, wool doors, the decoration document (`PlacedProp`, `DressingJson`), the themes and styles a layout states, the sketch checks and
 their measures. `SketchSteps` cuts a sketch down to one step of its build. `BoardDeriver` reads islands, build zones and front lines off the ground a sketch states. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
-which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes
-of the rooms, the game pieces, trees, boulders and clouds (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
+which operation builds which piece (`OperationTable`). **`Place/`** holds the chain every piece goes through: the recipe
+catalogue, the site the operations read (`BuildSite`), the stamp with its placer, and the criteria asked of a seat.
+**`Recipes/`** holds one folder for each feature, and the last word of a file says its step: `Settings` is what the feature
+is told, `Site` reads the ground, `Recipe` builds the named parts, `Shapes` is the form of the body. Spawn pads and spawners
+share `Pads/`, and the two cave rows share `Caves/`.
 **`Composition/`** holds the forms: the shapes made of rectangles, their parts, the two emitters and the classifier. The
 composer lays its boards out of them.
-**`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
-part, windows, roofs, wing joints); **`Paint/`** is the terrain painter and its profile, theme, recipe and material-word
+**`Recipes/Houses/`** is the building family (the plan, the style, the settled design, one builder per
+part, windows, roofs, wing joints). **`Masks/`** holds the kinds of mask, their JSON form (`MaskJson`) and the one reader of it. **`Paint/`** is the terrain painter and its profile, theme, recipe and material-word
 family;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, tunnel) for every feature that lays or cuts one;
 **`Library/`** is the data a fresh library is seeded with, read by `Place/SeedFolder`.

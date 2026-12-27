@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
@@ -6,7 +7,7 @@ using PgmStudio.Vocabulary;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;

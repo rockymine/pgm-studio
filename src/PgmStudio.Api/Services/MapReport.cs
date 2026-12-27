@@ -17,7 +17,7 @@ using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Intent;

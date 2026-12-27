@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft;
@@ -19,7 +21,7 @@ public sealed class GoalMarkerRecipeTests
     public async Task Cube_is_a_solid_3x3x3_block_in_the_goals_colour()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, new WorldProvenance(), GoalRecipes.Marker(new("red")), new Placement(new Frame((10, 20)), new Height.Absolute(100)), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance(), MarkerRecipe.Build(new("red")), new Placement(new Frame((10, 20)), new Height.Absolute(100)), RecordFixtures.Built);
 
         var count = 0;
         for (var x = 9; x <= 11; x++)
@@ -39,7 +41,7 @@ public sealed class GoalMarkerRecipeTests
     public async Task Stamps_nothing_when_the_marker_would_not_fit_under_the_world_ceiling()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, new WorldProvenance(), GoalRecipes.Marker(new("white")), new Placement(new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight - 1)), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance(), MarkerRecipe.Build(new("white")), new Placement(new Frame((0, 0)), new Height.Absolute(VoxelWorld.MaxHeight - 1)), RecordFixtures.Built);
         await Assert.That(w.GetBlock(0, VoxelWorld.MaxHeight - 1, 0).Id).IsEqualTo(Blocks.Air);
     }
 }

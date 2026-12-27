@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
@@ -28,7 +30,7 @@ public sealed class TreesApartTests
         return (world, top);
     }
 
-    private static DressingContext Context(
+    private static PropGround Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
         => new(top, props, Fold.None);
 
@@ -69,7 +71,7 @@ public sealed class TreesApartTests
         for (var x = 10; x < 70; x += 3)
             grove.Add(new TreeProp { Id = $"t{x}-{z}", X = x, Z = z, Seed = (uint)(x * 31 + z) });
 
-        var placed = Decorator.Decorate(world, Context(top, grove));
+        var placed = PropGround.Decorate(world, Context(top, grove));
 
         await Assert.That(placed.Trees).IsGreaterThan(10);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(placed.Trees);
@@ -80,7 +82,7 @@ public sealed class TreesApartTests
     public async Task Two_trees_meeting_only_at_a_corner_both_stand()
     {
         var (world, top) = Meadow();
-        var placed = Decorator.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 41)]));
+        var placed = PropGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 41)]));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.Declines).IsEmpty();
@@ -90,7 +92,7 @@ public sealed class TreesApartTests
     public async Task A_tree_beside_another_by_a_face_is_declined_and_names_it()
     {
         var (world, top) = Meadow();
-        var placed = Decorator.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 40)]));
+        var placed = PropGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 40)]));
 
         await Assert.That(placed.Trees).IsEqualTo(1);
         var decline = placed.Declines.Single(finding => finding.SubjectIds.Contains("second"));
@@ -110,7 +112,7 @@ public sealed class TreesApartTests
             Style = RecipeStyle.TreeOf([.. Enumerable.Range(0, 8).Select(y => new[] { 0, y, 0, Blocks.Log, 0 }),
                 [1, 8, 0, Blocks.Leaves, 0], [2, 8, 0, Blocks.Leaves, 0], [0, 8, 0, Blocks.Leaves, 0]]),
         };
-        var placed = Decorator.Decorate(world, Context(top, [tall, Stick("under", 42, 40)]));
+        var placed = PropGround.Decorate(world, Context(top, [tall, Stick("under", 42, 40)]));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
     }
@@ -122,7 +124,7 @@ public sealed class TreesApartTests
         var (world, top) = Meadow();
         var symmetry = new Fold(FoldMode.MirrorX, 40.5, 40.5);
         await Assert.That(symmetry.ImageCell(40, 20, 1)).IsEqualTo((40, 20));
-        var placed = Decorator.Decorate(world, new DressingContext(top, [Oak("axis", 40, 20)], symmetry));
+        var placed = PropGround.Decorate(world, new PropGround(top, [Oak("axis", 40, 20)], symmetry));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(1);

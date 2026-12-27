@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Enclosures;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using System.Text.Json;
 using PgmStudio.Export;

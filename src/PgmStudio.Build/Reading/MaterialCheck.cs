@@ -1,5 +1,5 @@
 using System.Text.Json;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Lay;
@@ -110,7 +110,7 @@ public static class MaterialCheck
 
     private static Findings Loadouts(string layoutJson)
     {
-        try { Build.ChestLoadouts.OfSketch(layoutJson); return Findings.None; }
+        try { PgmStudio.Build.Recipes.Chests.ChestLoadouts.OfSketch(layoutJson); return Findings.None; }
         catch (DressingParseException fault) { return new List<Finding> { fault.Finding }; }
     }
 

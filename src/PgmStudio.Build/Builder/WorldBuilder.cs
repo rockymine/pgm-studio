@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
@@ -69,7 +71,7 @@ public static class WorldBuilder
         MarkOverVoid(site.Terrain.Ground.Keys, ground, world, provenance);
 
         built.AddRange(StageAnswers.PiecesInStamps(site));
-        var dressed = site.Dressing.Placement;
+        var dressed = site.Placed.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? new BlockPlace((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
             : SpawnOnGround();
@@ -79,7 +81,7 @@ public static class WorldBuilder
             : null;
         options.MoveKinds?.Paint(site);
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Dressing.Context.Regions);
+                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions);
     }
 
     private static void MarkOverVoid(IEnumerable<Column> columns, BuildGround ground, VoxelWorld world, WorldProvenance provenance)

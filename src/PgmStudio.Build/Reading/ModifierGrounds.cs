@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -19,7 +20,7 @@ internal sealed record ModifierGrounds(IReadOnlyList<string> Floors, IReadOnlyLi
     public static ModifierGrounds Of(SketchModifierJson modifier)
     {
         var masks = (modifier.Masks ?? []).Where(mask => mask is { Kind: MaskKinds.Blocks, Of.Length: > 0 }).ToList();
-        static bool Floor(PaintMaskJson mask) => mask.Parts?.Contains(StampParts.Floor) == true;
+        static bool Floor(MaskJson mask) => mask.Parts?.Contains(StampParts.Floor) == true;
         return new([.. masks.Where(mask => Floor(mask) && !mask.Not).Select(mask => mask.Of!)],
                    [.. masks.Where(mask => !Floor(mask) && !mask.Not).Select(mask => mask.Of!)],
                    [.. masks.Where(mask => !Floor(mask) && mask.Not).Select(mask => mask.Of!)]);
