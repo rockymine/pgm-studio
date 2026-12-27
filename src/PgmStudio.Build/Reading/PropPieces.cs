@@ -25,10 +25,13 @@ public static class PropPieces
     {
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
         var frame = FrameOf(prop);
-        return (prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame)).Select((image, copy) => new Piece(id.At(copy),
+        return Copies(prop, frame, fold).Select((image, copy) => new Piece(id.At(copy),
             new Placement(image, height, WritesOf(prop, lines)), Recipe: RecipeOf(prop), Settings: prop,
             Use: prop is RecipeProp stated ? StatedRecipes.UseOf(stated.Style.Label) : null));
     }
+
+    /// <summary>The frames a thing stands in on every side of the symmetry; one where it does not mirror.</summary>
+    public static IEnumerable<Frame> Copies(PlacedProp? prop, Frame frame, Fold fold) => prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame);
 
     private static Frame FrameOf(PlacedProp prop) => prop switch
     {
