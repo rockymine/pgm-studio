@@ -81,7 +81,7 @@ public sealed record MapIntent
     /// none.</summary>
     public int? Lives { get; init; }
 
-    /// <summary>Whether every hit with a weapon kills. Null leaves the map's rage untouched.</summary>
+    /// <summary>Whether the kit's sword and bow kill at once; null leaves the map's rage untouched.</summary>
     public bool? Rage { get; init; }
 
     /// <summary>The height a player falls into the void below, dying with what they carry, whatever ground is
