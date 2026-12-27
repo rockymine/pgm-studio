@@ -108,6 +108,12 @@ public sealed class BuildSite
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)
     {
         var places = new Dictionary<Column, CourseSet>();
+        if (id == PieceKinds.House)
+        {
+            foreach (var house in Log.Pieces.Where(piece => piece.Id.Kind == PieceKinds.House))
+                foreach (var (cell, courses) in OwnedBy(house.Id, parts)) places[cell] = places.GetValueOrDefault(cell).Union(courses);
+            return places;
+        }
         if (Houses(id).ToList() is { Count: > 0 } houses)
         {
             foreach (var house in houses)
@@ -120,9 +126,9 @@ public sealed class BuildSite
             foreach (var (cell, courses) in halls.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
                 Add(cell, courses.Intersect(RuledGround.HallGroundAt(this, cell)));
         if (halls.Count > 0 && parts is not null) return places;
-        var listed = Array.IndexOf(ThingWords.Whole, id) >= 0;
+        var listed = ThingWords.Listed(id);
         foreach (var step in Log.Steps.Where(step => listed ? Log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
+            foreach (var part in (step.Piece.Kind == PieceKinds.Path ? step.Coloured : step.Laid.Concat(step.Removed)).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
         foreach (var step in Log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
@@ -134,7 +140,7 @@ public sealed class BuildSite
 
     /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included, or every house for the kind.</summary>
     public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp
-        && (id == PieceKinds.House || piece.Id.Unit == id && Array.IndexOf(ThingWords.Whole, id) < 0));
+        && piece.Id.Unit == id);
 
     /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>
     public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts)

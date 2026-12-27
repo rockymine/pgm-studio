@@ -151,6 +151,34 @@ public sealed class HousePaintWorldTests
     }
 
     [Test]
+    public async Task A_yard_round_the_kind_takes_the_ground_round_a_room_too()
+    {
+        var intent = new MapIntent
+        {
+            Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-18, 6, -18), Yaw = 0 }],
+            Symmetry = new Geom.Fold(Geom.FoldMode.Rot180),
+        };
+        BuiltWorld With(string rules) => BuiltWorlds.Of(Board.Replace("RULES", rules), intent, pastRefusals: true);
+        var plain = With("");
+        var room = House(plain).Where(at => at.X < -8 && at.Z < -8).ToList();
+        var yard = With(Rule("yard", Gravel, """{"kind":"blocks","of":"house","side":"around","within":2},{"kind":"depth","to":1}"""));
+
+        await Assert.That(room).IsNotEmpty();
+        await Assert.That(Changed(plain, yard).Any(at => room.Any(wall => Math.Abs(wall.X - at.X) <= 2 && Math.Abs(wall.Z - at.Z) <= 2))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_rule_round_a_path_finds_the_columns_the_path_painted()
+    {
+        const string way = """{"id":"way","label":"path","material":{"kind":"solid","id":24},"outline":{"type":"polyline","vertices":[[-20,0],[0,0]],"radius":2}}""";
+        var plain = Built(way);
+        var edged = Built(way, Rule("edge", Gravel, """{"kind":"blocks","of":"path","side":"around","within":2},{"kind":"depth","to":1}"""));
+
+        await Assert.That(Changed(plain, edged).Count).IsGreaterThan(0);
+    }
+
+    [Test]
     public async Task A_rule_on_a_house_leaves_every_block_that_is_no_full_block_stair_or_slab()
     {
         var (plain, painted) = (Built(), Built(Rule("all", Sandstone, Mill())));

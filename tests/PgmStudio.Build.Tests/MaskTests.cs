@@ -148,7 +148,7 @@ public sealed class MaskTests
     }
 
     [Test]
-    public async Task A_word_of_the_lists_never_names_an_id_or_a_recipe()
+    public async Task A_word_of_the_lists_never_names_an_id_or_a_recipe_and_a_part_is_no_word()
     {
         var record = new WorldProvenance();
         var tree = new Piece(new PieceId(PieceKinds.Tree, "paving", 0), new Placement(default, Height.OnGround), Recipe: PieceKinds.Boulder);
@@ -159,7 +159,7 @@ public sealed class MaskTests
         record.Lay(30, 10, 20, 22, lantern.Id);
 
         await Assert.That(Reaches(record, PieceKinds.Boulder, 0, 10, 19, 10)).IsFalse();
-        await Assert.That(Reaches(record, StampParts.Paving, 0, 10, 19, 10)).IsFalse();
+        await Assert.That(Reaches(record, StampParts.Paving, 0, 10, 19, 10)).IsTrue();
         await Assert.That(Reaches(record, PieceKinds.Tree, 0, 10, 19, 10)).IsTrue();
         await Assert.That(Reaches(record, "lantern", 0, 30, 19, 10)).IsTrue();
         await Assert.That(Reaches(record, "lamp", 0, 30, 19, 10)).IsTrue();
