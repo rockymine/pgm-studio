@@ -42,6 +42,11 @@ internal static class PlacedReadings
         ];
     }
 
+    internal static IEnumerable<Reading>? ToOtherStart(Space space, Subject start, Other? against, int broken) =>
+        At(space, start) is { } own && Distance.ToNearestStart(space, start) is var (distance, other)
+            ? [new(Value: distance, Where: own.Blocks, Against: other, Says: $"the nearest other start is {distance:0.#} blocks off")]
+            : null;
+
     internal static IEnumerable<Reading>? ToLine(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { } goal || Ways.ToLine(space, subject.OnePiece(), against!.Word) is not { } nearest) return null;

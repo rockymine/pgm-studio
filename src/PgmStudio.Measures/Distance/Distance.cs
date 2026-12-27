@@ -10,6 +10,16 @@ namespace PgmStudio.Measures;
 /// <summary>The distance between pieces in space, read off the blocks the build record says each owns.</summary>
 public static class Distance
 {
+    /// <summary>The straight distance from a start to the nearest other one and that one, or null without another.</summary>
+    public static (double Blocks, Subject Other)? ToNearestStart(Space space, Subject start)
+    {
+        if (space.StartOf(start) is not { } own) return null;
+        var others = space.Placed.Where(placed => placed.Word == PieceKinds.Start && placed.Subject.Piece != start.Piece)
+            .Select(placed => (Blocks: ((Vec3)space.StartOf(placed.Subject)!.Point - own.Point).Length, placed.Subject))
+            .OrderBy(other => other.Blocks).ToList();
+        return others.Count == 0 ? null : (others[0].Blocks, others[0].Subject);
+    }
+
     /// <summary>The least columns between a rectangle and the edge of the one it lies in; negative where it reaches past.</summary>
     public static int ToEdge(StatedRect inner, StatedRect outer) => outer.Rect.MarginRound(inner.Rect);
 

@@ -30,6 +30,9 @@ public static class PieceKinds
     /// <summary>An iron cube.</summary>
     public const string IronCube = "ironCube";
 
+    /// <summary>A point a player may start at on a map without teams.</summary>
+    public const string Start = "start";
+
     /// <summary>An item spawner's pad.</summary>
     public const string Spawner = "spawner";
 
@@ -165,5 +168,5 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline, ZoneWater,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Path, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
-         Paint, Snow, Soil, Biome, ScoreBox];
+         Paint, Snow, Soil, Biome, ScoreBox, Start];
 }

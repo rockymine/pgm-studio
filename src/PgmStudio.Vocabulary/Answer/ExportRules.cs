@@ -80,4 +80,17 @@ public static class ExportRules
     [Rule(RuleCategory.Unfinished, RuleConcern.World,
         Name = "checks not asked", Group = CriteriaGroups.Request)]
     public const string NotAsked = "EX13";
+
+    /// <summary>A map states starting points and also teams or spawns.</summary>
+    /// <remarks>Remove the <c>starts</c> of the game settings, or remove its <c>teams</c> and <c>spawns</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn,
+        Name = "starts beside teams", Group = CriteriaGroups.Goals)]
+    public const string StartsWithTeams = "EX14";
+
+    /// <summary>A map states starting points and a goal that belongs to a team.</summary>
+    /// <remarks>Remove the goal the finding names, or replace the <c>starts</c> with <c>teams</c> and
+    /// <c>spawns</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
+        Name = "team goal without teams", Group = CriteriaGroups.Goals)]
+    public const string TeamGoalWithoutTeams = "EX15";
 }

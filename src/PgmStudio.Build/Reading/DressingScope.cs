@@ -103,6 +103,7 @@ public static class DressingScope
         void At(double x, double z) => cells.Add(((int)Math.Floor(x), (int)Math.Floor(z)));
 
         foreach (var spawn in intent.Spawns) At(spawn.Point.X, spawn.Point.Z);
+        foreach (var start in intent.Starts ?? []) At(start.Point.X, start.Point.Z);
         foreach (var wool in intent.Wools ?? [])
         {
             At(wool.Spawn.X, wool.Spawn.Z);

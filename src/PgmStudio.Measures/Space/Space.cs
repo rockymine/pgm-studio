@@ -92,7 +92,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
-        : Drawn ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
+        : Drawn || asked.Word == PieceKinds.Start ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
         : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(Record, piece, asked.Part)))
             .Select(piece => Whole(piece) with { Part = asked.Part }).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
@@ -122,6 +122,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         [
             .. Goals.Select(goal => Drawn ? At(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, AnchorOf(goal.Goal)) : new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
             .. Stated.Spawns.Select(spawn => At(Room(spawn.Stamp), PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
+            .. (Stated.Starts ?? []).Select((start, index) => At(new PieceId(PieceKinds.Start, $"{index}", 0), PieceKinds.Start, "", PlayRole.Start, start.Point)),
             .. (Stated.Wools ?? []).Select(wool => At(Room(wool.Stamp), PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
             .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
                 Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : point.Anchor)),
@@ -153,6 +154,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var seat = SeatNear(point);
         return new(piece, word, team, role, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
     }
+
+    /// <summary>The starting point a subject names, or null.</summary>
+    internal StartIntent? StartOf(Subject start) =>
+        start.Piece is { } piece && int.TryParse(piece.Unit, out var at) ? Stated.Starts?.ElementAtOrDefault(at) : null;
 
     /// <summary>How many columns from its own point a player may stand at a spawn, wool, pad, post or score box.</summary>
     public const int SeatReach = 3;
