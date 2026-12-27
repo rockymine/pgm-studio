@@ -111,18 +111,13 @@ public sealed class BuildSite
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));
 
-    /// <summary>Lays what the recipe of <paramref name="piece"/> builds here, or says that its parent is not built.</summary>
-    /// <param name="piece">The piece.</param>
-    /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
-    public void Lay(Piece piece, string operation = BuildOperations.Place)
+    /// <summary>Whether the parent of <paramref name="piece"/> is built, or it has none; an answer says where it is not.</summary>
+    public bool HoldsItsParent(Piece piece)
     {
-        if (piece.Parent is { } parent && Log.Listed(parent) is null)
-        {
-            Answers.Add(new Finding(ExportRules.WithoutItsParent, $"{piece.Id} belongs to {parent}, and neither is built", Severity.Decline,
-                Subjects: [$"{piece.Id}", $"{parent}"]));
-            return;
-        }
-        if (Read(piece) is { } ready) Place(ready, operation);
+        if (piece.Parent is not { } parent || Log.Listed(parent) is not null) return true;
+        Answers.Add(new Finding(ExportRules.WithoutItsParent, $"{piece.Id} belongs to {parent}, and neither is built", Severity.Decline,
+            Subjects: [$"{piece.Id}", $"{parent}"]));
+        return false;
     }
 
     /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>

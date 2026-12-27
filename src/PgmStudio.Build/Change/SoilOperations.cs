@@ -28,6 +28,12 @@ public static class SoilOperations
         return new LaidBlock(x, y, z, Blocks.Dirt, 0);
     }
 
+    /// <summary>Turns the ground of a site to dirt where something stands on it, and says so.</summary>
+    public static void Soil(BuildSite site)
+    {
+        if (Soil(site.World, site.Log) is { } turned) site.Answers.Add(turned);
+    }
+
     /// <summary>Turns the ground's surfacing blocks to dirt under every full block of another piece, and reports it.</summary>
     public static Finding? Soil(VoxelWorld world, WorldProvenance log)
     {

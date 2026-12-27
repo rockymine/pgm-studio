@@ -11,19 +11,12 @@ public static class FluidOperations
     /// <summary>The piece of all water the modifier stack made.</summary>
     public static readonly PieceId StackWaterPiece = new(PieceKinds.Fluid, "terraform-water", 0);
 
-    /// <summary>Lays a fluid and its copies, and says where kept clear ground leaves it dry.</summary>
-    public static void Fluid(BuildSite site, IReadOnlyList<Piece> copies)
+    /// <summary>Counts the columns a fluid covers, and says where kept clear ground leaves it dry.</summary>
+    public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        var dry = new List<(Column Cell, string Line)>();
-        foreach (var piece in copies)
-        {
-            if (site.Read(piece) is not { } ready) continue;
-            dry.AddRange(((FluidSettings)ready.Settings!).Dry);
-            if (ready.Stamp.Parts.Count == 0) continue;
-            site.Place(ready, BuildOperations.Lay);
-            site.Dressing.Cover(piece, [.. site.Log.BlocksOf(piece.Id).Keys]);
-        }
-        site.Dressing.Answers.AddRange(dry.GroupBy(held => held.Line).Select(held => HeldDry(copies[0].Id.Unit, held.Key, [.. held.Select(at => at.Cell)])));
+        foreach (var piece in ready.Where(piece => piece.Stamp.Parts.Count > 0)) site.Dressing.Cover(copies.First(copy => copy.Id == piece.Piece.Id), [.. site.Log.BlocksOf(piece.Piece.Id).Keys]);
+        site.Dressing.Answers.AddRange(ready.SelectMany(piece => ((FluidSettings)piece.Settings!).Dry).GroupBy(held => held.Line)
+            .Select(held => HeldDry(copies[0].Id.Unit, held.Key, [.. held.Select(at => at.Cell)])));
     }
 
     private static Finding HeldDry(string fluid, string line, IReadOnlyList<Column> dry) =>

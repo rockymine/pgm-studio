@@ -5,6 +5,7 @@ using PgmStudio.Criteria;
 using PgmStudio.Tests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -114,12 +115,26 @@ public sealed class HouseSiteTests
         var placed = Decorator.Decorate(world, context, record);
 
         await Assert.That(placed.Houses).IsEqualTo(2);
-        await Assert.That(record.Steps.Any(step => step.Operation == BuildOperations.Change)).IsTrue();
+        var dug = new[] { 0, 1 }.SelectMany(copy => HouseSite.Of(context, record.Listed(Copy.Id.At(copy))! with { Settings = Hut })!.Digs(Filled(ground)).Removed).ToList();
+        await Assert.That(dug).IsNotEmpty();
+        await Assert.That(dug.Select(block => world.GetBlock(block.At.X, block.At.Y, block.At.Z).Id)).DoesNotContain(Blocks.Dirt);
         var laid = new[] { 0, 1 }.Select(copy => record.Listed(Copy.Id.At(copy))!).ToList();
         var judged = laid.Select(piece => HouseSite.Of(context, piece with { Settings = Hut })!.FloorY).ToList();
         await Assert.That(judged).IsEquivalentTo([7, 5], CollectionOrdering.Matching);
         await Assert.That(laid.Select(piece => ((Height.Absolute)piece.Placement.Height).Y)).IsEquivalentTo(judged, CollectionOrdering.Matching);
         await Assert.That(record.BlocksOf(Copy.Id, "house/foundation").Values.Select(courses => courses.Highest).Distinct()).IsEquivalentTo([7]);
+    }
+
+    [Test]
+    public async Task A_house_its_image_overlaps_is_stamped_whole_on_both_sides()
+    {
+        var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, _ => 6);
+        IReadOnlyList<StatedPiece> Stamps(Fold fold) => Decorator.Decorate(Filled(ground), new DressingContext(ground, [Hut], fold), new WorldProvenance()).WholeStamps;
+
+        var alone = Stamps(Fold.None).Single().Blocks.Count;
+        var mirrored = Stamps(new Fold(FoldMode.MirrorX, 13, 12));
+
+        await Assert.That(mirrored.Select(stamp => stamp.Blocks.Count)).IsEquivalentTo([alone, alone]);
     }
 
     [Test]

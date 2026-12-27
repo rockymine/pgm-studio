@@ -11,28 +11,43 @@ using static PgmStudio.Build.PropAnswers;
 
 namespace PgmStudio.Build;
 
-/// <summary>Places buildings: reads the site of every copy, digs it level and lays the recipe.</summary>
+/// <summary>Asks and notes buildings.</summary>
 public static class HouseOperations
 {
-    /// <summary>Places a building and its copies, or none and an answer.</summary>
-    public static void House(BuildSite site, PropCopies<HouseProp> copies)
+    /// <summary>Whether a building and its copies may stand.</summary>
+    public static bool Stands(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        var (dressing, house) = (site.Dressing, copies.Prop);
-        if (!Builds(dressing, house)) return;
+        if (copies[0].Settings is not HouseProp house) return true;
+        var dressing = site.Dressing;
+        if (!Builds(dressing, house)) return false;
         dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
-        var seats = copies.Pieces.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
-        if ((PropChecks.Declines(site, seats, dressing.Answers)
+        var seats = copies.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
+        if ((PropChecks.Declines(site, seats, ready, dressing.Answers)
             ?? seats.Select(seat => seat.Declines(dressing.Answers)).FirstOrDefault(decline => decline is not null)
             ?? Closes(dressing, house, seats)) is { } declined)
         {
             dressing.Answers.Add(declined);
-            return;
+            return false;
         }
-
-        var dug = seats.Select(seat => Raise(site, seat)).ToList();
-        dressing.Count(PieceKinds.House, seats.Count);
-        if (dug.MaxBy(digging => digging.Deepest) is { Complaint: { } deep }) dressing.Answers.Add(deep);
+        if (seats.Select(seat => seat.Digs(site.World)).MaxBy(digging => digging.Deepest) is { Complaint: { } deep }) dressing.Answers.Add(deep);
+        return true;
     }
+
+    /// <summary>Counts a building and its copies.</summary>
+    public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
+    {
+        if (copies[0].Settings is not HouseProp house) return;
+        var dressing = site.Dressing;
+        foreach (var (piece, built) in copies.Zip(ready))
+        {
+            dressing.Stamps.Add(new StatedPiece(piece.Id, Stated(new PropSite(house, built))));
+            dressing.Raise(piece, listed: false);
+        }
+        dressing.Count(PieceKinds.House, copies.Count);
+    }
+
+    private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>
+        [.. copy.Wanted.Select(at => at.Block).GroupBy(block => (block.X, block.Y, block.Z)).Select(same => same.Last()).Where(block => block.Id != Blocks.Air)];
 
     private static bool Builds(DressingSite site, HouseProp house)
     {
@@ -61,18 +76,5 @@ public static class HouseOperations
         return site.Ways is { HasRoutes: true } ways
             && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()]) is { } closed
             && TurnsAway(closed, site.Answers, out _) ? closed : null;
-    }
-
-    private static SiteDig Raise(BuildSite site, HouseSite seat)
-    {
-        var (dressing, dig, house) = (site.Dressing, seat.Digs(site.World), seat.Piece.Id);
-        if (dig.Cleared.Count > 0)
-            Commit.Write(site.World, site.Log, BuildOperations.Change, house, [(null, [.. dig.Cleared.Select(place => new LaidBlock(place.X, place.Y, place.Z, Blocks.Air, 0))])]);
-        site.Lay(seat.Piece);
-        dressing.Stamps.Add(new StatedPiece(house, [.. BlockRead.Among(site.World, site.Log.BlocksOf(house)
-            .SelectMany(column => column.Value.Courses().Select(y => new BlockPlace(column.Key.X, y, column.Key.Z))), _ => true)
-            .Select(block => new LaidBlock(block.At.X, block.At.Y, block.At.Z, block.Id, block.Data))]));
-        dressing.Raise(seat.Piece, listed: false);
-        return dig;
     }
 }

@@ -143,7 +143,10 @@ public static class SiteReadings
 
     /// <summary>A room on its floor, or a building with its front door cut, or nothing where none is stated.</summary>
     public static SiteReading? House(BuildSite site, Piece piece) => piece.Settings is RoomSettings ? Room(site, piece)
-        : HouseSite.Of(site.Dressing.Context, piece) is { } read ? At(piece, read.FloorY, new HouseSettings(read.Stated)) : null;
+        : HouseSite.Of(site.Dressing.Context, piece) is not { } read ? null : At(piece, read.FloorY, new HouseSettings(read.Stated)
+        {
+            Opened = [.. read.Digs(site.World).Cleared.Select(place => piece.Placement.Frame.ToLocal(place.Column) is var at ? new BlockPlace(at.X, place.Y - read.FloorY, at.Z) : default)],
+        });
 
     /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)

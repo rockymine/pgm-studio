@@ -44,24 +44,21 @@ public static class OperationTable
         new(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, typeof(MapPaint), PaintOperations.Themes),
         Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),
         Laid<CaveDressing>(PieceKinds.CaveDressing, BuildStages.Caves, BuildOperations.Change),
-        Copied<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
-        Copied<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
+        Laid<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay),
+        Laid<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay),
         new(PieceKinds.Paint, BuildStages.Fluids, BuildOperations.Paint, typeof(PaintRules), PaintOperations.Rules),
         new(PieceKinds.Path, BuildStages.Fluids, BuildOperations.Paint, typeof(PaintRules), PaintOperations.Rules),
-        Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
-        Seated<ChestProp>(PieceKinds.Chest),
-        Seated<BoulderProp>(PieceKinds.Boulder),
-        Seated<TreeProp>(PieceKinds.Tree),
-        .. StatedRecipes.Labels.Select(StatedRecipes.KindOf).Distinct().Select(Seated<RecipeProp>),
+        Laid<HouseProp>(PieceKinds.House, BuildStages.Populate),
+        Laid<ChestProp>(PieceKinds.Chest, BuildStages.Populate),
+        Laid<BoulderProp>(PieceKinds.Boulder, BuildStages.Populate),
+        Laid<TreeProp>(PieceKinds.Tree, BuildStages.Populate),
+        .. StatedRecipes.Labels.Select(StatedRecipes.KindOf).Distinct().Select(word => Laid<RecipeProp>(word, BuildStages.Populate)),
         Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
-        Seated<CloudProp>(PieceKinds.Cloud),
+        Laid<CloudProp>(PieceKinds.Cloud, BuildStages.Populate),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Laid<Intent.BuildIntent>(PieceKinds.ZoneWater, BuildStages.Populate),
-        Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
-        {
-            if (SoilOperations.Soil(site.World, site.Log) is { } turned) site.Answers.Add(turned);
-        }),
+        new(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, typeof(MapPaint), (site, _) => SoilOperations.Soil(site)),
         new(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, typeof(BiomeField), PaintOperations.Biome),
     ];
 
@@ -82,18 +79,7 @@ public static class OperationTable
         ?? throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 
     private static OperationRow Laid<T>(string word, string stage, string operation = BuildOperations.Place) =>
-        Each<T>(word, stage, operation, (site, piece, _) => site.Lay(piece, operation));
-
-    private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) => Each(word, stage, BuildOperations.Place, run);
-
-    private static OperationRow Each<T>(string word, string stage, string operation, Action<BuildSite, Piece, T> run) =>
-        new(word, stage, operation, typeof(T), (site, pieces) =>
-        {
-            foreach (var piece in pieces) run(site, piece, (T)piece.Settings!);
-        });
-
-    private static OperationRow Whole<T>(string word, string stage, string operation, Action<BuildSite, T> run) =>
-        new(word, stage, operation, typeof(T), (site, pieces) => run(site, (T)pieces[0].Settings!));
+        new(word, stage, operation, typeof(T), (site, pieces) => RecipeOperations.Lay(site, pieces, operation));
 
     private static OperationRow Overlaid<T>(string word, Func<BuildSite, IReadOnlyList<Piece>, IEnumerable<GroundCover>> covers) =>
         new(word, BuildStages.Populate, BuildOperations.Overlay, typeof(T), (site, pieces) =>
@@ -103,12 +89,4 @@ public static class OperationTable
 
     private static OperationRow Covering<T>(string word, Func<DressingSite, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
         Overlaid<T>(word, (site, pieces) => covers(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
-
-    private static OperationRow Copied<T>(string word, string stage, string operation, Action<BuildSite, IReadOnlyList<Piece>> run) => new(word, stage, operation, typeof(T), run);
-
-    private static OperationRow Seated<T>(string word) where T : PlacedProp =>
-        Together<T>(word, BuildStages.Populate, BuildOperations.Place, PropOperations.Lay);
-
-    private static OperationRow Together<T>(string word, string stage, string operation, Action<BuildSite, PropCopies<T>> run) where T : PlacedProp =>
-        new(word, stage, operation, typeof(T), (site, pieces) => run(site, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }
