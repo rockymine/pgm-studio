@@ -15,9 +15,8 @@ public sealed class RoomStylePreviewTests
     [MethodDataSource(nameof(Footprints))]
     public async Task Every_offered_footprint_draws_a_shell(string footprint)
     {
-        var views = RoomStylePreview.Views(SeedFolder.Houses[0].Style, footprint: footprint);
-        await Assert.That(views.Plan).IsNotEmpty();
-        await Assert.That(views.Section).IsNotEmpty();
+        var views = RoomStylePreview.Turnable(SeedFolder.Houses[0].Style, footprint: footprint);
+        await Assert.That(views.Columns.Cols).IsNotEmpty();
     }
 
     /// <summary>A style is stamped over a rectangle it says nothing about, so two proportions of one style
@@ -26,10 +25,10 @@ public sealed class RoomStylePreviewTests
     public async Task A_long_shell_and_a_square_one_draw_different_buildings()
     {
         var style = SeedFolder.Houses[0].Style;
-        var square = RoomStylePreview.Views(style, footprint: HouseFootprints.Square);
-        var oblong = RoomStylePreview.Views(style, footprint: HouseFootprints.Long);
+        var square = RoomStylePreview.Turnable(style, footprint: HouseFootprints.Square);
+        var oblong = RoomStylePreview.Turnable(style, footprint: HouseFootprints.Long);
 
-        await Assert.That(oblong.Plan).IsNotEqualTo(square.Plan);
+        await Assert.That(Told(oblong)).IsNotEqualTo(Told(square));
     }
 
     /// <summary>A word outside the set costs the wrong proportion and never the picture: a footprint is how a
@@ -38,8 +37,8 @@ public sealed class RoomStylePreviewTests
     public async Task An_unknown_footprint_draws_the_default_rather_than_refusing()
     {
         var style = SeedFolder.Houses[0].Style;
-        await Assert.That(RoomStylePreview.Views(style, footprint: "nonsense").Plan)
-            .IsEqualTo(RoomStylePreview.Views(style, footprint: HouseFootprints.Default).Plan);
+        await Assert.That(Told(RoomStylePreview.Turnable(style, footprint: "nonsense")))
+            .IsEqualTo(Told(RoomStylePreview.Turnable(style, footprint: HouseFootprints.Default)));
     }
 
     /// <summary>A card is the building on the shell its row states, under a name of its own for each shell, so a
@@ -52,7 +51,7 @@ public sealed class RoomStylePreviewTests
         foreach (var (footprint, _, _) in HouseFootprints.All)
         {
             var card = RoomStylePreview.CardOf(style, PictureSprites.Flat, footprint: footprint);
-            await Assert.That(Text(card.Draw())).IsEqualTo(RoomStylePreview.Card(style, footprint: footprint));
+            await Assert.That(LibraryCards.ContentTypeOf(card.Draw())).IsEqualTo("image/png");
             names.Add(card.Name);
         }
         await Assert.That(names.Count).IsEqualTo(HouseFootprints.All.Length);
@@ -60,7 +59,7 @@ public sealed class RoomStylePreviewTests
             .IsEqualTo(RoomStylePreview.CardOf(style, PictureSprites.Flat, footprint: HouseFootprints.Default).Name);
     }
 
-    private static string Text(byte[]? drawn) => System.Text.Encoding.UTF8.GetString(drawn ?? []);
+    private static string Told(PgmStudio.Contracts.TurnablePreviewDto preview) => string.Join(',', preview.Columns.Cols);
 
     public static IEnumerable<Func<string>> Footprints()
         => HouseFootprints.All.Select(one => (Func<string>)(() => one.Id));

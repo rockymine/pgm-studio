@@ -39,26 +39,29 @@ public sealed class PropStyleLibraryTests
     }
 
     [Test]
-    public async Task Two_tree_recipes_draw_two_cards()
+    public async Task Two_tree_recipes_stand_as_two_trees()
     {
-        var oak = PropStyleLibrary.CardOf(new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10), PictureSprites.Flat);
-        var spruce = PropStyleLibrary.CardOf(new TreeStyleSaveRequest("spruce", TreeForms.Template, "spruce", Height: 10), PictureSprites.Flat);
-        var tall = PropStyleLibrary.CardOf(new TreeStyleSaveRequest("tall", TreeForms.Template, "oak", Height: 16), PictureSprites.Flat);
+        var oak = Told(PropStyleLibrary.Turnable(new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10)));
+        var spruce = Told(PropStyleLibrary.Turnable(new TreeStyleSaveRequest("spruce", TreeForms.Template, "spruce", Height: 10)));
+        var tall = Told(PropStyleLibrary.Turnable(new TreeStyleSaveRequest("tall", TreeForms.Template, "oak", Height: 16)));
 
         await Assert.That(spruce).IsNotEqualTo(oak);
         await Assert.That(tall).IsNotEqualTo(oak);
     }
 
     [Test]
-    public async Task Two_boulder_recipes_draw_two_cards()
+    public async Task Two_boulder_recipes_stand_as_two_rocks()
     {
-        var round = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone), PictureSprites.Flat);
-        var angular = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("b", BoulderForms.Angular, 5, Stone), PictureSprites.Flat);
-        var cobble = PropStyleLibrary.CardOf(new BoulderStyleSaveRequest("c", BoulderForms.Round, 5, Cobblestone), PictureSprites.Flat);
+        var round = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone)));
+        var angular = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("b", BoulderForms.Angular, 5, Stone)));
+        var cobble = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("c", BoulderForms.Round, 5, Cobblestone)));
 
         await Assert.That(angular).IsNotEqualTo(round);
         await Assert.That(cobble).IsNotEqualTo(round);
     }
+
+    private static string Told(TurnablePreviewDto preview)
+        => string.Join(',', preview.Columns.Palette) + ":" + string.Join(',', preview.Columns.Cols);
 
     /// <summary>The sprites a studio with a texture jar draws with: two flat ones is enough for a card to be the
     /// textured kind, since a block with no sprite takes its palette colour.</summary>
@@ -69,44 +72,14 @@ public sealed class PropStyleLibraryTests
         }), "test-jar");
 
     [Test]
-    public async Task A_studio_with_textures_draws_a_tree_and_a_boulder_as_a_picture_and_without_them_as_a_flat_card()
-    {
-        var tree = new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10);
-        var boulder = new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone);
-
-        foreach (var card in new[]
-                 {
-                     PropStyleLibrary.CardOf(tree, Textured()), PropStyleLibrary.CardOf(boulder, Textured()),
-                 })
-        {
-            await Assert.That(card).StartsWith("<img class=\"block-render\"");
-            await Assert.That(card).Contains("data:image/png;base64,");
-        }
-        await Assert.That(PropStyleLibrary.CardOf(tree, PictureSprites.Flat)).StartsWith("<svg");
-        await Assert.That(PropStyleLibrary.CardOf(boulder, PictureSprites.Flat)).StartsWith("<svg");
-    }
-
-    [Test]
-    public async Task A_house_and_each_of_its_parts_draw_as_a_picture_where_there_are_textures()
+    public async Task A_house_and_each_of_its_parts_draw_as_a_picture_with_and_without_textures()
     {
         var style = SeedFolder.Houses[0].Style;
 
         foreach (var part in new string?[] { null, RoomParts.Roof, RoomParts.Wall })
-        {
-            await Assert.That(LibraryCards.ContentTypeOf(RoomStylePreview.CardOf(style, Textured(), part).Draw()))
-                .IsEqualTo("image/png");
-            await Assert.That(System.Text.Encoding.UTF8.GetString(RoomStylePreview.CardOf(style, PictureSprites.Flat, part).Draw()!))
-                .StartsWith("<svg");
-        }
-    }
-
-    [Test]
-    public async Task Two_tree_recipes_draw_two_textured_cards()
-    {
-        var oak = PropStyleLibrary.CardOf(new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10), Textured());
-        var spruce = PropStyleLibrary.CardOf(new TreeStyleSaveRequest("spruce", TreeForms.Template, "spruce", Height: 10), Textured());
-
-        await Assert.That(spruce).IsNotEqualTo(oak);
+            foreach (var sprites in new[] { Textured(), PictureSprites.Flat })
+                await Assert.That(LibraryCards.ContentTypeOf(RoomStylePreview.CardOf(style, sprites, part).Draw()))
+                    .IsEqualTo("image/png");
     }
 
     /// <summary><b>A copied tree states no species.</b> It is made of the blocks it was cut with, so the row, the

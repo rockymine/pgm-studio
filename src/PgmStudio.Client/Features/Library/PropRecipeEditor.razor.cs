@@ -29,7 +29,7 @@ public partial class PropRecipeEditor
     private bool seeded;
     private string draftName = "";
     private string? note;
-    private string? card;
+    private TurnablePreviewDto? preview;
     private string loaded = "";
     private string selected = KnobsPart;
 
@@ -139,9 +139,7 @@ public partial class PropRecipeEditor
     /// the picture and the save cannot disagree.</summary>
     private async Task Preview()
     {
-        card = Draft() is { } draft
-            ? (await Library.DraftPreviewAsync<StyleCardDto>(Kind, draft))?.Card
-            : null;
+        preview = Draft() is { } draft ? await Library.DraftPreviewAsync<TurnablePreviewDto>(Kind, draft) : null;
         StateHasChanged();
     }
 

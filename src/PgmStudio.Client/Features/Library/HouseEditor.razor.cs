@@ -49,7 +49,7 @@ public partial class HouseEditor
     private string draftName = "";
     private string selected = ComposedPart;
     private string? note;
-    private RoomStylePreviewDto? preview;
+    private TurnablePreviewDto? preview;
 
     /// <summary>The shell part the outline has picked, or null when it has picked a row that is not one.</summary>
     private RoomPartInfo? Piece => RoomPartInfo.All.FirstOrDefault(part => part.Id == selected);
@@ -156,12 +156,6 @@ public partial class HouseEditor
         selected = part;
         return Preview();
     }
-
-    /// <summary>Which picture is showing. The isometric and the three cuts answer different questions, so
-    /// asking for one alone is the only way to read it at the size the stage can give it.</summary>
-    private string view = HouseViews.All;
-
-    private void SetView(string picked) => view = picked;
 
     /// <summary>The sample shell the house is drawn on — the editor's pictures and the row's card alike. It is
     /// saved with the row and is never part of the building a map stamps.</summary>
@@ -517,7 +511,7 @@ public partial class HouseEditor
     {
         preview = draft is null
             ? null
-            : await Library.DraftPreviewAsync<RoomStylePreviewDto>(
+            : await Library.DraftPreviewAsync<TurnablePreviewDto>(
                 LibraryKinds.Houses, Saveable(draft), Footprint, CutPart);
         StateHasChanged();
     }

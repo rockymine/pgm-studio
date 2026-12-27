@@ -11,13 +11,6 @@
 <LibraryEditor Kind="Part.Kind" Name="@draftName" NameChanged="SetName"
                Outline="Outline" Selected="@selected" OnSelect="Pick"
                Footnote="@Part.FigureNote" Note="@note">
-  <Views>
-    @foreach (var (id, label, icon, note) in HouseViews.Offered)
-    {
-      <OverlayChip Icon="@icon" Active="@(id == view)" @key="id" Title="@note"
-                 OnClick="() => SetView(id)">@label</OverlayChip>
-    }
-  </Views>
   <Dock>
     @* A style states nothing about the rectangle it is stamped over, and a ridge follows that rectangle, so
        the proportion the sample is judged at is asked here rather than set on the style. *@
@@ -28,7 +21,7 @@
     }
   </Dock>
   <Preview>
-    <HouseViews Preview="preview" View="@view" />
+    <TurnableView Preview="preview" />
   </Preview>
   <Fields>
     @if (selected == KnobsPart)

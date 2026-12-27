@@ -2199,9 +2199,8 @@ opened the question exports as; with no default theme it reads *Stone*, for the 
 **Room shells** are two more of those bindings, and they are a fallback in the same sense the default theme
 is: one shell for every wool cage and one for every spawn cube. What separates them from the theme and the
 biome is reach, not kind — a shell finishes only where a room stands — which is why they are rows in the same
-section rather than a section of their own, and why a bound shell says its name and draws nothing: the plan
-and the section of a shell are the house library's pictures, and `POST /room-styles/preview-snapshot` is what
-draws one from a snapshot outside the UI. Two bindings and no more — rooms are fanned
+section rather than a section of their own, and why a bound shell says its name and draws nothing: a shell's
+picture is the house library's card, and a house style in a posted sketch is drawn by `POST /preview`. Two bindings and no more — rooms are fanned
 across the symmetry orbit so both sides face the same building, and a per-room shell would be a sightline that
 differed between teams. What is stored is the composed style's **JSON snapshot**, not the library id it came
 from, so editing the library afterwards cannot rebuild a shipped map's rooms. Each binding has three states,
@@ -3180,24 +3179,19 @@ read off the stored board: `slopes`, `transect` and `column` (`docs/world-scan/r
 world, so the same layout and intent asked again is read rather than rebuilt) and the only one that reports
 what stands *above* the surface, so it is the read for asking what a structure or a marker actually occupies.
 
-**The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
-`/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per part. The three card sets
-(`/terrain/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
-built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
-`/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text
-inside JSON**, which the client renders inline — and every one of them also answers
-**`?format=png&view=…`** with one named view as raw `image/png` bytes, the form an agent saves and looks at:
-`view=plan|section` on `material-preview` and the **room-style previews**,
-`view=section|rim|surface|wall|fill` on `theme-preview`. Both encodings come off one `CellRaster` per
-picture, so they cannot disagree; a view name an endpoint does not have is a 400 naming the ones it does.
+**The finish previews draw, in SVG or as PNG on request.** `POST /terrain/material-preview` and
+`/terrain/theme-preview` answer a material and a theme as they will paint, the theme as a cut-open sample
+plateau plus a top-down swatch per part. The default is **SVG text inside JSON**, which the client renders
+inline, and both also answer **`?format=png&view=…`** with one named view as raw `image/png` bytes:
+`view=plan|section` on `material-preview`, `view=section|rim|surface|wall|fill` on `theme-preview`. Both
+encodings come off one `CellRaster` per picture, so they cannot disagree; a view name an endpoint does not have
+is a 400 naming the ones it does.
 
-A building's **isometric and cutaway stay SVG**, and the reason is the picture rather than the plumbing: both
-draw a block as its own shape rather than as a filled cell — a stair lattice's whole trick is the quarter each
-of its four stairs is missing, and a renderer that fills the cell shows that window as a solid patch. There is
-no raster to encode, so those two views are refused by name. The plan and the section are cell rasters and
-answer either way, which is what matters: a building is looked at **in section** before it stands on a map,
-and an agent that can only open a raster could not.
+**A thing that stands is drawn as a picture or turned in 3-D.** The card sets (`/terrain/boulder-forms`,
+`/species`, `/woods`) and the library cards answer a picture of it, textured where the studio has sprites and
+isometric where it has not. `POST /room-styles/preview`, `/roof-styles/preview`, `/storey-styles/preview`,
+`/porch-styles/preview`, `/tree-styles/preview` and `/boulder-styles/preview` answer the stamped blocks as
+columns for the editor to turn. To look at one as an agent, post it in a sketch to `POST /preview`.
 
 **After the first build**, the map holds rasterized world geometry and three more reads open up:
 `GET /map/{slug}/top-surface` for the per-column surface colours, `GET /map/{slug}/segments` and

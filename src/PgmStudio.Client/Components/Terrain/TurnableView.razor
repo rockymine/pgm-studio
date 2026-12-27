@@ -1,0 +1,17 @@
+@namespace PgmStudio.Client.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (Preview is not null)
+{
+  <figure class="turnable-view @(unavailable is null ? "" : "turnable-view--flat")" @ref="wrap">
+    @if (unavailable is not null)
+    {
+      <p class="turnable-view__note">@unavailable</p>
+    }
+    else
+    {
+      <Button Variant="icon" Icon="rotate-cw" Title="Turn clockwise" Class="turnable-view__turn" OnClick="Rotate" />
+    }
+  </figure>
+}

@@ -108,10 +108,8 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         catch (JsonException) { return null; }
     }
 
-    /// <summary>The draft as the editor's own stage draws it — the same recipe as a browse card, at the
-    /// size a knob is judged at rather than the size a row is scanned at.</summary>
-    public static string CardOf(TreeStyleSaveRequest draft, PictureSprites sprites)
-        => StageCard(TreeProp(RowOf(draft)), TreeOf(RowOf(draft)), sprites);
+    /// <summary>The draft tree as blocks to turn.</summary>
+    public static TurnablePreviewDto Turnable(TreeStyleSaveRequest draft) => Turnable(TreeProp(RowOf(draft)));
 
     private static PlacedProp TreeProp(TreeStyleRow row) => TreeOf(row) switch
     {
@@ -181,8 +179,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
 
     private static StatedRough? Edge(double? share) => share is null ? null : new StatedRough { Share = share };
 
-    public static string CardOf(BoulderStyleSaveRequest draft, PictureSprites sprites)
-        => StageCard(BoulderProp(RowOf(draft)), BoulderOf(RowOf(draft)), sprites);
+    public static TurnablePreviewDto Turnable(BoulderStyleSaveRequest draft) => Turnable(BoulderProp(RowOf(draft)));
 
     private static BoulderProp BoulderProp(BoulderStyleRow row)
         => new() { Id = "sample", X = 0, Z = 0, Seed = 7, Style = BoulderOf(row) };
@@ -208,24 +205,16 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         catch (JsonException) { return TerrainThemeJson.Serialize(new SolidMaterial(Minecraft.Palette.Blocks.Stone)); }
     }
 
-    /// <summary>A draft recipe on the editor's stage, the larger picture a recipe is tuned against: the sample
-    /// prop grown through the pass that builds it, as the game's sprites draw it where the studio has them, else
-    /// as the flat side view.</summary>
-    private static string StageCard(PlacedProp prop, PropStyle recipe, PictureSprites sprites)
-        => StructureCard.Stage("prop-card/stage", InputOf(prop, recipe), sprites,
-            flat: () => DressingPreview.Section(prop, Sample, StageCell),
-            volume: () => DressingPreview.Standing(prop, DressingPreview.GrassGround));
-
-    /// <summary>A row's card as its library lists it (<see cref="LibraryCards"/>): the same prop at a browse
-    /// row's smaller size.</summary>
     private static LibraryCard ListedCard(PlacedProp prop, PropStyle recipe, PictureSprites sprites)
         => StructureCard.Card("prop-card", InputOf(prop, recipe), sprites,
-            flat: () => DressingPreview.Section(prop, Sample, 3),
-            volume: () => DressingPreview.Standing(prop, DressingPreview.GrassGround));
+            () => DressingPreview.Standing(prop, DressingPreview.GrassGround));
+
+    private static TurnablePreviewDto Turnable(PlacedProp prop)
+    {
+        var (world, box) = DressingPreview.Standing(prop, DressingPreview.GrassGround);
+        return new TurnablePreviewDto(WorldColumnPayload.Of(world, within: box));
+    }
 
     private static string InputOf(PlacedProp prop, PropStyle recipe)
         => DressingJson.SerializeProp(prop) + "\n" + DressingJson.SerializeStyle(recipe);
-
-    /// <summary>The pixels a block takes on the editor's stage in the flat picture, against a browse row's 3.</summary>
-    private const int StageCell = 9;
 }

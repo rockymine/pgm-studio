@@ -5,19 +5,11 @@
 
 @* One whole building, on a page of its own. A house is a stack of storeys under a roof, with a porch, a
    doorway and the foundation it stands on; the outline is those pieces and the inspector holds the one the
-   outline has picked. The picture is the sample shell four ways, so a porch and a window read where a section
-   alone would draw them as a patch of the wall they are cut into. *@
+   outline has picked. The picture is the sample shell, turned in 3-D. *@
 
 <LibraryEditor Kind="LibraryKinds.Houses" Name="@draftName" NameChanged="SetName"
                Outline="Outline" Selected="@selected" OnSelect="Pick"
                Footnote="@Footnote" Note="@note">
-  <Views>
-    @foreach (var (id, label, icon, note) in HouseViews.Offered)
-    {
-      <OverlayChip Icon="@icon" Active="@(id == view)" @key="id" Title="@note"
-                 OnClick="() => SetView(id)">@label</OverlayChip>
-    }
-  </Views>
   <Dock>
     @* A style states nothing about the rectangle it is stamped over, and a ridge follows that rectangle, so
        the proportion the house is judged at is the library row's: its card is drawn on the shell picked here. *@
@@ -28,7 +20,7 @@
     }
   </Dock>
   <Preview>
-    <HouseViews Preview="preview" View="@view" />
+    <TurnableView Preview="preview" />
   </Preview>
   <Fields>
     @* No draft, no fields — a refused read nulls the draft and words the refusal into `note`, which the

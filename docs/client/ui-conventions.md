@@ -110,7 +110,7 @@ the note that says why it is disabled, so the plan and the sketch share one.
 **Terrain** — the material vocabulary shared by the Sketch tool's Decoration phase and the library:
 `MaterialEditor`, `BlockPicker`, `SlotSelect` (filling a slot with one block or a saved pattern — one list
 offering nothing, *A single block* or the patterns grouped by kind, the block picker under it once a block is
-chosen, and the bound pattern's own picture beside the control) and `HouseViews`.
+chosen, and the bound pattern's own picture beside the control) and `TurnableView`.
 
 **Checks** — how a finding is shown wherever a tool lists them. `ProblemList` takes `Problem`s — a `Finding` with
 what it is to the author (`Problem`, `OutOfRange`, `LeftOut`, `Warning`, `Report`) — and draws one collapsible row per rule,

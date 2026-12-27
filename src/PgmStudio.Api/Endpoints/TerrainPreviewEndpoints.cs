@@ -227,7 +227,7 @@ internal static class PropOptionEndpoints
 
 /// <summary>GET /api/terrain/boulder-forms — the four rock shapes, each an actual rock.</summary>
 [Operation(Area.Library, "Draw the boulder forms")]
-public sealed class BoulderFormCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
+public sealed class BoulderFormCardsEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure()
     {
@@ -236,21 +236,21 @@ public sealed class BoulderFormCardsEndpoint : EndpointWithoutRequest<List<PropO
             + "each card is drawn in the author's own. Absent, or one that will not read, draws stone.")));
     }
 
-    public override Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         var rock = PropOptionEndpoints.MaterialOf(
             Query<string>("rock", isRequired: false), new SolidMaterial(Blocks.Stone));
-        return Send.OkAsync([.. DressingPreview.BoulderFormCards(
-            new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }, SeedFolder.Meadow)], ct);
+        await Send.OkAsync([.. DressingPreview.BoulderFormCards(
+            new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }, await textures.ForPicturesAsync(ct))], ct);
     }
 }
 
 /// <summary>GET /api/terrain/species — every vanilla species, each built.</summary>
 [Operation(Area.Library, "Draw every tree species")]
-public sealed class TreeSpeciesEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
+public sealed class TreeSpeciesEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PropOptionDto>>
 {
     public override void Configure() { Get("/terrain/species"); }
 
-    public override Task HandleAsync(CancellationToken ct)
-        => Send.OkAsync([.. DressingPreview.SpeciesCards(SeedFolder.Meadow)], ct);
+    public override async Task HandleAsync(CancellationToken ct)
+        => await Send.OkAsync([.. DressingPreview.SpeciesCards(await textures.ForPicturesAsync(ct))], ct);
 }
