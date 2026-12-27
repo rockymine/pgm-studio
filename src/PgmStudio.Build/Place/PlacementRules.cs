@@ -1,9 +1,10 @@
+using PgmStudio.Build.Reading;
 using System.Text.Json.Serialization;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Reading;
+namespace PgmStudio.Build.Place;
 
 /// <summary>A line about where a thing may stand: it stands where every mask holds at every column of its foot.</summary>
 public sealed class PlacementRuleJson

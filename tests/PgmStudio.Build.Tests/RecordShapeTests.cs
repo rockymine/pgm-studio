@@ -166,10 +166,10 @@ public class RecordShapeTests
     [Test]
     public async Task A_recipe_is_its_parts_and_a_part_its_blocks_or_a_recipe_set_in()
     {
-        await Assert.That(Declared(typeof(PgmStudio.Build.Stamp))).IsEquivalentTo(new[] { "Parts" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.StampPiece))).IsEquivalentTo(new[] { "Name" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.StampPart))).IsEquivalentTo(new[] { "Blocks", "Colours", "Masks", "Tiles" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Place.Stamp))).IsEquivalentTo(new[] { "Parts" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Place.StampPiece))).IsEquivalentTo(new[] { "Name" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Place.StampPart))).IsEquivalentTo(new[] { "Blocks", "Colours", "Masks", "Tiles" });
         await Assert.That(Declared(typeof(Placement))).IsEquivalentTo(new[] { "Frame", "Height", "Writes" });
-        await Assert.That(Declared(typeof(PgmStudio.Build.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
+        await Assert.That(Declared(typeof(PgmStudio.Build.Place.StampInStamp))).IsEquivalentTo(new[] { "Frame", "Inner", "Piece", "Y" });
     }
 }

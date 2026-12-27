@@ -1,7 +1,8 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Whether a recipe takes a size.</summary>
 public enum RecipeSize
@@ -64,3 +65,15 @@ public sealed record Recipe(string Word, IReadOnlyList<Type> Settings, RecipeSiz
     RecipeBuild? Build = null, Func<BuildSite, Piece, SiteReading?>? Reads = null,
     IReadOnlyList<Question>? Asks = null, Action<BuildSite, IReadOnlyList<Piece>, IReadOnlyList<ReadyPiece>>? Notes = null,
     bool SaysOfTheRefused = false);
+
+/// <summary>Settings that name the layer their piece stands on.</summary>
+public interface IOnLayer
+{
+    /// <summary>The layer, or null for the ground.</summary>
+    string? Layer { get; }
+}
+
+/// <summary>A number of courses in one column.</summary>
+/// <param name="At">The column, in the piece's own frame.</param>
+/// <param name="Course">The course, or how many.</param>
+public readonly record struct ColumnCourse(Column At, int Course);

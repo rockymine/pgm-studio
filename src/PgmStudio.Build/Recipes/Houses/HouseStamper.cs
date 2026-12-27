@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
@@ -19,7 +20,7 @@ public static class HouseStamper
     /// <summary>Stamps a house, and nothing where the walls leave no room inside.</summary>
     public static Stamp Stamp(StatedHouse stated)
     {
-        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return Build.Stamp.Of([]);
+        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return PgmStudio.Build.Place.Stamp.Of([]);
         var house = new HouseDesign(stated);
         var blocks = new HouseBlocks(house);
 

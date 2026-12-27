@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>One plant flora grows; a tall one is two blocks high and hides a crouching player.</summary>
 public readonly record struct Plant(int Id, int Data, bool Tall)

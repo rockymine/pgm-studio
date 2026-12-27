@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;

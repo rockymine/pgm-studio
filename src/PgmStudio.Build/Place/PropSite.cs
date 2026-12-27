@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>One copy of a prop at its place, before a block of it is laid.</summary>
 /// <param name="Prop">The prop as its document states it.</param>

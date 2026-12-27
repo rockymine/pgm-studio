@@ -3,7 +3,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>One thing a piece is asked before it stands.</summary>
 /// <param name="Name">What is asked, in words.</param>

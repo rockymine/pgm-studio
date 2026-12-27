@@ -2,7 +2,7 @@ using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The checked material of the monuments that are built.</summary>
 public static class GoalFields

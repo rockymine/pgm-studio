@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Tests;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;

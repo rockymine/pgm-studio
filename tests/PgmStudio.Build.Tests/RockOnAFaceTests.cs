@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;

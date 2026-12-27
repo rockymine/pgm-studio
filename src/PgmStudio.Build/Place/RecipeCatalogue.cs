@@ -31,7 +31,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Every recipe, one a piece word.</summary>
 public static class RecipeCatalogue

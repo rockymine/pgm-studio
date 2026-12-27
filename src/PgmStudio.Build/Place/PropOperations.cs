@@ -4,7 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Notes the props that stand at one point: trees, boulders, chests, clouds and every stated recipe.</summary>
 public static class PropOperations

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;

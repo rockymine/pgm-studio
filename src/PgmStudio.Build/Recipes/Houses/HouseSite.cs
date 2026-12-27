@@ -1,4 +1,5 @@
-using static PgmStudio.Build.SiteReadings;
+using PgmStudio.Build.Place;
+using static PgmStudio.Build.Place.SiteReadings;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Brushes;
@@ -11,7 +12,7 @@ using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using static PgmStudio.Build.PropAnswers;
+using static PgmStudio.Build.Place.PropAnswers;
 
 namespace PgmStudio.Build.Recipes.Houses;
 

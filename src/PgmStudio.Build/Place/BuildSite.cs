@@ -9,7 +9,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What an operation reads and writes: the map as read, the world and log so far, and the answers.</summary>
 public sealed class BuildSite

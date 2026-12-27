@@ -1,7 +1,7 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Builds every piece that has a recipe, in four steps: read the site and build, ask, lay, note.</summary>
 public static class RecipeOperations

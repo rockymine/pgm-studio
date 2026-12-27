@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.StageCopies;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;

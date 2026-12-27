@@ -10,7 +10,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What the recipes that depend on their surroundings are told of them.</summary>
 public static class SiteReadings

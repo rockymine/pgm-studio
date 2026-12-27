@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
 using System.Text.Json;
 using System.Reflection;
@@ -18,7 +19,7 @@ public static class RuleList
     public static readonly Assembly[] Declaring =
     [
         typeof(ObjectiveRules).Assembly, typeof(RoomFrameRules).Assembly, typeof(EditRules).Assembly,
-        typeof(PgmStudio.Build.Recipe).Assembly, typeof(MapExport).Assembly, typeof(RulesEndpoint).Assembly,
+        typeof(PgmStudio.Build.Place.Recipe).Assembly, typeof(MapExport).Assembly, typeof(RulesEndpoint).Assembly,
     ];
 
     /// <summary>Every id the studio declares, with what its constant states.</summary>

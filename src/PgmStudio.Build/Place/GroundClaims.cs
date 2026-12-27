@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What kind of thing claimed a cell of ground during the dressing pass. The kind is what lets one
 /// rule differ by claimant where the rules genuinely differ: a building collides with a fluid and with another

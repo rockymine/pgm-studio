@@ -6,7 +6,7 @@ using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Asks the masks of placement lines at the ground under a column, as paint asks them.</summary>
 public sealed class AskedMasks

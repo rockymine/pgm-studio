@@ -9,7 +9,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What the placing of props reads about the world: what it places, what it may not touch, and how the map is mirrored.</summary>
 /// <param name="SurfaceTop">The first air Y above each column.</param>

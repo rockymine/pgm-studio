@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Outlines;
 using PgmStudio.Tests;
 using PgmStudio.Geom;

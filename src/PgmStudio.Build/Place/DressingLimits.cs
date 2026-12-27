@@ -1,6 +1,6 @@
 using PgmStudio.Criteria;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The limits the dressing holds a prop to that no criterion states yet.</summary>
 public static class DressingLimits

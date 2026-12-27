@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The answers the placing of props gives, and whether each turns a prop away.</summary>
 public static class PropAnswers

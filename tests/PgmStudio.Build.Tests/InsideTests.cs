@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Recipes.Houses;

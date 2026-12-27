@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Noise;

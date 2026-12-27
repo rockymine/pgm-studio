@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What the operations of placed props read and write: the dressed ground and what was placed so far.</summary>
 public sealed class DressingSite

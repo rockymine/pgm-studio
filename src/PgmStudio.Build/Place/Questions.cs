@@ -10,9 +10,9 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using static PgmStudio.Build.PropAnswers;
+using static PgmStudio.Build.Place.PropAnswers;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Every question a thing is asked before it stands; a recipe names its own in order.</summary>
 public static class Questions

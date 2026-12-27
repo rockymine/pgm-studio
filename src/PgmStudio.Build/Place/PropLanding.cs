@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What of a prop came to stand where it wanted to.</summary>
 /// <param name="World">The world with the prop in it.</param>
