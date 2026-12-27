@@ -130,6 +130,7 @@ public sealed class RecordQuestionEndpointTests
     [Arguments("from=nowhere", "from", "modifier:hill")]
     [Arguments("to=9999", "to", "steps")]
     [Arguments("box=0,0,0,5,5", "box", "six whole numbers")]
+    [Arguments("box=32,0,-46,32,60,-46", "box", "one past the last block")]
     [Arguments("from=caves&to=ground", "from", "comes after")]
     [Arguments("format=svg", "format", "text, json, png")]
     [Arguments("format=png&tone=mood", "tone", "piece")]
