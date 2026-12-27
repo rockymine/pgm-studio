@@ -54,21 +54,6 @@ public static class SiteReadings
     public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => piece.Parent is not { } room ? new(piece.Settings!)
         : At(piece, ((Height.Absolute)site.Log.Listed(room)!.Placement.Height).Y + 1 + ((Height.Area)piece.Placement.Height).Difference, piece.Settings!);
 
-    /// <summary>The wall that stands round a score box.</summary>
-    public static SiteReading ScoreBox(BuildSite site, Piece piece)
-    {
-        var score = (ScoreBoxIntent)piece.Settings!;
-        var frame = piece.Placement.Frame;
-        var along = frame.ToLocal(score.Box.Footprint);
-        var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
-        bool Stands(BlockPlace at)
-        {
-            var (x, z) = frame.ToMap((at.X, at.Z));
-            return !BlockRead.Of(site.World, x, score.Box.MinY + at.Y, z).IsAir;
-        }
-        return new(new ScoreBoxSettings(size, TeamColours.SlugOf(score.Team, site.Map.Intent.Teams), ScoreBoxRecipe.Reach(size).Where(Stands).ToHashSet()));
-    }
-
     /// <summary>The stated sign holders round the pad at its course, or the default stand at the first clear one.</summary>
     public static SiteReading Observer(BuildSite site, Piece piece)
     {

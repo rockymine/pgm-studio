@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.ScoreBoxes;
 using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Build.Recipes.Cores;
@@ -52,7 +53,7 @@ public static class RecipeCatalogue
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(FlagPostRecipe.Build)),
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(MarkerRecipe.Build), Reads: MarkerSite.Read),
         new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build)),
-        new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: SiteReadings.ScoreBox),
+        new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: ScoreBoxSite.Read),
         new(PieceKinds.Paint, [typeof(MapPaint), typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CarveSettings>(CaveRecipes.Carve), Reads: SiteReadings.Carve),
         new(PieceKinds.CaveDressing, [typeof(CaveDressing)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CaveDressingSettings>(CaveRecipes.Dressing), Reads: SiteReadings.CaveDressing),

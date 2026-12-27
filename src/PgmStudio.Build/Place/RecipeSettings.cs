@@ -24,12 +24,6 @@ public interface IOnLayer
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
 
-/// <summary>A score box and what stands round it.</summary>
-/// <param name="Size">The box, its width along the door.</param>
-/// <param name="Color">The colour of its floor.</param>
-/// <param name="Standing">The blocks that stand within its reach, in its own frame.</param>
-public sealed record ScoreBoxSettings(BlockSize Size, string Color, IReadOnlySet<BlockPlace> Standing);
-
 /// <summary>Where a sign holder of the observer stand stands.</summary>
 /// <param name="At">Its frame, in the frame of the pad.</param>
 /// <param name="Course">Its course over the pad's.</param>

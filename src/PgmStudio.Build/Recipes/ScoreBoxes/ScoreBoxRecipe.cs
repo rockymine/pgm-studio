@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.ScoreBoxes;
 
 /// <summary>What a score box is built of: local x along its door, z out of it, y from its floor up.</summary>
 public static class ScoreBoxRecipe
