@@ -44,7 +44,7 @@ public static class PaintRuleReader
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Biome = target is null ? biome : null, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Biome = target is null ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
                 Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, things, halls),
                 Label = material is not null && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });

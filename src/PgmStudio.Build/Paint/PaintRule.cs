@@ -45,7 +45,6 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     public string? Label { get; init; }
 
     /// <summary>Whether no prop is placed on the ground its outline covers.</summary>
-    public bool KeepClear { get; init; }
 
     /// <summary>The outline it states on each image, empty where it states none.</summary>
     public IReadOnlyList<PaintedArea> Areas { get; init; } = [];

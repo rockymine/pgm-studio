@@ -68,6 +68,17 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task A_line_naming_a_painted_ground_keeps_a_tree_off_it()
+    {
+        var open = """{"id":"painted ground stays open","for":["oak"],"masks":[{"kind":"blocks","of":"g","not":true}]}""";
+
+        var kept = Built(With(Tree("oak", 6, 0), open));
+
+        await Assert.That(Refusal(kept)).IsEqualTo("painted ground stays open");
+        await Assert.That(Refusal(Built(With(Tree("oak", 6, 0))))).IsNull();
+    }
+
+    [Test]
     public async Task A_mask_that_is_no_distance_is_asked_at_the_ground_under_the_foot()
     {
         var built = Built(With(Tree("oak", 6, 0), Low));
@@ -92,6 +103,7 @@ public sealed class MapPlacementLineTests
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"shape"}]}""", "dressing.placement[0].masks[0].kind")]
     [Arguments("""{"id":"mine","for":["path"],"masks":[{"kind":"slope","to":10}]}""", "dressing.placement[0].for")]
     [Arguments("""{"id":"prop back from roads","for":["tree"]}""", "dressing.placement[0].masks")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"g","side":"across","within":2,"not":true}]}""", "dressing.placement[0].masks[0].side")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"blocks","of":"other pieces","not":true}],"share":1.5}""", "dressing.placement[0].share")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["root"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].parts")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9},{"kind":"height","from":2}],"share":0.5}""", "dressing.placement[0].share")]

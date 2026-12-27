@@ -80,8 +80,6 @@ public static class PaintRuleFields
         Said("label", RequestRules.Unreadable, Severity.Refusal, new WordOf(PaintLabels.All), rule => rule.Label),
         Said("material", RequestRules.Unreadable, Severity.Refusal, new TextThat("a `material` or a `biome`: a rule that states neither does nothing", _ => false),
             rule => rule is { Off: false, Material: null, Biome: null } ? "none" : null),
-        Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
-            rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
         Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a hall or a thing painted by its id takes no biome of its own, so name its ground with an `outline`", _ => false),
             rule => rule.Biome is null ? null : "biome", layout => Things(layout).Keys.Union(Halls(layout)).ToHashSet()),
         Said("label", RequestRules.Unread, Severity.Complaint, new TextThat("a rule with a `material`: a rule that only states a biome lays no ground to use", _ => false),
@@ -119,7 +117,9 @@ public static class PaintRuleFields
             (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && ThingWords.PaintedPlace(word) ? [word] : []),
         .. standing
             ? (FieldRow<SketchLayout>[])[NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new StatedId(),
-                (layout, mask) => mask.Of is { } id && !ThingWords.Listed(id) && id != ThingWords.OtherPieces ? [id] : [], StandingIds)]
+                (layout, mask) => mask.Of is { } id && !ThingWords.Listed(id) && id != ThingWords.OtherPieces ? [id] : [], StandingIds),
+                NamesAt(path, of, "side", "side", RequestRules.Unreadable, new TextThat("left out: a painted ground owns no block to look across at", _ => false),
+                    (layout, mask) => mask.Side == MaskSides.Across && mask.Of is { } id && PaintRuleIds(layout).Contains(id) ? [mask.Side] : [])]
             :
             [
                 NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new TextThat("a ground shape, a modifier, a fluid, a house, a tree, a boulder, a cloud or a recipe: no rule paints this or looks for it", _ => false),
@@ -180,7 +180,9 @@ public static class PaintRuleFields
     private static IEnumerable<StatedMask> Stated(IEnumerable<StatedMask> masks) => masks.Where(entry => entry.Mask is not null);
 
     private static HashSet<string> StandingIds(SketchLayout layout) =>
-        [.. Sought(layout), .. Later(layout), .. PropIds(layout, fluids: false), .. LayoutFields.StyleNames(layout)];
+        [.. Sought(layout), .. Later(layout), .. PropIds(layout, fluids: false), .. LayoutFields.StyleNames(layout), .. PaintRuleIds(layout)];
+
+    private static HashSet<string> PaintRuleIds(SketchLayout layout) => [.. Rules(layout).Select(entry => entry.Rule.Id).OfType<string>()];
 
     private static IEnumerable<StatedMask> Of(SketchLayout layout) =>
         Rules(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) => (mask, at)).Select(stated => new StatedMask(stated.mask!, $"paint[{entry.At}].masks[{stated.at}]", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));

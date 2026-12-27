@@ -34,7 +34,6 @@ public sealed class StylePaintFieldsTests
 
     [Test]
     [Arguments(""","label":"path" """)]
-    [Arguments(""","keepClear":true""")]
     [Arguments(""","patchFloor":4""")]
     [Arguments(""","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":2,"max_z":2}""")]
     public async Task A_field_a_style_rule_has_no_use_for_is_refused(string field) =>

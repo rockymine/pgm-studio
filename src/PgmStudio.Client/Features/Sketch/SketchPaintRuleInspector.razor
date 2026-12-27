@@ -58,12 +58,6 @@
       <Field Label="Used as">
         <Select Slim="false" Options="LabelOptions" Value="@(Text(rule, SketchPaintRuleSet.Label) ?? "")" ValueChanged="label => Edit(edited => edited.SetOrRemove(SketchPaintRuleSet.Label, label.Length == 0 ? null : label))" />
       </Field>
-      @if (rule[Outline] is not null)
-      {
-        <Field Label="Trees, plants and things">
-          <Select Slim="false" Options="ClearOptions" Value="@(rule[KeepClear]?.GetValue<bool>() == true ? KeepClear : "")" ValueChanged="clear => Edit(edited => edited.SetOrRemove(KeepClear, clear.Length == 0 ? null : true))" />
-        </Field>
-      }
       <Field Label="Smallest patch" Unit="cells">
         <NumberField Value="@(Number(rule, PatchFloor) ?? 1)" Min="1" ValueChanged="v => Edit(edited => edited.SetOrRemove(PatchFloor, (int)v <= 1 ? null : (int)v))" />
       </Field>
@@ -185,7 +179,6 @@
 
     private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
 
-    private static readonly IReadOnlyList<SelectOption> ClearOptions = [new("", "May stand here"), new(KeepClear, "Keep off")];
 
     private Task SetEnds(string ends) => Edit(rule => ((JsonObject)rule[Outline]!).SetOrRemove(Ends, ends == "square" ? null : ends));
 
