@@ -31,8 +31,10 @@ public static class RequestRules
         Name = "unhandled fault", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string Unhandled = "RQ2";
 
-    /// <summary>A request's document names a field that the document of its tool does not have.</summary>
-    /// <remarks>Change the field the finding names to a field the document of the tool has.</remarks>
+    /// <summary>A request's document names a field that the document of its tool does not have, or that the
+    /// request does not read.</summary>
+    /// <remarks>Either change the field the finding names to a field the document of the tool has, or send the
+    /// request with the <c>layers</c> that read it.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Request, Name = "field not read", Group = CriteriaGroups.Reading)]
     public const string Unread = "RQ3";
 

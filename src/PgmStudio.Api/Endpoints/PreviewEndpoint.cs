@@ -29,7 +29,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
 {
     private const int Tile = 380, Columns = 3, FootnoteLines = 4;
 
-    private sealed record Laid((string Layout, ColumnRect? Grass) Of);
+    private sealed record Laid((string Layout, ColumnRect? Grass, IReadOnlyList<Finding> LeftOut) Of);
 
     private const string Picture = "picture", Isometric = "isometric";
 
@@ -60,7 +60,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var posted = await RawBody.ReadAsync(HttpContext, ct);
         var sketch = await PostedLayout.BuildAsync(HttpContext, () => new Laid(PreviewSketch.Of(posted)), ct);
         if (sketch is null) return;
-        var (layoutJson, grass) = sketch.Of;
+        var (layoutJson, grass, leftOut) = sketch.Of;
         if (grass is { } laid && Math.Max(laid.Width, laid.Depth) > PreviewSketch.Widest)
         {
             await Refusals.WriteAsync(HttpContext, 422, "stand too far apart for one preview", [new Finding(SketchRules.BoardTooLarge,
@@ -93,7 +93,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         }
 
         var space = MapWalk.Built(built, null, new MapDocuments(intent, layoutJson)).Space!;
-        var raised = built.Declines.Concat(CriteriaCatalogue.Judge(space)
+        var raised = leftOut.Concat(built.Declines).Concat(CriteriaCatalogue.Judge(space)
                 .Where(one => !one.Met && one.Subject.Piece is { OfTheGround: false })
                 .Select(one => one.Raised() with { Severity = Severity.Complaint }))
             .ToList();

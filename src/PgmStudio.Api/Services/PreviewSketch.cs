@@ -20,23 +20,32 @@ internal static class PreviewSketch
     /// <summary>Whether the posted body states layers of its own.</summary>
     public static bool StatesLayers(string posted) => JsonNode.Parse(posted) is JsonObject root && root["layers"] is not null;
 
-    /// <summary>The layout to build: without layers it gets ground, and its props lose <c>height</c> and <c>layer</c>.</summary>
-    public static (string Layout, ColumnRect? Grass) Of(string posted)
+    /// <summary>The layout to build: without layers it gets ground, and its props lose <c>height</c> and <c>layer</c>.
+    /// Each prop that loses one is answered as a complaint.</summary>
+    public static (string Layout, ColumnRect? Grass, IReadOnlyList<Finding> LeftOut) Of(string posted)
     {
         var root = JsonNode.Parse(posted) as JsonObject ?? throw new JsonException("the body is not an object");
-        ColumnRect? grass = root["layers"] is null ? Grounded(root) : null;
-        return (root.ToJsonString(), grass);
+        var leftOut = new List<Finding>();
+        ColumnRect? grass = root["layers"] is null ? Grounded(root, leftOut) : null;
+        return (root.ToJsonString(), grass, leftOut);
     }
 
-    private static ColumnRect Grounded(JsonObject root)
+    private static ColumnRect Grounded(JsonObject root, List<Finding> leftOut)
     {
         var dressing = root["dressing"];
         var props = dressing is null ? [] : DressingJson.Deserialize(dressing.ToJsonString()).Props;
         var reach = ColumnRect.Around(props.SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
         foreach (var prop in (dressing?["props"] as JsonArray ?? []).OfType<JsonObject>())
         {
-            if (prop["kind"]?.GetValue<string>() != PieceKinds.Cloud) prop.Remove("height");
-            prop.Remove("layer");
+            var lost = new List<string>();
+            if (prop["kind"]?.GetValue<string>() != PieceKinds.Cloud && prop.Remove("height")) lost.Add("height");
+            if (prop.Remove("layer")) lost.Add("layer");
+            if (lost.Count == 0) continue;
+            var id = prop["id"]?.GetValue<string>() ?? "";
+            leftOut.Add(new Finding(RequestRules.Unread,
+                $"prop '{id}' is drawn without its {string.Join(" and ", lost.Select(word => $"`{word}`"))}, since a "
+                + "preview without `layers` lays its own ground. State `layers` to keep it",
+                Severity.Complaint, Field: $"dressing.props.{lost[0]}", Subjects: [id]));
         }
 
         var deepest = props.OfType<FluidProp>().Select(fluid => (int)Math.Ceiling(fluid.Depth) + 1).DefaultIfEmpty(Thick).Max();
