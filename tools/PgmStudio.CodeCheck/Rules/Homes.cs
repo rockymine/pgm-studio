@@ -18,6 +18,7 @@ public sealed record Home(string Project, IReadOnlyList<string> MayReference, IR
 public sealed partial class Homes : IDebtFamily
 {
     private const string Prefix = "PgmStudio.";
+    private const string Masks = "src/PgmStudio.Build/Masks/";
 
     /// <summary>The table of homes of the architecture contract, then the projects outside it with their references frozen.</summary>
     public static readonly IReadOnlyList<Home> Table =
@@ -48,7 +49,7 @@ public sealed partial class Homes : IDebtFamily
     public string Name => "homes";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace, CodeShape.NamespaceFolder];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace, CodeShape.NamespaceFolder, CodeShape.MaskFolder];
 
     /// <inheritdoc/>
     public Run Find(Repository repository)
@@ -84,6 +85,10 @@ public sealed partial class Homes : IDebtFamily
                     if (!Allowed(target)) hits.Add(new Hit(CodeShape.HomeReference, file, line, owner, $"uses {used}"));
                 }
                 if (!file.EndsWith(".cs", StringComparison.Ordinal)) continue;
+                if (!file.StartsWith(Masks, StringComparison.Ordinal))
+                    hits.AddRange(repository.Syntax(file).DescendantNodes().OfType<TypeDeclarationSyntax>()
+                        .Where(type => type.BaseList?.Types.Any(of => of.Type.ToString() == "Mask") == true)
+                        .Select(type => new Hit(CodeShape.MaskFolder, file, Code.LineOf(type), type.Identifier.Text, $"{type.Identifier.Text} is a kind of mask outside {Masks}")));
                 foreach (var space in repository.Syntax(file).DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>())
                 {
                     var declared = space.Name.ToString();

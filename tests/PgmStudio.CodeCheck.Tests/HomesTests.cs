@@ -114,4 +114,17 @@ public sealed class HomesTests
         await Assert.That(hits.Where(hit => hit.Rule == CodeShape.NamespaceFolder).Select(hit => hit.File))
             .IsEquivalentTo(new[] { "src/PgmStudio.Build/Place/Wrong.cs" });
     }
+
+    [Test]
+    public async Task A_kind_of_mask_outside_the_masks_folder_is_found()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/PgmStudio.Build.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />"),
+            ("src/PgmStudio.Build/Masks/Kept.cs", "namespace PgmStudio.Build.Masks;\npublic sealed record Kept : Mask;\n"),
+            ("src/PgmStudio.Build/Overlay/Strayed.cs", "namespace PgmStudio.Build.Overlay;\npublic sealed record Strayed : Mask;\n"));
+        var hits = new Homes().Find(fixture.Read()).Hits;
+
+        await Assert.That(hits.Where(hit => hit.Rule == CodeShape.MaskFolder).Select(hit => hit.File))
+            .IsEquivalentTo(new[] { "src/PgmStudio.Build/Overlay/Strayed.cs" });
+    }
 }
