@@ -187,7 +187,7 @@ public sealed class ClaimRasterTests
         var style = House("probe", 0, 0, 4, 4).Style;
         var grid = ClaimRaster.Read([], surface, (_, _) => null, (_, _) => false);
         var seats = ClaimRaster.Seat(grid, new Space(new WorldProvenance(), Surface: surface), "house", width: 5, depth: 5, rise: 6,
-            level: new ClaimRaster.Level(surface, SiteLevel.Limit(style)));
+            level: new ClaimRaster.Level(surface, style));
 
         await Assert.That(seats.Refused.Select(because => because.Rule)).Contains(DressingRules.SiteNotLevel);
         await Assert.That(seats.Unasked.Single().SubjectIds)

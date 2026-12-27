@@ -1,4 +1,6 @@
 using PgmStudio.Build;
+using PgmStudio.Build.Houses;
+using PgmStudio.Intent;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
@@ -61,6 +63,38 @@ public sealed class SeatsAskTheRulesTests
                 if (Judged(space, kind, height, cell) == (seats[cell.Z][cell.X] == '1')) disagreed.Add($"{height}:({cell.X},{cell.Z}) read {seats[cell.Z][cell.X]}");
         }
         await Assert.That($"{disagreed.Count}: {string.Join("; ", disagreed.Take(12))}").IsEqualTo("0: ");
+    }
+
+    [Test]
+    public async Task A_house_over_a_step_is_read_as_the_build_asks_it_from_its_lowest_ground_and_its_real_height()
+    {
+        var style = new HouseStyle();
+        var rise = ClaimRaster.RiseOf(style, 5, 5);
+        var space = Terrace(rise);
+        var grid = ClaimRaster.Read([], space.Surface!, (_, _) => null, (_, _) => false);
+        var seats = ClaimRaster.Seat(grid, space, PieceKinds.House, 5, 5, rise, new ClaimRaster.Level(space.Surface!, style)).Rows;
+        var disagreed = new List<string>();
+        foreach (var corner in new Column[] { (2, 5), (30, 2), (30, 15) })
+        {
+            var walls = ColumnRect.FromSize(corner.X, corner.Z, 5, 5);
+            var refused = Stopped(space, PieceKinds.House, rise, [.. walls.Cells()], PropCriteria.OfHouseWalls)
+                || Stopped(space, PieceKinds.House, rise, [.. HouseStamper.StampedCells(walls, style).Cells()], PropCriteria.OfHouseEaves);
+            if (refused == (seats[corner.Z][corner.X] == '1')) disagreed.Add($"({corner.X},{corner.Z}) read {seats[corner.Z][corner.X]}");
+        }
+        await Assert.That(string.Join("; ", disagreed)).IsEqualTo("");
+    }
+
+    /// <summary>Ground at course 9 up to z 19 and a terrace four higher from z 20. One chest hangs over the low ground
+    /// at the top course a house there reaches, one over the terrace a course above it.</summary>
+    private static Space Terrace(int rise)
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, Size - 1, 19, 0, 9);
+        record.LayRect(0, 20, Size - 1, Size - 1, 0, 13);
+        record.Lay([(32, 7)], 10 + rise - 1, 10 + rise - 1, new PieceId(PieceKinds.Chest, "within", 0));
+        record.Lay([(32, 20)], 10 + rise, 10 + rise, new PieceId(PieceKinds.Chest, "above", 0));
+        var surface = ColumnRect.FromLast(0, 0, Size - 1, Size - 1).Cells().ToDictionary(cell => cell, cell => cell.Z < 20 ? 10 : 14);
+        return new Space(record, Surface: surface, Regions: PlayRegions.All.ToDictionary(word => word, _ => Columns.Empty));
     }
 
     private static IReadOnlyList<string> Seats(Space space, string kind, int height)

@@ -3,6 +3,9 @@ using PgmStudio.Build;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Build.Houses;
+using PgmStudio.Minecraft.Palette;
 using System.Text;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
@@ -83,13 +86,26 @@ public static class ClaimRaster
     /// <summary>The courses a prop rises over the ground where a request states none.</summary>
     public static int RiseOf(string kind) => kind == PieceKinds.Chest ? 1 : 6;
 
+    /// <summary>The courses a house laid on empty ground rises; <see cref="SiteLevel.Limit"/> where its walls leave
+    /// no room inside.</summary>
+    public static int RiseOf(HouseStyle style, int width, int depth)
+    {
+        var laid = HouseStamper.Stamp(new StatedHouse(new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), -1, style));
+        var courses = laid.Walk(default).SelectMany(owned => owned.Part.Blocks).Where(block => block.Id != Blocks.Air).Select(block => block.Y + 1).ToList();
+        return courses.Count == 0 ? SiteLevel.Limit(style) : courses.Max();
+    }
+
     /// <summary>The build a prop of <paramref name="kind"/> is placed on, without the props placed after its kind.</summary>
     public static Space Under(BuiltWorld built, string kind) => new(ReaderTable.Before(built.Provenance, kind), built.World,
         Regions: built.Regions ?? DressingScope.Regions(built.Standing, built.Shells), Surface: built.Surface);
 
-    /// <summary>The ground a building's site is read against and the rise its style may not reach
+    /// <summary>The ground a building's site is read against and the style whose roof and rise it is held to
     /// (<see cref="SiteLevel"/>).</summary>
-    public sealed record Level(IReadOnlyDictionary<Column, int> Ground, int Limit);
+    public sealed record Level(IReadOnlyDictionary<Column, int> Ground, HouseStyle Style)
+    {
+        /// <summary>The rise a site may not reach.</summary>
+        public int Limit => SiteLevel.Limit(Style);
+    }
 
     /// <summary>Every cell a footprint may stand on with its minimum corner, and the rules that refuse the others.</summary>
     /// <param name="grid">The claims, for the extent and the ground.</param>
@@ -108,8 +124,9 @@ public static class ClaimRaster
         rise = Math.Max(1, rise);
         var building = kind == PieceKinds.House;
         var kept = KeptColumns.Of(space, kind, rise, building ? PropCriteria.OfHouseWalls : null);
-        var eaves = building ? KeptColumns.Of(space, kind, rise, PropCriteria.OfHouseEaves) : null;
+        var eaves = building ? KeptColumns.Stops(space, kind, rise, PropCriteria.OfHouseEaves) : null;
         var rooted = kind == PieceKinds.Tree ? roots : null;
+        var style = level?.Style ?? new HouseStyle();
 
         var refused = new Dictionary<string, int>();
         var seats = 0;
@@ -119,7 +136,7 @@ public static class ClaimRaster
             var (x, z) = cell.Shifted(grid.MinX, grid.MinZ);
             var site = ColumnRect.FromSize(x, z, width, depth);
             var stopped = Stops(grid, kept, site)
-                ?? (eaves is null ? null : Refusal(eaves, site.Grown(Eave)))
+                ?? (eaves is null ? null : EavesStop(eaves, HouseStamper.StampedCells(site, style), SiteLevel.Read(space.Surface!, site.Cells()).Lowest))
                 ?? (building && level is not null && !Levels(level, site) ? DressingRules.SiteNotLevel : null)
                 ?? (rooted is null || rooted(x, z) ? null : DressingRules.TreeOnBareGround);
             if (stopped is null) { seats++; return '1'; }
@@ -128,6 +145,7 @@ public static class ClaimRaster
         });
 
         string[] still = kind == PieceKinds.Tree ? [DressingRules.TreesTouch]
+            : kind == PieceKinds.Boulder ? [DressingRules.BoulderOnAFace]
             : !building ? []
             : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround, DressingRules.SiteNotLevel]
             : [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround];
@@ -137,7 +155,12 @@ public static class ClaimRaster
             unasked.Count == 0 ? [] : [Finding.NotAsked($"the decoration may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building ? level?.Limit : null);
     }
 
-    private const int Eave = 1;
+    private static string? EavesStop(Func<Column, int?, Criterion?> eaves, ColumnRect covered, int bottom)
+    {
+        foreach (var cell in covered.Cells())
+            if (eaves(cell, bottom) is { } criterion) return criterion.Alias ?? criterion.Name;
+        return null;
+    }
 
     private static string? Stops(Grid grid, IReadOnlyDictionary<Column, Criterion> kept, ColumnRect site) =>
         site.Cells().Any(cell => !grid.Board.Contains(cell)) ? DressingRules.NoGround : Refusal(kept, site);

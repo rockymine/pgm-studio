@@ -20,26 +20,39 @@ public static class KeptColumns
     {
         var kept = new Dictionary<Column, Criterion>();
         if (space.Surface is not { Count: > 0 } surface) return kept;
-        var board = ColumnRect.Around(surface.Keys);
-        foreach (var criterion in (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)))
-        {
-            if (criterion.Against is not { } against)
-            {
-                foreach (var column in board.Cells().Where(column => !surface.ContainsKey(column))) kept.TryAdd(column, criterion);
-                continue;
-            }
-            var limit = criterion.Limits[0];
-            var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
-            var stands = Columns.Where(board.Grown(limit.Broken), column => anywhere(column).Holds);
-            var holding = new Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>>();
-            foreach (var column in stands.Grown(limit.Broken, Neighbours.Eight))
-            {
-                if (kept.ContainsKey(column) || GroundAt(surface, column) is not { } ground) continue;
-                if (!holding.TryGetValue(ground, out var held)) holding[ground] = held = space.Holding(against, CourseSet.Span(ground, ground + height - 1));
-                if (Distance.Across([column], held, limit.Broken) is { } near && limit.Outside(near.Columns) > 0) kept[column] = criterion;
-            }
-        }
+        var stops = Stops(space, kind, height, among);
+        foreach (var column in ColumnRect.Around(surface.Keys).Grown(1).Cells())
+            if (stops(column, GroundAt(surface, column)) is { } criterion) kept[column] = criterion;
         return kept;
+    }
+
+    /// <summary>The first criterion that refuses a column of a prop standing on a stated ground.</summary>
+    public static Func<Column, int?, Criterion?> Stops(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null)
+    {
+        var surface = space.Surface!;
+        var board = ColumnRect.Around(surface.Keys);
+        var asked = (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).Select(criterion =>
+        {
+            if (criterion.Against is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
+            var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
+            var stands = Columns.Where(board.Grown(criterion.Limits[0].Broken), column => anywhere(column).Holds);
+            var holding = new Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>>();
+            return (criterion, stands.Grown(criterion.Limits[0].Broken, Neighbours.Eight),
+                ground => holding.TryGetValue(ground, out var held) ? held : holding[ground] = space.Holding(against, CourseSet.Span(ground, ground + height - 1)));
+        }).ToList();
+        var known = new Dictionary<(Column, int?), Criterion?>();
+        return (column, ground) =>
+        {
+            if (known.TryGetValue((column, ground), out var before)) return before;
+            foreach (var (criterion, near, held) in asked)
+            {
+                if (held is null) { if (!surface.ContainsKey(column) && board.Contains(column)) return known[(column, ground)] = criterion; continue; }
+                if (ground is not { } bottom || !near!.Contains(column)) continue;
+                var limit = criterion.Limits[0];
+                if (Distance.Across([column], held(bottom), limit.Broken) is { } found && limit.Outside(found.Columns) > 0) return known[(column, ground)] = criterion;
+            }
+            return known[(column, ground)] = null;
+        };
     }
 
     private static int? GroundAt(IReadOnlyDictionary<Column, int> surface, Column column) =>

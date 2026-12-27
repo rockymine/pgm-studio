@@ -281,10 +281,10 @@ internal sealed class MapReport(
     private static string? Seats(BuiltWorld built, ClaimRaster.Grid claims, string kind, int width, int depth)
     {
         if (!KeptColumns.Kinds.Contains(kind)) return null;
-        var level = kind == PieceKinds.House ? new ClaimRaster.Level(built.Surface, SiteLevel.Limit(new HouseStyle())) : null;
+        var level = kind == PieceKinds.House ? new ClaimRaster.Level(built.Surface, new HouseStyle()) : null;
         return ClaimRaster.RenderSeats(
             ClaimRaster.Seat(claims, ClaimRaster.Under(built, kind), kind, width, depth,
-                level is null ? ClaimRaster.RiseOf(kind) : SiteLevel.Limit(new HouseStyle()), level, SurfaceSoil.Of(built, width, depth)));
+                level is null ? ClaimRaster.RiseOf(kind) : ClaimRaster.RiseOf(level.Style, width, depth), level, SurfaceSoil.Of(built, width, depth)));
     }
 
     private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>

@@ -375,8 +375,8 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
                 }
                 style = recipe.Shell;
             }
-            level = new ClaimRaster.Level(board.Built.Surface, SiteLevel.Limit(style));
-            rise = SiteLevel.Limit(style);
+            level = new ClaimRaster.Level(board.Built.Surface, style);
+            rise = ClaimRaster.RiseOf(style, width, depth);
         }
         rise = Math.Clamp(Query<int?>("rise", isRequired: false) ?? rise, 1, MostRise);
         var seating = ClaimRaster.Seat(board.Claims, ClaimRaster.Under(board.Built, kind), kind, width, depth, rise, level,
