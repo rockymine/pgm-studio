@@ -21,7 +21,7 @@ public static class PlaceFields
         Stated(document).Where(place => place.Place.Outline is not null)
             .Select(place => new OutlineAt(place.Place.Outline, $"{place.Where}.outline", place.Named, place.Subjects));
 
-    private static IEnumerable<(Place Place, string Where, string Named, IReadOnlyList<string>? Subjects)> Stated(PlacesDocument document) =>
+    private static IEnumerable<(Vocabulary.Place Place, string Where, string Named, IReadOnlyList<string>? Subjects)> Stated(PlacesDocument document) =>
         (document.Places ?? []).Select((place, at) => (place, at)).Where(entry => entry.place is not null)
             .Select(entry => (entry.place, $"places[{entry.at}]",
                 entry.place.Id is { Length: > 0 } id ? $"place '{id}'" : $"the place at places[{entry.at}]",

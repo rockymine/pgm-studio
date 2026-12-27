@@ -1,10 +1,17 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Stated;
+using PgmStudio.Build.Recipes.Fluids;
+using PgmStudio.Build.Recipes.Chests;
+using PgmStudio.Build.Recipes.Boulders;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Lay;
 using System.Text;
 using System.Text.Json;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
@@ -371,7 +378,7 @@ public static class PlacementQuestion
                 TreeProp tree => TreeRecipe.Build(new(tree.Style, tree.Seed)),
                 BoulderProp boulder => BoulderRecipe.Build(new(boulder.Style, boulder.Seed, SurfaceGradient.Rise(Ground, column.X, column.Z))),
                 RecipeProp stated => StatedRecipe.Build(stated.Style),
-                ChestProp chest => ChestRecipes.Build(new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null)),
+                ChestProp chest => ChestRecipe.Build(new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null)),
                 _ => throw new InvalidOperationException($"{thing.Kind} is not built at one point"),
             };
             var piece = new Piece(new PieceId(thing.Kind, "asked", 0), new Placement(default, new Height.Absolute(Canonical), Writes.Yield), Settings: prop);

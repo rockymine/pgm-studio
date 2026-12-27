@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Measures;

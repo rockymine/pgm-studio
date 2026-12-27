@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Paint;
@@ -26,7 +27,7 @@ public sealed class TreeOnBareGroundTests
         return (world, top);
     }
 
-    private static DressingContext Context(
+    private static PropGround Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
         => new(top, props, Fold.None);
 
@@ -40,7 +41,7 @@ public sealed class TreeOnBareGroundTests
     public async Task A_tree_on_stone_is_named_with_the_ground_round_it()
     {
         var (world, top) = Ground(Blocks.Stone);
-        var placed = Decorator.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+        var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
         var finding = Root(placed);
         await Assert.That(finding).IsNotNull();
@@ -55,7 +56,7 @@ public sealed class TreeOnBareGroundTests
     public async Task The_tree_is_still_in_the_world()
     {
         var (world, top) = Ground(Blocks.Stone);
-        var placed = Decorator.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+        var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
         await Assert.That(Root(placed)).IsNotNull();
         await Assert.That(placed.Trees).IsEqualTo(1);
@@ -68,7 +69,7 @@ public sealed class TreeOnBareGroundTests
                  { (Blocks.Grass, 0), (Blocks.Dirt, 0), (Blocks.Dirt, 1), (Blocks.Dirt, 2) })
         {
             var (world, top) = Ground(id, data);
-            var placed = Decorator.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+            var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
             await Assert.That(Root(placed)).IsNull();
             await Assert.That(placed.Trees).IsEqualTo(1);
@@ -84,7 +85,7 @@ public sealed class TreeOnBareGroundTests
                  { (Blocks.Gravel, 0), (172, 0), (Blocks.Stone, 0), (Blocks.Stone, 3), (Blocks.Sand, 0) })
         {
             var (world, top) = Ground(id, data);
-            await Assert.That(Root(Decorator.Decorate(world, Context(top, [Oak("rowan", 20, 20)])))).IsNotNull();
+            await Assert.That(Root(PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)])))).IsNotNull();
         }
     }
 
@@ -111,9 +112,9 @@ public sealed class TreeOnBareGroundTests
     [Test]
     public async Task What_grows_on_a_surface_and_what_a_tree_roots_in_are_two_questions()
     {
-        await Assert.That(DressingPalette.SoilShare(Blocks.Sand, 0)).IsGreaterThan(0);
-        await Assert.That(DressingPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
-        await Assert.That(DressingPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
+        await Assert.That(PlantPalette.SoilShare(Blocks.Sand, 0)).IsGreaterThan(0);
+        await Assert.That(PlantPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
+        await Assert.That(PlantPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
 
         var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
         await Assert.That(soil.Holds(Blocks.Sand, 0) || soil.Holds(Blocks.Gravel, 0)).IsFalse();

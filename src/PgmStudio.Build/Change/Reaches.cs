@@ -1,4 +1,3 @@
-using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Change;
 

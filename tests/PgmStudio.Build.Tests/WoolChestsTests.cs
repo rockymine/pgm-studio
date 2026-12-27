@@ -1,3 +1,6 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Chests;
+using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Tests;
 using fNbt;
 using PgmStudio.Intent;
@@ -111,6 +114,6 @@ public sealed class WoolChestsTests
     }
 
     private static void Stamp(VoxelWorld world, IReadOnlyList<ChestStack> chests, int floorY) =>
-        Placer.Place(world, new WorldProvenance(), ChestRecipes.WoolSpawn(new(new(2, "red"), [.. chests.Select(chest => new Frame((chest.X, chest.Z), chest.Facing.NorthOnto()))],
+        Placer.Place(world, new WorldProvenance(), WoolSpawnRecipe.Build(new(new(2, "red"), [.. chests.Select(chest => new Frame((chest.X, chest.Z), chest.Facing.NorthOnto()))],
             ChestLoadouts.Seeded.Of(ChestLoadouts.WoolLower), ChestLoadouts.Seeded.Of(ChestLoadouts.WoolUpper))), new Placement(default, new Height.Absolute(floorY)), RecordFixtures.Built);
 }

@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Clouds;
 using PgmStudio.Build.Builder;
 using PgmStudio.World;
 using PgmStudio.Build.Lay;
@@ -33,7 +35,7 @@ public sealed class CloudPropTests
 
     private static DressingPlacement Dress(VoxelWorld world, Dictionary<Column, int> top, CloudProp cloud,
                                            FoldMode symmetry = FoldMode.None)
-        => Decorator.Decorate(world, new DressingContext(top, [cloud],
+        => PropGround.Decorate(world, new PropGround(top, [cloud],
                                                          new Fold(symmetry)));
 
     /// <summary>Every block the world holds at or over <paramref name="fromY"/>.</summary>

@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -13,7 +15,7 @@ public sealed class TreePartsTests
     [Test]
     public async Task Every_species_stands_on_a_foot_with_its_stem_as_trunk_and_its_leaves_as_crown()
     {
-        foreach (var species in DressingPalette.Species)
+        foreach (var species in PlantPalette.Species)
         {
             var blocks = Laid(new TreeStyle { Species = species.Name, Height = 14 });
 
@@ -27,7 +29,7 @@ public sealed class TreePartsTests
     [Test]
     public async Task The_arms_of_a_willow_are_crown()
     {
-        var willow = DressingPalette.Species.Single(species => species.Profile == CanopyProfile.Weeping);
+        var willow = PlantPalette.Species.Single(species => species.Profile == CanopyProfile.Weeping);
         var blocks = Laid(new TreeStyle { Species = willow.Name, Height = 14 });
 
         await Assert.That(blocks.Count(block => block.Id == willow.Wood.LogId && block.Part == StampParts.Crown)).IsGreaterThanOrEqualTo(4);
@@ -37,7 +39,7 @@ public sealed class TreePartsTests
     [Test]
     public async Task A_leaning_stem_is_trunk_up_to_its_first_leaf_course()
     {
-        var acacia = DressingPalette.Species.Single(species => species.Lean > 0);
+        var acacia = PlantPalette.Species.Single(species => species.Lean > 0);
         var blocks = Laid(new TreeStyle { Species = acacia.Name, Height = 14 });
         var firstLeaves = blocks.Where(block => block.Id == acacia.Wood.LeafId).Min(block => block.Y);
 

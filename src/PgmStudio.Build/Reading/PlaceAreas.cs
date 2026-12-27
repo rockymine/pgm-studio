@@ -8,7 +8,7 @@ namespace PgmStudio.Build.Reading;
 public static class PlaceAreas
 {
     /// <summary>The ground <paramref name="place"/> holds; null for an outline that draws nothing.</summary>
-    public static MaskArea? AreaOf(Place place) =>
+    public static MaskArea? AreaOf(Vocabulary.Place place) =>
         place.Outline is not { } outline || OutlineReader.ShapeOf(outline) is not { } drawn ? null
             : MaskArea.Of(drawn.Kind == ShapeKind.Point ? Round(drawn, place.Reach) : drawn);
 
@@ -35,10 +35,10 @@ public static class PlaceAreas
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private static IEnumerable<Place> Read(string? placesJson)
+    private static IEnumerable<Vocabulary.Place> Read(string? placesJson)
     {
         if (string.IsNullOrWhiteSpace(placesJson)) return [];
-        try { return JsonSerializer.Deserialize<PlacesDocument>(placesJson, Json)?.Places?.OfType<Place>() ?? []; }
+        try { return JsonSerializer.Deserialize<PlacesDocument>(placesJson, Json)?.Places?.OfType<Vocabulary.Place>() ?? []; }
         catch (JsonException) { return []; }
     }
 }

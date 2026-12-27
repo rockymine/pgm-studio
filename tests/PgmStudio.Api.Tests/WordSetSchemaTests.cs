@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Reflection;
 using System.Text.Json;
 using PgmStudio.Build.Reading;
@@ -69,7 +70,7 @@ public sealed class WordSetSchemaTests
     public async Task A_paint_mask_publishes_no_closed_list_of_parts()
     {
         var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");
-        var parts = schemas.GetProperty(nameof(PaintMaskJson)).GetProperty("properties").GetProperty("parts");
+        var parts = schemas.GetProperty(nameof(MaskJson)).GetProperty("properties").GetProperty("parts");
 
         await Assert.That(parts.GetProperty("items").TryGetProperty("enum", out _)).IsFalse();
     }

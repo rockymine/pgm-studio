@@ -711,7 +711,7 @@ disagree with the one that runs.
   width. Corpus pattern (11 walls over 5 seeds): walls sit on **gentle seams** — every marked interface has
   Δ ∈ {0, ±2} and border 10–15; nobody walls a cliff. Narrow seams are legal wall carriers.
 
-  A wall's supply is a **defence chest**, a marker of its own (`ChestMarker`, `ChestRecipes.Defence`) standing on the
+  A wall's supply is a **defence chest**, a marker of its own (`ChestMarker`, `ChestRecipe.Defence`) standing on the
   ground at one block and fronting one way. A compiled wall gets one on a lane ≤ 10 long and two on a longer
   one, evenly spaced along it, each **one block out from one face**, fronting away from the wall; a chest
   placed by hand beside a wall fronts away from it, and any chest turns a quarter at a time. **Which face is
@@ -753,14 +753,14 @@ disagree with the one that runs.
   The **defence chest stands on the ground** at the footprint's centre column under both goals, beside
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
   ground, and a chest three courses down under whole terrain is a supply nobody can see or reach
-  (`GoalRecipes.Plate` and `ChestRecipes.Defence`).
+  (`DestroyableRecipe.Plate` and `ChestRecipe.Defence`).
 - **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and control point carries a
   small marker — a solid 3×3×3 cube or a 3-D asterisk, the shape a per-call choice — floating clear of
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap
   is authored), so it sits out of build reach by construction. One marker per already-fanned goal
   entry — a wool room, a destroyable, a core, a point are each one list entry per symmetry-orbit image
   (`BoardCompiler` fans team-outer) — so a mirrored board's markers match without the stamper
-  (`GoalRecipes.Marker`) doing any orbit math of its own.
+  (`MarkerRecipe.Build`) doing any orbit math of its own.
 
   **Three of the four are a constant colour and the fourth changes.** A wool room's marker is the
   wool's own colour and a destroyable's or a core's is the owning team's, because those goals belong
@@ -1271,7 +1271,7 @@ same commit.
     `topY` from `approach.Surface` — the number the *piece* was drawn at — and the stamper laid bedrock to
     it, so terrain that lifted the seam left the barrier buried while its own defence chest stood correctly
     on the ground above, because the chest reads the solved surface and the wall did not. On that board the
-    bedrock stopped at y11 under ground at y12–13. `SiteReadings.Wall` now takes the solved surface
+    bedrock stopped at y11 under ground at y12–13. `WallSite.Read` now takes the solved surface
     the way every other stamper in `StampStructures` already did, and `topY` is kept as the plan tier's
     answer — what the plan preview draws, and the fallback where the surface has nothing to say about a
     column.

@@ -1,3 +1,19 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Fluids;
+using PgmStudio.Build.Recipes.Caves;
+using PgmStudio.Build.Recipes.Enclosures;
+using PgmStudio.Build.Recipes.Markers;
+using PgmStudio.Build.Recipes.ControlPoints;
+using PgmStudio.Build.Recipes.Cores;
+using PgmStudio.Build.Recipes.Destroyables;
+using PgmStudio.Build.Recipes.FlagPosts;
+using PgmStudio.Build.Recipes.RedstoneLines;
+using PgmStudio.Build.Recipes.IronCubes;
+using PgmStudio.Build.Recipes.WoolMonuments;
+using PgmStudio.Build.Recipes.Pads;
+using PgmStudio.Build.Recipes.Chests;
+using PgmStudio.Build.Recipes.WoolSpawns;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
@@ -87,6 +103,6 @@ public static class OperationTable
             foreach (var cover in covers(site, pieces)) OverlayOperations.Lay(site, cover);
         });
 
-    private static OperationRow Covering<T>(string word, Func<DressingSite, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
-        Overlaid<T>(word, (site, pieces) => covers(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
+    private static OperationRow Covering<T>(string word, Func<PlacedSoFar, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
+        Overlaid<T>(word, (site, pieces) => covers(site.Placed, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }

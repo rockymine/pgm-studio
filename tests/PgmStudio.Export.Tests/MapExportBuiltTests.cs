@@ -41,7 +41,7 @@ public sealed class MapExportBuiltTests
 
     private static BuildOptions Options() => new(
         RoomShells.BuiltIn,
-        MapPaint.Plain, [], [], [], null, null, PgmStudio.Build.ChestLoadouts.Seeded);
+        MapPaint.Plain, [], [], [], null, null, PgmStudio.Build.Recipes.Chests.ChestLoadouts.Seeded);
 
     [Test]
     public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()

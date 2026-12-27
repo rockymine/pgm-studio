@@ -1,3 +1,5 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;

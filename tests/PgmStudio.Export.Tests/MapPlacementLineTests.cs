@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
@@ -191,6 +192,18 @@ public sealed class MapPlacementLineTests
         await Assert.That(Held(lifted)).IsEmpty();
         await Assert.That(SketchLayoutCheck.Check(lifted).Where(finding => finding.Refuses)).IsEmpty();
         await Assert.That(SketchLayoutCheck.Check(lifted.Replace("[\"statue\"]", "[\"statu\"]")).Where(finding => finding.Refuses)).IsNotEmpty();
+    }
+
+    [Test]
+    [Arguments("piece held")]
+    [Arguments("on stone")]
+    public async Task A_line_with_masks_for_a_drawn_thing_is_refused(string id)
+    {
+        var asked = Drawn.Replace("\"placement\":[]", $$"""
+            "placement":[{"id":"{{id}}","for":["statue"],"masks":[{"kind":"blocks","blocks":["stone"]}]}]
+            """);
+
+        await Assert.That(SketchLayoutCheck.Check(asked).Where(finding => finding.Refuses).SelectMany(finding => finding.SubjectIds)).Contains(id);
     }
 
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";

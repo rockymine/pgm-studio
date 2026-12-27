@@ -2,7 +2,7 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>The wool colours the teams of a map build in.</summary>
 public static class TeamColours

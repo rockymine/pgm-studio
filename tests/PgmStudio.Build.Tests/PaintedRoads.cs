@@ -1,3 +1,5 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
@@ -23,6 +25,6 @@ internal static class PaintedRoads
     }
 
     /// <summary>Lays the rules and places the props on ground the record holds from its first course.</summary>
-    public static DressingPlacement Decorate(VoxelWorld world, DressingContext context, IReadOnlyList<PaintRule> rules, WorldProvenance? record = null) =>
-        Decorator.Decorate(world, context, (record ?? new WorldProvenance()).Grounded(context.SurfaceTop), rules);
+    public static DressingPlacement Decorate(VoxelWorld world, PropGround context, IReadOnlyList<PaintRule> rules, WorldProvenance? record = null) =>
+        PropGround.Decorate(world, context, (record ?? new WorldProvenance()).Grounded(context.SurfaceTop), rules);
 }

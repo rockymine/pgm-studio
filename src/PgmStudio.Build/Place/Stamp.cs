@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using fNbt;
 using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
@@ -7,7 +8,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>One named piece of a stamp: blocks of its own, or another recipe set into it.</summary>
 /// <param name="Name">The piece's name, which the build record carries.</param>

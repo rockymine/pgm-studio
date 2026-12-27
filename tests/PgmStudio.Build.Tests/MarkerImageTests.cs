@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 
@@ -48,5 +49,5 @@ public sealed class MarkerImageTests
     }
 
     private static ColumnRect Columns(MarkerSeat seat) =>
-        ColumnRect.Around(GoalRecipes.Marker(new MarkerSettings("red", seat.Width, seat.Depth)).Footprint.Select(new Frame(seat.Middle).ToMap));
+        ColumnRect.Around(MarkerRecipe.Build(new MarkerSettings("red", seat.Width, seat.Depth)).Footprint.Select(new Frame(seat.Middle).ToMap));
 }

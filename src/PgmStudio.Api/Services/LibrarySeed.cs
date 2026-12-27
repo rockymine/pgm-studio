@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Geom;
 using System.Security.Cryptography;
 using System.Text;
@@ -10,7 +12,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
@@ -617,7 +619,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         var trees = await props.ListTreesAsync(ct);
         var treeClaims = new Claims<TreeStyleRow>(keys, trees,
-            DressingPalette.Species.Select(TemplateKey).Concat(cut.Trees.Select(tree => CutKey(tree.Foot))),
+            PlantPalette.Species.Select(TemplateKey).Concat(cut.Trees.Select(tree => CutKey(tree.Foot))),
             row => row.Id, row => row.SeedKey);
         var treeNames = new Taken(trees.Select(row => (row.Id, row.Name)));
 
@@ -642,7 +644,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
             added++;
         }
 
-        foreach (var species in DressingPalette.Species)
+        foreach (var species in PlantPalette.Species)
             await SeedTreeAsync(TemplateKey(species),
                 PropStyleLibrary.RowOf(new TreeStyleSaveRequest(species.Name, TreeForms.Template, species.Name, species.Height)),
                 row => row.Form == TreeForms.Template && Named(row.Name, species.Name));

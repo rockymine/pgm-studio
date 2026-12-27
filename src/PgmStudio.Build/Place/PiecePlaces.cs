@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Measures;
 using PgmStudio.Build.Lay;
@@ -7,7 +8,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>Which blocks an id names, off the log, the halls and the stacked water.</summary>
 public static class PiecePlaces

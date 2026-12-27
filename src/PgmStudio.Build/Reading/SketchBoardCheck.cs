@@ -1,4 +1,3 @@
-using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;

@@ -1,9 +1,10 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -17,7 +18,7 @@ public static class OverlayOperations
     {
         var piece = cover.Piece;
         var covered = Lay(site.World, site.Log, cover, site.Around);
-        if (piece.Settings is PlacedProp) site.Dressing.Cover(piece, covered);
+        if (piece.Settings is PlacedProp) site.Placed.Cover(piece, covered);
     }
 
     /// <summary>Lays a cover and answers the columns that took a block.</summary>

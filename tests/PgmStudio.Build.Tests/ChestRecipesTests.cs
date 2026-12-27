@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Chests;
 using fNbt;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
@@ -12,7 +13,7 @@ public sealed class ChestRecipesTests
     [Test]
     public async Task A_stack_stating_a_slot_takes_it_and_the_rest_fill_the_free_slots_in_order()
     {
-        var contents = ChestRecipes.Contents(
+        var contents = ChestRecipe.Contents(
         [
             new ChestItem { Item = "arrow", Count = 32 },
             new ChestItem { Item = "minecraft:bow", Slot = 0, Enchantments = [new ChestEnchantment { Name = "power", Level = 1 }] },

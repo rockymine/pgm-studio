@@ -1,9 +1,11 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Walls;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Export;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -78,7 +80,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
         var wall = s.Walls[0];
         var cells = wall.Cells().ToList();
         var (wx, wz) = cells[0];
-        var top = SiteReadings.WallTop(surface, cells, wall.TopY);
+        var top = WallSite.WallTop(surface, cells, wall.TopY);
         var highestGround = cells.Select(cell => Surf(cell.X, cell.Z)).Max();
         await Assert.That(top).IsEqualTo(highestGround + RoomFrames.WallCourses - 1);
         await Assert.That(w.GetBlock(wx, 0, wz).Id).IsEqualTo(Blocks.Bedrock);

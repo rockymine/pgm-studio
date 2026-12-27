@@ -1,3 +1,5 @@
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Place;
 using fNbt;
 using PgmStudio.Build.Paint;
 using PgmStudio.Measures;
@@ -34,7 +36,7 @@ public sealed class PlacerTests
         world.SetBlock(1, 4, 0, Blocks.Stone);
         var part = new StampPart("shelf", [new(0, 0, 0, Blocks.Chest, 2), new(1, 0, 0, Blocks.Chest, 2)], [Tile(0), Tile(1)])
         {
-            Masks = [new PgmStudio.Build.Paint.BlockMask([(Blocks.Air, null)])],
+            Masks = [new PgmStudio.Build.Masks.BlockMask([(Blocks.Air, null)])],
         };
         Placer.Place(world, record, new Stamp([part]), new Piece(new PieceId(PieceKinds.Object, "s", 0), new Placement(default, new Height.Absolute(4)), house));
 

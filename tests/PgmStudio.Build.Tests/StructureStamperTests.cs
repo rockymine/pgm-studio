@@ -1,3 +1,9 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Recipes.Destroyables;
+using PgmStudio.Build.Recipes.RedstoneLines;
+using PgmStudio.Build.Recipes.IronCubes;
+using PgmStudio.Build.Recipes.Walls;
+using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft;
@@ -57,7 +63,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.RedstoneLine(new((-2, 0), (3, 0), null)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), RedstoneLineRecipe.Build(new((-2, 0), (3, 0), null)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
@@ -76,7 +82,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.IronCube(new(span)), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), IronCubeRecipe.Build(new(span)), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.
@@ -241,8 +247,8 @@ public sealed class StructureStamperTests
     private static int StampWall(VoxelWorld world, IReadOnlyDictionary<Column, int> surface,
                                  IReadOnlyCollection<Column> cells, int topY)
     {
-        var top = SiteReadings.WallTop(surface, cells, topY);
-        Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
+        var top = WallSite.WallTop(surface, cells, topY);
+        Placer.Place(world, new WorldProvenance(), WallRecipe.Build(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
             new Placement(new Frame((0, 0)), new Height.Absolute(0)), RecordFixtures.Built);
         return top;
     }
@@ -250,12 +256,12 @@ public sealed class StructureStamperTests
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), new Stamp([DestroyableRecipe.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)
     {
         var (x, z) = footprint.Centre;
-        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(surface), ChestRecipe.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((x, z)), Height.OnGround), RecordFixtures.Built);
     }
 }

@@ -4,7 +4,7 @@ using PgmStudio.Measures;
 using System.Text.Json;
 using PgmStudio.Build;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 

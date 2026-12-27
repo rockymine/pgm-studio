@@ -8,7 +8,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 
 namespace PgmStudio.Api.Endpoints;
 

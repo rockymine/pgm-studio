@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Caves;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;

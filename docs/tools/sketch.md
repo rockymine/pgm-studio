@@ -2035,7 +2035,7 @@ theme's fill, and the relief over it stays.
 
 **A carve is one piece an image, and its decoration is another.** The carve is `carve:<id>` after the modifier's id
 (`carve:2` for the second carve where it states none), and the decoration it asks for is `caveDressing:<id>`, whose parent
-is the carve of the same image. Each is cut or laid in the frame of its image by the recipes of `CaveRecipes`, and each is
+is the carve of the same image. Each is cut or laid in the frame of its image by `CarveRecipe` and `CaveDressingRecipe`, and each is
 a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
 
 **A carve never cuts what is held.** The masks of its recipe leave water, lava, the block under water, bedrock and a
@@ -2764,7 +2764,7 @@ the tops of everything that is not a thing, which is where a flat board's props 
 everything authored before the stack landed stays. It is the ground and not the highest thing standing,
 because a thing is not a storey to rest on: a cloud or a balloon over a cell would otherwise be that
 cell's answer, and the goal beneath one was stamped eighty-three blocks up on it.
-`DressingContext.GroundFor` answers that layer's own surfaces, and it is the same storey reading
+`BuildSite.GroundFor` answers that layer's own surfaces, and it is the same storey reading
 `BuiltTerrain.SurfaceFor` gives a stamped thing, so a prop and a monument on one floor cannot disagree about
 where that floor is. Naming a layer the board has no ground at is **declined** (`DR-LAYER`) rather than seated
 on the top, because the top is exactly the storey the author was saying they did not mean.
@@ -2796,7 +2796,7 @@ not while the sketch is merely saved.
 
 **A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
 what the ground laid, never over a course a stamp stage set or a thing's layer's run
-(`DressingContext.Held`), and *prop stands whole* names the blocks it could not write. A rock bedded in the cover over an
+(`BuildSite.Held`), and *prop stands whole* names the blocks it could not write. A rock bedded in the cover over an
 enclosure's roof therefore leaves the slab bedrock.
 
 **A door's kept-clear lane starts at the first column outside the wall** and spans exactly the face's own

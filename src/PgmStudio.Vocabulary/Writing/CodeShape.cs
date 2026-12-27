@@ -11,6 +11,15 @@ public static class CodeShape
     public static readonly CheckRule HomeNamespace = new("homes-namespace",
         "A file declares its own project's namespace.");
 
+    public static readonly CheckRule NamespaceFolder = new("homes-namespace-folder",
+        "A file of a project held to it declares the namespace of its folder.");
+
+    public static readonly CheckRule MaskFolder = new("homes-mask-folder",
+        "A kind of mask stands in the Masks folder of Build.");
+
+    public static readonly CheckRule RecipeFolder = new("homes-recipe-folder",
+        "A catalogue row builds in a Recipe and reads in a Site of its own folder.");
+
     public static readonly CheckRule SetsBlock = new("writers-set-block",
         "A block is set only by the commit.");
     public static readonly CheckRule AppendsStep = new("writers-append-step",
@@ -65,5 +74,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, ImagesOnce, OpensSketch, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, BlockByHand, HiddenReading, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, NamespaceFolder, MaskFolder, RecipeFolder, SetsBlock, AppendsStep, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, ImagesOnce, OpensSketch, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, BlockByHand, HiddenReading, Twin, Copy, Move, DebtGrows];
 }

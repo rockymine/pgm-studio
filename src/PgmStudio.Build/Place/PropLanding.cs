@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Place;
 
 /// <summary>What of a prop came to stand where it wanted to.</summary>
 /// <param name="World">The world with the prop in it.</param>
@@ -23,11 +23,11 @@ public sealed record PropLanding(IBlockSource World, IReadOnlyList<BlockPlace> W
     {
         var worst = copies.OrderByDescending(copy => copy.Severed).ThenByDescending(copy => copy.Blocked).First();
         var broken = new List<string>();
-        if (worst.Severed >= DressingLimits.ClipSevered)
-            broken.Add($"{Wording.Count(worst.Severed, "block", "blocks")} cut off from its feet, at least {DressingLimits.ClipSevered}");
-        if (worst.Blocked > 0 && worst.Blocked >= worst.Wanted.Count * DressingLimits.ClipBlockedShare)
+        if (worst.Severed >= PropLimits.ClipSevered)
+            broken.Add($"{Wording.Count(worst.Severed, "block", "blocks")} cut off from its feet, at least {PropLimits.ClipSevered}");
+        if (worst.Blocked > 0 && worst.Blocked >= worst.Wanted.Count * PropLimits.ClipBlockedShare)
             broken.Add($"{worst.Blocked} of its {worst.Wanted.Count} blocks inside something already standing, "
-                       + $"at least {(int)Math.Round(DressingLimits.ClipBlockedShare * 100)} percent");
+                       + $"at least {(int)Math.Round(PropLimits.ClipBlockedShare * 100)} percent");
         if (broken.Count == 0) return null;
         var at = worst.Wanted.First(place => !worst.Landed.Contains(place));
         return new Finding(DressingRules.PropCut, $"{prop.Kind} '{prop.Unit}' has {string.Join(" and ", broken)}, first stopped at ({at.X}, {at.Y}, {at.Z}), "
