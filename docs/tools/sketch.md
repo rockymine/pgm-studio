@@ -2341,7 +2341,8 @@ bars its lane on purpose. Two thirds is `PathCriteria.WidthLeft`.
 
 **A road does not cross water or lava.** Its rule colours the bed, and a mask `{"kind": "blocks", "groups": ["water"], "side": "above", "not": true}`
 ends it at the bank. In both cases the complaint `road stays dry` names the water a channel or a pool dug across it and how many of its columns lie in the way. Lead the road round a pond, or
-state a bridge over a river as an object, with its piers in the water if it has any. The complaint goes once the bridge stands there.
+state a bridge over it as a stated recipe with the label `bridge`, with its piers in the water if it has any. The complaint goes
+once the bridge stands there, and a road below the water's surface is named as well as one level with it.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says how it is
@@ -2574,7 +2575,7 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 
 | Field | Takes | Says |
 |---|---|---|
-| `label` | `house`, `tree`, `boulder` or `object`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it |
+| `label` | `house`, `tree`, `boulder`, `object` or `bridge`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it. A `bridge` is an object a road is led across: it may stand on and beside a road, keeps none of its blocks, and a player walks on its top |
 | `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name, and a road may end at a part named `door` of an `object` |
 | `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |

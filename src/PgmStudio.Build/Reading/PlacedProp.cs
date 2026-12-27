@@ -37,7 +37,7 @@ public abstract record PlacedProp
     public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
 
     /// <summary>The <see cref="PieceKinds"/> word of the pieces a placement is read into: the label of a stated recipe, else its kind.</summary>
-    public static string PieceOf(PlacedProp prop) => prop is RecipeProp stated ? stated.Style.Label
+    public static string PieceOf(PlacedProp prop) => prop is RecipeProp stated ? StatedRecipes.KindOf(stated.Style.Label)
         : Declared.First(pair => pair.Value.GetType() == prop.GetType()).Key;
 
     private static readonly Dictionary<string, PlacedProp> Declared =

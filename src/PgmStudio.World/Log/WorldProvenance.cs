@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -121,7 +122,7 @@ public sealed class WorldProvenance
         foreach (var (cell, removed) in step.Removed.SelectMany(part => part.Columns)) Changing(cell).Take(removed);
         foreach (var (part, columns) in step.Removed.Concat(step.Laid).Where(part => StampParts.KeepsClear(part.Name)))
             foreach (var (cell, courses) in columns) Changing(cell).KeepClear(step.Piece, part!, courses);
-        foreach (var (part, columns) in step.Laid)
+        foreach (var (part, columns) in ByName(step.Laid))
             foreach (var (cell, courses) in columns)
             {
                 if (courses.IsEmpty) continue;
@@ -130,7 +131,7 @@ public sealed class WorldProvenance
                 column.Held.Add(new ColumnPiece(step.Piece, courses, part));
                 column.LaidBy.Add(step.Index);
             }
-        foreach (var (part, columns) in step.Coloured)
+        foreach (var (part, columns) in ByName(step.Coloured))
             foreach (var (cell, courses) in columns)
             {
                 if (courses.IsEmpty) continue;
@@ -139,6 +140,31 @@ public sealed class WorldProvenance
                 column.Coloured.Add((step.Index, part, courses));
                 if (step.Piece.Kind == PieceKinds.Path) column.Paths.Add(new ColumnPiece(step.Piece, courses, part));
             }
+    }
+
+    private static IEnumerable<StepPart> ByName(IReadOnlyList<StepPart> parts)
+    {
+        if (parts.Count < 2 || Distinct(parts)) return parts;
+        var named = new Dictionary<ValueTuple<string?>, Dictionary<Column, CourseSet>>();
+        foreach (var part in parts)
+        {
+            var key = ValueTuple.Create(part.Name);
+            if (!named.TryGetValue(key, out var held)) named[key] = held = [];
+            foreach (var (cell, courses) in part.Columns)
+            {
+                ref var column = ref CollectionsMarshal.GetValueRefOrAddDefault(held, cell, out _);
+                column = column.Union(courses);
+            }
+        }
+        return named.Select(name => new StepPart(name.Key.Item1, name.Value));
+    }
+
+    private static bool Distinct(IReadOnlyList<StepPart> parts)
+    {
+        for (var at = 1; at < parts.Count; at++)
+            for (var before = 0; before < at; before++)
+                if (parts[at].Name == parts[before].Name) return false;
+        return true;
     }
 
     /// <summary>The steps in which other pieces clear what <paramref name="step"/> laid inside them, its parent left out.</summary>

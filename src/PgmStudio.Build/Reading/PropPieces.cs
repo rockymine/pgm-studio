@@ -25,7 +25,8 @@ public static class PropPieces
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
         var frame = FrameOf(prop);
         return (prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame)).Select((image, copy) => new Piece(id.At(copy),
-            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop), Settings: prop));
+            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop), Settings: prop,
+            Use: prop is RecipeProp stated ? StatedRecipes.UseOf(stated.Style.Label) : null));
     }
 
     private static Frame FrameOf(PlacedProp prop) => prop switch
@@ -41,7 +42,7 @@ public static class PropPieces
 
     private static Writes WritesOf(PlacedProp prop) => prop switch
     {
-        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder or PieceKinds.Object } => Writes.Wade,
+        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder or PieceKinds.Object or StatedRecipes.Bridge } => Writes.Wade,
         ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };

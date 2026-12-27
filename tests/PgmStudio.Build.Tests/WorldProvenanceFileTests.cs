@@ -139,6 +139,26 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
+    public async Task The_block_of_a_part_reads_back_and_a_part_that_names_none_reads_back_without()
+    {
+        var dir = TempDir();
+        try
+        {
+            var written = new WorldProvenance();
+            var columns = new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(0, 2) };
+            written.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Lay, new PieceId(PieceKinds.Ground, "ground", 0))
+                { Laid = [new StepPart(null, columns) { Block = (35, 14) }, new StepPart("old", columns)] });
+            WorldProvenanceFile.Write(written, dir);
+
+            var laid = WorldProvenanceFile.TryRead(dir)!.Steps.Single().Laid;
+
+            await Assert.That(laid[0].Block).IsEqualTo((35, 14));
+            await Assert.That(laid[1].Block).IsNull();
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Test]
     public async Task A_sidecar_from_before_the_owner_table_falls_back_to_null_instead_of_throwing()
     {
         // An earlier shape: a bare JSON array of runs, with no {owners, runs} wrapper at all. Deserializing

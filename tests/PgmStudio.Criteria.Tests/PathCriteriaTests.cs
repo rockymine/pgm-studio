@@ -201,6 +201,25 @@ public sealed class PathCriteriaTests
     }
 
     [Test]
+    [Arguments(false, 1)]
+    [Arguments(true, 0)]
+    public async Task Water_lying_under_the_road_is_named_unless_a_roof_stands_over_it(bool roofed, int faulted)
+    {
+        var (road, stream) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Fluid, "stream", 0));
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
+        record.LayRect(0, 0, 29, 29, 0, 6);
+        record.LayRect(10, 7, 16, 20, 7, 7, stream, StampParts.Fluid);
+        for (var x = 10; x <= 16; x++)
+            for (var z = 7; z <= 20; z++) world.SetBlock(x, 7, z, Blocks.StationaryWater);
+        if (roofed) record.LayRect(10, 7, 16, 20, 14, 15);
+        LaidBlock[] stated = [.. Enumerable.Range(0, 30).Select(x => new LaidBlock(x, 9, 10, Blocks.Gravel, 0))];
+        foreach (var block in stated.Where(block => block.X is < 10 or > 16)) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
+        var space = new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(road, stated)]));
+
+        await Assert.That(Failing.Of(space, PathCriteria.RoadStaysDry).Count).IsEqualTo(faulted);
+    }
+
+    [Test]
     public async Task A_floor_that_keeps_blocks_of_a_road_is_reported_and_one_taken_later_is_not()
     {
         var (road, room, later) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Spawn, "red", 0), new PieceId(PieceKinds.House, "mill", 0));

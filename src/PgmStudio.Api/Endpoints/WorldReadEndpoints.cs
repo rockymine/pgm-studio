@@ -1230,7 +1230,7 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         }
 
         var built = WorldReads.Build(HttpContext, map, documents).Built;
-        var stages = new Lazy<RecordStages>(() => RecordStages.Of(built.Provenance, documents.LayoutJson, documents.Intent, documents.PlacesJson));
+        var stages = new Lazy<IReadOnlyDictionary<string, int>>(() => RecordStages.Through(built.Provenance, documents.LayoutJson));
         if (await RecordQuery.ReadAsync(HttpContext, built.Intent, built.Provenance, stages,
                 StagedWorld.StagesOf(documents.LayoutJson), ct) is not { } query) return;
 
@@ -1252,13 +1252,12 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         if (query.Json)
         {
             HttpContext.Response.ContentType = "application/json; charset=utf-8";
-            await HttpContext.Response.WriteAsync(WorldProvenanceFile.Json(built.Provenance, steps,
-                query.Narrows ? step => stages.Value.RepeatOf(step) ?? step.Name : null), ct);
+            await HttpContext.Response.WriteAsync(WorldProvenanceFile.Json(built.Provenance, steps, query.Narrows), ct);
             return;
         }
 
         await TextAnswer.WriteAsync(HttpContext, query.Narrows
-            ? BuildRecordText.Asked(map.Slug, query.Stated, steps, stages.Value.RepeatOf)
-            : BuildRecordText.Of(map.Slug, built.Provenance, built.Dressing, stages.Value.RepeatOf), ct);
+            ? BuildRecordText.Asked(map.Slug, query.Stated, steps)
+            : BuildRecordText.Of(map.Slug, built.Provenance, built.Dressing), ct);
     }
 }
