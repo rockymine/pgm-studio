@@ -24,7 +24,9 @@ public static class RoadWidths
     {
         if (space.World is null || road.Blocks.Count == 0 || space.Record.Listed(road.Piece)?.Shape?.Centreline() is not { Count: > 0 } line) return null;
         var drawn = road.Blocks.GroupBy(block => new Column(block.X, block.Z)).ToDictionary(cell => cell.Key, cell => cell.Max(block => block.Y));
-        var on = drawn.Select(cell => (cell.Key, By: Standing(space, cell.Key, cell.Value, other))).Where(cell => cell.By is not null).ToDictionary(cell => cell.Key, cell => cell.By!.Value);
+        var walked = HeightDifference.StandingAlong(space, new Subject(road.Piece), line);
+        var on = drawn.Select(cell => (cell.Key, By: Standing(space, cell.Key, (HeightDifference.OnABridge(space, cell.Key, cell.Value + 1, walked[line.Index().MinBy(station => station.Item.StepsTo(cell.Key)).Index]) ?? cell.Value + 1) - 1, other)))
+            .Where(cell => cell.By is not null).ToDictionary(cell => cell.Key, cell => cell.By!.Value);
         if (on.Count == 0) return [];
         var reach = drawn.Keys.Max(cell => line.Min(station => station.StepsTo(cell)));
         var (first, last) = (Docked(line), line.Count - Docked([.. line.Reverse()]));
