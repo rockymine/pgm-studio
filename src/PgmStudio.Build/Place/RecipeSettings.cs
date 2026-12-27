@@ -24,15 +24,6 @@ public interface IOnLayer
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
 
-/// <summary>What an enclosure states.</summary>
-/// <param name="Copies">The drawn enclosure, then its images.</param>
-/// <param name="Moves">The moves of the ground its layers lay, in order.</param>
-public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies, IReadOnlyList<PieceMove> Moves) : ILaysGround;
-
-/// <summary>The bedrock that closes an enclosure in.</summary>
-/// <param name="Blocks">Its blocks in its own frame, the lowest on course 0.</param>
-public sealed record RimSettings(IReadOnlyList<BlockPlace> Blocks);
-
 /// <summary>What a carve builds from, in its own frame.</summary>
 /// <param name="Carve">The carve as stated.</param>
 /// <param name="Areas">The outlines it is cut along.</param>

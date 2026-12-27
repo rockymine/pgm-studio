@@ -15,18 +15,6 @@ namespace PgmStudio.Build;
 /// <summary>What the recipes that depend on their surroundings are told of them.</summary>
 public static class SiteReadings
 {
-    /// <summary>The bedrock round every copy of an enclosure, or nothing where none is left.</summary>
-    public static SiteReading? Rim(BuildSite site, Piece piece)
-    {
-        var runs = ((EnclosureSettings)piece.Settings!).Copies.SelectMany(copy => copy.BedrockRuns(site.Ground.Columns))
-            .Select(run => run with { YFloor = Math.Max(run.YFloor, 0), YTop = Math.Min(run.YTop, VoxelWorld.MaxHeight) }).Where(run => run.YTop > run.YFloor).ToList();
-        if (runs.Count == 0) return null;
-        var frame = new Frame(ColumnRect.Around(runs.Select(run => run.Cell)).Centre);
-        var floor = runs.Min(run => run.YFloor);
-        return new(new RimSettings([.. runs.SelectMany(run => Courses(frame.ToLocal(run.Cell), run.YFloor - floor, run.YTop - floor))]),
-            new Placement(frame, new Height.Absolute(floor)));
-    }
-
     /// <summary>A piece that stands on the ground as it was laid, whatever was built on it since.</summary>
     public static SiteReading OnLaidGround(BuildSite site, Piece piece) => new(piece.Settings!, Ground: site.LaidGround);
 

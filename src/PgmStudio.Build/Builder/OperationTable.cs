@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Enclosures;
 using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Build.Recipes.Cores;
