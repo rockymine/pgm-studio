@@ -49,39 +49,6 @@ public sealed class TreeTemplateTests
     }
 
     [Test]
-    [Arguments(CanopyProfile.Blob)]
-    [Arguments(CanopyProfile.Cone)]
-    [Arguments(CanopyProfile.Umbrella)]
-    [Arguments(CanopyProfile.Weeping)]
-    public async Task A_thinned_crown_loses_only_leaves_that_showed_to_the_air(CanopyProfile profile)
-    {
-        var shape = new TemplateShape(6, 4, profile);
-        var full = TreeTemplate.Build(shape, 5);
-        var thin = TreeTemplate.Build(shape with { Thin = 0.4 }, 5);
-        var cells = new HashSet<BlockPlace>(full.Leaves.Concat(full.Trunk).Concat(full.Limbs));
-        var kept = new HashSet<BlockPlace>(thin.Leaves);
-        var gone = full.Leaves.Where(leaf => !kept.Contains(leaf)).ToList();
-
-        await Assert.That(thin.Trunk).IsEquivalentTo(full.Trunk);
-        await Assert.That(thin.Limbs).IsEquivalentTo(full.Limbs);
-        await Assert.That(kept.IsSubsetOf(full.Leaves)).IsTrue();
-        await Assert.That(gone.Count).IsGreaterThan(0);
-        await Assert.That(gone.All(leaf => Faces(leaf).Any(face => !cells.Contains(face)))).IsTrue();
-        await Assert.That(TreeTemplate.Build(shape with { Thin = 0.4 }, 5).Leaves).IsEquivalentTo(thin.Leaves);
-
-        var standing = new HashSet<BlockPlace>(kept.Concat(full.Trunk).Concat(full.Limbs));
-        var alone = gone.Count > 0 && kept.Any(leaf => Faces(leaf).Any(face => !cells.Contains(face))
-            && !Faces(leaf).Any(standing.Contains));
-        await Assert.That(alone).IsFalse();
-
-        static IEnumerable<BlockPlace> Faces(BlockPlace at) =>
-        [
-            new(at.X - 1, at.Y, at.Z), new(at.X + 1, at.Y, at.Z), new(at.X, at.Y - 1, at.Z),
-            new(at.X, at.Y + 1, at.Z), new(at.X, at.Y, at.Z - 1), new(at.X, at.Y, at.Z + 1),
-        ];
-    }
-
-    [Test]
     public async Task A_leaning_trunk_carries_its_crown_out_over_the_lean()
     {
         // Half the read of an acacia is that the canopy is not over the roots. A crown that stayed centred on

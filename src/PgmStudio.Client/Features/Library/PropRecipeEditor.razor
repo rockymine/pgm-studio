@@ -54,9 +54,6 @@
         <Field Label="Height"><LabelEnd><strong>@($"{tree.Height:0} blocks")</strong></LabelEnd>
           <ChildContent><RangeField Min="5" Max="40" Value="@((int)tree.Height)"
                  ValueChanged="value => Tree(t => t with { Height = value })" /></ChildContent></Field>
-        <Field Label="Thinned" Note="The share of the outer leaves removed."><LabelEnd><strong>@($"{tree.Thin ?? 0:0%}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="0" Max="75" Step="5" Value="@(Math.Round((tree.Thin ?? 0) * 100))"
-                 ValueChanged="value => Tree(t => t with { Thin = value / 100 })" /></ChildContent></Field>
       }
     }
     else if (boulder is not null)

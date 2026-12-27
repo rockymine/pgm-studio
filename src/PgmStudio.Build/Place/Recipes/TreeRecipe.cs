@@ -38,7 +38,5 @@ public static class TreeRecipe
     }
 
     private static TemplateTree Template(TreeSettings tree) =>
-        TreeTemplate.Build(
-            DressingPalette.SpeciesNamed(tree.Style.Species).ShapeAt(tree.Style.Reach) with { Thin = tree.Style.Thinning },
-            tree.Seed);
+        TreeTemplate.Build(DressingPalette.SpeciesNamed(tree.Style.Species).ShapeAt(tree.Style.Reach), tree.Seed);
 }

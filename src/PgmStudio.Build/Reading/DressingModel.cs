@@ -116,16 +116,6 @@ public sealed record TreeStyle : PropStyle
     /// <summary>Its height in blocks, which scales the proportions of its species.</summary>
     public double Height { get; init; } = 12;
 
-    /// <summary>The share of its outer leaves left out, or null for a full crown.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Thin { get; init; }
-
-    /// <summary>The most of its outer leaves a crown leaves out.</summary>
-    public const double MaxThin = 0.75;
-
-    /// <summary><see cref="Thin"/> held to the range it is built at.</summary>
-    [JsonIgnore] public double Thinning => Math.Clamp(Thin ?? 0, 0, MaxThin);
-
     /// <summary>The height it is built at.</summary>
     [JsonIgnore] public double Reach => Math.Clamp(Height, 5, 40);
 

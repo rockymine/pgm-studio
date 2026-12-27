@@ -25,27 +25,6 @@ public sealed class PropStyleLibraryEndpointsTests
         => new(name, TreeForms.Copied, "oak", Height: 12, Body, cut);
 
     [Test]
-    public async Task A_grown_tree_keeps_how_thin_it_is_and_a_pull_carries_it()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-
-        var created = await (await client.PostAsJsonAsync("/api/tree-styles",
-                new TreeStyleSaveRequest("airy oak", TreeForms.Template, "oak", 9, Thin: 0.9)))
-            .Content.ReadFromJsonAsync<TreeStyleDetail>();
-        var detail = await client.GetFromJsonAsync<TreeStyleDetail>($"/api/tree-styles/{created!.Id}");
-        await Assert.That(detail!.Thin).IsEqualTo(0.75);
-        var pulled = await client.GetFromJsonAsync<StyleJsonDto>($"/api/tree-styles/{created.Id}/json");
-        await Assert.That(pulled!.StyleJson).Contains("\"thin\":0.75");
-
-        var full = await client.PutAsJsonAsync($"/api/tree-styles/{created.Id}",
-            new TreeStyleSaveRequest("airy oak", TreeForms.Template, "oak", 9));
-        await Assert.That((int)full.StatusCode).IsEqualTo(200);
-        var plain = await client.GetFromJsonAsync<StyleJsonDto>($"/api/tree-styles/{created.Id}/json");
-        await Assert.That(plain!.StyleJson).DoesNotContain("thin");
-    }
-
-    [Test]
     public async Task A_copied_tree_with_no_cut_is_refused()
     {
         await ApiTestFactory.ResetSchemaAsync();

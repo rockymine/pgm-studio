@@ -19,20 +19,20 @@ public enum CanopyProfile
     Weeping,
 }
 
-/// <summary>A vanilla tree's proportions: a trunk of a height under a shaped canopy.</summary>
-/// <param name="Profile">The canopy's silhouette, which radius table cuts the crown.</param>
+/// <summary>A vanilla tree's proportions: a trunk of a known height under a canopy of a known shape, which is
+/// the tree almost every map wants and the only tree a player reads as "an oak".</summary>
+/// <param name="Profile">The canopy's silhouette — which radius table the crown is cut from.</param>
 /// <param name="TrunkHeight">Courses of bare trunk under the canopy.</param>
 /// <param name="CanopyRadius">How far the canopy reaches from the trunk at its widest.</param>
-/// <param name="Lean">Blocks the trunk's top stands off its foot, an acacia's.</param>
-/// <param name="WideTrunk">A 2×2 trunk, a dark oak's.</param>
-/// <param name="Thin">The share of the outer leaves left out.</param>
+/// <param name="Lean">How far the trunk's top is displaced from its foot, in blocks. Only an acacia
+/// leans.</param>
+/// <param name="WideTrunk">A 2×2 trunk rather than a single column — a dark oak.</param>
 public sealed record TemplateShape(
     double TrunkHeight = 5,
     double CanopyRadius = 3.2,
     CanopyProfile Profile = CanopyProfile.Blob,
     double Lean = 0,
-    bool WideTrunk = false,
-    double Thin = 0);
+    bool WideTrunk = false);
 
 /// <summary>The cells of a template tree in its own frame, its foot at the origin.</summary>
 /// <param name="Trunk">The stem from the foot up, a leaning one to its leaves.</param>
@@ -99,18 +99,7 @@ public static class TreeTemplate
             trunk.RemoveAll(cell => cell.Y >= trunkTop + fromCourse);
         }
         if (shape.Profile == CanopyProfile.Weeping) Weep(limbs, leaves, woodAt, trunkTop, fromCourse, radii, seed);
-        if (shape.Thin > 0) Thin(leaves, [.. trunk, .. limbs], shape.Thin, seed);
         return new TemplateTree(trunk, limbs, leaves);
-    }
-
-    private static void Thin(List<BlockPlace> leaves, IReadOnlyList<BlockPlace> wood, double share, uint seed)
-    {
-        var full = new HashSet<BlockPlace>(leaves.Concat(wood));
-        var outer = leaves.Where(leaf => !BlockStep.Faces.All(face => full.Contains(face.From(leaf)))).ToHashSet();
-        var gone = outer.Where(leaf => PatternNoise.Unit(leaf.X, leaf.Y, leaf.Z, seed ^ 0x7419u) < share).ToHashSet();
-        full.ExceptWith(gone);
-        gone.UnionWith(outer.Where(leaf => full.Contains(leaf) && !BlockStep.Faces.Any(face => full.Contains(face.From(leaf)))).ToList());
-        leaves.RemoveAll(gone.Contains);
     }
 
     private static void Weep(List<BlockPlace> limbs, List<BlockPlace> leaves,

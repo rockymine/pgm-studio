@@ -327,8 +327,7 @@ phase. A tree and a boulder are a *click* — there is no geometry to draw — s
 name, and the name is a row here (author).
 
 A `tree_style` is one of **two trees**, which its form picks. A `template` tree names a **species**, whose row
-carries the wood, the canopy profile and the proportions, and scales it by height. It may state `thin`, the share of
-its outer leaves left out, 0 to 0.75. A `copied` tree is one an
+carries the wood, the canopy profile and the proportions, and scales it by height. A `copied` tree is one an
 author built in a world and the cutter took out of it, and it carries its own **body**: every block as
 `[x, y, z, id, data]` from its foot, the lowest log, which stands at the origin and rests on the ground. Its
 height is read off the body rather than stated, and it has no knob — it is retuned by cutting it again. Beside
