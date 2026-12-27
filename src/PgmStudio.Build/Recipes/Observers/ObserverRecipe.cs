@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Signs;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;

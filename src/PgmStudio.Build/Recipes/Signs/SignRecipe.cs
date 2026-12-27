@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Signs;
 
 /// <summary>One formatted line of sign text: the string plus an optional colour (a Minecraft chat-colour
 /// name) and bold/italic flags. Serialised as a 1.8 JSON text component.</summary>
