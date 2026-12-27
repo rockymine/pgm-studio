@@ -43,6 +43,19 @@ public sealed class PlacementQuestionTests
     }
 
     [Test]
+    public async Task A_boulder_beside_a_face_is_answered_at_every_column_as_the_build_places_it()
+    {
+        var map = Map.Replace("\"height\":10}],", "\"height\":10},\n          {\"id\":\"b\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"max_x\":26,\"min_z\":0,\"max_z\":6,\"height\":22}],", StringComparison.Ordinal)
+            .Replace("\"shapeIds\":[\"a\"]", "\"shapeIds\":[\"a\",\"b\"]", StringComparison.Ordinal);
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "rock", null, null, null)!;
+
+        await Agrees(thing, column => Added(column, """{"kind":"boulder","id":"asked","style":"rock"}""", map), "asked", map);
+        var said = PlacementQuestion.Ask(Built(map), Projected(map), thing).Lines.Single(line => line.Rule == "boulder off steep ground");
+        await Assert.That(said.Declines).IsTrue();
+        await Assert.That(said.Lines.Single().Masks!.Single().To).IsEqualTo(60);
+    }
+
+    [Test]
     public async Task A_thing_moved_from_its_own_place_is_answered_without_its_own_blocks()
     {
         var thing = PlacementQuestion.Named(DressingScope.DocOf(Map), "wagon", null, null, null)!;
