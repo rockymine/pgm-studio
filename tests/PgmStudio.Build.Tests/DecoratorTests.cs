@@ -697,6 +697,118 @@ public sealed class DecoratorTests
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsEqualTo(cut);
     }
 
+    [Test]
+    public async Task A_trunk_that_stands_wholly_in_the_ground_is_named()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        for (var y = 8; y < 40; y++) world.SetBlock(-1, y, 0, Blocks.Stone);
+
+        var report = Decorator.Decorate(world, Context(top,
+            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
+
+        await Assert.That(report.Trees).IsEqualTo(1);
+        var said = report.Declines.Single(finding => finding.Name == "trunk over the ground");
+        await Assert.That(said.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(said.Measured!.Value).IsGreaterThan(1);
+    }
+
+    [Test]
+    [Arguments(1.0, "complaint", 1, 1)]
+    [Arguments(0.5, "complaint", 1, 0)]
+    [Arguments(1.0, "decline", 0, 1)]
+    public async Task A_line_on_the_trunk_over_the_ground_states_how_much_may_be_lost_and_what_follows(double share, string verdict, int trees, int said)
+    {
+        var (world, top) = Stepped(rise: 2);
+        var context = Context(top, [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Trees).IsEqualTo(trees);
+        await Assert.That(report.Declines.Count(finding => finding.Name == "trunk over the ground")).IsEqualTo(said);
+    }
+
+    [Test]
+    [Arguments(0.0, 0)]
+    [Arguments(1.0, 1)]
+    public async Task A_line_on_parts_with_another_mask_counts_the_blocks_that_pass(double share, int said)
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [new TreeProp { Id = "oak", X = 3, Z = 3, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "crown high up", For = [PieceKinds.Tree], Parts = [StampParts.Crown],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        var found = report.Declines.Where(finding => finding.Name == "crown high up").ToList();
+        await Assert.That(found.Count).IsEqualTo(said);
+        foreach (var finding in found) await Assert.That(finding.Message).Contains("0 of ");
+    }
+
+    [Test]
+    public async Task A_line_on_a_houses_roof_counts_the_roofs_own_blocks_and_refuses_it()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [LevelHouse("h", 10)]) with
+        {
+            Lines = [new PlacementRuleJson { Id = "low roof", For = [PieceKinds.House], Parts = [StampParts.Roof],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, To = 2 }] }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Houses).IsEqualTo(0);
+        await Assert.That(report.Declines.Single(finding => finding.Name == "low roof").Message).Contains("blocks pass");
+    }
+
+    [Test]
+    public async Task A_line_on_what_a_house_may_lose_refuses_the_second_of_two_that_overlap()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [LevelHouse("h", 10), LevelHouse("i", 15)]) with
+        {
+            Lines =
+            [
+                new PlacementRuleJson { Id = "walls kept", For = [PieceKinds.House], Parts = [StampParts.Wall],
+                    Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
+                .. new[] { "prop back from house" }.Select(keep => new PlacementRuleJson { Id = keep, For = [PieceKinds.House] }),
+            ],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Houses).IsEqualTo(1);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "walls kept")).IsTrue();
+    }
+
+    [Test]
+    public async Task A_line_with_parts_and_no_masks_exempts()
+    {
+        var (world, top) = Stepped(rise: 2);
+        var context = Context(top, [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk] }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Trees).IsEqualTo(1);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "trunk over the ground")).IsFalse();
+    }
+
+    private static HouseProp LevelHouse(string id, int at) => new()
+    {
+        Id = id, Wings = [new AuthoredWing([[at, at], [at + 8, at + 8]])], Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
+    };
+
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
     [Arguments(1, 0)]
@@ -2133,7 +2245,7 @@ public sealed class DecoratorTests
         // Standing, and the carve — four courses, one past the settle depth — reported as the one complaint.
         var dug = tally.Declines.Single();
         await Assert.That(dug.Rule).IsEqualTo(DressingRules.SiteDug);
-        await Assert.That(dug.Message).Contains("4 blocks deep");
+        await Assert.That(dug.Message).Contains("rises 4 blocks to (16, 16)");
         // The mound is gone from the interior: the column that stood four courses over the floor is open air.
         for (var y = 9; y <= 11; y++)
             await Assert.That(world.GetBlock(20, y, 20).Id).IsEqualTo(Blocks.Air);
@@ -2168,11 +2280,11 @@ public sealed class DecoratorTests
     /// <summary><b>A house dug into a pit says how deep it dug, past the depth a house settles by.</b> It
     /// seats one course under the lowest column of its footprint and clears every other column down to that
     /// floor, so one low cell takes its depth out of the whole plan — too shallow for <c>DR-SLOPE</c> to
-    /// refuse. A carve of <see cref="DressingLimits.SettleDepth"/> is silent and one block more is the
+    /// refuse. A carve of <see cref="SlopeCriteria.SettleMost"/> is silent and one block more is the
     /// complaint carrying it.</summary>
     [Test]
-    [Arguments(DressingLimits.SettleDepth, false)]
-    [Arguments(DressingLimits.SettleDepth + 1, true)]
+    [Arguments(SlopeCriteria.SettleMost, false)]
+    [Arguments(SlopeCriteria.SettleMost + 1, true)]
     public async Task A_house_seated_in_a_pit_reports_the_ground_it_dug_out_past_the_settle_depth(int pitDepth, bool reported)
     {
         var (world, top) = Plateau();
@@ -2194,7 +2306,7 @@ public sealed class DecoratorTests
         }
         await Assert.That(dug.Count).IsEqualTo(1);
         await Assert.That(dug[0].Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(dug[0].Message).Contains($"{pitDepth} blocks deep at (10, 16), more than 3 blocks, with its floor at y{7 - pitDepth}");
+        await Assert.That(dug[0].Message).Contains($"rises {pitDepth} blocks to (10, 16), at most 3");
     }
 
     /// <summary>On level ground the seat's own course down removes nothing, and nothing is reported.</summary>
@@ -2231,7 +2343,7 @@ public sealed class DecoratorTests
         await Assert.That(buried.Houses).IsEqualTo(0);
         var drop = buried.Declines.Single();
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.SiteNotLevel);
-        await Assert.That(drop.Message).Contains("rises 12 blocks across its footprint");
+        await Assert.That(drop.Message).Contains("rises 12 blocks to (20, 16)");
 
         // The same house on level ground stands: the rule is about the site, not about the building.
         var (flat, flatTop) = Plateau();

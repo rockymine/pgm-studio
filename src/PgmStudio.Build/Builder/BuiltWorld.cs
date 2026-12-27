@@ -71,7 +71,7 @@ public sealed record BuiltWorld(
                 CourseSet.Span(enclosure.Floor.Values.DefaultIfEmpty(enclosure.RoofY).Min(), enclosure.RoofY - 1),
                 enclosure.Bedrock, enclosure.Fill, enclosure.Roofed.ToDictionary(cell => cell, enclosure.RoofYAt), enclosure.Through is null)),
         ],
-        Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances);
+        Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances, Losses: Dressing.Losses);
 
     /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
     public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. Declined ?? []];

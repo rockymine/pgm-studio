@@ -91,11 +91,26 @@ public sealed class MapPlacementLineTests
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"shape"}]}""", "dressing.placement[0].masks[0].kind")]
     [Arguments("""{"id":"mine","for":["path"],"masks":[{"kind":"slope","to":10}]}""", "dressing.placement[0].for")]
     [Arguments("""{"id":"prop back from roads","for":["tree"]}""", "dressing.placement[0].masks")]
+    [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"blocks","of":"other pieces","not":true}],"share":1.5}""", "dressing.placement[0].share")]
+    [Arguments("""{"id":"mine","for":["tree"],"parts":["root"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].parts")]
+    [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9},{"kind":"height","from":2}],"share":0.5}""", "dressing.placement[0].share")]
+    [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9}],"verdict":"maybe"}""", "dressing.placement[0].verdict")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"height","to":9}],"verdict":"complaint"}""", "dressing.placement[0].verdict")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].masks")]
+    [Arguments("""{"id":"mine","for":["flora"],"parts":["whole"],"masks":[{"kind":"height","to":9}]}""", "dressing.placement[0].parts")]
     public async Task A_line_that_states_what_no_field_takes_is_refused_by_name(string line, string field)
     {
         var findings = SketchLayoutCheck.Check(With(Tree("oak", 0, 0), line));
 
         await Assert.That(findings.Where(finding => finding.Refuses).Select(finding => finding.Field)).Contains(field);
+    }
+
+    [Test]
+    public async Task A_line_on_parts_that_states_what_the_fields_take_is_accepted()
+    {
+        const string line = """{"id":"mine","for":["tree"],"parts":["whole","trunk"],"masks":[{"kind":"blocks","of":"other pieces","not":true},{"kind":"blocks","of":"ground","not":true}],"verdict":"complaint"}""";
+
+        await Assert.That(SketchLayoutCheck.Check(With(Tree("oak", 0, 0), line)).Where(finding => finding.Refuses)).IsEmpty();
     }
 
     [Test]
@@ -141,6 +156,19 @@ public sealed class MapPlacementLineTests
 
         await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met).Select(one => one.Criterion.Name)).Contains("apart from oaks");
         await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("apart from oaks");
+    }
+
+    [Test]
+    public async Task A_line_on_parts_is_named_unasked_by_the_placement_question()
+    {
+        const string line = """{"id":"crown high up","for":["oak"],"parts":["crown"],"masks":[{"kind":"height","from":40}]}""";
+        var map = With(Tree("oak", 12, 0), line);
+        var projected = ProjectedLayout.Of(map, new MapIntent());
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "oak", null, null, null)!;
+
+        var answer = PlacementQuestion.Ask(Built(map), projected, thing);
+
+        await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("crown high up");
     }
 
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";

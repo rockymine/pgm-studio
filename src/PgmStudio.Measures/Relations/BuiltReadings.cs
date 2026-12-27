@@ -50,6 +50,13 @@ internal static class BuiltReadings
         return [new(Value: degrees, Where: [(rect.Centre.X, top - 1, rect.Centre.Z)], Says: $"the ground at ({rect.Centre.X}, {rect.Centre.Z}) is inclined {degrees} degrees")];
     }
 
+    internal static IEnumerable<Reading>? Rise(Space space, Subject subject, Other? against, int broken)
+    {
+        if (space.Surface is not { } surface || space.Layout?.At(subject) is not { } stated) return null;
+        if (HeightDifference.Rise(surface, stated.Covers ?? PgmStudio.Geom.Columns.Of(stated.Rect.Cells())) is not { } rise) return null;
+        return [new(Value: rise.Highest - rise.Lowest, Where: [rise.At], Says: $"the ground under it rises {Wording.Count(rise.Highest - rise.Lowest, "block")} to ({rise.At.X}, {rise.At.Z})")];
+    }
+
     internal static IEnumerable<Reading>? Unfounded(Space space, Subject subject, Other? against, int broken) =>
         space.Surface is not { } surface ? null : Columns(space, subject, Cover.Unfounded(space.Record, subject, surface), "without ground under it");
 

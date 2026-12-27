@@ -54,6 +54,15 @@ public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks)
 /// <param name="Least">The fewest blocks.</param>
 public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least);
 
+/// <summary>What a line of the map lets a piece lose of a part.</summary>
+/// <param name="Piece">The piece asked.</param>
+/// <param name="Name">What the line is called.</param>
+/// <param name="Part">The part asked, or null for all of it.</param>
+/// <param name="ToGround">Whether the ground takes it, else another piece.</param>
+/// <param name="Most">The share it may lose.</param>
+/// <param name="Declines">Whether it is refused past that.</param>
+public sealed record StatedLoss(PieceId Piece, string Name, string? Part, bool ToGround, double Most, bool Declines);
+
 /// <summary>What a map states before a block is laid: rectangles laid against each other, the ground with its underground sections, and pieces block by block.</summary>
 /// <param name="Rects">The rectangles, numbered in this order.</param>
 /// <param name="Layers">The ground, layer by layer, or null where it is not known.</param>
@@ -65,7 +74,7 @@ public sealed record StatedDistance(PieceId Piece, string Name, Other Against, i
 public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null,
     IReadOnlyList<StatedPiece>? Pieces = null, Columns? Dressed = null,
     IReadOnlySet<(PieceId Piece, string Criterion)>? Lifted = null,
-    IReadOnlyList<StatedDistance>? Distances = null)
+    IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
 {
     /// <summary>The rectangles stated as <paramref name="role"/>, as subjects.</summary>
     public IEnumerable<Subject> Named(string role) => Every.Where(subject => At(subject).Role == role);

@@ -11,9 +11,6 @@ public static class DressingLimits
     /// <summary>How many blocks around what a building stamps stay clear of every later prop.</summary>
     public const int StructureClearance = PropCriteria.HouseLeast - 1;
 
-    /// <summary>The deepest carve a building's seat makes at one column without a complaint, in blocks.</summary>
-    public const int SettleDepth = 3;
-
     /// <summary>How many blocks of a prop the clip cuts off from its foot before the prop counts as cut.</summary>
     public const int ClipSevered = 8;
 

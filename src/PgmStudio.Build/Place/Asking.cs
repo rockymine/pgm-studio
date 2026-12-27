@@ -24,12 +24,13 @@ public static class Asking
     /// <param name="images">Each image with the step that lays every block of it.</param>
     /// <param name="kept">The steps in which other pieces keep what stands there.</param>
     /// <param name="remarks">Takes every criterion the images fail that keeps nothing out.</param>
-    public static Finding? Loses(WorldProvenance record, IReadOnlyList<(Piece Piece, BuildStep Step)> images, IReadOnlyList<BuildStep> kept, List<Finding> remarks)
+    /// <param name="among">The criteria asked, or null for those on what a prop loses.</param>
+    public static Finding? Loses(WorldProvenance record, IReadOnlyList<(Piece Piece, BuildStep Step)> images, IReadOnlyList<BuildStep> kept, List<Finding> remarks, IReadOnlyList<Criterion>? among = null)
     {
         List<BuildStep> after = [.. kept, .. images.SelectMany(image => record.ClearedAfter(image.Step, image.Piece.Parent))];
         if (after.Count == 0) return null;
         var space = new Space(new WorldProvenance().With(images, after));
-        return First(LossCriteria.OfProps.SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met), remarks);
+        return First((among ?? LossCriteria.OfProps).SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met), remarks);
     }
 
     private static Finding? First(IEnumerable<Judgement> failed, List<Finding> remarks)

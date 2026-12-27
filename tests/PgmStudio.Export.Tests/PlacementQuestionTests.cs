@@ -56,6 +56,19 @@ public sealed class PlacementQuestionTests
     }
 
     [Test]
+    public async Task A_house_beside_a_face_is_answered_by_the_rule_that_refuses_it_in_the_build()
+    {
+        var map = Map.Replace("\"height\":10}],", "\"height\":10},\n          {\"id\":\"b\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"max_x\":26,\"min_z\":0,\"max_z\":6,\"height\":22}],", StringComparison.Ordinal)
+            .Replace("\"shapeIds\":[\"a\"]", "\"shapeIds\":[\"a\",\"b\"]", StringComparison.Ordinal)
+            .Replace("\"rock\":{", "\"hut\":{\"kind\":\"house\",\"shell\":{}},\"rock\":{", StringComparison.Ordinal);
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "hut", 4, 4, null)!;
+
+        var answer = PlacementQuestion.Ask(Built(map), Projected(map), thing);
+
+        await Assert.That(answer.Lines.Select(line => line.Rule)).Contains("site not level");
+    }
+
+    [Test]
     public async Task A_thing_moved_from_its_own_place_is_answered_without_its_own_blocks()
     {
         var thing = PlacementQuestion.Named(DressingScope.DocOf(Map), "wagon", null, null, null)!;
