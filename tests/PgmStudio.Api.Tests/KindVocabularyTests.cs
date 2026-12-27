@@ -17,7 +17,7 @@ namespace PgmStudio.Api.Tests;
 /// </summary>
 public sealed class KindVocabularyTests
 {
-    /// <summary>Every prop kind names a subtype of <see cref="PlacedProp"/>, a stated recipe one of each label, and the hierarchy declares no
+    /// <summary>Every prop kind names a subtype of <see cref="PlacedProp"/>, a stated recipe the kind of each label, and the hierarchy declares no
     /// kind the set does not carry — the two are one list, so the refusal that names the known kinds
     /// and the picker that offers them cannot disagree.</summary>
     [Test]
@@ -26,7 +26,7 @@ public sealed class KindVocabularyTests
         var declared = typeof(PlacedProp)
             .GetCustomAttributes<JsonDerivedTypeAttribute>()
             .Select(derived => (string)derived.TypeDiscriminator!)
-            .SelectMany(kind => kind == StatedRecipes.Kind ? StatedRecipes.Labels : [kind])
+            .SelectMany(kind => kind == StatedRecipes.Kind ? StatedRecipes.Labels.Select(StatedRecipes.KindOf) : [kind])
             .Distinct().ToList();
 
         await Assert.That(declared.Order(StringComparer.Ordinal))
