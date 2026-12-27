@@ -72,11 +72,11 @@ public sealed class PaintMaskJson
     /// <summary>The block groups that are looked for.</summary>
     [JsonPropertyName("groups"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Groups { get; set; }
 
-    /// <summary>The id of a shape, modifier or fluid: its blocks alone count, those it dug included.</summary>
+    /// <summary>An id whose blocks alone count, dug ones included: a shape, modifier, fluid or placed piece.</summary>
     [JsonPropertyName("of"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Of { get; set; }
 
-    /// <summary>Parts of the house or hall in <c>of</c>, words of <see cref="StampParts"/>; a modifier reads <c>floor</c> alone.</summary>
-    [WordSet(typeof(StampParts), nameof(StampParts.OfHouse)), JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
+    /// <summary>Parts of what <c>of</c> names, a placed piece, a hall or the <c>ground</c>; a modifier reads <c>floor</c>.</summary>
+    [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
 
     /// <summary>Where the block stands, a word of <see cref="MaskSides"/>; absent, at the place itself.</summary>
     [WordSet(typeof(MaskSides)), JsonPropertyName("side"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Side { get; set; }

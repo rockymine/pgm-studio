@@ -108,7 +108,7 @@ public static class SketchPaintRuleSet
     public static string ClaimText(RuleClaim claim) => claim.Paints switch
     {
         "" => ColumnsText(claim),
-        var paints when claim.Paints.StartsWith("house ", StringComparison.Ordinal) => paints,
+        var paints when !claim.Judged && !paints.StartsWith("ground", StringComparison.Ordinal) && paints != "biome" => paints,
         var paints => $"{paints} · {ColumnsText(claim)}",
     };
 

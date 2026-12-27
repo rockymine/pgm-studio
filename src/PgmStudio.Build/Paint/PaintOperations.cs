@@ -31,13 +31,13 @@ public static class PaintOperations
     public static void Rules(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var rules = ((PaintRules)pieces[0].Settings!).Rules;
-        var depth = rules.Where(rule => rule.House is null).Select(rule => rule.Depth).DefaultIfEmpty(1).Max();
+        var depth = rules.Where(rule => rule.Target is not { Placed: true }).Select(rule => rule.Depth).DefaultIfEmpty(1).Max();
         var ground = RuledGround.Of(site, depth);
         foreach (var rule in rules)
         {
-            if (rule.House is { } house)
+            if (rule.Target is { Placed: true } piece)
             {
-                if (HousePaint.Lay(site, rule, house)) ground = RuledGround.Of(site, depth);
+                if (PiecePaint.Lay(site, rule, piece)) ground = RuledGround.Of(site, depth);
                 continue;
             }
             if (rule.Biome is { } biome)
@@ -51,8 +51,8 @@ public static class PaintOperations
                 }
             }
             if (rule.Material is null) continue;
-            var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
-            if (rule.Hall is { } named && laid.Count == 0)
+            var laid = rule.Target is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
+            if (rule.Target is { } named && laid.Count == 0)
                 site.Answers.Add(new Finding(SketchRules.DrawsNothing,
                     $"paint rule '{rule.Id}' paints nothing: hall '{named.Id}' has no block it can lay", Severity.Complaint, Subjects: [rule.Id]));
             if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
@@ -63,8 +63,8 @@ public static class PaintOperations
         }
     }
 
-    private static ILookup<int, LaidBlock> OnParts(BuildSite site, PaintRule rule, (string Id, IReadOnlyList<string> Parts) hall, int depth) =>
-        hall.Parts.SelectMany(part => RuledGround.Of(site, (hall.Id, [part]), depth).Laid(rule with { Outlined = true }))
+    private static ILookup<int, LaidBlock> OnParts(BuildSite site, PaintRule rule, PaintTarget hall, int depth) =>
+        hall.Parts!.SelectMany(part => RuledGround.Of(site, (hall.Id, [part]), depth).Laid(rule with { Outlined = true }))
             .SelectMany(image => image.Select(block => (Image: image.Key, Block: block)))
             .DistinctBy(entry => (entry.Block.X, entry.Block.Y, entry.Block.Z))
             .ToLookup(entry => entry.Image, entry => entry.Block);

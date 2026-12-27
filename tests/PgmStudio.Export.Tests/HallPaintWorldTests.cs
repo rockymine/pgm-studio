@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Build.Builder;
 using PgmStudio.Intent;
 
 namespace PgmStudio.Export.Tests;
@@ -112,5 +113,18 @@ public sealed class HallPaintWorldTests
 
         await Assert.That(map.World.GetBlock(80, Floor - 1, 80).Id).IsEqualTo(24);
         await Assert.That(map.World.GetBlock(80, 16, 80).Id).IsEqualTo(24);
+    }
+
+    [Test]
+    public async Task A_rule_on_a_halls_roof_paints_one_course_without_a_depth_and_as_many_as_one_states()
+    {
+        static BuiltWorld Roofed(string extra) => BuiltWorlds.Of(
+            Climbing(16, $$"""{"id":"p","material":{"kind":"solid","id":24},"masks":[{"kind":"blocks","of":"hall","parts":["roof"]}{{extra}}]}"""),
+            new MapIntent { Symmetry = new Fold(FoldMode.Rot180) }, pastRefusals: true);
+
+        var (top, deep) = (Roofed(""), Roofed(",{\"kind\":\"depth\",\"to\":2}"));
+
+        await Assert.That(Sandstone(top.World)).IsEqualTo(top.Enclosures![0].Roofed.Count());
+        await Assert.That(Sandstone(deep.World)).IsGreaterThan(Sandstone(top.World));
     }
 }
