@@ -116,7 +116,8 @@ public static class HeightDifference
         int? before = line.Where(own.ContainsKey).Select(cell => (int?)own[cell].Highest + 1).FirstOrDefault();
         foreach (var cell in line)
         {
-            standing.Add(own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Under(space, cell, before));
+            int? laid = own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : null;
+            standing.Add(OnABridge(space, cell, laid, before) ?? laid ?? Under(space, cell, before));
             before = standing[^1] ?? before;
         }
         return standing;
@@ -137,6 +138,22 @@ public static class HeightDifference
     {
         var standing = StandingAlong(space, subject, line);
         return [.. standing.Select((here, station) => station > 0 ? here - standing[station - 1] : null)];
+    }
+
+    /// <summary>The course stood in on a bridge, or null where the road's block is nearer.</summary>
+    /// <param name="laid">The course over the road's block, or null.</param>
+    /// <param name="before">The course stood in at the station before, or null.</param>
+    internal static int? OnABridge(Space space, Column column, int? laid, int? before)
+    {
+        if (space.World is not { } world || (before ?? laid) is not { } from) return null;
+        var bridge = space.Record.StackAt(column.X, column.Z)
+            .Where(held => space.Record.Is(space.Record.WholePieceOf(held.Piece), StatedRecipes.Bridge))
+            .SelectMany(held => held.Courses.Courses()).Select(course => course + 1).ToHashSet();
+        if (bridge.Count == 0) return null;
+        return bridge.Concat(laid is { } own ? [own] : []).Where(Open).Select(course => (int?)course)
+            .OrderBy(course => Math.Abs(course!.Value - from)).ThenBy(course => course == laid ? 0 : 1).FirstOrDefault() is { } nearest && nearest != laid ? nearest : null;
+
+        bool Open(int course) => Enumerable.Range(course, Walk.Headroom).All(y => !BlockRead.Of(world, column.X, y, column.Z).InTheWay && !BlockRead.Of(world, column.X, y, column.Z).Is(BlockTag.Liquid));
     }
 
     /// <summary>The course over a column's ground and any floor laid into it, null without a surface.</summary>
