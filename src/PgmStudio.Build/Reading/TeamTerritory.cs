@@ -58,13 +58,6 @@ public static class TeamTerritory
     internal static SpawnIntent? NearestSpawn(IEnumerable<SpawnIntent> spawns, Column cell) =>
         spawns.MinBy(spawn => (cell.At(spawn.Point.Y) - spawn.Point).Length);
 
-    /// <summary>The columns of every island the spawns of more than one team stand on.</summary>
-    public static Columns Shared(IEnumerable<Column> footprint, MapIntent intent)
-    {
-        var (cellToId, _, spawnTeams) = Ownership(footprint, intent);
-        return Columns.Of(cellToId.Where(cell => spawnTeams.GetValueOrDefault(cell.Value) is { Count: > 1 }).Select(cell => (Column)cell.Key));
-    }
-
     // Decompose once and resolve each island's owner: stored IslandTeams first, then anchors, else neutral.
     // SpawnTeams is the same walk read for who enters an island rather than for who owns it.
     private static (IReadOnlyDictionary<Column, int> CellToId,

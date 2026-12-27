@@ -9,15 +9,9 @@ namespace PgmStudio.Measures;
 /// <summary>The blocks a subject laid, stands on or stands against, which a group of the catalogue is counted among.</summary>
 public static class GroupShare
 {
-    /// <summary>The top ground block of each column of a region, or every block a piece laid.</summary>
-    public static IReadOnlyList<BlockRead>? Laid(Space space, Subject subject)
-    {
-        if (space.World is not { } world) return null;
-        if (subject.Kind != SubjectKind.Region)
-            return [.. subject.BlocksIn(space.Record).SelectMany(own => own.Value.Courses().Select(y => BlockRead.Of(world, own.Key.X, y, own.Key.Z)))];
-        return space.Surface is not { } surface || space.Regions?.GetValueOrDefault(subject.Word!) is not { } region ? null
-            : [.. region.Where(column => surface.GetValueOrDefault(column) > 0).Select(column => BlockRead.Of(world, column.X, surface[column] - 1, column.Z))];
-    }
+    /// <summary>Every block a piece laid.</summary>
+    public static IReadOnlyList<BlockRead>? Laid(Space space, Subject subject) => space.World is not { } world ? null
+        : [.. subject.BlocksIn(space.Record).SelectMany(own => own.Value.Courses().Select(y => BlockRead.Of(world, own.Key.X, y, own.Key.Z)))];
 
     /// <summary>The block under the lowest block of each column of a piece.</summary>
     public static IReadOnlyList<BlockRead>? Under(Space space, Subject subject) => space.World is not { } world ? null
