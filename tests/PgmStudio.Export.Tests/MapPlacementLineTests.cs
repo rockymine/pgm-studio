@@ -48,6 +48,15 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task A_house_without_lines_of_the_map_is_asked_the_house_rows()
+    {
+        var counting = PlacementRules.For(PieceKinds.House, null, "h", "cottage", null);
+
+        await Assert.That(counting.Walls.Select(row => row.Name)).IsEquivalentTo(PropCriteria.OfHouseWalls.Select(row => row.Name));
+        await Assert.That(counting.Eaves.Select(row => row.Name)).IsEquivalentTo(PropCriteria.OfHouseEaves.Select(row => row.Name));
+    }
+
+    [Test]
     public async Task One_tree_style_stands_nearer_a_path_than_another_and_the_line_names_its_complaint()
     {
         var oak = Built(With(Tree("oak", 6, 8), OffPath));

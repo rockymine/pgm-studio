@@ -3,8 +3,8 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The rule ids a placed prop, a fluid and a path are held to.</summary>
 public static class DressingRules
 {
-    /// <summary>A prop stands where a placement line of the map does not let it.</summary>
-    /// <remarks>Move the prop until the masks of the line hold, or change the line in <c>dressing.placement</c>.</remarks>
+    /// <summary>A prop stands where a mask of the map's placement line does not hold, and is not placed.</summary>
+    /// <remarks>Either move the prop in <c>dressing.props</c>, or change the line in <c>dressing.placement</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
         Name = "placement line not held", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PlacementLine = "DR-PLACE";

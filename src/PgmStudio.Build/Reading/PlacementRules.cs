@@ -27,7 +27,7 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     public IReadOnlyList<string> Replaced { get; init; } = [];
 
     /// <summary>The rows asked of a house's wall columns.</summary>
-    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row))];
+    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PropCriteria.OfHouseWalls.Contains(row) || !PropCriteria.All.Contains(row)))];
 
     /// <summary>The rows asked of walls and eaves.</summary>
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
