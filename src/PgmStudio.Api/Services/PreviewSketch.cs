@@ -43,7 +43,7 @@ internal static class PreviewSketch
             var id = prop["id"]?.GetValue<string>() ?? "";
             leftOut.Add(new Finding(RequestRules.Unread,
                 $"prop '{id}' is drawn without its {string.Join(" and ", lost.Select(word => $"`{word}`"))}, since a "
-                + "preview without `layers` lays its own ground. State `layers` to keep it",
+                + "preview without `layers` lays its own ground, and a body with `layers` keeps it",
                 Severity.Complaint, Field: $"dressing.props.{lost[0]}", Subjects: [id]));
         }
 

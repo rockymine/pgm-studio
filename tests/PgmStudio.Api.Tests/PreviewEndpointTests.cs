@@ -188,7 +188,7 @@ public sealed class PreviewEndpointTests
 
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(text);
         await Assert.That(text).Contains("prop 'thing' is drawn without its `height`");
-        await Assert.That(text).Contains("State `layers` to keep it");
+        await Assert.That(text).Contains("a body with `layers` keeps it");
         await Assert.That(answer.Headers.Contains("Pgm-Warnings")).IsTrue();
     }
 
