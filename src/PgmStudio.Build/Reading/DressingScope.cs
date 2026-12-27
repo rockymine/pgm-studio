@@ -228,11 +228,6 @@ public static class DressingScope
     private static void AddFrontages(List<ColumnRect> rects, RoomFrame frame, int reach) =>
         rects.AddRange(frame.Doors.Select(door => door.Edge).Distinct().Select(edge => frame.Footprint.Strip(edge, reach)));
 
-    /// <summary>The columns no tree, boulder or building rests on: a goal's own ground and its marker's <see cref="GoalStandoff"/> square.</summary>
-    public static Func<int, int, bool> GoalClearanceAt(IReadOnlyDictionary<string, Columns> regions) =>
-        regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight)
-            .Union(regions[PlayRegions.GoalMarker].Grown(GoalStandoff - 1, Neighbours.Eight)).Contains;
-
     // Every place a flag stands: a post is a goal as a capture point is, held by whoever stands at it.
     private static IEnumerable<FlagPostIntent> FlagPosts(MapIntent intent)
         => (intent.Flags ?? []).SelectMany(flag => flag.Posts);

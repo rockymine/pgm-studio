@@ -1,0 +1,13 @@
+{
+  "summary": "Ask where a 2x2 oak of the layout may stand",
+  "route": "POST /api/map/{slug}/sketch/placement?for=old-oak",
+  "body": {"layers": [{"id": "ground", "base_y": 0, "layout": {
+      "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
+                  "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
+      "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
+   "paint": [{"id": "way", "label": "path", "material": {"kind": "solid", "id": 13},
+              "outline": {"type": "polyline", "vertices": [[-20, 0], [20, 0]], "radius": 2}}],
+   "dressing": {"styles": {"old-oak": {"kind": "recipe", "label": "tree",
+                  "parts": [{"name": "trunk", "blocks": [[0,0,0,17,0],[1,0,0,17,0],[0,0,1,17,0],[1,0,1,17,0],[0,1,0,17,0]]}]}},
+                "props": []}}
+}

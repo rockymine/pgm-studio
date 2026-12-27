@@ -216,7 +216,7 @@ the refusals raised up to there.
 
 **A check that was not asked is a finding under `unasked`.** It is a report of rule `EX13`, *checks not asked*: its
 `subjects` name the checks and its `message` says why, and which request asks them. `warnings` holds what was found, so
-the two never share a key. A write of one part of a sketch, `findings`, `preflight` and `sketch/seats` carry it.
+the two never share a key. A write of one part of a sketch, `findings`, `preflight` and `sketch/placement` carry it.
 
 **A report whose subject is findings answers them as its body.** `findings`, `preflight` and `wool-availability` hold them
 under `findings`. A cell mask answers the declines of its cells under `refused`, one per rule with the cells in

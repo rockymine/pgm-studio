@@ -146,10 +146,9 @@ public sealed class DressingPreviewTests
         }
     }
 
-    // ── the claims raster ───────────────────────────────────────────────────────────────────
-    // A flat board wide enough to carry a path off to one side and a goal well clear of it, so the two
-    // classes never overlap and each can be read in isolation.
-    private const string ClaimsBoard = """
+    // ── what the pass places, and where a thing may stand ──────────────────────────────────────────
+
+    private const string Board = """
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-60,"max_x":60,"min_z":-60,"max_z":60,"height":10}],
           "groups":[{"id":"i1","name":"Ground","mirrors":false,"shapeIds":["a"]}]} }],
@@ -165,43 +164,14 @@ public sealed class DressingPreviewTests
 
     private static Task<HttpResponseMessage> PostDressingAsync(HttpClient client, string slug, string query = "") =>
         client.PostAsync($"/api/map/{slug}/sketch/dressing{query}",
-            new StringContent(ClaimsBoard, Encoding.UTF8, "application/json"));
-
-    private static char At(JsonElement claims, int x, int z)
-    {
-        var bounds = claims.GetProperty("bounds");
-        int minX = (int)bounds.GetProperty("min_x").GetDouble(), minZ = (int)bounds.GetProperty("min_z").GetDouble();
-        return claims.GetProperty("rows")[z - minZ].GetString()![x - minX];
-    }
-
-    [Test]
-    public async Task The_claims_rasters_rows_span_exactly_its_own_width_and_height()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await MapAsync(client);
-
-        var resp = await PostDressingAsync(client, slug);
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        var claims = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("claims");
-
-        var width = claims.GetProperty("width").GetInt32();
-        var height = claims.GetProperty("height").GetInt32();
-        var bounds = claims.GetProperty("bounds");
-        // The bounds name edges, both inclusive, so the width is one more than their difference.
-        await Assert.That(width).IsEqualTo((int)(bounds.GetProperty("max_x").GetDouble() - bounds.GetProperty("min_x").GetDouble()) + 1);
-        await Assert.That(height).IsEqualTo((int)(bounds.GetProperty("max_z").GetDouble() - bounds.GetProperty("min_z").GetDouble()) + 1);
-
-        var rows = claims.GetProperty("rows");
-        await Assert.That(rows.GetArrayLength()).IsEqualTo(height);
-        foreach (var row in rows.EnumerateArray()) await Assert.That(row.GetString()!.Length).IsEqualTo(width);
-    }
+            new StringContent(Board, Encoding.UTF8, "application/json"));
 
     [Test]
     public async Task A_prop_the_pass_cannot_seat_is_a_decline_among_the_warnings()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
-        var board = ClaimsBoard.Replace("\"paint\":[", """
+        var board = Board.Replace("\"paint\":[", """
             "dressing":{"styles":{"rock":{"kind":"boulder","form":"round","size":4}},
               "props":[{"kind":"boulder","id":"off","x":90,"z":90,"style":"rock"}]},
             "paint":[
@@ -217,23 +187,75 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task A_paths_own_covered_cells_read_as_route_on_the_raster()
+    public async Task Format_text_answers_one_row_for_each_thing_and_the_tally()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 
-        var body = await (await PostDressingAsync(client, slug)).Content.ReadFromJsonAsync<JsonElement>();
-        var claims = body.GetProperty("claims");
-        var path = body.GetProperty("props").EnumerateArray()
-            .First(prop => prop.GetProperty("kind").GetString() == "path");
+        var resp = await PostDressingAsync(client, slug, "?format=text");
+        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
 
-        foreach (var cell in path.GetProperty("covered").EnumerateArray())
-            await Assert.That(At(claims, cell.GetProperty("x").GetInt32(), cell.GetProperty("z").GetInt32()))
-                .IsEqualTo('2');
+        var text = await resp.Content.ReadAsStringAsync();
+        await Assert.That(text).StartsWith("path p1  image 0");
+        await Assert.That(text).Contains("placed 1, declined 0");
+    }
+
+    private static Task<HttpResponseMessage> PostPlacementAsync(HttpClient client, string slug, string query) =>
+        client.PostAsync($"/api/map/{slug}/sketch/placement{query}",
+            new StringContent(Board, Encoding.UTF8, "application/json"));
+
+    private static async Task<JsonElement> PlacedAsync(HttpClient client, string slug, string query)
+    {
+        var resp = await PostPlacementAsync(client, slug, query);
+        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
+        return await resp.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static char At(JsonElement answer, int x, int z)
+    {
+        var bounds = answer.GetProperty("bounds");
+        int minX = (int)bounds.GetProperty("min_x").GetDouble(), minZ = (int)bounds.GetProperty("min_z").GetDouble();
+        return answer.GetProperty("rows")[z - minZ].GetString()![x - minX];
+    }
+
+    private static string? RuleAt(JsonElement answer, int x, int z)
+    {
+        var mark = At(answer, x, z);
+        return mark == '.' ? null : answer.GetProperty("lines").EnumerateArray()
+            .Single(line => line.GetProperty("letter").GetString() == mark.ToString()).GetProperty("rule").GetString();
     }
 
     [Test]
-    public async Task A_goals_clearance_reads_around_its_anchor_on_the_raster()
+    public async Task The_question_says_where_a_kind_may_stand_and_which_rule_refuses_the_rest()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await MapAsync(client);
+
+        var boulders = await PlacedAsync(client, slug, "?for=boulder&width=3");
+        await Assert.That(boulders.GetProperty("kind").GetString()).IsEqualTo("boulder");
+        await Assert.That(boulders.GetProperty("stands").GetInt32()).IsGreaterThan(0);
+        await Assert.That(RuleAt(boulders, -1, -1)).IsNull().Because("a boulder may stand on the road");
+
+        var trees = await PlacedAsync(client, slug, "?for=tree");
+        await Assert.That(RuleAt(trees, -1, -1)).IsEqualTo("prop back from road");
+        var road = trees.GetProperty("lines").EnumerateArray().Single(line => line.GetProperty("rule").GetString() == "prop back from road");
+        await Assert.That(road.GetProperty("lines").EnumerateArray().Select(line => line.GetProperty("id").GetString()!)).Contains("prop back from road");
+    }
+
+    [Test]
+    public async Task A_tree_stands_nowhere_on_a_board_with_no_soil_painted_on_it()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await MapAsync(client);
+
+        var trees = await PlacedAsync(client, slug, "?for=tree");
+
+        await Assert.That(trees.GetProperty("stands").GetInt32()).IsEqualTo(0);
+        await Assert.That(RuleAt(trees, 0, 40)).IsEqualTo("tree on soil");
+    }
+
+    [Test]
+    public async Task A_goals_marker_refuses_the_columns_round_its_anchor()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
@@ -244,146 +266,37 @@ public sealed class DressingPreviewTests
             """, Encoding.UTF8, "application/json"));
         await Assert.That(intent.IsSuccessStatusCode).IsTrue().Because(await intent.Content.ReadAsStringAsync());
 
-        var body = await (await PostDressingAsync(client, slug)).Content.ReadFromJsonAsync<JsonElement>();
-        var claims = body.GetProperty("claims");
-
-        // Two blocks off the marker is inside the clearance however the structure resolved, since the
-        // clearance reaches at least GoalClearance (4) past the smallest footprint and GoalStandoff (10)
-        // past the marker either way.
-        await Assert.That(At(claims, 32, 30)).IsEqualTo('9');
+        await Assert.That(RuleAt(await PlacedAsync(client, slug, "?for=boulder"), 36, 30)).IsEqualTo("prop off goal marker");
     }
 
     [Test]
-    public async Task Format_text_answers_a_key_naming_every_character_the_rows_use()
+    public async Task A_footprint_wider_than_the_gap_it_is_asked_about_stands_in_fewer_columns()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 
-        var resp = await PostDressingAsync(client, slug, "?format=text");
-        await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK);
-        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
+        var one = await PlacedAsync(client, slug, "?for=house&width=1");
+        var wide = await PlacedAsync(client, slug, "?for=house&width=20");
 
-        var text = await resp.Content.ReadAsStringAsync();
-        var lines = text.Split('\n');
-        await Assert.That(lines[0]).Contains("1 char = 1 block");
-        var key = lines[1];
-        await Assert.That(key).StartsWith("KEY");
-
-        // Each row opens with its z, right-aligned in four characters and a space (the shared grid
-        // convention) — stripped off before reading the raster characters, so the sign of a negative z
-        // is never mistaken for one of them.
-        var used = lines.Skip(3).TakeWhile(line => !line.StartsWith("decline") && !line.StartsWith("placed"))
-            .SelectMany(line => line.Length > 5 ? line[5..] : "").Distinct().Where(ch => ch != ' ');
-        foreach (var digit in used) await Assert.That(key).Contains(digit);
-
-        await Assert.That(text).Contains("placed 1, declined 0");
+        await Assert.That(wide.GetProperty("stands").GetInt32()).IsLessThan(one.GetProperty("stands").GetInt32());
     }
 
-    // ── the raster read forwards ────────────────────────────────────────────────────────────────
-
-    private static Task<HttpResponseMessage> PostSeatsAsync(HttpClient client, string slug, string query) =>
-        client.PostAsync($"/api/map/{slug}/sketch/seats{query}",
-            new StringContent(ClaimsBoard, Encoding.UTF8, "application/json"));
-
     [Test]
-    public async Task The_seat_read_answers_where_a_prop_of_its_kind_and_footprint_may_stand()
-    {
-        // The board carries one path along z=0. A boulder may stand on it and a tree keeps its distance.
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await MapAsync(client);
-
-        var resp = await PostSeatsAsync(client, slug, "?kind=boulder&width=3");
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        var seats = await resp.Content.ReadFromJsonAsync<JsonElement>();
-
-        await Assert.That(seats.GetProperty("kind").GetString()).IsEqualTo("boulder");
-        await Assert.That(seats.GetProperty("rise").GetInt32()).IsEqualTo(6);
-        await Assert.That(seats.GetProperty("seats").GetInt32()).IsGreaterThan(0);
-        await Assert.That(At(seats, -1, -1)).IsEqualTo('1').Because("a boulder may stand on the road");
-        await Assert.That(At(seats, 0, 40)).IsEqualTo('1').Because("open ground well off the road seats");
-
-        var trees = await (await PostSeatsAsync(client, slug, "?kind=tree&width=3")).Content.ReadFromJsonAsync<JsonElement>();
-        await Assert.That(trees.GetProperty("refused").EnumerateArray()
-                .Any(because => because.GetProperty("rule").GetString() == "DR-ROAD")).IsTrue();
-    }
-
-    /// <summary>A tree is asked what it would be rooted in (`DR-ROOT`), and unthemed ground is stone in every
-    /// bucket — so a board nobody has painted offers a wood nowhere to stand, which is the honest answer and
-    /// names the paint as what is missing rather than the position.</summary>
-    [Test]
-    public async Task A_tree_seats_nowhere_on_a_board_with_no_soil_painted_on_it()
+    public async Task The_question_answers_text_and_refuses_a_word_that_names_nothing()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 
-        var seats = await (await PostSeatsAsync(client, slug, "?kind=tree")).Content
-            .ReadFromJsonAsync<JsonElement>();
-
-        await Assert.That(seats.GetProperty("kind").GetString()).IsEqualTo("tree");
-        await Assert.That(seats.GetProperty("rise").GetInt32()).IsEqualTo(6);
-        await Assert.That(seats.GetProperty("seats").GetInt32()).IsEqualTo(0);
-        await Assert.That(seats.GetProperty("refused").EnumerateArray()
-                .Any(because => because.GetProperty("rule").GetString() == "DR-ROOT")).IsTrue();
-    }
-
-    private static IEnumerable<string> NotAsked(JsonElement answer) =>
-        answer.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!);
-
-    /// <summary>A building's seat is asked to be level against its style's height, and the answer names the
-    /// rules it did not ask — a seat marked 1 is not a promise the pass cannot break.</summary>
-    [Test]
-    public async Task A_building_seat_names_its_slope_limit_and_the_rules_it_did_not_ask()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await MapAsync(client);
-
-        var house = await (await PostSeatsAsync(client, slug, "?kind=house&width=5")).Content
-            .ReadFromJsonAsync<JsonElement>();
-        await Assert.That(house.GetProperty("slopeLimit").GetInt32()).IsGreaterThan(0);
-        await Assert.That(NotAsked(house)).IsEquivalentTo(new[] { "DR-CROSS", "DR-WAY", "DR-PASS" }.Select(RuleNames.NameOf));
-
-        var tree = await (await PostSeatsAsync(client, slug, "?kind=tree")).Content
-            .ReadFromJsonAsync<JsonElement>();
-        await Assert.That(NotAsked(tree)).IsEquivalentTo([RuleNames.NameOf("DR-TOUCH")]);
-        await Assert.That(tree.GetProperty("refused").EnumerateArray().All(because => because.GetProperty("severity").GetString() == "decline"
-            && because.GetProperty("measured").GetProperty("value").GetInt32() > 0)).IsTrue();
-
-        var unknown = await PostSeatsAsync(client, slug, "?kind=house&width=5&style=nope");
-        await Assert.That((int)unknown.StatusCode).IsEqualTo(422);
-    }
-
-    [Test]
-    public async Task A_footprint_wider_than_the_gap_it_is_asked_about_does_not_seat_in_it()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await MapAsync(client);
-
-        var one = await (await PostSeatsAsync(client, slug, "?kind=house&width=1")).Content
-            .ReadFromJsonAsync<JsonElement>();
-        var wide = await (await PostSeatsAsync(client, slug, "?kind=house&width=20")).Content
-            .ReadFromJsonAsync<JsonElement>();
-
-        await Assert.That(wide.GetProperty("footprintDepth").GetInt32()).IsEqualTo(20)
-            .Because("one number asks about a square");
-        await Assert.That(wide.GetProperty("seats").GetInt32())
-            .IsLessThan(one.GetProperty("seats").GetInt32());
-    }
-
-    [Test]
-    public async Task The_seat_read_answers_text_and_refuses_a_kind_no_document_names()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var slug = await MapAsync(client);
-
-        var text = await PostSeatsAsync(client, slug, "?kind=boulder&format=text");
+        var text = await PostPlacementAsync(client, slug, "?for=boulder&format=text");
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
         var body = await text.Content.ReadAsStringAsync();
-        await Assert.That(body).StartsWith("SEATS  boulder, footprint 1x1, 6 courses over the ground");
-        await Assert.That(body).Contains("KEY  1 the footprint seats");
+        await Assert.That(body).StartsWith("PLACEMENT  boulder (boulder), footprint 1x1, 6 courses over the ground");
+        await Assert.That(body).Contains("KEY  . it may stand");
 
-        var nonsense = await PostSeatsAsync(client, slug, "?kind=obelisk");
+        var nonsense = await PostPlacementAsync(client, slug, "?for=obelisk");
         await Assert.That((int)nonsense.StatusCode).IsEqualTo(422);
         await Assert.That(await nonsense.Content.ReadAsStringAsync()).Contains("boulder");
+        await Assert.That((int)(await PostPlacementAsync(client, slug, "")).StatusCode).IsEqualTo(422);
     }
 
 }
