@@ -2,6 +2,7 @@ using System.Data;
 using LinqToDB;
 using LinqToDB.Data;
 using LinqToDB.DataProvider.MySql;
+using MySqlConnector;
 
 namespace PgmStudio.Data.Schema;
 
@@ -93,25 +94,17 @@ public sealed class PgmDb : DataConnection
     public ITable<BiomePatternRow> BiomePatterns => this.GetTable<BiomePatternRow>();
     public ITable<RoomStyleStoreyRow> RoomStyleStoreys => this.GetTable<RoomStyleStoreyRow>();
 
-    /// <summary>
-    /// Run <paramref name="write"/> as one unit: either everything it writes lands or none of it does.
-    ///
-    /// <para>The studio replaces rather than patches — a document, a map's features and an artifact are each
-    /// stored by deleting what is there and writing what was posted — so a fault between the two halves
-    /// leaves a map with its old state gone and its new state half written, which no read can tell from a
-    /// map that was authored that way.</para>
-    ///
-    /// <para><b>Nesting joins rather than fails.</b> A connection carries one transaction and
-    /// <see cref="DataConnection.BeginTransactionAsync"/> throws on a second, but one writer legitimately
-    /// calls another over the same connection — a finished sketch writes its feature rows and its artifacts
-    /// through two of them — so the outermost call owns the boundary and an inner one runs inside it.</para>
-    /// </summary>
+    /// <summary>Runs <paramref name="write"/> in one transaction, up to three times on a deadlock.</summary>
     public async Task InOneWriteAsync(Func<Task> write, CancellationToken ct = default)
     {
         if (Transaction is not null) { await write(); return; }
-        await using var tx = await BeginTransactionAsync(ct);
-        await write();
-        await tx.CommitAsync(ct);
+        await RunAgainOnDeadlockAsync(async () =>
+        {
+            await using var tx = await BeginTransactionAsync(ct);
+            await write();
+            await tx.CommitAsync(ct);
+            return true;
+        }, ct);
     }
 
     /// <inheritdoc cref="InOneWriteAsync(Func{Task}, CancellationToken)"/>
@@ -121,10 +114,13 @@ public sealed class PgmDb : DataConnection
     public async Task<T> InOneWriteAsync<T>(Func<Task<T>> write, CancellationToken ct = default)
     {
         if (Transaction is not null) return await write();
-        await using var tx = await BeginTransactionAsync(ct);
-        var answered = await write();
-        await tx.CommitAsync(ct);
-        return answered;
+        return await RunAgainOnDeadlockAsync(async () =>
+        {
+            await using var tx = await BeginTransactionAsync(ct);
+            var answered = await write();
+            await tx.CommitAsync(ct);
+            return answered;
+        }, ct);
     }
 
     /// <summary>One write at read committed, kept where <paramref name="keeps"/> accepts the answer; never nested.</summary>
@@ -132,10 +128,27 @@ public sealed class PgmDb : DataConnection
     {
         if (Transaction is not null)
             throw new InvalidOperationException("a write that may be rolled back cannot run inside another write");
-        await using var tx = await BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var answered = await write();
-        if (keeps(answered)) await tx.CommitAsync(ct);
-        return answered;
+        return await RunAgainOnDeadlockAsync(async () =>
+        {
+            await using var tx = await BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            var answered = await write();
+            if (keeps(answered)) await tx.CommitAsync(ct);
+            return answered;
+        }, ct);
+    }
+
+    private const int Tries = 3, ShortestPauseMs = 50, LongestPauseMs = 400;
+
+    private static async Task<T> RunAgainOnDeadlockAsync<T>(Func<Task<T>> attempt, CancellationToken ct)
+    {
+        for (var tried = 1; ; tried++)
+        {
+            try { return await attempt(); }
+            catch (MySqlException fault) when (fault.ErrorCode == MySqlErrorCode.LockDeadlock && tried < Tries)
+            {
+                await Task.Delay(Random.Shared.Next(ShortestPauseMs, LongestPauseMs + 1), ct);
+            }
+        }
     }
 }
 

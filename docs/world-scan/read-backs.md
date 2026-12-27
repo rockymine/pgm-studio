@@ -568,7 +568,7 @@ diff is usually already built, and a diff between two changes nobody has read pa
 the plan's grid and flow, what the build declined, pre-flight, coverage, the heightmap, the slopes,
 reach, a section along each axis through the middle of the board, a transect each way through every spawn,
 goal, house, fluid, boulder and thing, a walk from every spawn to every goal, a second one with `aim=reach` where it
-places fewer blocks than the shortest, the theme census, the
+places fewer blocks than the shortest (each walk ends at the height its goal stands at), the theme census, the
 decoration's claims, the seats for a tree, a boulder and a nine-by-seven house, and the void scan. On the
 deployed studio, where a build waits its turn one caller at a time, that is one turn rather than thirty.
 

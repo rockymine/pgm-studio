@@ -161,6 +161,9 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
         {
             if (!BlockCuboid.TryParse(box, out var parsed))
                 return await Refuse("unreadable box", $"the request's `box` '{box}' is not six whole numbers x0,y0,z0,x1,y1,z1", "box");
+            if (parsed.Width == 0 || parsed.Height == 0 || parsed.Depth == 0)
+                return await Refuse("box without a block", $"the request's `box` '{box}' holds no block: the last corner lies one past "
+                    + "the last block, so one block at x,y,z is x,y,z,x+1,y+1,z+1", "box");
             within = parsed;
         }
 

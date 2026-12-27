@@ -178,6 +178,21 @@ public sealed class PreviewEndpointTests
     }
 
     [Test]
+    public async Task A_height_or_layer_left_out_is_named()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var body = "{" + Recipe([(0, 0, 0), (0, 1, 0)]).Replace("\"seed\":1", "\"seed\":1,\"height\":{\"at\":12}") + "}";
+
+        var answer = await PreviewAsync(client, body);
+        var text = await answer.Content.ReadAsStringAsync();
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(text);
+        await Assert.That(text).Contains("prop 'thing' is drawn without its `height`");
+        await Assert.That(text).Contains("a body with `layers` keeps it");
+        await Assert.That(answer.Headers.Contains("Pgm-Warnings")).IsTrue();
+    }
+
+    [Test]
     [Arguments(600, "stand too far apart")]
     [Arguments(6000, "stand too far apart")]
     public async Task Props_too_far_apart_are_refused(int apart, string says)

@@ -172,6 +172,38 @@ public sealed partial class MapReportTests
         await Assert.That(lines).Contains("== slopes   (slopes?format=text)");
     }
 
+    /// <summary>A wool on a layer whose <c>base_y</c> is 0 and whose shapes state their floor is walked to on its
+    /// own storey, not the ground under it.</summary>
+    [Test]
+    public async Task A_route_ends_on_the_storey_the_goal_stands_on()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = $"report-{Guid.NewGuid():N}"[..20];
+        var resp = await client.PutAsJsonAsync($"/api/map/{slug}/source", new
+        {
+            layout = JsonDocument.Parse("""
+                {"layers":[
+                  {"id":"ground","base_y":0,"layout":{"shapes":[
+                    {"id":"low","type":"rectangle","operation":"add","min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"height":4}]}},
+                  {"id":"deck","base_y":0,"layout":{"shapes":[
+                    {"id":"high","type":"rectangle","operation":"add","min_x":-6,"max_x":6,"min_z":-6,"max_z":6,"floor":20,"height":24}]}}]}
+                """).RootElement,
+            intent = JsonDocument.Parse("""
+                {"meta":{"name":"Storeys","authors":[]},"teams":[{"id":"red","name":"Red","color":"red"}],"maxPlayers":8,
+                 "spawns":[{"team":"red","point":{"x":-25,"y":4,"z":-25},"yaw":0,"protection":[],"layer":"ground"}],
+                 "wools":[{"owner":"red","color":"red","spawn":{"x":0,"y":24,"z":0},"protection":[],"monuments":[],"layer":"deck"}]}
+                """).RootElement,
+        });
+        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
+
+        var report = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/report");
+        var walk = report.GetProperty("reads").EnumerateArray()
+            .Select(read => read.GetProperty("route").GetString()!)
+            .First(route => route.StartsWith("walk?", StringComparison.Ordinal));
+        var end = walk.Split("&to=")[1].Split('&')[0].Split(',');
+        await Assert.That(int.Parse(end[2])).IsGreaterThanOrEqualTo(20).Because(walk);
+    }
+
     [Test]
     public async Task A_map_with_no_world_has_no_report()
     {

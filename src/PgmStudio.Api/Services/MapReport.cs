@@ -136,7 +136,7 @@ internal sealed class MapReport(
             }
         }
 
-        var routes = Routes(read, layoutJson).ToList();
+        var routes = Routes(read).ToList();
         reads.AddRange(routes.Select(route => route.Read));
 
         reads.Add(Answered("themes", "themes/census?format=text",
@@ -311,30 +311,30 @@ internal sealed class MapReport(
 
     private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);
 
-    private static IEnumerable<(MapReportReadDto Read, int? GreatestDifference)> Routes(BuiltRead read, string layoutJson)
+    private static IEnumerable<(MapReportReadDto Read, int? GreatestDifference)> Routes(BuiltRead read)
     {
         var (intent, standing) = (read.Built.Intent, read.Built.Standing);
-        var floors = LayoutText.Floors(layoutJson);
-        string End(Pt point, string? layer) =>
-            layer is not null && floors.TryGetValue(layer, out var floor)
-                ? Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)},{floor}")
-                : Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)}");
+        if (!((intent.Wools?.Count ?? 0) + (intent.Destroyables?.Count ?? 0) + (intent.Cores?.Count ?? 0) + (intent.ControlPoints?.Count ?? 0) > 0))
+            yield break;
+        var ground = BuiltWalk.Ground(read.Built, read.Doc);
+        string End(Pt point, int height) => Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)},{height}");
+        string AtPoint(Pt point) => End(point, Column.BlockHolding(point.X, point.Y, point.Z).Y);
+        string AtGoal(Pt point, BlockCuboid? box) =>
+            box is { } built && Walk.SeatBy(built, ground) is { } seat ? End(point, seat.Y) : AtPoint(point);
 
         var goals = new List<(string Name, string At)>();
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))
-            goals.Add(($"wool-{index}", End(standing.PointOf(wool), wool.Layer)));
+            goals.Add(($"wool-{index}", AtPoint(standing.PointOf(wool))));
         foreach (var (goal, index) in (intent.Destroyables ?? []).Select((goal, index) => (goal, index)))
-            goals.Add(($"destroyable-{index}", End(goal.Anchor, goal.Layer)));
+            goals.Add(($"destroyable-{index}", AtGoal(goal.Anchor, standing.BoxOf(goal))));
         foreach (var (core, index) in (intent.Cores ?? []).Select((core, index) => (core, index)))
-            goals.Add(($"core-{index}", End(core.Anchor, core.Layer)));
+            goals.Add(($"core-{index}", AtGoal(core.Anchor, standing.BoxOf(core))));
         foreach (var (point, index) in (intent.ControlPoints ?? []).Select((point, index) => (point, index)))
-            goals.Add(($"point-{index}", End(point.Anchor, point.Layer)));
-        if (goals.Count == 0) yield break;
+            goals.Add(($"point-{index}", AtGoal(point.Anchor, standing.PadOf(point))));
 
-        var ground = BuiltWalk.Ground(read.Built, read.Doc);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
         {
-            var start = End(standing.PointOf(spawn), spawn.Layer);
+            var start = AtPoint(standing.PointOf(spawn));
             foreach (var (goal, at) in goals)
             {
                 var name = $"route spawn-{index} to {goal}";
