@@ -27,7 +27,7 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     public bool Late { get; init; }
 
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
-    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not MaskSides.At }) && !Masks.Any(mask => mask is DepthMask);
+    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }) && !Masks.Any(mask => mask is DepthMask);
 
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();

@@ -28,8 +28,9 @@ public enum SubjectKind
 /// <param name="Only">The only piece kinds and house uses asked for, or null.</param>
 /// <param name="Face">The one side of its blocks meant, or null for all.</param>
 /// <param name="Apart">A kind left out with all joined to it, or null.</param>
+/// <param name="Called">The id or recipe name of the pieces meant, or null.</param>
 public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
-    IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null, string? Apart = null)
+    IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null, string? Apart = null, string? Called = null)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId piece, string? part = null) : this(SubjectKind.Piece, piece.Kind, part, piece) { }
@@ -61,7 +62,8 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Whether the subject's word and part name <paramref name="piece"/> of <paramref name="record"/> and the part of it given.</summary>
     public bool Names(WorldProvenance record, PieceId piece, string? part = null) =>
-        Kind == SubjectKind.Piece && (Word is null ? Only is not null || !piece.OfTheGround : record.Is(piece, Word)) && Takes(record, piece) && (Part is null || part == Part);
+        Kind == SubjectKind.Piece && (Called is not null ? piece.Unit == Called || record.Listed(piece)?.Recipe == Called
+            : Word is null ? Only is not null || !piece.OfTheGround : record.Is(piece, Word)) && Takes(record, piece) && (Part is null || part == Part);
 
     /// <summary>Whether <paramref name="piece"/> is one of the kinds or uses asked for and none of those left out.</summary>
     public bool Takes(WorldProvenance record, PieceId piece) =>

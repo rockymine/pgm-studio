@@ -1263,7 +1263,7 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
     private static RecordAnswer Answer(BuiltWorld built, WorldDocuments documents, RecordQuery query)
     {
         var source = new RecordSource(built.Provenance, built.Intent.Symmetry ?? Geom.Fold.None, built.Enclosures ?? [],
-            DressingScope.StackWaterOf(documents.LayoutJson));
+            DressingScope.StackWaterOf(documents.LayoutJson), built.Regions);
         if (query.Stands) return RecordMoments.Standing(source, query.Keeps, query.Masks, query.Box, query.After, query.Through);
         var cut = RecordNarrowing.Narrow(built.Provenance, query.Keeps, query.Did, query.Box, query.After, query.Through);
         return RecordMoments.Of(source, cut, query.Masks, query.Through);

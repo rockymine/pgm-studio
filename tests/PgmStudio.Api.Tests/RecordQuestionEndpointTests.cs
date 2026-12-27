@@ -31,6 +31,15 @@ public sealed class RecordQuestionEndpointTests
          "modifiers": [ {"id":"roll","op":"noise","seed":1,"sizes":[{"cell":8,"octaves":2,"rise":4}],"mask":{"areas":[{"type":"board"}]}} ]}
         """;
 
+    // A plate with a basin of water in one half and a shape marked as kept clear in the other.
+    private const string Pooled = """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-20,"max_x":30,"max_z":20,"height":10},
+          {"id":"yard","type":"rectangle","operation":"add","min_x":10,"min_z":-5,"max_x":20,"max_z":5,"height":10,"keepClear":true}],"groups":[]} }],
+         "modifiers": [ {"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-15,"center_z":0,"radius":7}],"mirror":false}} ],
+         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[-26,-12],[-4,-12],[-4,12],[-26,12]]}}]}}
+        """;
+
     private static async Task<string> FinishedAsync(HttpClient client, string board = Board)
     {
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"RQ {Guid.NewGuid():N}", mode = "none" });
@@ -164,6 +173,23 @@ public sealed class RecordQuestionEndpointTests
         await Assert.That(Count(rest, "removed")).IsGreaterThan(0);
         await Assert.That(Count(high, "removed") + Count(rest, "removed")).IsEqualTo(Count(all, "removed"));
         await Assert.That(high).Contains("Stone ");
+    }
+
+    [Test]
+    [Arguments("mere")]
+    [Arguments("fluid")]
+    [Arguments("kept clear")]
+    public async Task A_mask_across_finds_a_thing_and_a_place_at_the_moment_asked(string of)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client, Pooled);
+        var mask = $$"""[{"kind":"blocks","of":"{{of}}","side":"across","within":2}]""";
+
+        var near = await client.GetStringAsync(Masked(slug, mask, "&piece=shape:a&did=stands"));
+        var all = await client.GetStringAsync($"/api/map/{slug}/record?piece=shape:a&did=stands");
+
+        await Assert.That(Count(near, "standing")).IsGreaterThan(0);
+        await Assert.That(Count(near, "standing")).IsLessThan(Count(all, "standing"));
     }
 
     [Test]

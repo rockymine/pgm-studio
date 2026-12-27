@@ -17,7 +17,7 @@ public static class PaintRuleFields
 {
     private const string Layout = "layout";
     private const string Masks = "paint[].masks[]";
-    private const int FarthestAcross = 8, FarthestUpright = 16;
+    private const int FarthestAcross = 8, FarthestOver = 16, FarthestUpright = 16;
 
     private static readonly string[] Span = ["from", "to"];
 
@@ -78,14 +78,26 @@ public static class PaintRuleFields
             (_, mask) => mask.Blocks ?? []),
         Names("groups", "block group", SketchRules.NamesNothing, new WordOf([.. BlockGroups.All.Select(group => group.Name)]), (_, mask) => mask.Groups ?? []),
         Names("of", "id", SketchRules.NamesNothing, new TextThat("a ground shape, a modifier, a fluid or a house built from a style: trees and things are no ground", _ => false),
-            (layout, mask) => mask.Of is { } id && Later(layout).Contains(id) ? [id] : []),
+            (layout, mask) => mask.Of is { } id && !IsWord(mask) && Later(layout).Contains(id) ? [id] : []),
+        Names("of", "word", SketchRules.NamesNothing, new TextThat("a ground or fluid kind, `house` or `enclosure`: it stands after the ground is painted", _ => false),
+            (_, mask) => mask.Of is { } word && IsWord(mask) && Array.IndexOf(ThingWords.Painted, word) < 0 && !ThingWords.PaintedPlace(word) ? [word] : []),
+        Names("of", "word", SketchRules.NamesNothing, new TextThat("a place read `across`, as `side: across`", _ => false),
+            (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && ThingWords.PaintedPlace(word) ? [word] : []),
+        Names("of", "word", SketchRules.NamesNothing, new TextThat("one house or hall by its id: a rule with no `side` paints the thing it names", _ => false),
+            (_, mask) => mask.Of is PieceKinds.House or PieceKinds.Enclosure && mask.Side is null or MaskSides.At ? [mask.Of] : []),
         Names("of", "id", SketchRules.NamesNothing, new StatedId(),
-            (layout, mask) => mask.Of is { } id && !Later(layout).Contains(id) ? [id] : [], layout => Sought(layout).ToHashSet(StringComparer.Ordinal)),
-        Names("of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [mask.Of], layout => [.. Sought(layout)]),
+            (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => Sought(layout).ToHashSet(StringComparer.Ordinal)),
+        Names("of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [IsWord(mask) ? null : mask.Of], layout => [.. Sought(layout)]),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.of", "id", SketchRules.NamesNothing, Severity.Complaint, new TextThat("renamed: `of` reads this word as the kind or the place, never as the id", _ => false),
+            layout => Of(layout).Where(entry => IsWord(entry.Mask) && Sought(layout).Contains(entry.Mask.Of!))
+                .Select(entry => new FieldPlace<string?>($"{entry.Where}.of", entry.Mask.Of, entry.Named, entry.Subjects))),
+        Names("side", "side", RequestRules.Unreadable, new TextThat("another side: `across` looks for a thing named in `of` and takes no blocks, as `of: fluid` for water", _ => false),
+            (_, mask) => mask.Side == MaskSides.Across && (mask.Blocks is { Count: > 0 } || mask.Groups is { Count: > 0 }) ? [mask.Side] : []),
         Number("", "names", new NumberIn("names", Least: 1),
             mask => mask.Kind == MaskKinds.Blocks ? (mask.Of is { Length: > 0 } ? 1 : 0) + (mask.Blocks?.Count ?? 0) + (mask.Groups?.Count ?? 0) : null,
             "a `blocks` mask names `blocks`, `groups` or an id in `of`"),
-        Number("within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestAcross), mask => MaskSides.Across.Contains(mask.Side) ? mask.Within : null),
+        Number("within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestAcross), mask => mask.Side is MaskSides.Beside or MaskSides.Around ? mask.Within : null),
+        Number("within", "distance", new NumberIn("blocks", Least: 0, Most: FarthestOver), mask => mask.Side == MaskSides.Across ? mask.Within : null),
         Number("within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestUpright), mask => MaskSides.Upright.Contains(mask.Side) ? mask.Within : null),
         new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.within", "distance", RequestRules.Unread, Severity.Complaint, new TextThat("the farthest block on a `side`", _ => false),
             layout => Of(layout).Where(entry => entry.Mask is { Kind: MaskKinds.Blocks, Within: not null, Side: null or MaskSides.At })
@@ -150,6 +162,8 @@ public static class PaintRuleFields
             .Select(entry => new FieldPlace<TValue>($"paint[{entry.At}].outline{field}", read(entry.Rule.Outline!), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
 
     private static IEnumerable<string> Outlined(PlacedPaint paint) => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).Concat(paint.Places);
+
+    private static bool IsWord(PaintMaskJson mask) => mask.Of is { } word && ThingWords.Listed(word);
 
     private static IEnumerable<string> Sought(SketchLayout layout) =>
         SketchLayout.Stack(layout).Where(layer => !layer.OfPiece).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)

@@ -9,7 +9,7 @@ namespace PgmStudio.Build.Reading;
 public static class StylePaintFields
 {
     private const string Document = "house style";
-    private const string House = "house";
+    private const string House = "own house";
 
     private static readonly JsonSerializerOptions Copying = new(JsonSerializerDefaults.Web);
 

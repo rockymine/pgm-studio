@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -85,7 +86,17 @@ public sealed class BuildSite
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
     /// <summary>What the masks of a piece look at here.</summary>
-    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf, Stands);
+
+    /// <summary>Which columns hold what a word names, by <see cref="PiecePlaces.Stands"/>.</summary>
+    public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen)
+    {
+        var regions = Array.IndexOf(PlayRegions.All, named) >= 0
+            ? DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures, Terrain.SurfaceTop.Keys, Ground,
+                DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object))
+            : null;
+        return PiecePlaces.Stands(Log, World, regions, Enclosures, Map.Options.StackWater, named, parts, seen);
+    }
 
     /// <summary>The blocks an id names, by <see cref="PiecePlaces.Of"/>.</summary>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null) =>

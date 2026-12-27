@@ -14,7 +14,9 @@ namespace PgmStudio.Build.Reading;
 /// <param name="Fold">The symmetry, for patterns at the drawn copy.</param>
 /// <param name="Halls">Every hall of the map.</param>
 /// <param name="Stacked">The stack water, or null.</param>
-public sealed record RecordSource(WorldProvenance Record, Fold Fold, IReadOnlyList<Enclosure> Halls, StackedWater? Stacked);
+/// <param name="Regions">The columns of each place word, or null.</param>
+public sealed record RecordSource(WorldProvenance Record, Fold Fold, IReadOnlyList<Enclosure> Halls, StackedWater? Stacked,
+    IReadOnlyDictionary<string, Columns>? Regions = null);
 
 /// <summary>A record question answered at its moments.</summary>
 /// <param name="Steps">The steps cut to the blocks every mask holds for.</param>
@@ -124,7 +126,8 @@ public static class RecordMoments
         {
             (this.source, this.world, this.log) = (source, world, log);
             around = new MaskSurroundings(world, source.Fold.Canonical, null, log,
-                (id, parts) => PiecePlaces.Of(log, source.Halls, source.Stacked, id, parts));
+                (id, parts) => PiecePlaces.Of(log, source.Halls, source.Stacked, id, parts),
+                (named, parts, seen) => PiecePlaces.Stands(log, world, source.Regions, source.Halls, source.Stacked, named, parts, seen));
             masks = [.. stated.Select(mask => mask.Read(around))];
         }
 

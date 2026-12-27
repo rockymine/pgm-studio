@@ -1,3 +1,5 @@
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Measures;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -16,14 +18,14 @@ public static class PiecePlaces
     /// <param name="log">The log as it stands.</param>
     /// <param name="halls">The sections whose floor and roof an id may name.</param>
     /// <param name="stacked">The water that modifiers made, or null.</param>
-    /// <param name="id">The id of a shape, a modifier, a fluid or a house.</param>
+    /// <param name="id">An id, or a kind or use.</param>
     /// <param name="parts">Parts of a house or hall, or null for all.</param>
     public static IReadOnlyDictionary<Column, CourseSet> Of(WorldProvenance log, IReadOnlyList<Enclosure> halls, StackedWater? stacked,
         string id, IReadOnlyList<string>? parts)
     {
         var places = new Dictionary<Column, CourseSet>();
         void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
-        if (log.Pieces.Where(piece => piece.Id.Kind == PieceKinds.House && piece.Id.Unit == id).ToList() is { Count: > 0 } houses)
+        if (log.Pieces.Where(piece => piece.Id.Kind == PieceKinds.House && (id == PieceKinds.House || piece.Id.Unit == id)).ToList() is { Count: > 0 } houses)
         {
             foreach (var house in houses)
                 foreach (var (cell, courses) in OwnedBy(log, house.Id, parts)) Add(cell, courses);
@@ -34,8 +36,9 @@ public static class PiecePlaces
             foreach (var (cell, courses) in named.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
                 Add(cell, courses.Intersect(RuledGround.HallGroundAt(log, cell)));
         if (named.Count > 0 && parts is not null) return places;
-        foreach (var step in log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
+        var listed = ThingWords.Listed(id);
+        foreach (var step in log.Steps.Where(step => listed ? log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
+            foreach (var part in (step.Piece.Kind == PieceKinds.Path ? step.Coloured : step.Laid.Concat(step.Removed)).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
         foreach (var step in log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
@@ -43,6 +46,14 @@ public static class PiecePlaces
             foreach (var (cell, courses) in log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))
                 if (stack.GetValueOrDefault(cell).Body == id) Add(cell, courses);
         return places;
+    }
+
+    /// <summary>Which columns hold what <paramref name="named"/> names, seen from <paramref name="seen"/>.</summary>
+    public static Func<Column, (bool Holds, PieceId? Piece)> Stands(WorldProvenance log, VoxelWorld? world, IReadOnlyDictionary<string, Columns>? regions,
+        IReadOnlyList<Enclosure> halls, StackedWater? stacked, string named, IReadOnlyList<string>? parts, CourseSet seen)
+    {
+        var space = new Space(log, world, Regions: regions);
+        return parts is null ? space.Holding(Other.Called(named), seen) : space.Holding(Of(log, halls, stacked, named, parts), seen);
     }
 
     /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>

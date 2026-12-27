@@ -92,7 +92,7 @@
                 <Select Options="SideOptions" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
               </Field>
               <Field Label="Within" Unit="blocks" Half>
-                <NumberField Value="@(Number(mask, Within) ?? 1)" Min="1" Max="16" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
+                <NumberField Value="@(Number(mask, Within) ?? 1)" Min="@(Text(mask, Side) == MaskSides.Across ? 0 : 1)" Max="16" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
               </Field>
               <Field Label="Finds" Half>
                 <Select Options="FindOptions" Value="@(mask[Not]?.GetValue<bool>() == true ? Not : "")" ValueChanged="found => EditMask(at, edited => edited.SetOrRemove(Not, found == Not ? true : null))" />
@@ -159,7 +159,7 @@
     private static readonly IReadOnlyList<SelectOption> KindOptions = [.. MaskKinds.All.Select(kind => new SelectOption(kind, MaskLabel(kind)))];
 
     private static readonly IReadOnlyList<SelectOption> SideOptions =
-        [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it")];
+        [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it"), new(MaskSides.Across, "Across the ground")];
 
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
 
