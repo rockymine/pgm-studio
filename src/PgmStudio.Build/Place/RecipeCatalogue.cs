@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Recipes.Clouds;
@@ -26,7 +27,7 @@ public static class RecipeCatalogue
     [
         new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RimSettings>(RimRecipe.Build), Reads: SiteReadings.Rim),
         new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(WoolSpawnRecipe.Build), Reads: SiteReadings.OnRoomFloor),
-        new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad), Reads: SiteReadings.OnRoomFloor),
+        new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall), Reads: SiteReadings.Wall),
         new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(StructureRecipes.IronCube), Reads: SiteReadings.OnLaidGround),
@@ -39,7 +40,7 @@ public static class RecipeCatalogue
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(GoalRecipes.ControlPoint), Reads: SiteReadings.ControlPoint),
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(StructureRecipes.Banner)),
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(GoalRecipes.Marker), Reads: SiteReadings.OverBuildHeight),
-        new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad)),
+        new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build)),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: SiteReadings.ScoreBox),
         new(PieceKinds.Paint, [typeof(MapPaint), typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CarveSettings>(CaveRecipes.Carve), Reads: SiteReadings.Carve),

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -20,7 +21,7 @@ public static class ObserverRecipe
     {
         var holder = SideBySide(stand);
         return new Stamp([
-            StructureRecipes.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0),
+            PadRecipe.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0),
             .. stand.Platform is { } platform
                 ? [StampPart.Of(StampParts.Platform, platform.Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone)]
                 : Array.Empty<StampPart>(),

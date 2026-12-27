@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.World;
 using PgmStudio.Tests;
 using PgmStudio.Intent;
@@ -24,7 +25,7 @@ public sealed class RoomShellStampTests
     private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style)
     {
         LaidHouse.Into(world, frame, floorY, style, Red);
-        Placer.Place(world, new WorldProvenance(), StructureRecipes.Pad(new(frame.Pad.Size, "red"), null), new Placement(new Frame(frame.Pad.Footprint.Centre), new Height.Absolute(floorY)), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), PadRecipe.Build(new(frame.Pad.Size, "red"), null), new Placement(new Frame(frame.Pad.Footprint.Centre), new Height.Absolute(floorY)), RecordFixtures.Built);
     }
 
     private static readonly Rectangle TopEntry = new(-5, -5, 5, -5);

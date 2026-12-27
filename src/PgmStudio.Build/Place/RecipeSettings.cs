@@ -63,11 +63,6 @@ public sealed record BannerSettings(string Color, double? Yaw = null, string? La
 /// <param name="Depth">Its columns along z.</param>
 public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size);
 
-/// <summary>What a pad states.</summary>
-/// <param name="Size">Its edge in blocks.</param>
-/// <param name="Color">The colour of its wool, or null for a stated material.</param>
-public sealed record PadSettings(int Size, string? Color = null);
-
 /// <summary>What the monument of a wool states.</summary>
 /// <param name="Color">The colour of the wool.</param>
 public sealed record WoolMonumentSettings(string Color);

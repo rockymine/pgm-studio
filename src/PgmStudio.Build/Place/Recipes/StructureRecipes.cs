@@ -1,23 +1,15 @@
-using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using fNbt;
 
 namespace PgmStudio.Build;
 
 /// <summary>What the structures of a match are built of, each facing north in its own frame.</summary>
 public static class StructureRecipes
 {
-    /// <summary>A pad of one course, in its material or else in wool of its colour.</summary>
-    public static Stamp Pad(PadSettings pad, BlockState? material) =>
-        new([PadOf(StampParts.Pad, pad.Size, material ?? TeamColours.Dyed(Blocks.Wool, pad.Color!))]);
-
-    /// <summary>One course of <paramref name="block"/>, <paramref name="size"/> blocks square, as the part <paramref name="name"/>.</summary>
-    public static StampPart PadOf(string name, int size, BlockState block) =>
-        StampPart.Of(name, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, 0).Blocks(), block);
-
     /// <summary>A cube of iron.</summary>
     public static Stamp IronCube(CubeSettings cube) =>
         new([StampPart.Of(StampParts.Cube, ObjectiveFootprint.Centred(0, 0, cube.Size, cube.Size).Box(0, cube.Size - 1).Blocks(), Blocks.IronBlock)]);

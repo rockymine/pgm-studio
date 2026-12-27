@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -16,6 +17,6 @@ public static class WoolSpawnRecipe
     public static Stamp Build(WoolSpawnSettings wool)
     {
         var stack = new Stamp([new StampInStamp(StampParts.Lower, Chest(wool.Lower), default, 0), new StampInStamp(StampParts.Upper, Chest(wool.Upper), default, 1)]);
-        return new Stamp([.. StructureRecipes.Pad(wool.Pad, null).Parts, .. wool.Chests.Select(at => new StampInStamp(StampParts.Chest, stack, at, 1))]);
+        return new Stamp([.. PadRecipe.Build(wool.Pad, null).Parts, .. wool.Chests.Select(at => new StampInStamp(StampParts.Chest, stack, at, 1))]);
     }
 }
