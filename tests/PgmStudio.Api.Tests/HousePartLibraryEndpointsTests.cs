@@ -39,35 +39,13 @@ public sealed class HousePartLibraryEndpointsTests
         => new(name, clear, BorderWidth: 1, InlayInset: 2,
             new RoomWindowDto(WindowForms.None, Blocks.GlassPane, 0, 2, 2, 2, 3), bands);
 
-    private static HashSet<string> Fills(string svg)
-        => Regex.Matches(svg, "fill='(#[0-9a-f]{6})'").Select(m => m.Groups[1].Value).ToHashSet();
 
-    private static int[] Channels(string hex)
-        => [Convert.ToInt32(hex[1..3], 16), Convert.ToInt32(hex[3..5], 16), Convert.ToInt32(hex[5..7], 16)];
 
-    /// <summary>Whether any of <paramref name="fills"/> is <paramref name="blockId"/>'s own colour seen at
-    /// some distance. A section shades a block toward the back of the view, so a material shows up in one as
-    /// a family of shades rather than as the single hex a swatch carries, and a picture drawn over a box that
-    /// starts outside the building has nothing on its front plane to draw unshaded. Every channel is the
-    /// block's scaled by one factor, so the test is that factor existing.</summary>
-    private static bool AnyShadeOf(IEnumerable<string> fills, int blockId, int blockData = 0)
-    {
-        var full = Channels(Blocks.Hex(blockId, blockData));
-        var brightest = full.Max();
-        return brightest > 0 && fills.Any(fill =>
-        {
-            var shade = Channels(fill);
-            var keep = shade.Max() / (double)brightest;
-            return keep is > 0 and <= 1
-                && shade.Zip(full).All(pair => Math.Abs(pair.First - (int)(pair.Second * keep)) <= 1);
-        });
-    }
 
-    private static int Height(string svg) => int.Parse(Regex.Match(svg, "height='(\\d+)'").Groups[1].Value);
 
-    private static async Task<RoomStylePreviewDto> HousePreview(HttpClient client, RoomStyleSaveRequest draft)
+    private static async Task<TurnablePreviewDto> HousePreview(HttpClient client, RoomStyleSaveRequest draft)
         => (await (await client.PostAsJsonAsync("/api/room-styles/preview", draft))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
 
     // ── the parts themselves ───────────────────────────────────────────────────────────────────────
     /// <summary>A storey's window host comes back on the wire. It is what keeps an opening out of the wrong
@@ -99,8 +77,7 @@ public sealed class HousePartLibraryEndpointsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        // Planks, not stone: the picture is checked for the roof's own colour, and a grey is indistinguishable
-        // from the shading a section applies to anything else grey in it.
+        // Planks: a colour nothing else in the sample has.
         var shingle = new SlotBlockDto(Blocks.Planks, 0, Laid: false);
         var trim = new SlotBlockDto(Blocks.StainedClay, 0, Laid: false);
 
@@ -114,15 +91,13 @@ public sealed class HousePartLibraryEndpointsTests
         await Assert.That(detail.Bands.Count).IsEqualTo(2);
         await Assert.That(detail.Bands.Single(c => c.Part == RoomParts.Verge).Block).IsEqualTo(trim);
 
-        // Drawn on the sample building and cut to the roof, so a roof card is a picture of a roof — the
-        // material the author named for it, and none of the ground the building stands on.
         var listed = await client.GetFromJsonAsync<List<RoofStyleSummary>>("/api/roof-styles");
         await Assert.That(listed!.Count).IsEqualTo(1);
-        var card = await CardPictures.SvgAsync(client, listed[0].Preview);
-        await Assert.That(AnyShadeOf(Fills(card), Blocks.Planks)).IsTrue();
-        // The ground the sample stands on is stone laid to the front plane of the box, so it is the one thing
-        // in the picture drawn unshaded. Cut to the roof, it is out of frame.
-        await Assert.That(Fills(card)).DoesNotContain(Blocks.Hex(Blocks.Stone, 0));
+        var draft = Roof("shingled", RoofForms.Gable, new RoomBandDto(RoomParts.Roof, 0, 0, shingle, 1), new RoomBandDto(RoomParts.Verge, 0, 0, trim, 1));
+        var turned = (await (await client.PostAsJsonAsync("/api/roof-styles/preview", draft)).Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
+        // Cut to the roof, the material the author named stands and the ground under the building does not.
+        await Assert.That(ColumnsRead.Colours(turned.Columns)).Contains(Blocks.Hex(Blocks.Planks, 0));
+        await Assert.That(ColumnsRead.Colours(turned.Columns)).DoesNotContain(Blocks.Hex(Blocks.Grass, 0));
     }
 
     /// <summary>A roof part carries its own half-course slab, which is what lets the slab/pitch pairing run
@@ -216,17 +191,14 @@ public sealed class HousePartLibraryEndpointsTests
             new RoomBandDto(RoomParts.Deck, 0, 0, flags, 1));
 
         var without = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", plain))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
         var with = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", ceiled))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
 
-        // The cutaway is asked rather than the section: a section is a projection of the outside, and a slab
-        // laid across the interior is behind the near wall in one. The cutaway is taken on the plane the
-        // ladder stands in, which is the plane the slab and the clear under it are both on.
-        await Assert.That(Fills(with.Cutaway)).Contains(Blocks.Hex(Blocks.Bedrock, 0));
-        await Assert.That(Fills(without.Cutaway)).DoesNotContain(Blocks.Hex(Blocks.Bedrock, 0));
+        var flag = Blocks.Hex(Blocks.Bedrock, 0);
+        await Assert.That(ColumnsRead.Count(with.Columns, flag)).IsGreaterThan(ColumnsRead.Count(without.Columns, flag));
         // And the building is taller than the one-storey version, because a slab is what the second is on.
-        await Assert.That(Height(with.Section)).IsGreaterThan(Height(without.Section));
+        await Assert.That(ColumnsRead.Tall(with.Columns)).IsGreaterThan(ColumnsRead.Tall(without.Columns));
     }
 
     /// <summary>A storey's head course rings its walls over the clear, so the outside of the preview shows it
@@ -247,13 +219,13 @@ public sealed class HousePartLibraryEndpointsTests
             new RoomBandDto(RoomParts.Head, 0, 0, head, 1));
 
         var without = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", plain))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
         var with = (await (await client.PostAsJsonAsync("/api/storey-styles/preview", headed))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
 
-        await Assert.That(AnyShadeOf(Fills(with.Section), goldBlock)).IsTrue();
-        await Assert.That(AnyShadeOf(Fills(without.Section), goldBlock)).IsFalse();
-        await Assert.That(Height(with.Section)).IsGreaterThan(Height(without.Section));
+        await Assert.That(ColumnsRead.Colours(with.Columns)).Contains(Blocks.Hex(goldBlock, 0));
+        await Assert.That(ColumnsRead.Colours(without.Columns)).DoesNotContain(Blocks.Hex(goldBlock, 0));
+        await Assert.That(ColumnsRead.Tall(with.Columns)).IsGreaterThan(ColumnsRead.Tall(without.Columns));
 
         var created = await (await client.PostAsJsonAsync("/api/storey-styles", headed))
             .Content.ReadFromJsonAsync<StoreyStyleDetail>();
@@ -326,11 +298,11 @@ public sealed class HousePartLibraryEndpointsTests
 
         // A gable is a different building, not a different lid — it stands taller than the flat one it
         // replaced, and it is laid in the roof style's material rather than the built-in.
-        await Assert.That(Height(gabled.Section)).IsGreaterThan(Height(flat.Section));
-        await Assert.That(Fills(gabled.Plan)).Contains(Blocks.Hex(Blocks.StainedClay, 0));
+        await Assert.That(ColumnsRead.Tall(gabled.Columns)).IsGreaterThan(ColumnsRead.Tall(flat.Columns));
+        await Assert.That(ColumnsRead.Tops(gabled.Columns)).Contains(Blocks.Hex(Blocks.StainedClay, 0));
 
         // And binding nothing leaves the house exactly as it draws with no parts in the library at all.
-        await Assert.That((await HousePreview(client, House("plain"))).Section).IsEqualTo(flat.Section);
+        await Assert.That(string.Join(',', (await HousePreview(client, House("plain"))).Columns.Cols)).IsEqualTo(string.Join(',', flat.Columns.Cols));
     }
 
     /// <summary>A stack of bound storeys is what a house's height becomes: two storeys of three clear is 4 + 3
@@ -349,11 +321,11 @@ public sealed class HousePartLibraryEndpointsTests
         var three = await HousePreview(client, House("three", stack:
             [new RoomStoreyDto(storey.Id, 0), new RoomStoreyDto(storey.Id, 0), new RoomStoreyDto(storey.Id, 0)]));
 
-        await Assert.That(Height(three.Section)).IsGreaterThan(Height(one.Section));
+        await Assert.That(ColumnsRead.Tall(three.Columns)).IsGreaterThan(ColumnsRead.Tall(one.Columns));
         // The ladder is the thing a stack has and a single storey does not: three storeys have a way up, one
-        // has nowhere to go. The cutaway is the view that shows it, being the plane the ladder stands in.
-        await Assert.That(Fills(three.Cutaway)).Contains(Blocks.Hex(Blocks.Ladder, 3));
-        await Assert.That(Fills(one.Cutaway)).DoesNotContain(Blocks.Hex(Blocks.Ladder, 3));
+        // has nowhere to go.
+        await Assert.That(ColumnsRead.Colours(three.Columns)).Contains(Blocks.Hex(Blocks.Ladder, 3));
+        await Assert.That(ColumnsRead.Colours(one.Columns)).DoesNotContain(Blocks.Hex(Blocks.Ladder, 3));
     }
 
     /// <summary>One preset, two heights: the house's own clear for a position overrides the storey style's, so
@@ -372,7 +344,7 @@ public sealed class HousePartLibraryEndpointsTests
         var tallGround = await HousePreview(client, House("shop", stack:
             [new RoomStoreyDto(storey.Id, 6), new RoomStoreyDto(storey.Id, 0)]));
 
-        await Assert.That(Height(tallGround.Section)).IsGreaterThan(Height(even.Section));
+        await Assert.That(ColumnsRead.Tall(tallGround.Columns)).IsGreaterThan(ColumnsRead.Tall(even.Columns));
     }
 
     /// <summary>The stack is an order, and the order is the position in the list — so a house reads back with
@@ -436,13 +408,13 @@ public sealed class HousePartLibraryEndpointsTests
         var draft = Roof("hipped", RoofForms.Hip, new RoomBandDto(RoomParts.Roof, 0, 0, slate, 1));
 
         var previewed = await (await client.PostAsJsonAsync("/api/roof-styles/preview", draft))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>();
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>();
         var saved = await (await client.PostAsJsonAsync("/api/roof-styles", draft))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
         var listed = await client.GetFromJsonAsync<List<RoofStyleSummary>>("/api/roof-styles");
 
-        // The card is the section of the same building the draft drew.
-        await Assert.That(await CardPictures.SvgAsync(client, listed!.Single(entry => entry.Id == saved!.Id).Preview))
-            .IsEqualTo(previewed!.Section);
+        await Assert.That(ColumnsRead.Colours(previewed!.Columns)).Contains(Blocks.Hex(Blocks.StainedClay, 0));
+        var card = CardPictures.RouteOf(listed!.Single(entry => entry.Id == saved!.Id).Preview);
+        await Assert.That((await client.GetAsync(card)).Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
     }
 }

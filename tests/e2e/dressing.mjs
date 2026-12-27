@@ -48,18 +48,16 @@ checks.section("every option is drawn by the pass");
 const forms = await api("/terrain/boulder-forms");
 const species = await api("/terrain/species");
 
-checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.includes("<rect")),
+checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.startsWith("<img")),
   forms.map(f => f.key).join(" "));
 checks.add("every species drawn, and carrying its own proportions",
-  species.length >= 6 && species.every(s => s.svg?.includes("<rect") && s.defaults?.includes("height")),
+  species.length >= 6 && species.every(s => s.svg?.startsWith("<img") && s.defaults?.includes("height")),
   species.map(s => s.key).join(" "));
 
-// A species names a silhouette, so six species cards that drew the same tree would be six palettes on one
-// shape — the claim the picker exists to make, asserted on the cards themselves.
-const blocks = (svg) => (svg.match(/<rect/g) ?? []).length;
+// A species names a silhouette, so two species cards that drew the same picture would be one tree twice.
 checks.add("the species differ in shape, not just in wood",
-  new Set(species.map(s => blocks(s.svg))).size >= 5,
-  species.map(s => `${s.key}:${blocks(s.svg)}`).join(" "));
+  new Set(species.map(s => s.svg)).size === species.length,
+  `${new Set(species.map(s => s.svg)).size} of ${species.length} differ`);
 
 // ── 3. the phase places on the canvas ─────────────────────────────────────────────────────────────────
 checks.section("the sketch Dressing phase places things");

@@ -37,12 +37,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         return saved!.Id;
     }
 
-    // The raster merges same-colour runs into one rect, so a rect count measures a picture's structure rather
-    // than its blocks. What a colour is in is what these read.
-    private static HashSet<string> Fills(string svg)
-        => Regex.Matches(svg, "fill='(#[0-9a-f]{6})'").Select(m => m.Groups[1].Value).ToHashSet();
 
-    private static int Height(string svg) => int.Parse(Regex.Match(svg, "height='(\\d+)'").Groups[1].Value);
 
     /// <summary>The courses a columns payload actually carries, read out of its run stride
     /// <c>[x, z, runCount, (yTop, yBottom, colour, layer) × runCount]</c>. A picture's extent is the box it was
@@ -65,8 +60,7 @@ public sealed class RoomStyleLibraryEndpointsTests
 
     /// <summary>The preview answers the building itself rather than a picture of it, and the part an editor
     /// has open cuts it: a roof row draws the roof, standing clear of the ground the whole building stands on.
-    /// The three flat views are cut by the same box, so the section shortens with it while the plan — an XZ
-    /// read — does not.</summary>
+    /// </summary>
     [Test]
     public async Task A_preview_answers_a_world_and_the_part_cuts_it()
     {
@@ -90,17 +84,13 @@ public sealed class RoomStyleLibraryEndpointsTests
         // everything over the eave, so it stops where the building stops.
         await Assert.That(Extent(floor.Columns).Low).IsEqualTo(Extent(whole.Columns).Low);
         await Assert.That(Extent(roof.Columns).High).IsEqualTo(Extent(whole.Columns).High);
-
-        // The flat views follow the same cut — except the plan, which reads down the Y the cut is taken on.
-        await Assert.That(Height(roof.Section)).IsLessThan(Height(whole.Section));
-        await Assert.That(Height(roof.Plan)).IsEqualTo(Height(whole.Plan));
     }
 
-    private static async Task<RoomStylePreviewDto?> Preview(
+    private static async Task<TurnablePreviewDto?> Preview(
         HttpClient client, RoomStyleSaveRequest draft, string? part)
         => await (await client.PostAsJsonAsync(
                 $"/api/room-styles/preview{(part is null ? "" : $"?part={part}")}", draft))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>();
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>();
 
     /// <summary>
     /// Every field the row stores comes back on the wire. The five under test here were added to the request
@@ -290,7 +280,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         // And it lists with the shell it stamps.
         var listed = await client.GetFromJsonAsync<List<RoomStyleSummary>>("/api/room-styles");
         await Assert.That(listed!.Count).IsEqualTo(1);
-        await Assert.That(await CardPictures.SvgAsync(client, listed[0].Preview)).Contains("<rect");
+        await Assert.That((await client.GetAsync(CardPictures.RouteOf(listed[0].Preview))).Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
     }
 
     [Test]
@@ -308,13 +298,13 @@ public sealed class RoomStyleLibraryEndpointsTests
         var roofed = await Preview(client, Draft("roofed",
             new RoomBandDto(RoomParts.Roof, 0, 0, new SlotBlockDto(Blocks.StainedClay, 0, Laid: false), 1)));
 
-        // Read from above, the roof is what a plan view shows. Unbound it is the built-in bedrock; bound it is
+        // Seen from above, the roof is what shows. Unbound it is the built-in bedrock; bound it is
         // the style — and the floor seen through the roof's hole is still bedrock either way, because naming
         // the roof left the other two parts alone.
-        await Assert.That(Fills(bare.Plan)).Contains(bedrock);
-        await Assert.That(Fills(bare.Plan)).DoesNotContain(clay);
-        await Assert.That(Fills(roofed.Plan)).Contains(clay);
-        await Assert.That(Fills(roofed.Plan)).Contains(bedrock);
+        await Assert.That(ColumnsRead.Tops(bare.Columns)).Contains(bedrock);
+        await Assert.That(ColumnsRead.Tops(bare.Columns)).DoesNotContain(clay);
+        await Assert.That(ColumnsRead.Tops(roofed.Columns)).Contains(clay);
+        await Assert.That(ColumnsRead.Tops(roofed.Columns)).Contains(bedrock);
     }
 
     [Test]
@@ -328,24 +318,16 @@ public sealed class RoomStyleLibraryEndpointsTests
 
         var plain = Draft("plain");
         var baseline = await Preview(client, plain);
-        await Assert.That(baseline.Plan).Contains("<rect");
-        await Assert.That(baseline.Section).Contains("<rect");
+        await Assert.That(baseline.Columns.Cols).IsNotEmpty();
 
-        // A shell that grows upward is a taller picture — the section is cropped to the shell it drew.
-        await Assert.That(Height((await Preview(client, plain with { WallHeight = 11 })).Section))
-            .IsGreaterThan(Height(baseline.Section));
-        // And one that grows downward: a deeper floor is drawn from further down.
-        await Assert.That(Height((await Preview(client, plain with { FloorDepth = 4 })).Section))
-            .IsGreaterThan(Height(baseline.Section));
+        await Assert.That(ColumnsRead.Tall((await Preview(client, plain with { WallHeight = 11 })).Columns))
+            .IsGreaterThan(ColumnsRead.Tall(baseline.Columns));
+        await Assert.That(ColumnsRead.Tall((await Preview(client, plain with { FloorDepth = 4 })).Columns))
+            .IsGreaterThan(ColumnsRead.Tall(baseline.Columns));
 
-        // An eave and a sealed roof change what the plan shows without changing its size.
-        await Assert.That((await Preview(client, plain with { Overhang = 1 })).Plan)
-            .IsNotEqualTo(baseline.Plan);
-        // And the shape itself: a gable is a different building, not a different lid.
-        await Assert.That((await Preview(client, plain with { RoofForm = RoofForms.Gable })).Section)
-            .IsNotEqualTo(baseline.Section);
-        await Assert.That((await Preview(client, plain with { RoofHole = false })).Plan)
-            .IsNotEqualTo(baseline.Plan);
+        foreach (var changed in new[] { plain with { Overhang = 1 }, plain with { RoofForm = RoofForms.Gable }, plain with { RoofHole = false } })
+            await Assert.That(string.Join(',', (await Preview(client, changed)).Columns.Cols))
+                .IsNotEqualTo(string.Join(',', baseline.Columns.Cols));
     }
 
     [Test]
@@ -452,7 +434,7 @@ public sealed class RoomStyleLibraryEndpointsTests
         await Assert.That(await previewed.Content.ReadAsStringAsync()).Contains($"\"field\":\"{field}");
     }
 
-    private static async Task<RoomStylePreviewDto> Preview(HttpClient client, RoomStyleSaveRequest draft)
+    private static async Task<TurnablePreviewDto> Preview(HttpClient client, RoomStyleSaveRequest draft)
         => (await (await client.PostAsJsonAsync("/api/room-styles/preview", draft))
-            .Content.ReadFromJsonAsync<RoomStylePreviewDto>())!;
+            .Content.ReadFromJsonAsync<TurnablePreviewDto>())!;
 }

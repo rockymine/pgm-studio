@@ -21,12 +21,6 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class DressingPreviewTests
 {
-    private static HashSet<string> Fills(string svg)
-        => Regex.Matches(svg, "fill='(#[0-9a-f]{6})'").Select(m => m.Groups[1].Value).ToHashSet();
-
-    private static int Height(string svg)
-        => int.Parse(Regex.Match(svg, "height='(\\d+)'").Groups[1].Value);
-
     // A theme whose surface is grass — what flora needs underfoot to place at all, since the built-in default
     // paints nothing organic.
     private static readonly TerrainTheme Grassed = TerrainTheme.Default with
@@ -95,8 +89,7 @@ public sealed class DressingPreviewTests
         // A tree placed at (900, -400) on a real map must still be the thing in the middle of its own card.
         TreeProp Oak(int x, int z) => new() { X = x, Z = z, Seed = 5, Style = new TreeStyle { Species = "oak" } };
 
-        await Assert.That(DressingPreview.Section(Oak(900, -400), TerrainTheme.Default, 5))
-            .IsEqualTo(DressingPreview.Section(Oak(0, 0), TerrainTheme.Default, 5));
+        await Assert.That(Blocked(Oak(900, -400))).IsEqualTo(Blocked(Oak(0, 0)));
     }
 
     [Test]
@@ -106,74 +99,22 @@ public sealed class DressingPreviewTests
         // storeys, so the preview of a placed tree must not strand it on a layer the patch lacks.
         TreeProp Oak(string? layer) => new() { X = 4, Z = 23, Seed = 5, Layer = layer, Style = new TreeStyle { Species = "oak" } };
 
-        await Assert.That(DressingPreview.Section(Oak("ground"), TerrainTheme.Default, 5))
-            .IsEqualTo(DressingPreview.Section(Oak(null), TerrainTheme.Default, 5));
+        await Assert.That(Blocked(Oak("ground"))).IsEqualTo(Blocked(Oak(null)));
     }
 
     [Test]
-    public async Task The_section_crops_to_what_is_there_so_a_boulder_and_a_tree_read_at_the_same_scale()
+    public async Task A_picture_is_taken_over_what_stands_so_a_boulder_is_boxed_lower_than_a_tree()
     {
-        // A fixed sky would draw a boulder as one grey speck under forty courses of nothing.
-        var boulder = DressingPreview.Section(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default, 5);
-        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default, 5);
+        var boulder = DressingPreview.Standing(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
+        var tree = DressingPreview.Standing(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default);
 
-        await Assert.That(Height(tree)).IsGreaterThan(Height(boulder));
+        await Assert.That(tree.Box.Height).IsGreaterThan(boulder.Box.Height);
     }
 
-    [Test]
-    public async Task Every_card_in_a_set_is_cropped_the_same_way_so_their_floors_line_up()
+    private static string Blocked(PlacedProp prop)
     {
-        // Cropping each card to its own content puts every floor at a different height once they sit in a
-        // grid, and makes a spruce and an acacia look the same size. One crop per set fixes both: the tallest
-        // option decides the top, the ground decides the bottom, and the heights compare honestly.
-        var species = DressingPreview.SpeciesCards(TerrainTheme.Default);
-        var forms = DressingPreview.BoulderFormCards(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
-
-        await Assert.That(species.Select(card => Height(card.Svg)).Distinct().Count()).IsEqualTo(1);
-        await Assert.That(forms.Select(card => Height(card.Svg)).Distinct().Count()).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task The_side_view_is_a_projection_so_a_crown_reads_whole_rather_than_speckled()
-    {
-        // A cut through one row meets a crown wherever that row falls — as often through the air between leaf
-        // clusters as through them. Projecting every row is what makes the silhouette the shape it is.
-        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, TerrainTheme.Default, 5);
-
-        // Depth shades a block without repainting it, so a projected crown is many shades of the one leaf
-        // colour — where a cut would give one flat shade with holes through it.
-        //
-        // A crown fill is recognised by asking the palette to produce it: a shade the view can emit is
-        // Hex(leaf, depth) for some depth, so reproducing the fill from the shade function IS the membership
-        // test. Guessing instead — "green-dominant, same channels at zero" — reads the ground as crown the
-        // moment grass and oak leaves are near hues, which is what a colour table sharpened against the real
-        // textures made them.
-        var front = Blocks.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, 0);
-        var leafShades = Enumerable.Range(0, 1001)
-            .Select(step => Blocks.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, step / 1000.0))
-            .ToHashSet();
-
-        var crown = Fills(tree).Where(leafShades.Contains).ToList();
-        await Assert.That(crown.Count).IsGreaterThan(3);
-        // And every one of them is still that leaf, darkened: no shade is brighter than the block's own.
-        await Assert.That(crown.All(hex => Green(hex) <= Green(front))).IsTrue();
-        // The ground is not the crown: grass shares the leaf's hue but no shade of a leaf is ever that bright.
-        await Assert.That(crown).DoesNotContain(Blocks.Hex(Blocks.Grass, 0));
-
-        static int Green(string hex) => Convert.ToInt32(hex[3..5], 16);
-    }
-
-    [Test]
-    public async Task The_side_view_looks_inside_the_sample_rather_than_at_the_wall_around_it()
-    {
-        // The painter finishes a footprint's perimeter as an edge — a rim course over a wall — so the sample's
-        // outermost ring is its own boundary, not ground. Seen from the side that ring is the entire front
-        // face, and a preview that included it showed a tree standing behind a wall instead of in the grass
-        // it was planted in.
-        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, Grassed, 5);
-
-        var ground = Blocks.Hex(Blocks.Grass, 0);
-        await Assert.That(Fills(tree)).Contains(ground);
+        var (world, box) = DressingPreview.Standing(prop, TerrainTheme.Default);
+        return string.Join(',', box.Blocks().Select(at => world.GetBlock(at.X, at.Y, at.Z)));
     }
 
     [Test]
@@ -181,9 +122,9 @@ public sealed class DressingPreviewTests
     {
         // The inverse claim, and the reason the two pickers are two pickers: the species cards must differ in
         // shape, or six of them are one tree wearing six palettes.
-        var species = DressingPreview.SpeciesCards(TerrainTheme.Default);
+        var species = DressingPreview.SpeciesCards(PictureSprites.Flat);
 
-        await Assert.That(species.Select(card => Regex.Matches(card.Svg, "<rect").Count).Distinct().Count())
+        await Assert.That(species.Select(card => card.Svg).Distinct().Count())
             .IsGreaterThan(4);
     }
 
@@ -192,15 +133,15 @@ public sealed class DressingPreviewTests
     {
         // The cards are the real algorithm at card size, so a picker can never promise a look the export does
         // not produce — which is only true if every option actually draws something.
-        var forms = DressingPreview.BoulderFormCards(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
-        var species = DressingPreview.SpeciesCards(TerrainTheme.Default);
+        var forms = DressingPreview.BoulderFormCards(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, PictureSprites.Flat);
+        var species = DressingPreview.SpeciesCards(PictureSprites.Flat);
 
         await Assert.That(forms.Select(card => card.Key)).IsEquivalentTo(PgmStudio.Vocabulary.BoulderForms.All);
         await Assert.That(species.Select(card => card.Key)).IsEquivalentTo(DressingPalette.Species.Select(row => row.Name));
 
         foreach (var card in forms.Concat(species))
         {
-            await Assert.That(card.Svg).Contains("<rect");
+            await Assert.That(card.Svg).Contains("<img");
             await Assert.That(card.Label).IsNotEmpty();
         }
     }

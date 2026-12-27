@@ -1,7 +1,7 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace PgmStudio.Api.Tests;
@@ -22,10 +22,7 @@ public sealed class UnreadableBodyTests
     /// <summary>The endpoints that took an empty body straight into an unhandled fault. A 4xx is the whole
     /// assertion: which 4xx, and what it says, is each gate's own business and is asserted below for the two
     /// that carry a field. A 5xx here is the studio blaming an author for its own defect.
-    ///
-    /// <para><c>room-styles/preview-snapshot</c> is deliberately not in this list. An empty object is a
-    /// perfectly good style — every part has a default — so it answers 200 and always did, and asserting a
-    /// refusal there would be asserting that a legitimate request fails.</para></summary>
+    ///</summary>
     [Test]
     [Arguments("/api/themes")]
     [Arguments("/api/themes/preview")]
@@ -73,8 +70,7 @@ public sealed class UnreadableBodyTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var resp = await client.PostAsync(
-            "/api/room-styles/preview-snapshot", Json("{\"roof\":{\"gableWindows\":null}}"));
+        var resp = await client.PutAsync(await ShellRouteAsync(client), Json("{\"roof\":{\"gableWindows\":null}}"));
         var body = await resp.Content.ReadFromJsonAsync<Refusal>();
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
@@ -89,7 +85,7 @@ public sealed class UnreadableBodyTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var resp = await client.PostAsync("/api/room-styles/preview-snapshot", Json(
+        var resp = await client.PutAsync(await ShellRouteAsync(client), Json(
             "{\"floor\":{\"kind\":\"solid\",\"id\":5},\"ceiling\":{\"kind\":\"solid\",\"id\":5},"
             + "\"wall\":{\"kind\":\"solid\",\"id\":4}}"));
         var body = await resp.Content.ReadFromJsonAsync<Refusal>();
@@ -202,4 +198,11 @@ public sealed class UnreadableBodyTests
 
     private sealed record Refusal(string Error, string Message, IReadOnlyList<FindingBody> Findings);
     private sealed record FindingBody(string Rule, string Message, string? Field);
+
+    private static async Task<string> ShellRouteAsync(HttpClient client)
+    {
+        var created = await client.PostAsync("/api/sketch", Json("{\"name\":\"shells\"}"));
+        var slug = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("slug").GetString();
+        return $"/api/map/{slug}/sketch/room-styles/wool";
+    }
 }

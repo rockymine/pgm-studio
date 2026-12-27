@@ -172,8 +172,8 @@ window.studio = {
 
   // Mount the library editor's 3-D view of the building it has open. Answers null when WebGL cannot run, so
   // the editor can say why instead of showing an empty box. The handle draws a preview's `columns` node.
-  async mountHouseIso(wrapEl) {
-    const mod = await import("/js/studio/bridge/house-iso-bridge.js");
+  async mountTurnableView(wrapEl) {
+    const mod = await import("/js/studio/bridge/turnable-view-bridge.js");
     return mod.mount(wrapEl);
   },
 

@@ -1,6 +1,6 @@
 {
   "summary": "A whole house style written out",
-  "route": "POST /api/room-styles/preview-snapshot",
+  "route": "PUT /api/map/{slug}/sketch/room-styles/{part}",
   "body": {
     "foundation": {
       "plate": { "extent": 1, "stack": { "ending": "hold", "bands": [

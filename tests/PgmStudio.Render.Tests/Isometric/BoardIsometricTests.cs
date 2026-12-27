@@ -71,6 +71,20 @@ public sealed class BoardIsometricTests
         return count;
     }
 
+    /// <summary>A picture with no name keeps no room for a caption, so the drawing fills a small card.</summary>
+    [Test]
+    public async Task A_picture_with_no_name_leaves_six_pixels_round_the_drawing()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(0, 0, 0, Stone);
+
+        var bare = PngReader.Decode(BoardIsometric.Isometric(world, 0, Scale, "")!);
+        var rows = Enumerable.Range(0, bare.Height).Where(y => Enumerable.Range(0, bare.Width)
+            .Any(x => bare.Rgba[((y * bare.Width) + x) * 4] != 0xF7)).ToList();
+
+        await Assert.That((rows[0], bare.Height - 1 - rows[^1])).IsEqualTo((6, 6));
+    }
+
     [Test]
     public async Task The_isometric_cannot_see_into_a_roofed_room()
     {

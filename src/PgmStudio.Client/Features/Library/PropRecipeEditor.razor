@@ -10,10 +10,7 @@
 <LibraryEditor Kind="Kind" Name="@draftName" NameChanged="SetName" Nests="false"
                Outline="Outline" Selected="@selected" OnSelect="Choose" Note="@note">
   <Preview>
-    @if (card is not null)
-    {
-      <figure class="theme-section-figure">@((MarkupString)card)</figure>
-    }
+    <TurnableView Preview="preview" />
   </Preview>
   <Fields>
     @if (tree is not null)

@@ -469,13 +469,12 @@ the one `HS4` pairs a head's stair and its slab fill by. The kinds are membershi
 thirteen stair ids, `slab` the three **single** slabs (a double slab is a full cube wearing the name), `log`
 the two id pairs the six woods split across.
 
-A room style previews in four views — the building standing up, and a plan, a section and a cutaway of it —
-and the editor shows them as the building over a row of the three cuts, because what a building looks like and
-how it is made are two questions. Any one can be asked for alone, which is the only way to read a cut at the
-size the stage can give it; the chips over the picture say which. A library card carries one picture alone — the textured view of the building where the studio has sprites, the
-section where it has not — since a grid of rows can afford one picture each and not a world each.
+A room style previews as the building standing up: the preview answers the stamped world's own per-column runs
+and the editor turns them in 3-D. A library card carries one picture of it: the textured view of the building
+where the studio has sprites, the isometric one where it has not, since a grid of rows can afford one picture
+each and not a world each.
 
-All four are drawn on the shell the `footprint` word names, asked in the dock at the foot of the stage rather
+The picture is drawn on the shell the `footprint` word names, asked in the dock at the foot of the stage rather
 than among the views: which view and at what proportion are two questions, and a row of nine capsules in one
 corner reads as one long list of neither. Neither is part of the building a map stamps. The view is the
 editor's alone; the footprint a house editor's dock chooses is the row's `footprint`, saved with it, and the
@@ -553,21 +552,17 @@ theme's outline row scrolls the fields column to that part's section and marks i
 that lands mid-column still says which row was asked for; each part carries the swatch of what it alone
 paints, from the same preview call the composed picture answers.
 
-**What the outline shows, the preview answers.** A style draws its plan and its section side by side; a house and a part draw the sample building four ways, and add a dock beneath the picture for the shell
-size — 6×6, 8×8, 10×15 or 16×16 — the sample stands on.
+**What the outline shows, the preview answers.** A style draws its plan and its section side by side. A house, a
+part, a tree and a boulder draw the sample standing in 3-D, and a house adds a dock beneath the picture for the
+shell size — 6×6, 8×8, 10×15 or 16×16 — the sample stands on.
 
-**Three of those four are pictures and the fourth is the building.** The plan, the section and the cutaway are
-SVG the server drew. What the building *looks like* is not drawn on the server at all: the preview answers the
-stamped world's own per-column runs and the browser meshes them into the same WebGL scene a plan and a sketch
-are turned in, so a house is drawn by the one renderer the studio has rather than by a second one free to
-disagree with it — and it **turns**, a quarter at a press, which is the whole reason a building is worth
-drawing in 3-D rather than in projection. It zooms the same way the sketch's preview does: the wheel at the
-pointer, a drag to pan, a double-click for the whole building. The turn sits over the picture and appears on hover, because the
-canvas fills its box and a control in the flow would push the box the scene measures. Where WebGL cannot run
-the box says so and the three cuts still read. A theme's preview is the single composed picture, the
-plateau its parts and edges finish. The chips above the picture and the dock beneath it answer different
-questions — which view, and what the view is taken over — so they sit in different chrome rather than one row
-of capsules answering neither clearly.
+**The browser draws it, not the server.** The preview answers the stamped world's own per-column runs and the
+browser meshes them into the same WebGL scene a plan and a sketch are turned in, so a thing is drawn by the one
+renderer the studio has and it **turns**, a quarter at a press. It zooms the same way the sketch's preview does:
+the wheel at the pointer, a drag to pan, a double-click for the whole of it. The turn sits over the picture and
+appears on hover, because the canvas fills its box and a control in the flow would push the box the scene
+measures. Where WebGL cannot run the box says so. A theme's preview is the single composed picture, the plateau
+its parts and edges finish.
 
 The draft **is the save request** — for a style, the material's own JSON node; for the rest, the request value
 itself — so the preview re-renders from the same value the save would post, and a picture cannot promise
@@ -697,8 +692,8 @@ maps" is the price of it rather than a gap. A style filled into another style is
 down: what was filled in is a copy, so editing the source afterwards does not reach it.
 
 **The 3-D view needs WebGL, and there is no fallback drawing.** A browser that cannot give the page a WebGL
-context gets a sentence in the box where the building would stand; the plan, section and cutaway are drawn on
-the server and are unaffected. A second, server-drawn isometric would be exactly the copy free to disagree
+context gets a sentence in the box where the building would stand; the library cards are drawn on the server
+and are unaffected. A second, server-drawn isometric would be exactly the copy free to disagree
 with the app that the live one exists to retire.
 
 A theme and a house's own proportions are still saved as stated — a style, a theme, and every knob that is

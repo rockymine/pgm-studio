@@ -30,7 +30,7 @@ public sealed class WorkedExampleTests
             if (route.EndsWith("/layers/{layerId}/shapes", StringComparison.Ordinal))
                 await client.PutAsync($"/api/map/{slug}/sketch/layers/island", new StringContent("{}", Encoding.UTF8, "application/json"));
             if (route.Contains("{shapeId}")) route = route.Replace("{shapeId}", await ShapeAsync(client, slug));
-            route = route.Replace("{slug}", slug).Replace("{layerId}", "island");
+            route = route.Replace("{slug}", slug).Replace("{layerId}", "island").Replace("{part}", "wool");
             if (route.Contains("/notes/{id}")) route = route.Replace("{id}", await NoteAsync(client, slug));
             if (route.EndsWith("/places/{id}/shape", StringComparison.Ordinal)) route = route.Replace("{id}", await PlaceAsync(client, slug));
             if (route.Contains("/changes/{number}")) route = route.Replace("{number}", await ChangeAsync(client, slug));
