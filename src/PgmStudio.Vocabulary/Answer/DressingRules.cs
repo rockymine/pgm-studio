@@ -144,7 +144,8 @@ public static class DressingRules
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
     /// <summary>The ground under a boulder is inclined more than 60 degrees at one of its columns.</summary>
-    /// <remarks>Move the boulder in <c>dressing.props</c>, or give a placement line of the same name that lets it stand.</remarks>
+    /// <remarks>Either move the boulder in <c>dressing.props</c>, or add a line named <c>boulder off steep ground</c> to
+    /// <c>dressing.placement</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 
