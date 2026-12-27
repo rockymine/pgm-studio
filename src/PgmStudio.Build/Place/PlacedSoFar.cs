@@ -24,6 +24,8 @@ public sealed class PlacedSoFar
             RulePolicy.Minimal ? 0 : PropLimits.StructureClearance, site.Ground.DrawnPieceIds);
         ways = new(site.Ways);
         Answers.AddRange(PropAnswers.Stranded(site));
+        foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
+            foreach (var row in PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines).Replaced) Lifted.Add((drawn, row));
     }
 
     /// <summary>The site the props are placed in.</summary>

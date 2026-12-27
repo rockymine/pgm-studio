@@ -72,6 +72,8 @@ public static class IntentWrite
     /// <param name="intent">The intent, every piece with an id.</param>
     public static Refusal? Unprojectable(Dict doc, MapIntent intent)
     {
+        var impossible = IntentCheck.Check(intent).Where(finding => finding.Rule is ExportRules.StartsWithTeams or ExportRules.TeamGoalWithoutTeams).ToList();
+        if (impossible.Count > 0) return new Refusal(422, "a map with starting points takes no team", impossible);
         try { IntentGenerator.Apply(doc, intent); return null; }
         catch (EditException fault) { return new Refusal(fault.Status, fault.Error, [fault.Finding]); }
     }
