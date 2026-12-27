@@ -24,12 +24,6 @@ public interface IOnLayer
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
 
-/// <summary>What a goal's sky marker states.</summary>
-/// <param name="Color">The colour of its wool.</param>
-/// <param name="Width">Its columns along x.</param>
-/// <param name="Depth">Its columns along z.</param>
-public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size);
-
 /// <summary>A score box and what stands round it.</summary>
 /// <param name="Size">The box, its width along the door.</param>
 /// <param name="Color">The colour of its floor.</param>

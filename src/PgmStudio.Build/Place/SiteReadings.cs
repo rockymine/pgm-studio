@@ -54,9 +54,6 @@ public static class SiteReadings
     public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => piece.Parent is not { } room ? new(piece.Settings!)
         : At(piece, ((Height.Absolute)site.Log.Listed(room)!.Placement.Height).Y + 1 + ((Height.Area)piece.Placement.Height).Difference, piece.Settings!);
 
-    /// <summary>A marker over the build height.</summary>
-    public static SiteReading OverBuildHeight(BuildSite site, Piece piece) => At(piece, site.MarkerFloor, piece.Settings!);
-
     /// <summary>The wall that stands round a score box.</summary>
     public static SiteReading ScoreBox(BuildSite site, Piece piece)
     {

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Build.Recipes.Cores;
 using PgmStudio.Build.Recipes.Destroyables;
@@ -49,7 +50,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Core, [typeof(CoreSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreSettings>(CoreRecipe.Build)),
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(ControlPointRecipe.Build), Reads: ControlPointSite.Read),
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(FlagPostRecipe.Build)),
-        new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(GoalRecipes.Marker), Reads: SiteReadings.OverBuildHeight),
+        new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(MarkerRecipe.Build), Reads: MarkerSite.Read),
         new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build)),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: SiteReadings.ScoreBox),
         new(PieceKinds.Paint, [typeof(MapPaint), typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),

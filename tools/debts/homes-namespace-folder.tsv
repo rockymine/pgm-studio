@@ -26,7 +26,6 @@ src/PgmStudio.Build/Place/RecipeOperations.cs	-	1
 src/PgmStudio.Build/Place/RecipeSettings.cs	-	1
 src/PgmStudio.Build/Place/Recipes/CaveRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/FluidRecipe.cs	-	1
-src/PgmStudio.Build/Place/Recipes/GoalRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ObserverRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/RimRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ScoreBoxRecipe.cs	-	1

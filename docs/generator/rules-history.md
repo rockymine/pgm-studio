@@ -760,7 +760,7 @@ disagree with the one that runs.
   is authored), so it sits out of build reach by construction. One marker per already-fanned goal
   entry — a wool room, a destroyable, a core, a point are each one list entry per symmetry-orbit image
   (`BoardCompiler` fans team-outer) — so a mirrored board's markers match without the stamper
-  (`GoalRecipes.Marker`) doing any orbit math of its own.
+  (`MarkerRecipe.Build`) doing any orbit math of its own.
 
   **Three of the four are a constant colour and the fourth changes.** A wool room's marker is the
   wool's own colour and a destroyable's or a core's is the owning team's, because those goals belong

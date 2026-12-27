@@ -662,7 +662,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 | `WoolSpawnRecipe.Build` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
 | `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the decoration |
-| `GoalRecipes.Marker` | `marker` | `marker` of the goal |
+| `MarkerRecipe.Build` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
 | `PadRecipe.Build` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
