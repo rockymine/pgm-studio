@@ -89,6 +89,27 @@ public sealed class BiomeRuleTests
     }
 
     [Test]
+    public async Task A_crown_over_the_void_takes_the_biome_of_its_rule_on_every_image()
+    {
+        const string shore = """
+            {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+                {"id":"land","type":"rectangle","operation":"add","min_x":4,"min_z":4,"max_x":24,"max_z":24,"floor":0,"height":8}],
+                "groups":[{"id":"half","mirrors":true,"shapeIds":["land"]}]}}],
+             "dressing":{"props":[{"kind":"tree","id":"oak","x":22,"z":12,"species":"oak","height":9,"seed":4}]},
+             "paint":[{"id":"forest","biome":{"kind":"solid","id":4},
+                       "outline":{"type":"rectangle","min_x":12,"min_z":0,"max_x":40,"max_z":28}}]}
+            """;
+        var world = Build(shore).World;
+        var hanging = world.Columns.Where(column => column.X >= 24
+            && Enumerable.Range(0, 64).Any(y => world.GetBlock(column.X, y, column.Z).Id != 0)).ToList();
+
+        await Assert.That(hanging).IsNotEmpty();
+        await Assert.That(hanging.All(column => world.GetBiome(column.X, column.Z) == Biome.Forest)).IsTrue();
+        await Assert.That(hanging.All(column => world.GetBiome(-column.X - 1, -column.Z - 1) == Biome.Forest)).IsTrue();
+    }
+
+    [Test]
     public async Task A_biome_field_the_studio_cannot_read_is_refused_by_its_path()
     {
         var findings = MaterialCheck.Check(Layout("""{"id":"bad","biome":{"id":4}}"""));

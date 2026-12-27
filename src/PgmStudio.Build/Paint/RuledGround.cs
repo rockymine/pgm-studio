@@ -105,6 +105,9 @@ public sealed class RuledGround
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
+    /// <summary>The columns that have ground.</summary>
+    public IEnumerable<Column> Cells => columns.Keys;
+
     /// <summary>The columns where the masks of <paramref name="rule"/> hold at a course it reaches, covered or not.</summary>
     public IReadOnlyList<Column> Taking(PaintRule rule)
     {

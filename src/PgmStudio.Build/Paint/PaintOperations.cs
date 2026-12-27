@@ -41,7 +41,11 @@ public static class PaintOperations
                 continue;
             }
             if (rule.Biome is { } biome)
+            {
+                site.BiomeRules.Add(rule);
+                site.BiomeGround.UnionWith(ground.Cells);
                 foreach (var column in ground.Taking(rule)) site.RuledBiomes[column] = biome.At(site.Around.SampleOf(column.X, column.Z));
+            }
             if (rule.Material is null) continue;
             var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
             if (rule.Hall is { } named && laid.Count == 0)
@@ -67,8 +71,23 @@ public static class PaintOperations
     public static void Biome(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
+        TintColumnsWithoutGround(site);
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column =>
             site.RuledBiomes.TryGetValue(column, out var ruled) ? ruled : field.At(sampleOf(column.X, column.Z)));
+    }
+
+    private static void TintColumnsWithoutGround(BuildSite site)
+    {
+        if (site.BiomeRules.Count == 0) return;
+        var around = site.Around;
+        var rules = site.BiomeRules.Select(rule => (Field: rule.Biome!, Masks: (IReadOnlyList<Mask>)[.. rule.Masks.Select(mask => mask.Read(around))])).ToList();
+        foreach (var column in site.World.Columns.Where(column => !site.BiomeGround.Contains(column)))
+        {
+            var sample = around.SampleOf(column.X, column.Z);
+            var position = new MaskPosition(column, sample, 0, Around: around).At(0);
+            foreach (var (field, masks) in rules)
+                if (Mask.AllHold(masks, in position)) site.RuledBiomes[column] = field.At(sample);
+        }
     }
 
     private static void Label(BuildSite site, PaintRule rule, IReadOnlyList<Piece> pieces, RuledGround ground, ILookup<int, LaidBlock> laid)

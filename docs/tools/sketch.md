@@ -2145,7 +2145,8 @@ Example: [`scree-shore-and-adit-paint`](../examples/sketch/scree-shore-and-adit-
 
 **A rule may state a `biome`, with a `material` or without one.** It takes the form of the map's biome, so `{"kind":
 "solid", "id": 4}` is a forest. Its columns take that biome, and the others keep the map's. A column takes it where the
-masks hold at a block the rule reaches, so under water, under a tree and on a shape with a `material` of its own too. A
+masks hold at a block the rule reaches, so under water, under a tree and on a shape with a `material` of its own too.
+A column without ground, such as one under a crown over the void, is asked at its lowest course, 0. A
 rule on a house or a hall takes none. The inspector does not offer the field.
 
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
