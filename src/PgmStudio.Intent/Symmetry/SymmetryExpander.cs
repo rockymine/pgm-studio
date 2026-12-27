@@ -23,6 +23,7 @@ public static class SymmetryExpander
             {
                 ControlPoints = FillControlPoints(intent.ControlPoints, teams, fold),
                 Flags = FillFlags(intent.Flags, teams, fold),
+                Spawners = FillSpawners(intent.Spawners, fold),
             };
         var structures = intent.Structures;
         intent = PieceNames.Assign(intent);
@@ -44,6 +45,7 @@ public static class SymmetryExpander
             Structures = FillStructures(structures, intent.Structures, fold),
             ScoreBoxes = FillScoreBoxes(intent.ScoreBoxes, teams, fold),
             Zones = FillZones(intent.Zones, teams, fold),
+            Spawners = FillSpawners(intent.Spawners, fold),
         };
     }
 

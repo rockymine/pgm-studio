@@ -335,4 +335,27 @@ public sealed class SymmetryExpanderTests
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(1);
     }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_spawner_stated_once_stands_on_both_sides(bool stated)
+    {
+        var intent = new MapIntent
+        {
+            Teams = TwoTeams(),
+            Symmetry = new Fold(FoldMode.Rot180),
+            Spawns = stated
+                ? [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }]
+                : [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 8, -4) }],
+            Spawners = [new SpawnerIntent { Id = "iron", At = new Pt(20, 12, 6), Drops = [new SpawnerDrop("iron ingot")] }],
+        };
+
+        var once = SymmetryExpander.Expand(intent);
+        var twice = SymmetryExpander.Expand(once);
+
+        await Assert.That(once.Spawners!.Count).IsEqualTo(2);
+        await Assert.That(twice.Spawners!.Count).IsEqualTo(2);
+    }
+
 }
