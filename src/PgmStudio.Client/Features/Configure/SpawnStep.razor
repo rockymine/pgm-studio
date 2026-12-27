@@ -8,16 +8,20 @@
 <Workspace>
 
   <Sidebar>
-      <Section Title="Spawns" Description="Click an island with the point tool to place a spawn. Every other team gets a symmetry copy.">
+      <Section Title="@(Alone ? "Starting points" : "Spawns")" Description="@(Alone ? "Click an island with the point tool to add a starting point. The export adds its symmetry copies." : "Click an island with the point tool to place a spawn. Every other team gets a symmetry copy.")">
         <div class="panel-list">
-          @if (spawns.Count == 0) { <EmptyState>No spawns yet. Click an island with the point tool.</EmptyState> }
+          @if (spawns.Count == 0 && Alone) { <EmptyState>No starting points yet. Click an island with the point tool.</EmptyState> }
+          @if (spawns.Count == 0 && !Alone) { <EmptyState>No spawns yet. Click an island with the point tool.</EmptyState> }
           @foreach (var s in spawns)
           {
             <ListRow Compact Selected="selectedKey == s.Key" @key="s.Key" OnClick="() => SelectSpawn(s.Key)">
               <span class="list-swatch" style="--swatch: @Hex(s.Team)"></span>
               <span class="geo-type-icon"><i data-lucide="@PointIcon"></i></span>
               <span class="list-label">@SpawnName(s)</span>
-              <Badge Class="@(s.Authored ? "badge--success" : "badge--dim")">@(s.Authored ? "Main" : "Copy")</Badge>
+              @if (!Alone)
+              {
+                <Badge Class="@(s.Authored ? "badge--success" : "badge--dim")">@(s.Authored ? "Main" : "Copy")</Badge>
+              }
             </ListRow>
           }
           @if (observer is not null)
@@ -46,14 +50,14 @@
   <Inspector>
       @if (Selected is { } sel)
       {
-        <Section @key="sel.Key" Description="@(IsObserver(sel) ? "Where observers wait before the match. Moving it turns it to face a team spawn." : "Every team's spawn shares its height. Moving it turns it to face the mid.")">
+        <Section @key="sel.Key" Description="@(IsObserver(sel) ? "Where observers wait before the match. Moving it turns it to face a spawn." : IsStart(sel) ? "A player appears at one of the starting points. Moving it turns it to face the mid." : "Every team's spawn shares its height. Moving it turns it to face the mid.")">
           <Header>
             <DetailHeader Icon="@PointIcon" IconMuted Label="@SpawnName(sel)">
               @if (IsObserver(sel))
               {
                 <Badge Kind="dim">Default</Badge>
               }
-              else
+              else if (!IsStart(sel))
               {
                 <Badge Class="@(sel.Authored ? "badge--success" : "badge--dim")">@(sel.Authored ? "Main" : "Copy")</Badge>
               }
@@ -61,7 +65,7 @@
           </Header>
           <ChildContent>
           <div class="section-body">
-            @if (!IsObserver(sel))
+            @if (!IsObserver(sel) && !IsStart(sel))
             {
               <Readout>Owned by @TeamName(sel.Team).</Readout>
             }
@@ -81,6 +85,10 @@
           </div>
           </ChildContent>
         </Section>
+        @if (IsStart(sel))
+        {
+          <InspectorDelete Title="Delete this starting point" OnClick="() => RemoveStart(sel)" />
+        }
       }
       else
       {

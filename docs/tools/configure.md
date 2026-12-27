@@ -230,6 +230,11 @@ next, and the row offers only the colours no team holds. Recolouring a team afte
 id, the auto-derived name, the island tags and every `team` or `owner` an intent slice states, wherever it is
 nested. Two teams cannot share an id, so a colour whose id another team already holds recolours alone.
 
+**Everyone alone** is the other choice of that step, and it states a free for all (`docs/pgm/match.md` §8). It
+takes the teams, their spawns and the island tags out of the intent, and the same size field sets the players.
+The spawn step then holds starting points: each click adds one, the inspector moves or deletes it, and its
+symmetry copies are drawn but not stored, since the export adds them. The protection step draws nothing.
+
 **Spawns** drops team 0's spawn with the point tool and orbit-fills the rest, reassigning each copy by
 the island it actually lands in — so a slightly-off rotation still gives the right team its own spawn. The
 **observer spawn is placed here too**, as a spawn like any other, and it matters because it is the one thing
@@ -540,8 +545,9 @@ limit*: *Goals then score* (the team furthest along its goals, then the higher s
 score* or *Tie*. *Respawn* is the *Respawn time*, *Auto respawn*, *Spectate while dead* and the *Lives* a blitz
 gives. *Combat* is *Rage* and the *Kill height* a player falls into the void below. A blank field is the map's
 own default — the score limit the generator derives from the goals, no time limit, two seconds, no lives,
-no rage and the world's own void — so the phase never holds the rail back, and a blank field is removed from the
-intent rather than written.
+no rage and the world's own void — so the phase never holds the rail back. A field never filled in is left out
+of the intent. A time limit, a respawn, lives or rage that was stated and is then cleared is written as off, since
+leaving it out would keep what the map already has.
 
 ### Export — Checks · All regions · map.xml
 

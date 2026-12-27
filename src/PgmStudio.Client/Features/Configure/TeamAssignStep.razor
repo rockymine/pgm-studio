@@ -23,6 +23,15 @@
         </SmartSuggestion>
       }
 
+      <Section Title="Who plays" Description="@WhoPlaysNote">
+        <div class="filter-group-options">
+          <Chip Active="!Alone" Disabled="WriteReason is not null" OnClick="() => SetAlone(false)">Teams</Chip>
+          <Chip Active="Alone" Disabled="WriteReason is not null || (!Alone && TeamGoals.Count > 0)" OnClick="() => SetAlone(true)">Everyone alone</Chip>
+        </div>
+      </Section>
+
+      @if (!Alone)
+      {
       <Section Title="Teams" Description="@(teams.Count > 0 && SuggestedCount > 0 ? "Set up the first team. Every other team gets a symmetry copy." : null)">
         <ChildContent>
         <div class="panel-list">
@@ -78,9 +87,11 @@
         </ChildContent>
       </Section>
 
+      }
+
       <Section Title="Size and kit" Writes>
         <div class="section-body">
-          <Field Label="Team size" Unit="players">
+          <Field Label="@(Alone ? "Players" : "Team size")" Unit="@(Alone ? null : "players")">
             <NumberField Value="maxPlayers" ValueChanged="SetMaxPlayers" Min="1" />
           </Field>
           <Field Label="Spawn kit" Note="The studio sets it.">
@@ -128,7 +139,14 @@
       {
         <Section>
           <DetailHeader Icon="users" IconMuted Label="Teams" />
-          <EmptyState>No team selected. Pick one to edit its name and colour.</EmptyState>
+          @if (Alone)
+          {
+            <EmptyState>No teams. Every player plays alone.</EmptyState>
+          }
+          else
+          {
+            <EmptyState>No team selected. Pick one to edit its name and colour.</EmptyState>
+          }
         </Section>
       }
   </Inspector>

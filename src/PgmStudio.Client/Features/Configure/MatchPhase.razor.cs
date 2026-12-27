@@ -7,9 +7,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 
-// Match phase body: edits the intent's match members: scoreLimit, timeLimit, respawn, lives, rage and killHeight.
-// A member left at the board's own default is removed rather than written, so the generator's default applies
-// (docs/pgm/match.md §7). Edits patch the cascaded wizard's working Intent and mark it dirty.
+/// <summary>The Match step: a cleared rule is written as off.</summary>
 public partial class MatchPhase
 {
     [CascadingParameter] public ConfigureTool Wizard { get; set; } = default!;
@@ -56,12 +54,13 @@ public partial class MatchPhase
     {
         var intent = Wizard.Intent;
         Set("scoreLimit", scoreLimit);
-        intent["timeLimit"] = duration.Length > 0 ? new JsonObject { ["duration"] = duration, ["result"] = result } : null;
-        Set("lives", lives is > 0 ? lives : null);
-        intent["rage"] = rage ? true : null;
+        intent["timeLimit"] = duration.Length > 0 ? new JsonObject { ["duration"] = duration, ["result"] = result }
+            : intent["timeLimit"] is null ? null : new JsonObject { ["duration"] = "" };
+        Set("lives", lives is > 0 ? lives : intent["lives"] is null ? null : 0);
+        intent["rage"] = rage ? true : intent["rage"] is null ? null : false;
         intent["respawn"] = delay.Length > 0 || auto || spectate
             ? new JsonObject { ["delay"] = delay, ["auto"] = auto, ["spectate"] = spectate }
-            : null;
+            : intent["respawn"] is null ? null : new JsonObject();
         Set("killHeight", killHeight);
         Wizard.MarkDirty();
 

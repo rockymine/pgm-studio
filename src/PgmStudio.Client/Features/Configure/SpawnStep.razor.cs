@@ -14,11 +14,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 
-// Teams · spawn step: the point tool drops team 0's spawn; the rest are orbit-filled from the confirmed
-// symmetry. Placement is island-aware — the clicked island's team (from the team-assignment step's
-// islandTeams) owns the spawn, and each orbit-filled spawn is reassigned by the island it lands in (so a
-// slightly-off rotation still lands on the right team). The select tool picks a placed marker to inspect
-// it; the reused side-view sets each spawn's Y on its terrain. Writes the intent's spawns slice.
+/// <summary>The spawn step: team spawns with their symmetry copies, or starting points where everyone plays alone.</summary>
 public partial class SpawnStep
 {
     // Sidebar/inspector icon for a spawn — the canonical point icon, kept in sync with the region tree.
@@ -44,11 +40,22 @@ public partial class SpawnStep
     private const string ObserverId = "__observer__";
     private const string ObserverHex = "#e2e8f0";   // neutral (spectator) marker colour
 
+    private const string StartTeam = "__start__";
+    private const string StartHex = "#facc15";
+
+    private bool Alone => Wizard.Intent["starts"] is JsonArray;
+    private static bool IsStart(Spawn s) => s.Team == StartTeam;
+
     private string Slug => Wizard.Slug;
     private Spawn? Selected => selectedKey == ObserverId ? observer : spawns.FirstOrDefault(s => s.Key == selectedKey);
     private static bool IsObserver(Spawn s) => s.Team == ObserverId;
     private Ctx.Team? TeamOf(string id) => teams.FirstOrDefault(t => t.Id == id);
-    private string Hex(string teamId) => teamId == ObserverId ? ObserverHex : GameColors.ChatHex(TeamOf(teamId)?.Color ?? "");
+    private string Hex(string teamId) => teamId switch
+    {
+        ObserverId => ObserverHex,
+        StartTeam => StartHex,
+        _ => GameColors.ChatHex(TeamOf(teamId)?.Color ?? ""),
+    };
     private string TeamName(string id) => id == ObserverId ? "Observer" : TeamOf(id)?.Name ?? id;
 
     protected override async Task OnInitializedAsync()
@@ -69,11 +76,11 @@ public partial class SpawnStep
         foreach (var (island, team) in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[island] = team;
         stated = Ctx.FoldOf(Wizard.Intent);
         spawns.Clear();
-        if (Wizard.Intent["spawns"] is JsonArray sp)
+        if (Wizard.Intent[Alone ? "starts" : "spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
             {
                 var pt = s["point"] as JsonObject;
-                spawns.Add(new Spawn { Team = Ctx.S(s, "team"), X = Ctx.D(pt, "x"), Y = Ctx.D(pt, "y"), Z = Ctx.D(pt, "z"), Yaw = Ctx.D(s, "yaw") });
+                spawns.Add(new Spawn { Team = Alone ? StartTeam : Ctx.S(s, "team"), Authored = Alone, X = Ctx.D(pt, "x"), Y = Ctx.D(pt, "y"), Z = Ctx.D(pt, "z"), Yaw = Ctx.D(s, "yaw") });
             }
         Rekey();
         if (spawns.Count > 0) spawns[0].Authored = true;   // the placed one (heuristic on reload)
@@ -86,6 +93,11 @@ public partial class SpawnStep
     // Each spawn's stem, a team's spawns numbered in the order they are listed.
     private void Rekey()
     {
+        if (Alone)
+        {
+            for (var i = 0; i < spawns.Count; i++) spawns[i].Key = $"start-{i + 1}";
+            return;
+        }
         foreach (var (spawn, stem) in spawns.Zip(SpawnNames.Stems(spawns.Select(s => s.Team)))) spawn.Key = stem;
     }
 
@@ -117,6 +129,17 @@ public partial class SpawnStep
             RecomputeObserverYaw();
             WriteIntent(); await PaintSpawns(); return;
         }
+        if (Alone)
+        {
+            var added = new Spawn { Team = StartTeam, X = x, Z = z, Y = await StandingYAsync(x, z) ?? 0, Authored = true };
+            var (mx, mz) = MapMiddle();
+            added.Yaw = Math.Round(Heading.YawTo(x, z, mx, mz), 1);
+            spawns.Add(added);
+            Rekey();
+            RecomputeObserverYaw();
+            selectedKey = added.Key;
+            WriteIntent(); await PaintSpawns(); return;
+        }
         var team0 = Ctx.IslandTeamAt(x, z, islands, islandTeams) ?? Selected?.Team ?? teams.FirstOrDefault()?.Id;
         if (team0 is null) return;
         // Stand the spawn on the clicked column's terrain; the orbit shares it (symmetric terrain).
@@ -129,7 +152,17 @@ public partial class SpawnStep
 
     // Select tool → pick a spawn marker, whose id is the spawn's key; clicking empty (null) deselects.
     private void OnCanvasSelect(string? id) =>
-        selectedKey = id == ObserverId && observer is not null ? ObserverId : spawns.FirstOrDefault(s => s.Key == id)?.Key;
+        selectedKey = id == ObserverId && observer is not null ? ObserverId : spawns.FirstOrDefault(s => s.Key == id?.Split('~')[0])?.Key;
+
+    private async Task RemoveStart(Spawn s)
+    {
+        spawns.Remove(s);
+        Rekey();
+        selectedKey = spawns.LastOrDefault()?.Key;
+        RecomputeObserverYaw();
+        WriteIntent();
+        await PaintSpawns();
+    }
 
     // Rebuild the spawn list from team0's authored point: drop it at (x,y,z) and orbit-fill the rest by the
     // confirmed symmetry, each orbit spawn reassigned by the island it lands in. The orbit sits on symmetric
@@ -191,6 +224,7 @@ public partial class SpawnStep
     private string SpawnName(Spawn s)
     {
         if (IsObserver(s)) return "Observer spawn";
+        if (IsStart(s)) return $"Start {spawns.IndexOf(s) + 1}";
         var ordinal = spawns.Where(other => other.Team == s.Team).ToList().IndexOf(s) + 1;
         return ordinal <= 1 ? $"{TeamName(s.Team)} spawn" : $"{TeamName(s.Team)} spawn {ordinal}";
     }
@@ -207,7 +241,7 @@ public partial class SpawnStep
     // they share the same height (propagate across the group); the observer owns its own Y.
     private void SetY(Spawn s, int y)
     {
-        if (IsObserver(s)) s.Y = y;
+        if (IsObserver(s) || IsStart(s)) s.Y = y;
         else foreach (var sp in spawns) sp.Y = y;
         WriteIntent();
     }
@@ -230,6 +264,20 @@ public partial class SpawnStep
             {
                 if (await SeatedYAsync(s.X, s.Z, refY) is { } observerY) s.Y = observerY;   // the observer owns its own height
                 RecomputeObserverYaw();   // moving it re-aims at the team spawn (manual yaw edits stick)
+            }
+            WriteIntent();
+            await PaintSpawns();
+            return;
+        }
+        if (IsStart(s))
+        {
+            switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "yaw": s.Yaw = v; break; }
+            if (axis is "x" or "z")
+            {
+                if (await SeatedYAsync(s.X, s.Z, refY) is { } startY) s.Y = startY;
+                var (mx, mz) = MapMiddle();
+                s.Yaw = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
+                RecomputeObserverYaw();
             }
             WriteIntent();
             await PaintSpawns();
@@ -267,14 +315,21 @@ public partial class SpawnStep
         // entry it replaces rather than built from scratch (IntentSlice), a team's n-th spawn onto its n-th entry.
         var carry = IntentSlice.SpawnCarrier(Wizard.Intent);
 
-        Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
-        {
-            var o = carry(s.Key);
-            o["team"] = s.Team;
-            o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
-            o["yaw"] = s.Yaw;
-            return (JsonNode)o;
-        }).ToArray());
+        if (Alone)
+            Wizard.Intent["starts"] = new JsonArray(spawns.Select(s => (JsonNode)new JsonObject
+            {
+                ["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z },
+                ["yaw"] = s.Yaw,
+            }).ToArray());
+        else
+            Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
+            {
+                var o = carry(s.Key);
+                o["team"] = s.Team;
+                o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
+                o["yaw"] = s.Yaw;
+                return (JsonNode)o;
+            }).ToArray());
         if (observer is { } o)
         {
             var stated = Wizard.Intent["observer"] as JsonObject ?? [];
@@ -291,6 +346,13 @@ public partial class SpawnStep
     {
         if (canvas is null) return;
         var markers = spawns.Select(s => Marker(s, s.Authored)).ToList();
+        if (Alone && stated is not null)
+            foreach (var s in spawns)
+                for (var k = 1; k < stated.Order; k++)
+                {
+                    var (x, z) = stated.Point(s.X, s.Z, k);
+                    markers.Add(CanvasShapes.Marker($"{s.Key}~{k}", Ctx.Snap(x), Ctx.Snap(z), StartHex, $"{SpawnName(s)} copy", false));
+                }
         if (observer is { } o) markers.Add(Marker(o, primary: true));   // the observer always shows bright
         await canvas.SetAuthorRegionsAsync(markers);
     }

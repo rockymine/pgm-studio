@@ -290,4 +290,17 @@ public sealed class IntentWriteTests
         await Assert.That((int)twice.StatusCode).IsEqualTo(409);
         await Assert.That(await twice.Content.ReadAsStringAsync()).Contains("RQ5");
     }
+
+    [Test]
+    public async Task Starting_points_beside_a_wool_are_refused_by_the_rule_that_names_them()
+    {
+        var (client, slug) = await MapWithAnAuthorAsync();
+
+        var answer = await PutIntentAsync(client, $"/api/map/{slug}/intent",
+            """{"starts":[{"point":{"x":0.5,"y":8,"z":0.5}}],"wools":[{"owner":"red-team","color":"red"}]}""");
+        var body = await answer.Content.ReadAsStringAsync();
+
+        await Assert.That((int)answer.StatusCode).IsEqualTo(422).Because(body);
+        await Assert.That(body).Contains("EX15");
+    }
 }
