@@ -2108,7 +2108,7 @@ public sealed class DecoratorTests
         // Standing, and the carve — four courses, one past the settle depth — reported as the one complaint.
         var dug = tally.Declines.Single();
         await Assert.That(dug.Rule).IsEqualTo(DressingRules.SiteDug);
-        await Assert.That(dug.Message).Contains("4 blocks deep");
+        await Assert.That(dug.Message).Contains("rises 4 blocks to (16, 16)");
         // The mound is gone from the interior: the column that stood four courses over the floor is open air.
         for (var y = 9; y <= 11; y++)
             await Assert.That(world.GetBlock(20, y, 20).Id).IsEqualTo(Blocks.Air);
@@ -2143,11 +2143,11 @@ public sealed class DecoratorTests
     /// <summary><b>A house dug into a pit says how deep it dug, past the depth a house settles by.</b> It
     /// seats one course under the lowest column of its footprint and clears every other column down to that
     /// floor, so one low cell takes its depth out of the whole plan — too shallow for <c>DR-SLOPE</c> to
-    /// refuse. A carve of <see cref="DressingLimits.SettleDepth"/> is silent and one block more is the
+    /// refuse. A carve of <see cref="SlopeCriteria.SettleMost"/> is silent and one block more is the
     /// complaint carrying it.</summary>
     [Test]
-    [Arguments(DressingLimits.SettleDepth, false)]
-    [Arguments(DressingLimits.SettleDepth + 1, true)]
+    [Arguments(SlopeCriteria.SettleMost, false)]
+    [Arguments(SlopeCriteria.SettleMost + 1, true)]
     public async Task A_house_seated_in_a_pit_reports_the_ground_it_dug_out_past_the_settle_depth(int pitDepth, bool reported)
     {
         var (world, top) = Plateau();
@@ -2169,7 +2169,7 @@ public sealed class DecoratorTests
         }
         await Assert.That(dug.Count).IsEqualTo(1);
         await Assert.That(dug[0].Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(dug[0].Message).Contains($"{pitDepth} blocks deep at (10, 16), more than 3 blocks, with its floor at y{7 - pitDepth}");
+        await Assert.That(dug[0].Message).Contains($"rises {pitDepth} blocks to (10, 16), at most 3");
     }
 
     /// <summary>On level ground the seat's own course down removes nothing, and nothing is reported.</summary>
@@ -2206,7 +2206,7 @@ public sealed class DecoratorTests
         await Assert.That(buried.Houses).IsEqualTo(0);
         var drop = buried.Declines.Single();
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.SiteNotLevel);
-        await Assert.That(drop.Message).Contains("rises 12 blocks across its footprint");
+        await Assert.That(drop.Message).Contains("rises 12 blocks to (20, 16)");
 
         // The same house on level ground stands: the rule is about the site, not about the building.
         var (flat, flatTop) = Plateau();

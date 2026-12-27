@@ -74,6 +74,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Greatest), MeasureUnit.Blocks, LogQuestion.Owner, typeof(HeightDifference), nameof(HeightDifference.OverCourse), BuiltReadings.HighestOver),
         new(new(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Greatest), MeasureUnit.Blocks, LogQuestion.Digger, typeof(HeightDifference), nameof(HeightDifference.CutAway), BuiltReadings.CutAway),
         new(new(MeasureName.HeightDifference, MeasureWay.Underneath, MeasureValue.Greatest), MeasureUnit.Degrees, LogQuestion.Owner, typeof(HeightDifference), nameof(HeightDifference.Slope), BuiltReadings.Slope),
+        new(new(MeasureName.HeightDifference, MeasureWay.Underneath, MeasureValue.Spread), MeasureUnit.Blocks, LogQuestion.Owner, typeof(HeightDifference), nameof(HeightDifference.Rise), BuiltReadings.Rise),
         new(new(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Count), MeasureUnit.Columns, LogQuestion.Owner, typeof(Lookout), nameof(Lookout.Rise), SightReadings.Platform),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Greatest), MeasureUnit.Blocks, LogQuestion.Owner, typeof(HeightDifference), nameof(HeightDifference.Beside), BuiltReadings.OverTheGroundBeside),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Least, MeasuredPlaces.LandBeside), MeasureUnit.Blocks, LogQuestion.Owner, typeof(VoidGoals), nameof(VoidGoals.Of), VoidGoalReadings.OverLand),

@@ -127,7 +127,8 @@ public static class Questions
     }
 
     private static bool LevelEnough(Placing asked) =>
-        Decides(asked, asked.Buildings.Select(seat => seat.Declines(asked.Remarks)).FirstOrDefault(decline => decline is not null));
+        Decides(asked, asked.Buildings.Select(seat => seat.Fails(SlopeCriteria.HouseNotBuried))
+            .FirstOrDefault(found => found is not null && TurnsAway(found, asked.Remarks, out _)));
 
     private static bool KeepsTheWay(Placing asked)
     {
@@ -145,7 +146,7 @@ public static class Questions
 
     private static bool Digs(Placing asked)
     {
-        if (asked.Buildings.Select(seat => seat.Digs(asked.Site.World)).MaxBy(digging => digging.Deepest) is { Complaint: { } deep }) asked.Remarks.Add(deep);
+        if (asked.Buildings.MaxBy(seat => seat.Rise)!.Fails(SlopeCriteria.HouseNotDugDeep) is { } deep) asked.Remarks.Add(deep);
         return true;
     }
 

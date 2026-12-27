@@ -42,7 +42,7 @@ public sealed class HouseSiteTests
 
         await Assert.That((site.FloorY, site.Rise)).IsEqualTo((7, 2));
         await Assert.That(dig.Removed.Count).IsEqualTo(3 * 5 * 2);
-        await Assert.That((dig.Deepest, dig.Complaint)).IsEqualTo((2, (Finding?)null));
+        await Assert.That((dig.Deepest, site.Fails(SlopeCriteria.HouseNotDugDeep))).IsEqualTo((2, (Finding?)null));
         await Assert.That(world.GetBlock(14, 9, 12).Id).IsEqualTo(Blocks.Dirt);
     }
 
@@ -50,10 +50,10 @@ public sealed class HouseSiteTests
     public async Task A_site_dug_deeper_than_a_building_settles_is_a_complaint_at_its_deepest_column()
     {
         var ground = Ground(x => x < 16 ? 8 : 12);
-        var dig = HouseSite.Of(new DressingContext(ground, [Hut]), Copy)!.Digs(Filled(ground));
+        var dig = HouseSite.Of(new DressingContext(ground, [Hut]), Copy)!.Fails(SlopeCriteria.HouseNotDugDeep)!;
 
-        await Assert.That((dig.Complaint!.Rule, dig.Complaint.Severity)).IsEqualTo((DressingRules.SiteDug, (Severity?)Severity.Complaint));
-        await Assert.That(dig.Complaint.Message).Contains("4 blocks deep at (16, 10)");
+        await Assert.That((dig.Rule, dig.Severity)).IsEqualTo((DressingRules.SiteDug, (Severity?)Severity.Complaint));
+        await Assert.That(dig.Message).Contains("rises 4 blocks to (16, 10)");
     }
 
     [Test]

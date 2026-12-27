@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
@@ -46,15 +47,17 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     public IReadOnlyList<Column> Covered { get; } =
         [.. Plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, Stated.Style).Cells()).Distinct()];
 
-    /// <summary>Why the ground rises too far for the building, or null; <paramref name="remarks"/> takes what only complains.</summary>
-    public Finding? Declines(List<Finding> remarks)
-    {
-        var buries = SiteLevel.Limit(Stated.Style);
-        return Rise >= buries && TurnsAway(Said(DressingRules.SiteNotLevel,
-                $"stands on ground that rises {Wording.Count(Rise, "block", "blocks")} across "
-                + $"its footprint, at least {Wording.Count(buries, "block", "blocks")}"), remarks, out var notLevel)
-            ? notLevel : null;
-    }
+    /// <summary>What <paramref name="criterion"/> says of the ground under its walls, or null where it holds.</summary>
+    public Finding? Fails(Criterion criterion) => Fails(criterion, Plan, Stated.Style, ((HouseProp)Piece.Settings!).Id, Ground);
+
+    /// <summary>What <paramref name="criterion"/> says of the ground under <paramref name="plan"/>, or null.</summary>
+    /// <param name="criterion">The criterion asked.</param>
+    /// <param name="plan">The plan of the walls.</param>
+    /// <param name="style">The house's style, which gives its height.</param>
+    /// <param name="name">What the finding calls the house.</param>
+    /// <param name="ground">The first course of air over each column.</param>
+    public static Finding? Fails(Criterion criterion, BuildingPlan plan, HouseStyle style, string name, IReadOnlyDictionary<Column, int> ground) => StatedCheck.Declines(criterion,
+        new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: name, Top: SiteLevel.Limit(style), Covers: Columns.Of(plan.Cells)), ground);
 
     /// <summary>What levelling the site takes out: every course over its floor that ground stands in.</summary>
     public SiteDig Digs(VoxelWorld world)
@@ -90,13 +93,4 @@ public sealed record SiteDig(HouseSite Site, IReadOnlyList<BlockPlace> Cleared, 
 
     /// <summary>The most blocks one column loses.</summary>
     public int Deepest => columns.Select(column => column.Count()).DefaultIfEmpty().Max();
-
-    private Column DeepestAt => columns.First(column => column.Count() == Deepest).Key;
-
-    /// <summary>The complaint about a site dug deeper than a building settles, or null.</summary>
-    public Finding? Complaint => Deepest <= DressingLimits.SettleDepth ? null : Site.Said(DressingRules.SiteDug,
-        $"digs its site {Wording.Count(Deepest, "block", "blocks")} deep at "
-        + $"({DeepestAt.X}, {DeepestAt.Z}), more than {DressingLimits.SettleDepth} blocks, with its floor "
-        + $"at y{Site.FloorY}, {Wording.Count(columns.Count, "column", "columns")} carved and "
-        + $"{Wording.Count(Removed.Count, "block", "blocks")} of ground removed") with { Severity = Severity.Complaint };
 }

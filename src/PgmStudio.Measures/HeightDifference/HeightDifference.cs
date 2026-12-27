@@ -40,6 +40,13 @@ public static class HeightDifference
     public static int Slope(IReadOnlyDictionary<Column, int> surface, ColumnRect footprint) =>
         SurfaceGradient.Degrees(surface, footprint.Centre.X, footprint.Centre.Z, Math.Max(SurfaceGradient.Window, footprint.ShortSide / 2));
 
+    /// <summary>The lowest and the highest ground under <paramref name="cells"/> and the first place it is highest, or null where there is none.</summary>
+    public static (int Lowest, int Highest, BlockPlace At)? Rise(IReadOnlyDictionary<Column, int> surface, IEnumerable<Column> cells)
+    {
+        var under = cells.Where(surface.ContainsKey).Select(cell => new BlockPlace(cell.X, surface[cell] - 1, cell.Z)).ToList();
+        return under.Count == 0 ? null : (under.Min(at => at.Y) + 1, under.Max(at => at.Y) + 1, under.MaxBy(at => at.Y));
+    }
+
     /// <summary>Every piece's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
     public static IReadOnlyDictionary<PieceId, int> OfPieces(WorldProvenance record)
     {
