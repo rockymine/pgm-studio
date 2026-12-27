@@ -2206,7 +2206,7 @@ dug as well as what it laid. So `of` a cave finds its air, and `of` a river its 
 is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id that two things have is refused.
 
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
-ground kinds, `house`, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
+ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
 `goal marker`, `kept clear`) is read with `side` `across` alone. An id that is also such a word is answered with a complaint
 to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.
 
@@ -2220,7 +2220,8 @@ gravel is `of` the house, `around`, `within` 3 and `depth` 1.
 Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
 **`of` a tree, boulder, cloud or recipe, with no `side`, paints that thing on every copy of it.** The word of a kind,
-`tree`, `boulder`, `house`, `object` or `cloud`, paints every piece of that kind. `parts` takes the
+`tree`, `boulder`, `house`, `object` or `cloud`, paints every piece of that kind. The building of a spawn or a wool room is not reached, since its own style paints it,
+though with a `side` the word `house` counts it. `parts` takes the
 words of the build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
 cloud, and what a recipe states. The lowest course of a tree or a boulder is its `foot`, so a whole trunk is `foot` and `trunk`. A `height` mask of such a rule is the height in the world.
 
