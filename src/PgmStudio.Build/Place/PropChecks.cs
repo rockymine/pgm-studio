@@ -27,7 +27,11 @@ public static class PropChecks
         var whole = LaidWhole.Contains(kind);
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
         if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Dressing.Context.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
-        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks)
+        var first = seats[0].Ready.Piece;
+        var counting = PlacementRules.For(first.Id.Kind, first.Use, first.Id.Unit, first.Recipe, dressing.Context.Lines);
+        var masks = new AskedMasks(counting.Masked, dressing.Context.GroundFor(prop), around);
+        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks, CriteriaCatalogue.With(counting.Rows))
+            ?? masks.Declines(seats.SelectMany(FootOf), first.Id.Unit)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
         return stopped;
@@ -41,8 +45,11 @@ public static class PropChecks
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
         var built = seats.Select(seat => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, site.Read(seat.Piece)!))).ToList();
         List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
-        return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, PropCriteria.OfHouseWalls)
-            ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, PropCriteria.OfHouseEaves);
+        var house = seats[0].Piece;
+        var counting = PlacementRules.For(house.Id.Kind, house.Use, house.Id.Unit, house.Recipe, site.Dressing.Context.Lines);
+        return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, counting.Walls)
+            ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, counting.Eaves)
+            ?? new AskedMasks(counting.Masked, seats[0].Ground, site.Around).Declines(seats.SelectMany(seat => seat.Plan.Cells).Select(cell => (Column)cell), house.Id.Unit);
     }
 
     /// <summary>The regions without the ground of the rooms a prop stands for the house of.</summary>
@@ -91,7 +98,8 @@ public static class PropChecks
     }
 
     private static List<BuildStep> Kept(BuildSite site, IEnumerable<PropSite> seats) =>
-        [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
+        [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World)).Where(at => !(seat.Ready.Piece.Placement.Writes == Writes.Wade && at.Second.Is(BlockTag.Liquid))))
+            .Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
             .GroupBy(block => site.Log.BlockAt(block.X, block.Y, block.Z)?.Piece ?? GroundPieces.Rest)
             .Select(owner => Commit.Step(site.Log, BuildOperations.Place, owner.Key, [(null, [.. owner])]))];
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using System.Globalization;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
@@ -13,19 +14,19 @@ public static class PropPieces
     /// <summary>The pieces of every prop of one kind; a prop without an id takes its place in the list.</summary>
     public static IEnumerable<Piece> Of(ReadMap map, string word) =>
         map.Options.Props.SelectMany((prop, index) => PlacedProp.PieceOf(prop) == word
-            ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold)
+            ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold, map.Options.Lines)
                 .Select(piece => prop is RecipeProp { Room: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
             : []);
 
     /// <summary>One prop as a piece on every side of the symmetry.</summary>
-    internal static IEnumerable<Piece> Copies(PlacedProp prop, Fold fold) => Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold);
+    internal static IEnumerable<Piece> Copies(PlacedProp prop, Fold fold) => Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold, null);
 
-    private static IEnumerable<Piece> Copies(PlacedProp prop, PieceId id, Fold fold)
+    private static IEnumerable<Piece> Copies(PlacedProp prop, PieceId id, Fold fold, IReadOnlyList<PlacementRuleJson>? lines)
     {
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
         var frame = FrameOf(prop);
         return (prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame)).Select((image, copy) => new Piece(id.At(copy),
-            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop), Settings: prop,
+            new Placement(image, height, WritesOf(prop, lines)), Recipe: RecipeOf(prop), Settings: prop,
             Use: prop is RecipeProp stated ? StatedRecipes.UseOf(stated.Style.Label) : null));
     }
 
@@ -40,9 +41,11 @@ public static class PropPieces
 
     private static Column ColumnOf(double[] point) => Column.Holding(point[0], point[1]);
 
-    private static Writes WritesOf(PlacedProp prop) => prop switch
+    /// <summary>How a prop lands: one that no line keeps off a fluid stands on its bed.</summary>
+    public static Writes WritesOf(PlacedProp prop, IReadOnlyList<PlacementRuleJson>? lines) => prop switch
     {
-        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder or PieceKinds.Object or StatedRecipes.Bridge } => Writes.Wade,
+        TreeProp or BoulderProp or ChestProp or RecipeProp when PlacedProp.PieceOf(prop) is var kind && PropCriteria.PropOverGround.Subject.Only!.Contains(kind) && kind != PieceKinds.House =>
+            PlacementRules.For(kind, prop is RecipeProp of ? StatedRecipes.UseOf(of.Style.Label) : null, prop.Id, RecipeOf(prop), lines).KeptOffFluid ? Writes.Yield : Writes.Wade,
         ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };

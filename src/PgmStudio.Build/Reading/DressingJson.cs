@@ -25,6 +25,10 @@ public sealed record DressingDoc
     /// what the placements carry (<see cref="PropStyle"/>).</summary>
     public Dictionary<string, PropStyle> Styles { get; init; } = [];
 
+    /// <summary>The map's placement lines, laid over the studio's; null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PlacementRuleJson>? Placement { get; init; }
+
     /// <summary>Nothing placed — what a map that never opened the phase carries, and what makes the pass a
     /// no-op rather than a walk over an empty world.</summary>
     public static DressingDoc Empty { get; } = new();
@@ -139,8 +143,9 @@ public static class DressingJson
         if (node is not JsonObject root)
             throw new DressingParseException("the document", null, $"is {Describe(node)}, not an object");
 
+        var placement = ParsePlacement(root["placement"]);
         var propsNode = root["props"];
-        if (propsNode is null) return DressingDoc.Empty;
+        if (propsNode is null) return placement is null ? DressingDoc.Empty : new DressingDoc { Placement = placement };
         if (propsNode is not JsonArray propsArray)
             throw new DressingParseException("the document", "props", $"is {Describe(propsNode)}, not a list");
 
@@ -149,7 +154,19 @@ public static class DressingJson
         for (var index = 0; index < propsArray.Count; index++)
             props.Add(Resolved(ParseProp(propsArray[index], Label(propsArray[index], index)),
                                styles, Label(propsArray[index], index)));
-        return new DressingDoc { Props = props, Styles = styles };
+        return new DressingDoc { Props = props, Styles = styles, Placement = placement };
+    }
+
+    private static IReadOnlyList<PlacementRuleJson>? ParsePlacement(JsonNode? node)
+    {
+        if (node is null) return null;
+        if (node is not JsonArray lines)
+            throw new DressingParseException("the document", "placement", $"is {Describe(node)}, not a list of lines");
+        var read = new List<PlacementRuleJson>(lines.Count);
+        for (var index = 0; index < lines.Count; index++)
+            try { read.Add(lines[index]?.Deserialize<PlacementRuleJson>(Options) ?? throw new JsonException("a line is null")); }
+            catch (JsonException ex) { throw Fault($"placement[{index}]", ex); }
+        return read.Count == 0 ? null : read;
     }
 
     /// <summary>The document's recipe registry. Absent is a document whose placements name nothing, which is

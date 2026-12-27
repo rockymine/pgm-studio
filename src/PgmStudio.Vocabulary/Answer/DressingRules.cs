@@ -3,6 +3,11 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The rule ids a placed prop, a fluid and a path are held to.</summary>
 public static class DressingRules
 {
+    /// <summary>A prop stands where a placement line of the map does not let it.</summary>
+    /// <remarks>Move the prop until the masks of the line hold, or change the line in <c>dressing.placement</c>.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
+    public const string PlacementLine = "DR-PLACE";
+
     /// <summary>A tree or an object stands less than 3 blocks from a road.</summary>
     /// <remarks>Move the tree or object in <c>dressing.props</c> until it is at least 3 blocks from the road.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]

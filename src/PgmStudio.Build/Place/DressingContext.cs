@@ -21,6 +21,7 @@ namespace PgmStudio.Build;
 /// <param name="Held">Whether a block at a course is one no prop writes over.</param>
 /// <param name="DrawnPieces">The sketch's pieces, whose claims hold no ground for spacing.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, read by the criteria.</param>
+/// <param name="Lines">The map's placement lines.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<Column, int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
@@ -33,7 +34,8 @@ public sealed record DressingContext(
     StackedWater? StackWater = null,
     Func<int, int, int, bool>? Held = null,
     IReadOnlySet<PieceId>? DrawnPieces = null,
-    IReadOnlyDictionary<string, Columns>? Regions = null)
+    IReadOnlyDictionary<string, Columns>? Regions = null,
+    IReadOnlyList<PlacementRuleJson>? Lines = null)
 {
     public DressingContext(IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props)
         : this(surfaceTop, props, (_, _) => null, Fold.None) { }
@@ -47,7 +49,7 @@ public sealed record DressingContext(
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.SteepAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
-            options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions);
+            options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions, options.Lines);
     }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>

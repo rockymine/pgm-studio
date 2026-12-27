@@ -43,6 +43,7 @@ public static class LayoutFields
         .. ModifierFields.Masks,
         .. ModifierFields.Listings,
         .. PaintRuleFields.Rows,
+        .. PlacementFields.Rows,
     ];
 
     /// <summary>What a finished layout has to state at least one of.</summary>
@@ -83,6 +84,9 @@ public static class LayoutFields
     internal static IEnumerable<JsonElement> Props(SketchLayout layout) =>
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("props", out var props)
         && props.ValueKind == JsonValueKind.Array ? props.EnumerateArray() : [];
+
+    /// <summary>The names of the recipes a layout states.</summary>
+    internal static IReadOnlyCollection<string> StyleNames(SketchLayout layout) => RecipesStated(layout);
 
     private static IReadOnlyCollection<string> RecipesStated(SketchLayout layout) =>
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("styles", out var styles)

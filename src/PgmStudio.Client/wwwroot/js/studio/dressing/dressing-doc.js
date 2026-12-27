@@ -269,6 +269,9 @@ export class DressingDoc {
   // the registry is the document's, so retuning the library row afterwards leaves this map alone.
   #styles = {};
 
+  // The map's placement lines, which the editor shows nowhere and must not lose on a save.
+  #placement = null;
+
   // The layer a placement lands on — the layer the board is being drawn on, not a property of the prop
   // being placed. Empty means the board is flat and the export resolves the top surface, which is what an
   // unstacked board has always meant.
@@ -283,6 +286,7 @@ export class DressingDoc {
       doc.#props.push({ ...prop, id: prop.id || doc.#mintId() });
     }
     if (stored?.styles && typeof stored.styles === "object") doc.#styles = { ...stored.styles };
+    if (Array.isArray(stored?.placement)) doc.#placement = stored.placement;
     doc.#nextId = Math.max(doc.#nextId, ...doc.#props.map(p => (parseInt(String(p.id).replace(/\D/g, ""), 10) || 0) + 1));
     return doc;
   }
@@ -290,8 +294,8 @@ export class DressingDoc {
   /** The stored form — exactly what the pass deserializes. The registry rides with the placements, because a
    *  key naming no recipe is a refusal and a document is the only thing that can carry both. */
   toJSON() {
-    return Object.keys(this.#styles).length ? { props: this.#props, styles: this.#styles }
-                                            : { props: this.#props };
+    const stored = Object.keys(this.#styles).length ? { props: this.#props, styles: this.#styles } : { props: this.#props };
+    return this.#placement ? { ...stored, placement: this.#placement } : stored;
   }
 
   /** The recipes this document names. */
