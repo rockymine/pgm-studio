@@ -21,7 +21,7 @@ public static class DoorBuilder
                 for (var step = 0; step < door.Width; step++)
                 {
                     var (at, y) = (door.Wall[door.Lo + step], house.FloorY + course);
-                    if (headed && course == height) blocks.Set(StampParts.Door, at, y, head.Piece(door.Wall.AlongX, step, door.Width));
+                    if (headed && course == height) blocks.SetOak(StampParts.Door, at, y, head.Piece(door.Wall.AlongX, step, door.Width));
                     else if (Filling(fill, door, step, course, house.Color) is { } block)
                         blocks.Set(StampParts.Door, at, y, block);
                 }
@@ -32,7 +32,7 @@ public static class DoorBuilder
     {
         var id = Blocks.IdOf(fill.Block);
         if (!fill.Opens) return new BlockState(id, fill.Coloured && color >= 0 ? color : 0);
-        return course <= 2 ? new BlockState(id, Leaf(door, step, course)) : null;
+        return course <= 2 ? new BlockState(Blocks.OakDoor, Leaf(door, step, course)) : null;
     }
 
     private static int Leaf(WallOpening door, int step, int course)

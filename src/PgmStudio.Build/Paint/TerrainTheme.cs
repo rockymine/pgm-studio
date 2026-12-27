@@ -55,6 +55,9 @@ public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket B
     /// other.</summary>
     public SmoothedGround? Ground { get; init; }
 
+    /// <summary>The height a band stack counts from: the floor of a house, else 0.</summary>
+    public int Floor { get; init; }
+
     /// <summary>How the symmetry image this block is painted on turns a direction its material states.</summary>
     public Turn Turn { get; init; }
 }
@@ -251,7 +254,7 @@ public sealed record BandedMaterial(
         var step = Axis switch
         {
             BandAxis.Inward => ctx.Inset,
-            BandAxis.Height => ctx.Y - From - Lift(in ctx),
+            BandAxis.Height => ctx.Y - ctx.Floor - From - Lift(in ctx),
             BandAxis.Slope => ctx.SlopeDegrees,
             _ => ctx.DepthFromTop,
         };

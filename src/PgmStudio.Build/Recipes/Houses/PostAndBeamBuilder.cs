@@ -18,7 +18,7 @@ public static class PostAndBeamBuilder
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
         foreach (var (storey, at, course) in WallCells(house))
-            if (storey.PostAt(at, course) is { } post) blocks.Put(StampParts.PostAndBeam, at, storey.FloorY + course, post, storey.Plan);
+            if (storey.PostAt(at, course) is { } post) blocks.Put(storey.IsCorner(at) ? StampParts.Post : StampParts.Bay, at, storey.FloorY + course, post, storey.Plan);
 
         var beams = house.Style.Beams;
         if (!beams.Any) return;
@@ -26,8 +26,8 @@ public static class PostAndBeamBuilder
             foreach (var corner in storey.Plan.Corners)
                 foreach (var away in OutOf(storey.Plan, corner))
                     for (var step = 1; step <= beams.Reach; step++)
-                        blocks.Set(StampParts.PostAndBeam, corner.Toward(away, step), storey.FloorY,
-                            new BlockState(beams.Block, BlockGeometry.Log(beams.Block, beams.Data, away)));
+                        blocks.Set(StampParts.Beam, corner.Toward(away, step), storey.FloorY,
+                            new BlockState(Blocks.Log, BlockGeometry.Log(Blocks.Log, 0, away)));
     }
 
     /// <summary>Every wall cell under the roof, with its course counted up from 1 at the floor.</summary>

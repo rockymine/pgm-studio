@@ -10,7 +10,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Recipes.Houses;
 
-/// <summary>The blocks of a house as its builders lay them, each under the part it belongs to.</summary>
+/// <summary>The blocks of a house as its builders lay them, in oak, each under the part it belongs to.</summary>
 public sealed class HouseBlocks(HouseDesign house)
 {
     private readonly Dictionary<(Column At, int Y), PartBlock> laid = [];
@@ -24,11 +24,14 @@ public sealed class HouseBlocks(HouseDesign house)
         if (InWorld(y)) laid[(at, y)] = new PartBlock(part, new LaidBlock(at.X, y, at.Z, block.Id, block.Data));
     }
 
-    /// <summary>Lays what a material answers at a column, leaving what stands there where that is air.</summary>
+    /// <summary>Lays a plank where a material answers a block, leaving what stands there where it answers air.</summary>
     public void Put(string part, Column at, int y, TerrainMaterial material, BuildingPlan ring, int depth = 0, int? run = null)
     {
-        if (InWorld(y) && Resolve(material, at, y, ring, depth, run) is { IsAir: false } block) Set(part, at, y, block);
+        if (InWorld(y) && Resolve(material, at, y, ring, depth, run) is { IsAir: false }) Set(part, at, y, new BlockState(Blocks.Planks));
     }
+
+    /// <summary>Lays <paramref name="block"/> in oak, its kind and direction kept.</summary>
+    public void SetOak(string part, Column at, int y, BlockState block) => Set(part, at, y, HouseOak.Of(block));
 
     /// <summary>Lays one course of a banded part, counted from 0 at its base.</summary>
     public void PutCourse(string part, Column at, int y, RoomPart courses, int step, BuildingPlan ring)

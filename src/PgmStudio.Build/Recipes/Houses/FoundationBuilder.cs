@@ -10,7 +10,7 @@ public static class FoundationBuilder
     {
         var (ground, foundation) = (house.Ground, house.Style.Foundation);
         if (foundation.Footing is { } footing)
-            foreach (var at in ground.Around) blocks.Put(StampParts.Foundation, at, house.FloorY, footing, ground);
+            foreach (var at in ground.Around) blocks.Put(StampParts.Footing, at, house.FloorY, footing, ground);
         foreach (var at in ground.Cells)
             for (var step = 0; step < foundation.Depth; step++)
                 blocks.PutCourse(StampParts.Foundation, at, house.FloorY - step, foundation.Plate, step, ground);
