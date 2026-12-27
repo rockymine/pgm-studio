@@ -107,7 +107,7 @@ public static class Questions
         {
             masks ??= new AskedMasks(aloft ? counting.Aloft : counting.Masked, ground, site.Around);
             if (Masked(masks, piece, foot, ground, courses) is { } stopped
-                && (stopped.Rule != DressingRules.BoulderOnAFace || TurnsAway(stopped, remarks, out _))) return stopped;
+                && (stopped.Rule == DressingRules.PlacementLine || TurnsAway(stopped, remarks, out _))) return stopped;
         }
         return null;
     }

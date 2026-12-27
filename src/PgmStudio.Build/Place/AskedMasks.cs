@@ -1,5 +1,6 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
@@ -43,7 +44,7 @@ public sealed class AskedMasks
     {
         foreach (var column in foot)
             if (Stops(column, from, to) is var (line, mask))
-                return new Finding(line == PlacementRules.SteepGround ? DressingRules.BoulderOnAFace : DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
+                return new Finding(line == PlacementRules.SteepGround ? SlopeCriteria.BoulderOffSteepGround.Alias! : DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
                     Severity.Decline, Subjects: [piece.Unit]) { Name = line.Id };
         return null;
     }
