@@ -76,7 +76,12 @@ none, and is written back inside the reward. A legacy time limit is written at t
 reads it. An action written inside a reward rather than named is not read, since the studio does not read
 `<actions>`; six corpus rewards do it.
 
-In the map document the rules are `time`, `respawn`, `respawns`, `blitz`, `rage` and `kill_rewards`
+The reader also keeps what a map without teams states beside them: `<players>`, the `<rules>` lines,
+`<disabledamage>`, `<timelock>`, `<itemkeep>`, `<itemremove>`, `<toolrepair>` and `<hunger>`. A `<spawn>` keeps
+`spread` and `safe`, in two columns of `spawn` (migration `M0152`).
+
+In the map document the rules are `time`, `respawn`, `respawns`, `blitz`, `rage`, `kill_rewards`, `players`,
+`disabled_damage`, `rules`, `timelock`, `item_keep`, `item_remove`, `tool_repair` and `hunger`
 (`Serializer.EncodeMatchRules`), and in the database one row of that JSON per map in `match_rules` (migration
 `M0074`). A map imported before the table existed holds none of them until it is imported again.
 

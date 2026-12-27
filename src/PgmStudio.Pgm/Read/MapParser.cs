@@ -186,6 +186,14 @@ public sealed partial class MapParser
         (data.Respawn, data.Respawns) = ParseRespawns();
         data.Blitz = ParseBlitz();
         data.Rage = _root.Element("rage") is not null;
+        data.ItemKeep = ParseMaterials("itemkeep", "item");
+        data.ItemRemove = ParseMaterials("itemremove", "item");
+        data.ToolRepair = ParseMaterials("toolrepair", "tool");
+        data.HungerDepletion = _root.Elements("hunger").Elements("depletion").Select(e => Xml.Text(e).Trim()).LastOrDefault();
+        data.Players = ParsePlayers();
+        data.DisabledDamage = ParseDisabledDamage();
+        data.Rules = [.. _root.Elements("rules").Elements("rule").Select(rule => Xml.Text(rule).Trim()).Where(rule => rule.Length > 0)];
+        data.Timelock = _root.Element("timelock") is { } timelock ? Xml.Text(timelock).Trim() : null;
         data.KillRewards = ParseKillRewards(data.Kits);
         // After the variants and constants are resolved, because the gate reads the shop content itself and
         // the corpus writes whole categories inside an <if variant>.
@@ -379,6 +387,31 @@ public sealed partial class MapParser
             });
         return teams;
     }
+
+    private List<string> ParseMaterials(string block, string item) =>
+        [.. _root.Elements(block).Elements(item).Select(e => Xml.Text(e).Trim()).Where(material => material.Length > 0)];
+
+    private PlayerLimits? ParsePlayers()
+    {
+        if (_root.Element("players") is not { } players) return null;
+        int? Number(string name) => int.TryParse(Xml.Get(players, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
+        return new PlayerLimits
+        {
+            Min = Number("min"), Max = Number("max"), MaxOverfill = Number("max-overfill"),
+            Colors = Stated(players, "colors"),
+        };
+    }
+
+    private List<DisabledDamage> ParseDisabledDamage() =>
+        [.. _root.Elements("disabledamage").Elements("damage").Select(damage => new DisabledDamage
+        {
+            Cause = Xml.Text(damage).Trim(),
+            Ally = Stated(damage, "ally"), Self = Stated(damage, "self"),
+            Enemy = Stated(damage, "enemy"), Other = Stated(damage, "other"),
+        })];
+
+    private static bool? Stated(XElement element, string name) =>
+        element.Attribute(name) is null ? null : Xml.BoolAttr(element, name);
 
     /// <summary>The kit elements the studio reads into <see cref="Kit"/>'s own fields; every other one is
     /// carried.</summary>
@@ -597,7 +630,8 @@ public sealed partial class MapParser
         var syntheticIds = new HashSet<string>();
         foreach (var spawnsElem in _root.Elements("spawns"))
         {
-            var inherited = new SpawnInheritance(Xml.Get(spawnsElem, "kit", ""), StatedYaw(spawnsElem, 0.0));
+            var inherited = new SpawnInheritance(Xml.Get(spawnsElem, "kit", ""), StatedYaw(spawnsElem, 0.0),
+                Xml.BoolAttr(spawnsElem, "spread"), Xml.BoolAttr(spawnsElem, "safe"));
             var (spawnElems, defaultElem) = CollectSpawnElements(spawnsElem, inherited);
             foreach (var (spawnElem, spawnInheritance) in spawnElems)
                 spawns.Add(ParseSpawnElement(spawnElem, spawnInheritance, syntheticIds));
@@ -607,9 +641,8 @@ public sealed partial class MapParser
         return (spawns, observer);
     }
 
-    /// <summary>What a <c>&lt;spawns&gt;</c> block hands each spawn under it: the kit and the yaw, the nearest
-    /// stated winning.</summary>
-    private readonly record struct SpawnInheritance(string Kit, double Yaw);
+    // What a <spawns> block hands each spawn under it, the nearest stated winning.
+    private readonly record struct SpawnInheritance(string Kit, double Yaw, bool Spread, bool Safe);
 
     private (List<(XElement Element, SpawnInheritance Inherited)>, (XElement Element, SpawnInheritance Inherited)?) CollectSpawnElements(
         XElement parent, SpawnInheritance inherited)
@@ -624,7 +657,8 @@ public sealed partial class MapParser
                 case "default": defaultElem ??= (child, inherited); break;
                 case "spawns":
                     var nestedInheritance = new SpawnInheritance(
-                        NonEmpty(Xml.Get(child, "kit", ""), inherited.Kit), StatedYaw(child, inherited.Yaw));
+                        NonEmpty(Xml.Get(child, "kit", ""), inherited.Kit), StatedYaw(child, inherited.Yaw),
+                        Xml.BoolAttr(child, "spread", inherited.Spread), Xml.BoolAttr(child, "safe", inherited.Safe));
                     var (nested, nestedDefault) = CollectSpawnElements(child, nestedInheritance);
                     results.AddRange(nested);
                     defaultElem ??= nestedDefault;
@@ -634,12 +668,6 @@ public sealed partial class MapParser
         return (results, defaultElem);
     }
 
-    /// <summary>
-    /// One spawn and every region PGM's <c>SpawnParser</c> reads for it, in its order: the <c>region</c>
-    /// attribute, each <c>&lt;region&gt;</c> child (wrapping one region), then each child of each
-    /// <c>&lt;regions&gt;</c> block, where an inline union stands for each of its members. Each region carries the
-    /// yaw nearest to it. A region not named is registered under a synthetic id unique across the map's spawns.
-    /// </summary>
     private Spawn ParseSpawnElement(XElement elem, SpawnInheritance inherited, HashSet<string> syntheticIds)
     {
         var team = Xml.Get(elem, "team", "");
@@ -669,7 +697,11 @@ public sealed partial class MapParser
             }
         }
 
-        return new Spawn { Team = team, Kit = NonEmpty(Xml.Get(elem, "kit", ""), inherited.Kit), Regions = regions };
+        return new Spawn
+        {
+            Team = team, Kit = NonEmpty(Xml.Get(elem, "kit", ""), inherited.Kit), Regions = regions,
+            Spread = Xml.BoolAttr(elem, "spread", inherited.Spread), Safe = Xml.BoolAttr(elem, "safe", inherited.Safe),
+        };
     }
 
     private static double StatedYaw(XElement elem, double inherited) =>

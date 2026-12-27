@@ -179,6 +179,8 @@ public static partial class XmlWriter
 
         WriteAuthors(root, m.Authors);
         WriteTeams(root, m.Teams);
+        WritePlayers(root, m.Players);
+        if (m.Rules.Count > 0) root.Add(new XElement("rules", m.Rules.Select(rule => new XElement("rule", rule))));
         WriteKits(root, m.Kits);
         WriteSpawns(root, m.Spawns, m.ObserverSpawn, m.Regions);
         WriteWools(root, m.Wools);
@@ -209,6 +211,9 @@ public static partial class XmlWriter
         WriteKillRewards(root, m, InlineFilter(m.Filters, externalFilters));
         if (m.HungerDepletion is { Length: > 0 } hd)
             root.Add(new XElement("hunger", new XElement("depletion", hd)));
+
+        WriteDisabledDamage(root, m.DisabledDamage);
+        if (m.Timelock is { } timelock) root.Add(new XElement("timelock", timelock));
 
         if (m.MaxBuildHeight is not null) root.Add(new XElement("maxbuildheight", m.MaxBuildHeight.Value.ToString(CultureInfo.InvariantCulture)));
         return root;
@@ -278,6 +283,33 @@ public static partial class XmlWriter
         }
         Block("authors", "author", authors.Where(a => a.Role == "author").ToList());
         Block("contributors", "contributor", authors.Where(a => a.Role == "contributor").ToList());
+    }
+
+    private static void WritePlayers(XElement parent, PlayerLimits? players)
+    {
+        if (players is null) return;
+        var e = new XElement("players");
+        if (players.Min is { } min) Set(e, "min", min.ToString(CultureInfo.InvariantCulture));
+        if (players.Max is { } max) Set(e, "max", max.ToString(CultureInfo.InvariantCulture));
+        if (players.MaxOverfill is { } overfill) Set(e, "max-overfill", overfill.ToString(CultureInfo.InvariantCulture));
+        SetBool(e, "colors", players.Colors);
+        parent.Add(e);
+    }
+
+    private static void WriteDisabledDamage(XElement parent, List<DisabledDamage> disabled)
+    {
+        if (disabled.Count == 0) return;
+        var block = new XElement("disabledamage");
+        foreach (var damage in disabled)
+        {
+            var e = new XElement("damage", damage.Cause);
+            SetBool(e, "ally", damage.Ally);
+            SetBool(e, "self", damage.Self);
+            SetBool(e, "enemy", damage.Enemy);
+            SetBool(e, "other", damage.Other);
+            block.Add(e);
+        }
+        parent.Add(block);
     }
 
     private static void WriteTeams(XElement parent, List<Team> teams)
@@ -406,6 +438,8 @@ public static partial class XmlWriter
         var e = new XElement(tag);
         if (spawn.Team.Length > 0) Set(e, "team", spawn.Team);
         if (spawn.Kit.Length > 0) Set(e, "kit", spawn.Kit);
+        if (spawn.Spread) Set(e, "spread", "true");
+        if (spawn.Safe) Set(e, "safe", "true");
         if (spawn.Regions is [var only])
         {
             if (only.Yaw != 0) Set(e, "yaw", C(only.Yaw));

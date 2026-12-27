@@ -208,6 +208,7 @@ public sealed class MapReader(PgmDb db)
         {
             var spawn = new Spawn
             {
+                Spread = s.Spread, Safe = s.Safe,
                 Team = s.Team, Kit = s.Kit ?? "",
                 Regions = ListOfDicts(s.RegionsJson)
                     .Select(place => new SpawnRegion { Region = ResolveRegion(m, Str(place, "region")), Yaw = Dbl(place, "yaw") }).ToList(),

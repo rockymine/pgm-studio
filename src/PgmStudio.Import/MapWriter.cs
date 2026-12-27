@@ -319,7 +319,7 @@ public sealed class MapWriter(PgmDb db)
     /// <summary>A spawn's row: its regions as <c>[{region, yaw}]</c>, each region by the key it is stored under.</summary>
     private static SpawnRow SpawnRowOf(long mapId, Spawn spawn, bool isObserver) => new()
     {
-        MapId = mapId, IsObserver = isObserver, Team = spawn.Team, Kit = NullIfEmpty(spawn.Kit),
+        MapId = mapId, IsObserver = isObserver, Team = spawn.Team, Kit = NullIfEmpty(spawn.Kit), Spread = spawn.Spread, Safe = spawn.Safe,
         RegionsJson = Json(spawn.Regions.Select(place => (object?)new Dict { ["region"] = place.Region.Id, ["yaw"] = place.Yaw }).ToList()),
     };
 

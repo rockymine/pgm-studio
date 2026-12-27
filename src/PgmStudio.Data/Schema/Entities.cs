@@ -457,6 +457,8 @@ public sealed class SpawnRow
     [Column("kit")] public string? Kit { get; set; }
     [Column("regions_json"), NotNull] public string RegionsJson { get; set; } = "[]";   // [{region, yaw}]
     [Column("region_json")] public string? RegionJson { get; set; }
+    [Column("spread"), NotNull] public bool Spread { get; set; }
+    [Column("safe"), NotNull] public bool Safe { get; set; }
 }
 
 [Table("map_spawner")]
