@@ -1,3 +1,4 @@
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
@@ -11,13 +12,17 @@ using static PgmStudio.Build.PropAnswers;
 
 namespace PgmStudio.Build;
 
-/// <summary>Notes buildings.</summary>
+/// <summary>Notes and paints buildings.</summary>
 public static class HouseOperations
 {
-    /// <summary>Counts a building and its copies.</summary>
+    /// <summary>Counts a building and its copies, and paints a house with its style's rules.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        if (copies[0].Settings is not HouseProp house) return;
+        if (copies[0].Settings is not HouseProp house)
+        {
+            PaintByStyle(site, ready);
+            return;
+        }
         var dressing = site.Dressing;
         foreach (var (piece, built) in copies.Zip(ready))
         {
@@ -25,6 +30,14 @@ public static class HouseOperations
             dressing.Raise(piece, listed: false);
         }
         dressing.Count(PieceKinds.House, copies.Count);
+        PaintByStyle(site, ready);
+    }
+
+    private static void PaintByStyle(BuildSite site, IReadOnlyList<ReadyPiece> ready)
+    {
+        foreach (var built in ready)
+            if (built.Settings is HouseSettings { House: { } stated })
+                HousePaint.Restate(site, built.Piece.Id, HousePaint.LayStyle(site.World, site.Log, site.Around, built.Piece, stated));
     }
 
     private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>

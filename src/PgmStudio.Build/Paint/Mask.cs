@@ -18,10 +18,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="There">The block standing at the position.</param>
 /// <param name="Below">The block under the position.</param>
 /// <param name="Around">What lies round it, or null where no mask looks there.</param>
-/// <param name="Part">The part of a house the block belongs to, or null.</param>
 /// <param name="Thing">The courses of an asked thing, else null.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, string? Part = null, (int From, int To)? Thing = null)
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, (int From, int To)? Thing = null)
 {
     /// <summary>The course of the position.</summary>
     public int Y => Top - Depth;
@@ -85,6 +84,9 @@ public sealed record HeightMask(int? From = null, int? To = null) : Mask
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
         (From is null || position.Y >= From) && (To is null || position.Y <= To);
+
+    /// <summary>The same span counted from course <paramref name="floor"/>.</summary>
+    public HeightMask Over(int floor) => new(From + floor, To + floor);
 }
 
 /// <summary>Courses of the ground counted from its top, which is course 1.</summary>
@@ -193,17 +195,6 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
             return found;
         }
     }
-}
-
-/// <summary>The blocks of a house's own parts, inside its style.</summary>
-/// <param name="Parts">The parts that count.</param>
-/// <param name="Types">The blocks looked for, or null for any.</param>
-/// <param name="Not">Whether every other block passes instead.</param>
-public sealed record PartMask(IReadOnlyList<string> Parts, BlockMask? Types = null, bool Not = false) : Mask
-{
-    /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position) =>
-        (Parts.Contains(position.Part) && (Types is null || Types.Holds(in position))) != Not;
 }
 
 /// <summary>Places whose value of a field lies in a span, both ends included.</summary>

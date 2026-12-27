@@ -2,6 +2,7 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -15,19 +16,18 @@ public static class HousePaint
     /// <returns>Whether a block was taken away, which changes what stands round it.</returns>
     public static bool Lay(BuildSite site, PaintRule rule, string house)
     {
-        List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(site.Around))];
-        var named = rule.Masks.OfType<BlockMask>().First(mask => mask.Of == house && mask is { Side: MaskSides.At, Not: false });
+        var parts = rule.Masks.OfType<BlockMask>().First(mask => mask.Of == house && mask is { Side: MaskSides.At, Not: false }).Parts;
         var (painted, placed, took) = (0, false, false);
         foreach (var copy in site.Houses(house))
         {
             if (site.Log.Listed(copy.Id) is not { Placement.Height: Height.Absolute floor }) continue;
             placed = true;
-            var own = site.OwnedBy(copy.Id, named.Parts);
-            var blocks = Painted(site, rule, copy, floor.Y, masks, own, TeamOfCopy(site, own, copy.Id.Image)).ToList();
-            painted += blocks.Count;
-            took |= blocks.Any(block => block.Id == Blocks.Air);
-            Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(copy.Id.Image), [], [(rule.Part, blocks)]);
-            Restate(site, copy.Id, blocks);
+            var stated = (HouseProp)copy.Settings!;
+            var laid = Lay(site.World, site.Log, site.Around, rule, rule.PieceOn(copy.Id.Image), copy, HouseSite.AsStated(stated, stated.Plan()!) with { FloorY = floor.Y },
+                TeamOfCopy(site, site.OwnedBy(copy.Id, parts), copy.Id.Image));
+            painted += laid.Count;
+            took |= laid.Any(block => block.Id == Blocks.Air);
+            Restate(site, copy.Id, laid);
         }
         if (painted == 0)
             site.Answers.Add(new Finding(SketchRules.DrawsNothing,
@@ -36,35 +36,49 @@ public static class HousePaint
         return took;
     }
 
+    /// <summary>Lays the rules of its style on a house that stands, restating its stamp.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="log">The log.</param>
+    /// <param name="around">What the masks look at.</param>
+    /// <param name="placed">The house, on its floor.</param>
+    /// <param name="house">What it was built from.</param>
+    /// <returns>The blocks laid, in order.</returns>
+    public static IReadOnlyList<LaidBlock> LayStyle(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
+    {
+        var floored = house with { FloorY = ((Height.Absolute)placed.Placement.Height).Y };
+        return [.. PaintRuleReader.OfStyle(house.Style.Paint, placed.Id.Unit)
+            .SelectMany(rule => Lay(world, log, around, rule, placed.Id, placed, floored, (_, _) => house.Color))];
+    }
+
+    private static List<LaidBlock> Lay(VoxelWorld world, WorldProvenance log, MaskSurroundings around, PaintRule rule, PieceId by, Piece copy, StatedHouse house, Func<int, int, int> teamAt)
+    {
+        List<Mask> masks = [.. rule.Masks.Select(mask => mask is HeightMask height ? height.Over(house.FloorY) : mask.Read(around))];
+        var front = new HouseDesign(house).Front;
+        var carry = house.Middle.Inverse().Then(copy.Placement.Frame);
+        var back = carry.Inverse();
+        var blocks = new List<LaidBlock>();
+        foreach (var (cell, courses) in PiecePlaces.OwnedBy(log, copy.Id, null))
+        {
+            var (sample, local, team) = (around.SampleOf(cell.X, cell.Z), back.ToMap(cell), teamAt(cell.X, cell.Z));
+            var place = house.Plan.PlaceOf(local);
+            foreach (var y in courses.Courses())
+            {
+                var there = BlockRead.Of(world, cell.X, y, cell.Z).Block;
+                var position = new MaskPosition(cell, sample, courses.Highest, Around: around).At(y);
+                var context = new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team, house.Plan.HandedArc(place.Arc, front), y - house.FloorY, place.Turn, place.Run) { Sample = sample };
+                if (Over(rule, masks, in position, there, context, carry.Turn) is { } block) blocks.Add(new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data));
+            }
+        }
+        if (blocks.Count > 0) Commit.Write(world, log, BuildOperations.Paint, by, [], [(rule.Part, blocks)]);
+        return blocks;
+    }
+
     private static Func<int, int, int> TeamOfCopy(BuildSite site, IReadOnlyDictionary<Column, CourseSet> own, int image)
     {
         const string layer = "house";
         var drawn = own.Keys.ToDictionary(cell => (layer, cell.X, cell.Z), _ => image);
         var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, new HashSet<string> { layer }, drawn);
         return (x, z) => teamAt(layer, x, z);
-    }
-
-    /// <summary>Lays the rules of a house's style over its own blocks, in the house's frame.</summary>
-    /// <param name="house">The house being stamped.</param>
-    /// <param name="blocks">What its builders laid.</param>
-    internal static void Lay(HouseDesign house, HouseBlocks blocks)
-    {
-        foreach (var rule in PaintRuleReader.OfStyle(house.Style.Paint))
-            blocks.Repaint(set =>
-            {
-                var (at, over) = (new Column(set.Block.X, set.Block.Z), set.Block.Y - house.FloorY);
-                var there = (set.Block.Id, set.Block.Data);
-                var position = new MaskPosition(at, at, over, There: there, Part: set.Part);
-                return Over(rule, rule.Masks, in position, there, Context(house.Ground, house.Front, at, at, over, over, house.Color), default) is { } block
-                    ? new LaidBlock(at.X, set.Block.Y, at.Z, block.Id, block.Data) : null;
-            });
-    }
-
-    private static BucketContext Context(BuildingPlan plan, Side front, Column local, Column sample, int y, int over, int team)
-    {
-        var place = plan.PlaceOf(local);
-        return new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team, plan.HandedArc(place.Arc, front), over, place.Turn, place.Run)
-            { Sample = sample };
     }
 
     private static (int Id, int Data)? Over(PaintRule rule, IReadOnlyList<Mask> masks, in MaskPosition position, (int Id, int Data) there,
@@ -79,28 +93,8 @@ public static class HousePaint
         return null;
     }
 
-    private static IEnumerable<LaidBlock> Painted(BuildSite site, PaintRule rule, Piece copy, int floorY, IReadOnlyList<Mask> masks,
-        IReadOnlyDictionary<Column, CourseSet> own, Func<int, int, int> teamAt)
-    {
-        var stated = (HouseProp)copy.Settings!;
-        var authored = stated.Plan()!;
-        var front = new HouseDesign(HouseSite.AsStated(stated, authored)).Front;
-        var carry = new StatedHouse(authored, 0, stated.Style).Middle.Inverse().Then(copy.Placement.Frame);
-        var back = carry.Inverse();
-        foreach (var (cell, courses) in own)
-        {
-            var (sample, local, team) = (site.Around.SampleOf(cell.X, cell.Z), back.ToMap(cell), teamAt(cell.X, cell.Z));
-            foreach (var y in courses.Courses())
-            {
-                var there = BlockRead.Of(site.World, cell.X, y, cell.Z).Block;
-                var position = new MaskPosition(cell, sample, courses.Highest, Around: site.Around).At(y);
-                if (Over(rule, masks, in position, there, Context(authored, front, local, sample, y, y - floorY, team), carry.Turn) is { } block)
-                    yield return new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data);
-            }
-        }
-    }
-
-    private static void Restate(BuildSite site, PieceId house, IReadOnlyList<LaidBlock> blocks)
+    /// <summary>Restates the stamp of a house by the blocks painted on it.</summary>
+    internal static void Restate(BuildSite site, PieceId house, IReadOnlyList<LaidBlock> blocks)
     {
         var stamps = site.Dressing.Stamps;
         var at = stamps.FindIndex(stated => stated.Piece == house);
