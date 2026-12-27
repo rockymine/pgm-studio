@@ -153,3 +153,14 @@ public sealed record AnyValue : FieldTakes<object?>
 
     public override FieldMiss? Miss(object? value, FieldRow row, IReadOnlyCollection<string> ids) => null;
 }
+
+/// <summary>Nothing, on a map that states starting points.</summary>
+public sealed record NothingBesideStarts : FieldTakes<object?>
+{
+    public override string Fault => FieldFaults.Unknown;
+
+    public override string Spoken(IReadOnlyCollection<string> ids) => "nothing beside starts";
+
+    public override FieldMiss? Miss(object? value, FieldRow row, IReadOnlyCollection<string> ids) =>
+        new($"{value}", $"has a {row.Noun}");
+}

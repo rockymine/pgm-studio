@@ -100,6 +100,7 @@ through the XML and the JSON codec.
 | `respawn` | `delay`, `auto`, `spectate` | the root `<respawn>` |
 | `lives` | the lives each player has | `<blitz><lives>`; zero removes it |
 | `rage` | a sharp sword or a powered bow kills at once | `<rage/>` |
+| `fallDamage` | whether a fall hurts; `false` switches it off | `<disabledamage>` |
 | `killHeight` | the height a player falls into the void below | a `kill-height` region below it and a portal on it to `@-64` |
 
 `KillPoints` beside them states what a kill pays, and `ScoreGenerator` writes it as the score's `<kills>`: a
@@ -127,3 +128,18 @@ rules it came with; the kill height is the generator's own, rebuilt on every wri
 states none. The rules are map-wide, so nothing fans across a symmetry. A board stating `lives` or `rage` states
 `blitz` or `rage` among its gamemodes, after the ones its goals make it. A plan-built board states the same
 members through its refinement (`tools/flow.md`).
+
+## 8. Free for all
+
+An intent with `starts` has no teams: every player plays alone. Each start is a point and a yaw, and the symmetry
+copies it as it copies a spawner. The map gets `<players max colors="true">` from `maxPlayers`, one
+`<spawn spread="true">` with every start in it and the gamemode `ffa`. Nothing is laid at a start.
+
+`starts` beside `teams` or `spawns` is refused, and so is a goal that belongs to a team. Control points, and score
+boxes and flags without a team, stay.
+
+A shop on a map with `starts` needs a stated place for its keeper. The default stands at the teams' spawns, so such a
+map gets no keeper.
+
+Three complaints judge the starts. A player stands on ground at each. From each a player walks to at least half of
+the others without placing a block. Two are at least 12 blocks apart in a straight line through space.

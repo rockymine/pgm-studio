@@ -94,6 +94,8 @@ public sealed class SymmetryExpanderCarryTests
         Lives = 2,
         Rage = true,
         KillHeight = 40,
+        FallDamage = false,
+        Starts = [new StartIntent { Point = new Pt(12, 12, 12) }],
         Modes = [new ModeIntent("15m", "gold block")],
         LongMatch = LongMatchEndings.EfficiencyVariables,
         IslandTeams = new Dictionary<string, string> { ["1"] = "red-team" },

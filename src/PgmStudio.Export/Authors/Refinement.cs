@@ -100,6 +100,9 @@ public sealed record Refinement
     /// <summary>Whether every hit with a weapon kills.</summary>
     [JsonPropertyName("rage")] public bool? Rage { get; init; }
 
+    /// <summary>Whether a fall hurts a player.</summary>
+    [JsonPropertyName("fallDamage")] public bool? FallDamage { get; init; }
+
     /// <summary>The height a player falls into the void below.</summary>
     [JsonPropertyName("killHeight")] public int? KillHeight { get; init; }
 
@@ -552,7 +555,7 @@ public sealed record Refinement
         if (refinement["authors"] is JsonArray authors)
             (intent["meta"] as JsonObject ?? (JsonObject)(intent["meta"] = new JsonObject()))["authors"] = new JsonArray(
                 [.. authors.Select(person => person is JsonValue name ? new JsonObject { ["name"] = name.DeepClone() } : person?.DeepClone())]);
-        foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "killHeight", "spawners", "shops"])
+        foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "fallDamage", "killHeight", "spawners", "shops"])
             if (refinement.ContainsKey(key)) intent[key] = refinement[key]?.DeepClone();
         if (board.Order == 1) return;
         if (refinement["spawners"] is JsonArray spawners)

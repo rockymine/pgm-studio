@@ -56,15 +56,16 @@ public static class WoolGenerator
     public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
         standing ??= Standing.Stated(intent);
-        if (intent.Wools is null) return;
-        RefuseRepeatedMonuments(intent.Wools, standing);
-        ClearWoolrooms(doc, intent.Wools, standing);
+        if (intent.Wools is null && !intent.IsFreeForAll) return;
+        var wools = intent.Wools ?? [];
+        RefuseRepeatedMonuments(wools, standing);
+        ClearWoolrooms(doc, wools, standing);
 
         var roomsByOwner = new Dictionary<string, List<string>>();
         var ownerOrder = new List<string>();
         var monumentBlockIds = new List<string>();
 
-        foreach (var w in intent.Wools)
+        foreach (var w in wools)
         {
             var colorSlug = ColorSlug(doc, w);
             var ownerSlug = IntentNaming.Slug(w.Owner);
@@ -262,34 +263,31 @@ public static class WoolGenerator
         var filters = DocAccess.Filters(doc);
         var owners = new HashSet<string>();
 
-        // What the previous projection wrote for a colour this one rewrites goes with it, named by the document
-        // rather than by the new intent: a wool whose teams changed would otherwise leave its old monument
-        // regions, and its old owner's filters, behind with nothing referring to them.
-        var rewritten = wools.Select(w => ColorSlug(doc, w)).ToHashSet();
+        var colors = wools.Select(wool => ColorSlug(doc, wool)).ToHashSet();
         if (doc.GetValueOrDefault("wools") is List<object?> previous)
-            foreach (var entry in previous.OfType<Dict>().Where(e => e.GetValueOrDefault("id") is string id && rewritten.Contains(id)))
-            {
-                if (entry.GetValueOrDefault("team") is string defender) owners.Add(IntentNaming.Slug(defender));
-                if (entry.GetValueOrDefault("monuments") is List<object?> monuments)
-                    foreach (var monument in monuments.OfType<Dict>())
-                        if (monument.GetValueOrDefault("monument_region") is string region) regions.Remove(region);
-            }
-
-        foreach (var w in wools)
         {
-            var colorSlug = ColorSlug(doc, w);
-            var ownerSlug = IntentNaming.Slug(w.Owner);
-            owners.Add(ownerSlug);
-            var roomId = $"{colorSlug}-wool";
-            regions.Remove(roomId);
-            regions.Remove($"{colorSlug}-wool-spawn");
-            // multi-rect rooms live in numbered children ({color}-wool-1…) under the union
-            foreach (var k in regions.Keys.Where(k => DocAccess.IsNumberedChild(roomId, k)).ToList()) regions.Remove(k);
-            foreach (var m in standing.MonumentsOf(w)) regions.Remove(MonumentBlockId(colorSlug, IntentNaming.Slug(m.Team)));
-            if (doc.GetValueOrDefault("wools") is List<object?> ws)
-                ws.RemoveAll(x => x is Dict d && d.GetValueOrDefault("id") as string == colorSlug);
-            if (doc.GetValueOrDefault("spawners") is List<object?> sp)
-                sp.RemoveAll(x => x is Dict d && d.GetValueOrDefault("spawn_region") as string == $"{colorSlug}-wool-spawn");
+            foreach (var entry in previous.OfType<Dict>())
+            {
+                if (entry.GetValueOrDefault("id") is string id) colors.Add(id);
+                if (entry.GetValueOrDefault("team") is string defender) owners.Add(IntentNaming.Slug(defender));
+                foreach (var monument in DocAccess.ListOf(entry, "monuments").OfType<Dict>())
+                    if (monument.GetValueOrDefault("monument_region") is string region) regions.Remove(region);
+            }
+            previous.Clear();
+        }
+
+        foreach (var wool in wools)
+        {
+            owners.Add(IntentNaming.Slug(wool.Owner));
+            foreach (var monument in standing.MonumentsOf(wool)) regions.Remove(MonumentBlockId(ColorSlug(doc, wool), IntentNaming.Slug(monument.Team)));
+        }
+        foreach (var color in colors)
+        {
+            regions.Remove($"{color}-wool");
+            regions.Remove($"{color}-wool-spawn");
+            foreach (var part in regions.Keys.Where(part => DocAccess.IsNumberedChild($"{color}-wool", part)).ToList()) regions.Remove(part);
+            if (doc.GetValueOrDefault("spawners") is List<object?> spawners)
+                spawners.RemoveAll(spawner => spawner is Dict stated && stated.GetValueOrDefault("spawn_region") as string == $"{color}-wool-spawn");
         }
 
         regions.Remove("woolrooms");
