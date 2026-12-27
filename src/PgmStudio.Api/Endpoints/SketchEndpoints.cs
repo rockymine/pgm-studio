@@ -238,7 +238,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
-        var (built, layoutJson, raster) = board;
+        var built = board.Built;
 
         Complaints.Add(HttpContext, built.Dressing.Declines);
 
@@ -260,24 +260,28 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, ClaimRaster.Render(raster, props.Count, built.Dressing.Declines), ct);
+            await TextAnswer.WriteAsync(HttpContext, DressingText(props, built.Dressing.Declines), ct);
             return;
         }
 
-        var claims = new ClaimRasterDto(
-            PostedBounds.Of(ColumnRect.FromSize(raster.MinX, raster.MinZ, raster.Width, raster.Height)),
-            raster.Width, raster.Height, ClaimRaster.Classes, raster.Rows);
-        await Send.OkAsync(new DressingRunDto(
-            props, props.Sum(prop => prop.Cells), claims), ct);
+        await Send.OkAsync(new DressingRunDto(props, props.Sum(prop => prop.Cells)), ct);
+    }
+
+    internal static string DressingText(IReadOnlyList<DressingPropDto> props, IReadOnlyList<Finding> declines)
+    {
+        var text = new StringBuilder();
+        foreach (var prop in props)
+            text.Append($"{prop.Kind} {prop.Id}  image {prop.Image}  at ({prop.X}, {prop.Y}, {prop.Z})  {Wording.Count(prop.Cells, "column")}\n");
+        foreach (var decline in declines) text.Append($"{decline.Line}\n");
+        text.Append($"placed {props.Count}, declined {declines.Count(finding => finding.Declines)}\n");
+        return text.ToString();
     }
 }
 
-/// <summary>The board a posted layout builds and what the dressing pass would say about every cell of it —
-/// the one build the preview and the seat read both take, so a placement and the ground it is looked up on
-/// cannot come from two boards. Null where the refusal has already been written to the response.</summary>
+/// <summary>The board a posted layout builds, the one build a preview and a question both take; null where the refusal is written.</summary>
 internal static class DressedBoard
 {
-    public static async Task<(BuiltWorld Built, string LayoutJson, ClaimRaster.Grid Claims)?> OfAsync(
+    public static async Task<(BuiltWorld Built, string LayoutJson)?> OfAsync(
         HttpContext http, long mapId, MapArtifactStore artifacts, CancellationToken ct)
     {
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct);
@@ -287,131 +291,60 @@ internal static class DressedBoard
 
         var places = await artifacts.LoadPlacesAsync(mapId, ct);
         var built = await PostedLayout.BuildAsync(http, () => BuiltWorlds.Of(layoutJson, intent, placesJson: places), ct);
-        if (built is null) return null;
-
-        return (built, layoutJson, Claims(built));
-    }
-
-    /// <summary>What the dressing pass answers for every cell of <paramref name="built"/>: what holds it and what keeps it clear.</summary>
-    public static ClaimRaster.Grid Claims(BuiltWorld built)
-    {
-        var regions = built.Regions ?? DressingScope.Regions(built.Standing, built.Shells);
-        return ClaimRaster.Read(OnGround(built), built.Surface,
-            DressingScope.KeptClearAt(built.Provenance, built.Surface, built.Intent, regions), DressingScope.GoalClearanceAt(regions));
-    }
-
-    private static List<(World.PieceId Piece, IReadOnlyList<Column> Cells)> OnGround(BuiltWorld built)
-    {
-        var clear = HeightDifference.AtLeast(built.Provenance, 1);
-        return [.. built.Dressing.Placements.Where(placement => !clear.Contains(placement.Piece))];
+        return built is null ? null : (built, layoutJson);
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/seats: the cells where a prop of a footprint may stand, a building by its walls.</summary>
+/// <summary>POST /api/map/{slug}/sketch/placement: marks each column with whether the asked thing may stand.</summary>
 [CostlyRead]
 [Queued]
-[Operation(Area.Sketch, "Find where a prop of a given footprint may stand")]
-public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore artifacts)
-    : EndpointWithoutRequest<SeatsDto>
+[Operation(Area.Sketch, "Find where a thing may stand")]
+public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore artifacts)
+    : EndpointWithoutRequest<PlacementDto>
 {
-    /// <summary>The largest footprint worth asking about: a building is capped at 20×20 by `ST9`, and a box
-    /// wider than the board is a question with one answer.</summary>
-    private const int WidestFootprint = 32;
-    private const int MostRise = 64;
-
     public override void Configure()
     {
-        Post("/map/{slug}/sketch/seats");
+        Post("/map/{slug}/sketch/placement");
         Description(b => b.Accepts<SketchLayout>("application/json").AlsoText().Refuses(400, 404, 422).Reads(
-            new QueryWord("kind", "Whose placement rules to run. Absent runs `tree`'s.", KeptColumns.Kinds),
-            new QueryWord("rise", "The courses the prop rises over the ground. A branch over the ground "
-                + "stops what reaches it. Absent is 1 for a chest, the style's height for a building and 6 otherwise.",
-                Min: 1, Max: MostRise),
-            new QueryWord("width", $"The footprint across, in blocks, 1 to {WidestFootprint}. Absent is 1. "
-                + "For a building this is its walls: the roof over them reaches a block further, and the "
-                + "passage beside it is measured from there.",
-                Min: 1, Max: WidestFootprint),
-            new QueryWord("depth", $"The footprint down, in blocks, 1 to {WidestFootprint}. Absent is "
-                + "`width`, so one number asks about a square.", Min: 1, Max: WidestFootprint),
-            new QueryWord("style", "For a building, the key of the house recipe in the posted layout's "
-                + "`dressing.styles` it is built in: its height is what a site's rise is asked against "
-                + "(`DR-SLOPE`). Absent is the default building.")));
+            new QueryWord("for", "What is asked about: a kind (tree, boulder, object, chest, house), a style of the layout's "
+                + "`dressing.styles` or the id of a prop. A style or an id is asked with its own foot and height.", Required: true),
+            new QueryWord("width", $"The footprint across of a kind or house style, 1 to {PlacementQuestion.WidestFootprint}. Absent is 1.",
+                Min: 1, Max: PlacementQuestion.WidestFootprint),
+            new QueryWord("depth", $"The footprint down, 1 to {PlacementQuestion.WidestFootprint}. Absent is `width`.",
+                Min: 1, Max: PlacementQuestion.WidestFootprint),
+            new QueryWord("rise", "The courses a kind alone rises over the ground. Absent is 1 for a chest, the default "
+                + "house's height for a house and 6 otherwise.", Min: 1, Max: PlacementQuestion.MostRise)));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-
-        var kind = Query<string?>("kind", isRequired: false) is { Length: > 0 } asked ? asked : PieceKinds.Tree;
-        if (!KeptColumns.Kinds.Contains(kind))
-        {
-            await Refusals.WriteAsync(HttpContext, 422, "no such prop kind",
-                [new Finding(RequestRules.NoSuchSubject,
-                    $"the request's `kind` '{kind}' is not one of "
-                    + string.Join(", ", KeptColumns.Kinds), Field: "kind")], ct);
-            return;
-        }
-
-        var width = Math.Clamp(Query<int?>("width", isRequired: false) ?? 1, 1, WidestFootprint);
-        var depth = Math.Clamp(Query<int?>("depth", isRequired: false) ?? width, 1, WidestFootprint);
-
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
 
-        ClaimRaster.Level? level = null;
-        var rise = ClaimRaster.RiseOf(kind);
-        if (kind == PieceKinds.House)
+        var doc = DressingScope.DocOf(board.LayoutJson);
+        var word = Query<string?>("for", isRequired: false) ?? "";
+        var thing = PlacementQuestion.Named(doc, word, Query<int?>("width", isRequired: false),
+            Query<int?>("depth", isRequired: false), Query<int?>("rise", isRequired: false));
+        if (thing is null)
         {
-            var key = Query<string?>("style", isRequired: false);
-            HouseStyle style = new();
-            if (key is { Length: > 0 })
-            {
-                if (DressingScope.DocOf(board.LayoutJson).Styles.GetValueOrDefault(key) is not HouseStyleRef recipe)
-                {
-                    await Refusals.WriteAsync(HttpContext, 422, "no such house recipe",
-                        [new Finding(RequestRules.NoSuchSubject,
-                            $"the `style` of the request is '{key}', which names no recipe in `dressing.styles` of the layout",
-                            Field: "style")], ct);
-                    return;
-                }
-                style = recipe.Shell;
-            }
-            level = new ClaimRaster.Level(board.Built.Surface, style);
-            rise = ClaimRaster.RiseOf(style, width, depth);
-        }
-        rise = Math.Clamp(Query<int?>("rise", isRequired: false) ?? rise, 1, MostRise);
-        var seating = ClaimRaster.Seat(board.Claims, ClaimRaster.Under(board.Built, kind), kind, width, depth, rise, level,
-            SurfaceSoil.Of(board.Built, width, depth));
-
-        if (TextAnswer.Wanted(HttpContext))
-        {
-            await TextAnswer.WriteAsync(HttpContext, ClaimRaster.RenderSeats(seating), ct);
+            await Refusals.WriteAsync(HttpContext, 422, "no such thing to ask about",
+                [new Finding(RequestRules.NoSuchSubject,
+                    $"the request's `for` '{word}' is not one of " + string.Join(", ", PlacementQuestion.Words(doc)), Field: "for")], ct);
             return;
         }
 
-        await Send.OkAsync(new SeatsDto(
-            PostedBounds.Of(ColumnRect.FromSize(seating.MinX, seating.MinZ, seating.Width, seating.Height)),
-            seating.Width, seating.Height, seating.Kind, seating.Rise,
-            seating.FootprintWidth, seating.FootprintDepth, seating.Rows, seating.Seats,
-            seating.Refused, seating.Unasked, seating.SlopeLimit), ct);
-    }
-}
-
-/// <summary>Whether the ground round a footprint is soil for as much as <see cref="TreeCriteria.TreeOnSoil"/> asks.</summary>
-internal static class SurfaceSoil
-{
-    /// <summary>Answers for a footprint of <paramref name="width"/> by <paramref name="depth"/> by its lowest corner; one off the ground is on none.</summary>
-    public static Func<int, int, bool> Of(BuiltWorld built, int width, int depth)
-    {
-        var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
-        return (x, z) =>
+        var answer = PlacementQuestion.Ask(board.Built, board.LayoutJson, thing);
+        if (TextAnswer.Wanted(HttpContext))
         {
-            var foot = Columns.Of(ColumnRect.FromSize(x, z, width, depth)).Where(column => built.Surface.GetValueOrDefault(column) > 0)
-                .ToDictionary(column => column, column => CourseSet.Span(built.Surface[column], built.Surface[column]));
-            var ring = GroupShare.InsideTheRim(GroupShare.Beside(built.World, built.Provenance, foot, bare: true), Rooting, built.Surface);
-            return ring.Count > 0 && ring.Count(Rooting) >= TreeCriteria.SoilLeast * ring.Count;
-        };
+            await TextAnswer.WriteAsync(HttpContext, PlacementQuestion.Render(answer), ct);
+            return;
+        }
 
-        bool Rooting(BlockRead block) => soil.Holds(block.Id, block.Data);
+        await Send.OkAsync(new PlacementDto(
+            PostedBounds.Of(answer.Board), answer.Board.Width, answer.Board.Depth, thing.Word, thing.Kind, answer.Rows, answer.Stands,
+            [.. answer.Lines.Select(line => new PlacementRefusalDto(line.Letter.ToString(), line.Rule, line.Columns,
+                [.. line.Lines.Select(said => JsonSerializer.SerializeToElement(said))]))],
+            answer.Unasked), ct);
     }
 }
 

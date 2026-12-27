@@ -234,6 +234,11 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 `across`: `GET /api/rules?measure=distance` gives the line of each row as `statement`, and the group `placement` of
 `GET /api/examples` states them. A map cannot state lines of its own yet.
 
+**Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
+a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the
+first rule that refuses it, with its lines under the picture. A style and an id are asked with their own foot and
+height.
+
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
 and is ground: five parts whose choice is made per column by whether that column is an edge — a rim on the
 lip, a wall down the riser, a surface over the middle. `material` states one `TerrainMaterial` and is what

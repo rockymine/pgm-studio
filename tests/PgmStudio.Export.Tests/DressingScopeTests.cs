@@ -207,43 +207,6 @@ public sealed class DressingScopeTests
         ],
     };
 
-    /// <summary>
-    /// <b>The mask, cell by cell.</b> It is two shapes over one goal: the ground the structure occupies
-    /// grown by <c>GoalClearance</c>, and a <c>GoalStandoff</c> square about the marker, which reaches
-    /// further than the first on anything smaller than a hall. What the mask turns away is the pass's to
-    /// decide — <c>DecoratorTests</c> holds that — and this is the geometry it decides against.
-    /// </summary>
-    [Test]
-    public async Task The_clearance_covers_the_structures_ground_and_the_markers_standoff()
-    {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(GoalAt20), RoomShells.BuiltIn));
-
-        // Directly beside the goal: inside the box-grown clearance, which ends at 24.
-        await Assert.That(clearance(18, 18)).IsTrue();
-        await Assert.That(clearance(24, 24)).IsTrue();
-
-        // Past the structure's own clearance and still nearer than the marker's ten-block standoff, measured
-        // from the marker rather than from however wide the structure under it happens to be.
-        await Assert.That(clearance(28, 20)).IsTrue();
-        await Assert.That(clearance(29, 20)).IsTrue();
-
-        // Exactly ten blocks from the marker stands, as does the far side of the board.
-        await Assert.That(clearance(30, 20)).IsFalse();
-        await Assert.That(clearance(10, 20)).IsFalse();
-        await Assert.That(clearance(0, 0)).IsFalse();
-    }
-
-    /// <summary>A map with no destroyable and no core states no clearance, so the mask turns nothing away
-    /// rather than every cell or none by accident.</summary>
-    [Test]
-    public async Task A_map_with_no_goal_has_no_clearance()
-    {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(new MapIntent()), RoomShells.BuiltIn));
-
-        await Assert.That(clearance(0, 0)).IsFalse();
-        await Assert.That(clearance(20, 20)).IsFalse();
-    }
-
     // ── a capture point is a goal, and the pass reads it as one ───────────────────────────────────────
     // A point is the one goal that is ground rather than a small thing floating over it, so the two halves
     // of the clearance swap which one reaches further as the pad grows.
@@ -251,31 +214,6 @@ public sealed class DressingScopeTests
     {
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(20, 0, 20), Size = size }],
     };
-
-    /// <summary>A pad narrower than the standoff is answered by the standoff, exactly as a monument is: the
-    /// ring a fight happens on is the same ring whatever the goal is built of.</summary>
-    [Test]
-    public async Task A_narrow_pads_clearance_is_the_markers_standoff()
-    {
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(PointAt20(3)), RoomShells.BuiltIn));
-
-        await Assert.That(clearance(29, 20)).IsTrue();     // the last block nearer than the standoff
-        await Assert.That(clearance(30, 20)).IsFalse();    // exactly ten from the marker stands
-    }
-
-    /// <summary>And a pad wider than the ring keeps its own margin, because the footprint half of the
-    /// clearance grows with it — a prop never stands on a pad's edge however large the pad was authored.</summary>
-    [Test]
-    public async Task A_wide_pads_clearance_reaches_past_its_own_edge()
-    {
-        // Size 15 centred on (20,20) covers 13..27, so the footprint clearance ends at 31 and the standoff
-        // square, which ends at 29, is the narrower of the two.
-        var clearance = DressingScope.GoalClearanceAt(DressingScope.Regions(Standing.Stated(PointAt20(ObjectiveDefaults.MaxControlPointSize)), RoomShells.BuiltIn));
-
-        await Assert.That(clearance(27, 20)).IsTrue();     // the pad's own far edge
-        await Assert.That(clearance(31, 20)).IsTrue();     // footprint + GoalClearance
-        await Assert.That(clearance(32, 20)).IsFalse();
-    }
 
     /// <summary>The pad the stamper cut is what the clearance is measured from where there is one, the same
     /// rule a monument's box states (OB8) — so a pad the orbit moved is not two derivations agreeing.</summary>

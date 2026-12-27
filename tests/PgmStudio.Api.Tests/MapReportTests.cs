@@ -111,9 +111,7 @@ public sealed partial class MapReportTests
         foreach (var count in (string[])["walked", "climbOne", "climbMore"])
             await Assert.That(headline.GetProperty(count).GetInt32()).IsEqualTo(slopes.GetProperty(count).GetInt32());
 
-        var claimed = Claimed().Match(Reading("claims"));
-        await Assert.That(headline.GetProperty("placed").GetInt32()).IsEqualTo(int.Parse(claimed.Groups[1].Value));
-        await Assert.That(headline.GetProperty("declined").GetInt32()).IsEqualTo(int.Parse(claimed.Groups[2].Value));
+        await Assert.That(Reading("placement tree")).StartsWith("PLACEMENT  tree (tree)");
 
         var steps = report.GetProperty("reads").EnumerateArray()
             .Where(read => read.GetProperty("name").GetString()!.StartsWith("route ", StringComparison.Ordinal))
@@ -212,9 +210,6 @@ public sealed partial class MapReportTests
 
     [GeneratedRegex(@"(\d+) placed, ")]
     private static partial Regex PlacedOnWalk();
-
-    [GeneratedRegex(@"placed (\d+), declined (\d+)")]
-    private static partial Regex Claimed();
 
     [GeneratedRegex(@"greatest difference (\d+)")]
     private static partial Regex Greatest();

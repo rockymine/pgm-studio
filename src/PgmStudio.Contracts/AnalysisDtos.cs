@@ -326,11 +326,9 @@ public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummar
 /// <summary>What the decoration pass of the export places on a layout; what it declines rides under `warnings`.</summary>
 /// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
 /// <param name="ClaimedCells">How many columns the pass claimed.</param>
-/// <param name="Claims">Every cell of the board, classed by what claims it.</param>
 public sealed record DressingRunDto(
     IReadOnlyList<DressingPropDto> Props,
-    int ClaimedCells,
-    ClaimRasterDto Claims);
+    int ClaimedCells);
 
 /// <summary>One prop as the pass placed it.</summary>
 /// <param name="Kind">What it is, such as <c>path</c> or <c>tree</c>.</param>
@@ -346,29 +344,23 @@ public sealed record DressingPropDto(
     string Kind, string Id, int Image, string Layer, int Cells, int X, int Z, int Y,
     IReadOnlyList<CellDto> Covered);
 
-/// <summary>Every cell of a board as a digit row, classed by the claims and keep-outs props are declined by.</summary>
-/// <param name="Bounds">The box round every cell with ground.</param>
-/// <param name="Width">Cells across, the length of every row.</param>
-/// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Classes">The class of each digit; <c>a</c> and <c>b</c> follow <c>9</c>.</param>
-/// <param name="Rows">One string per row, a space where there is no ground.</param>
-public sealed record ClaimRasterDto(
-    Bounds2dDto Bounds, int Width, int Height, IReadOnlyList<string> Classes, IReadOnlyList<string> Rows);
+/// <summary>Where a kind, a style or a prop may stand, by the rules the build asks, at every column.</summary>
+/// <param name="Bounds">The ground the rows cover, in blocks.</param>
+/// <param name="Width">Columns across, the length of every row.</param>
+/// <param name="Height">Columns down, how many rows there are.</param>
+/// <param name="For">The word asked.</param>
+/// <param name="Kind">The kind of prop it names.</param>
+/// <param name="Rows">One mark a column, lowest z first.</param>
+/// <param name="Stands">How many columns are a dot.</param>
+/// <param name="Lines">The rules that refuse, the most columns first.</param>
+/// <param name="Unasked">The rules the build may still decline a dot under.</param>
+public sealed record PlacementDto(
+    Bounds2dDto Bounds, int Width, int Height, string For, string Kind, IReadOnlyList<string> Rows, int Stands,
+    IReadOnlyList<PlacementRefusalDto> Lines, IReadOnlyList<Vocabulary.Finding> Unasked);
 
-/// <summary>Where a prop of one kind and footprint may stand, by the seat rules of the decoration pass.</summary>
-/// <param name="Bounds">The ground the mask covers, in blocks.</param>
-/// <param name="Width">Cells across, the length of every row.</param>
-/// <param name="Height">Cells down, how many rows there are.</param>
-/// <param name="Kind">The kind of prop the rules were asked for.</param>
-/// <param name="Rise">The courses over the ground the prop was asked at.</param>
-/// <param name="FootprintWidth">The box asked about, across.</param>
-/// <param name="FootprintDepth">The box asked about, down.</param>
-/// <param name="Rows">A digit per cell: <c>1</c> seats, <c>0</c> not, space no ground.</param>
-/// <param name="Seats">How many cells answer <c>1</c>.</param>
-/// <param name="Refused">One decline per rule with the cells it turned away, largest first.</param>
-/// <param name="Unasked">The rules the pass still asks of a cell that seats.</param>
-/// <param name="SlopeLimit">The rise across the footprint a building is declined from.</param>
-public sealed record SeatsDto(
-    Bounds2dDto Bounds, int Width, int Height, string Kind, int Rise,
-    int FootprintWidth, int FootprintDepth, IReadOnlyList<string> Rows, int Seats,
-    IReadOnlyList<Vocabulary.Finding> Refused, IReadOnlyList<Vocabulary.Finding> Unasked, int? SlopeLimit);
+/// <summary>One rule that refuses columns.</summary>
+/// <param name="Letter">Its mark in the rows.</param>
+/// <param name="Rule">The rule's name, the one a complaint has.</param>
+/// <param name="Columns">The number of columns it is first at.</param>
+/// <param name="Lines">Its placement lines, empty for a check without one.</param>
+public sealed record PlacementRefusalDto(string Letter, string Rule, int Columns, IReadOnlyList<System.Text.Json.JsonElement> Lines);

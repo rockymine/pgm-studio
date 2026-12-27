@@ -508,7 +508,7 @@ public sealed class SchemaCompletenessTests
         // The kit a Python caller drives the studio with, written from this document.
         ("GET /api/kit.py", "text/x-python"),
         ("POST /api/map/{slug}/sketch/dressing", "text/plain"),
-        ("POST /api/map/{slug}/sketch/seats", "text/plain"),
+        ("POST /api/map/{slug}/sketch/placement", "text/plain"),
 
         // One route, two worlds: a map that ships its own gets the bare XML, a sketch-originated one gets
         // the world built around it.

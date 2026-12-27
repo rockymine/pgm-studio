@@ -578,8 +578,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks whether the site is level by hand,
-  and `SiteDig` how deep it is dug. The seat query (`ClaimRaster`) reads its own mask, where ground kept for a spawn hides
-  the lane before its door, so it offers a building a seat the build declines. Let both ask one list. A house's recipe names no foot, so
+  and `SiteDig` how deep it is dug. The placement question (`PlacementQuestion`) repeats both site checks. Let all ask one list. A house's recipe names no foot, so
   `PropChecks.OnFoot` asks through a made step with two feet, walls and eaves, and the finished map asks a laid house none of the
   prop criteria. `PropLanding.Cut` reports by hand what `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.

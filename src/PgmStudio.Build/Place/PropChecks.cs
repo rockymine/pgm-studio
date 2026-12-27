@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -25,7 +26,7 @@ public static class PropChecks
         var remarks = new List<Finding>();
         var whole = LaidWhole.Contains(kind);
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
-        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
+        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Dressing.Context.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
@@ -44,10 +45,11 @@ public static class PropChecks
             ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, PropCriteria.OfHouseEaves);
     }
 
-    private static Dictionary<string, Columns> BesideItsRooms(BuildSite site, HashSet<PieceId> rooms)
+    /// <summary>The regions without the ground of the rooms a prop stands for the house of.</summary>
+    public static Dictionary<string, Columns> BesideItsRooms(WorldProvenance record, Standing standing, IReadOnlyDictionary<string, Columns> regions, HashSet<PieceId> rooms)
     {
-        var own = StatedRoom.All(new Space(site.Log, Standing: site.Standing)).Where(room => rooms.Contains(room.Piece)).Aggregate(Columns.Empty, (all, room) => all.Union(room.Columns));
-        return site.Dressing.Context.Regions!.ToDictionary(region => region.Key,
+        var own = StatedRoom.All(new Space(record, Standing: standing)).Where(room => rooms.Contains(room.Piece)).Aggregate(Columns.Empty, (all, room) => all.Union(room.Columns));
+        return regions.ToDictionary(region => region.Key,
             region => region.Key is PlayRegions.SpawnGround or PlayRegions.WoolGround ? region.Value.Except(own) : region.Value);
     }
 
@@ -56,6 +58,10 @@ public static class PropChecks
         (StampParts.Foot, [.. foot.Select(cell => new LaidBlock(cell.X, Math.Max(seat.Course, 0), cell.Z, Blocks.Dirt, 0))]),
         (null, [.. seat.Wanted.Select(at => at.Block).Where(block => block.Y != seat.Course || !foot.Contains((block.X, block.Z)))]),
     ]);
+
+    /// <summary>The columns a prop is asked by before it is laid.</summary>
+    public static IReadOnlyList<Column> FootOf(PropSite seat) =>
+        [.. Footed(seat).Where(at => at.Part == StampParts.Foot).Concat(seat.FootUnderWorld).Select(at => new Column(at.Block.X, at.Block.Z)).Distinct()];
 
     private static Finding? Lies(DressingSite site, PlacedProp prop, Piece piece)
     {

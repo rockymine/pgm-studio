@@ -141,15 +141,13 @@ internal sealed class MapReport(
 
         reads.Add(Answered("themes", "themes/census?format=text",
             () => ThemeCensus.Render(ThemeCensus.Compute(built))));
-        var claims = DressedBoard.Claims(built);
-        reads.Add(Answered("claims", "POST sketch/dressing?format=text",
-            () => ClaimRaster.Render(claims, built.Dressing.Placements.Count, built.Dressing.Declines)));
+        var dressing = DressingScope.DocOf(layoutJson);
         foreach (var (kind, width, depth) in new[] { (PieceKinds.Tree, 1, 1), (PieceKinds.Boulder, 1, 1), (PieceKinds.House, HouseWidth, HouseDepth) })
-            reads.Add(Answered($"seats {kind}",
+            reads.Add(Answered($"placement {kind}",
                 kind == PieceKinds.House
-                    ? $"POST sketch/seats?kind=house&width={width}&depth={depth}&format=text"
-                    : $"POST sketch/seats?kind={kind}&format=text",
-                () => Seats(built, claims, kind, width, depth)));
+                    ? $"POST sketch/placement?for=house&width={width}&depth={depth}&format=text"
+                    : $"POST sketch/placement?for={kind}&format=text",
+                () => PlacementQuestion.Render(PlacementQuestion.Ask(built, layoutJson, PlacementQuestion.Named(dressing, kind, width, depth, null)!))));
 
         var (cavities, blocks) = BoardIsometric.Scan(built.World, LaidColumns.Ground(built));
         reads.Add(Answered("voids", "render/xray?format=text",
@@ -277,15 +275,6 @@ internal sealed class MapReport(
 
     private static Column Within(Column point, ColumnRect box) =>
         (Math.Clamp(point.X, box.MinX, box.LastX), Math.Clamp(point.Z, box.MinZ, box.LastZ));
-
-    private static string? Seats(BuiltWorld built, ClaimRaster.Grid claims, string kind, int width, int depth)
-    {
-        if (!KeptColumns.Kinds.Contains(kind)) return null;
-        var level = kind == PieceKinds.House ? new ClaimRaster.Level(built.Surface, new HouseStyle()) : null;
-        return ClaimRaster.RenderSeats(
-            ClaimRaster.Seat(claims, ClaimRaster.Under(built, kind), kind, width, depth,
-                level is null ? ClaimRaster.RiseOf(kind) : ClaimRaster.RiseOf(level.Style, width, depth), level, SurfaceSoil.Of(built, width, depth)));
-    }
 
     private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : ColumnRect.Around(surface.Keys);

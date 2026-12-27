@@ -55,6 +55,10 @@ public static class KeptColumns
         };
     }
 
+    /// <summary>The first criterion, in the order asked, that refuses any column of a foot.</summary>
+    public static Criterion? First(Func<Column, int?, Criterion?> stops, IEnumerable<Column> foot, int? ground) =>
+        foot.Select(column => stops(column, ground)).OfType<Criterion>().MinBy(criterion => PropCriteria.All.ToList().IndexOf(criterion));
+
     private static int? GroundAt(IReadOnlyDictionary<Column, int> surface, Column column) =>
         surface.TryGetValue(column, out var ground) ? ground
         : column.Within(1).Cells().Where(surface.ContainsKey).Select(near => (int?)surface[near]).Min();

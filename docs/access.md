@@ -276,7 +276,7 @@ out is anyone's.
 
 **A read that carries a body is a `POST`, and it is still a read.** The Sketch page draws its paint, its contour
 overlay and its 3-D world from the live layout, which it posts to `sketch/paint`, `sketch/relief` and
-`sketch/columns`; `sketch/dressing`, `sketch/seats` and `sketch/probe-footprint` answer
+`sketch/columns`; `sketch/dressing`, `sketch/placement` and `sketch/probe-footprint` answer
 the same way. Each computes an answer and stores nothing, and says so with `[CostlyRead]`, which gives it the
 `member` policy whichever map it names: anyone on the whitelist sees how a map they may not change is made. A
 visitor who is not signed in is refused them with `RQ7`, because each answer is a build — `sketch/columns`
@@ -307,7 +307,7 @@ refused 403 before anything is written, and a replaced map keeps its owner.
 **A request that builds a world waits its turn.** A world export, `map.xml`, every render and every read
 measured off the built world — `reach`, `incline`, `slopes`, `column`, `walk`, `transect`, `path`,
 `themes/census`, `views`, `coverage`, `traversability`, `kit-reach`, `editability`, `preflight` — the posts that build one (`sketch/columns`, `sketch/dressing`,
-`sketch/seats`, `plan/columns`) are marked `[Queued]`. Each costs seconds of CPU and a share of memory on a
+`sketch/placement`, `plan/columns`) are marked `[Queued]`. Each costs seconds of CPU and a share of memory on a
 machine every caller shares: a cold export takes 3–12 s on a two-core server. `BuildQueue` holds such a request until the studio has
 a turn free and the caller has one of their own, and gives both back when the response is written. A note's
 reply takes a turn only where it draws an after picture (`docs/tools/sketch.md`, *Answering the notes an author
