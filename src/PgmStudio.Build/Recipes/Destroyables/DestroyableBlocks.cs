@@ -3,7 +3,7 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Destroyables;
 
 /// <summary>The block a destroyable is laid in, out of the material its intent states.</summary>
 public static class DestroyableBlocks

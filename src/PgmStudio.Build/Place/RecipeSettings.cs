@@ -24,13 +24,6 @@ public interface IOnLayer
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
 
-/// <summary>What a monument states, in its own frame.</summary>
-/// <param name="Size">Its extent.</param>
-/// <param name="Core">The bedrock centre inside it, or null for a solid one.</param>
-/// <param name="Over">Blocks over the ground, for the plate.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record DestroyableSettings(BlockSize Size, BlockSize? Core = null, int? Over = null, string? Layer = null) : IOnLayer;
-
 /// <summary>What a core states.</summary>
 /// <param name="Size">The edge of its casing.</param>
 /// <param name="Height">Its height.</param>

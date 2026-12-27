@@ -753,7 +753,7 @@ disagree with the one that runs.
   The **defence chest stands on the ground** at the footprint's centre column under both goals, beside
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
   ground, and a chest three courses down under whole terrain is a supply nobody can see or reach
-  (`GoalRecipes.Plate` and `ChestRecipe.Defence`).
+  (`DestroyableRecipe.Plate` and `ChestRecipe.Defence`).
 - **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and control point carries a
   small marker — a solid 3×3×3 cube or a 3-D asterisk, the shape a per-call choice — floating clear of
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap

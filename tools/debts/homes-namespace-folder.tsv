@@ -3,7 +3,6 @@
 src/PgmStudio.Build/Place/AskedMasks.cs	-	1
 src/PgmStudio.Build/Place/Asking.cs	-	1
 src/PgmStudio.Build/Place/BuildSite.cs	-	1
-src/PgmStudio.Build/Place/DestroyableBlocks.cs	-	1
 src/PgmStudio.Build/Place/DressingContext.cs	-	1
 src/PgmStudio.Build/Place/DressingLimits.cs	-	1
 src/PgmStudio.Build/Place/DressingPalette.cs	-	1

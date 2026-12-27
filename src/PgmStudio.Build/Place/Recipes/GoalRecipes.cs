@@ -11,18 +11,6 @@ public static class GoalRecipes
     /// <summary>The most courses a control point's skirt follows falling ground down.</summary>
     public const int MaxSkirt = 8;
 
-    /// <summary>A monument: its box of <paramref name="material"/> round the bedrock centre it has, over a plate where it floats.</summary>
-    public static Stamp Destroyable(DestroyableSettings goal, BlockState material)
-    {
-        var box = ObjectiveFootprint.Centred(0, 0, goal.Size.Width, goal.Size.Depth).Box(0, goal.Size.Height - 1);
-        var centre = goal.Core is { } bedrock && bedrock.Within(box.Size) ? box.Centred(bedrock) : (BlockCuboid?)null;
-        return new Stamp([
-            StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material),
-            StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
-            .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
-        ]);
-    }
-
     /// <summary>A core: an obsidian casing round lava, open over it where the core states so.</summary>
     public static Stamp Core(CoreSettings core)
     {
@@ -54,8 +42,4 @@ public static class GoalRecipes
     /// <summary>A goal's marker in the sky, a box of wool.</summary>
     public static Stamp Marker(MarkerSettings marker) =>
         new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSeat.Size - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);
-
-    /// <summary>The bedrock plate buried under a goal, on course <paramref name="y"/> of its stamp.</summary>
-    public static StampPart Plate(int y) =>
-        StampPart.Of(StampParts.Plate, ObjectiveFootprint.Centred(0, 0, ObjectiveFootprint.PlateSize, ObjectiveFootprint.PlateSize).Box(y, y).Blocks(), Blocks.Bedrock);
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
@@ -43,7 +44,7 @@ public sealed class GoalRecipesTests
     private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
         int over = ObjectiveDefaults.DestroyableOver, BlockSize? size = null, BlockSize? core = null,
         Dictionary<Column, int>? surface = null) =>
-        Placed(GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(over), surface);
+        Placed(DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(over), surface);
 
     private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
 
@@ -252,7 +253,7 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()
     {
-        int Laid(BlockSize core, string part) => GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }), Blocks.Obsidian)
+        int Laid(BlockSize core, string part) => DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }), Blocks.Obsidian)
             .Walk(Goal).Single(entry => entry.Part.Name == part).Part.Blocks.Count;
 
         await Assert.That((Laid(new(3, 2, 2), StampParts.Core), Laid(new(3, 2, 2), StampParts.Body))).IsEqualTo((12, 52));
@@ -268,7 +269,7 @@ public sealed class GoalRecipesTests
         var surface = FlatSurface(64);
         surface[(ObjectiveFootprint.PlateSize / 2, 0)] = 70;
         var (record, world) = (new WorldProvenance().Grounded(surface), World());
-        Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+        Placer.Place(world, record, DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 
         await Assert.That(record.LaidBox(Goal, StampParts.Body)!.Value.MinY).IsEqualTo(68);
@@ -280,7 +281,7 @@ public sealed class GoalRecipesTests
     public async Task A_plate_that_would_leave_the_world_is_left_out_alone()
     {
         var (record, world) = (new WorldProvenance().Grounded(FlatSurface(ObjectiveFootprint.PlateDepth)), World());
-        Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+        Placer.Place(world, record, DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 
         await Assert.That(record.LaidBox(Goal, StampParts.Body)).IsNotNull();

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Walls;
@@ -254,7 +255,7 @@ public sealed class StructureStamperTests
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), new Stamp([DestroyableRecipe.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, ColumnRect footprint)

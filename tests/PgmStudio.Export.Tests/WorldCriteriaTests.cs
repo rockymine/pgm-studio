@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
@@ -106,7 +107,7 @@ public sealed class WorldCriteriaTests
         };
         var world = new VoxelWorld();
         var plate = ObjectiveFootprint.PlateUnder((0, 0), groundTop: 20);
-        if (plated) Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]),
+        if (plated) Placer.Place(world, new WorldProvenance(), new Stamp([DestroyableRecipe.Plate(0)]),
             new Placement(new Frame((0, 0)), new Height.Absolute(plate.MinY)), new PieceId(PieceKinds.Destroyable, "red-monument", 0));
         for (var x = -2; x <= 2; x++)
             for (var z = -2; z <= 2; z++)
