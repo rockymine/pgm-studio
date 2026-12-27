@@ -27,6 +27,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(PieceHouseRequest), nameof(PieceHouseRequest.House), CarriedForm.Whole, [typeof(RoomHouse)]),
         new(typeof(RoomStyleSaveRequest), nameof(RoomStyleSaveRequest.Paint), CarriedForm.Items, [typeof(PaintRuleJson)], Null: true),
 
+        new(typeof(RuleDto), nameof(RuleDto.Statement), CarriedForm.Items, [typeof(PlacementRuleJson)], Null: true),
+
         // The documents an answer carries whole, whose types Contracts cannot name.
         new(typeof(MapSourceDto), nameof(MapSourceDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),
         new(typeof(MapSourceDto), nameof(MapSourceDto.Intent), CarriedForm.Whole, [typeof(MapIntent)]),

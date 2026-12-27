@@ -47,6 +47,22 @@ public sealed class RuleListTests
     }
 
     [Test]
+    public async Task A_distance_that_is_a_placement_line_states_it_and_no_other_row_does()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var listed = await AskAsync("?measure=distance");
+        var text = await client.GetStringAsync("/api/rules?measure=distance&format=text");
+        var road = listed.Single(rule => rule.Name == "prop back from road").Statement!;
+
+        await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["back from path", "back from path"]);
+        await Assert.That(road[0].GetProperty("masks")[0].GetProperty("within").GetInt32()).IsEqualTo(2);
+        await Assert.That(road[1].TryGetProperty("masks", out _)).IsFalse();
+        await Assert.That(listed.Single(rule => rule.Name == "wall back from wool room").Statement).IsNull();
+        await Assert.That(text).Contains("\"id\":\"off goal\",\"for\":[\"tree\"");
+    }
+
+    [Test]
     public async Task Every_declared_rule_and_every_criterion_has_its_row()
     {
         await Assert.That(Rows.Where(row => row.Criterion is not null).Select(row => row.Name))

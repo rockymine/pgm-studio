@@ -82,11 +82,11 @@ public static class PropCriteria
 
     /// <summary>A chest stands on no road.</summary>
     public static readonly Criterion PropOffPaving = Off("prop off paving", "A chest's foot stands in no column of a road.",
-        [PieceKinds.Chest], StampParts.Paving, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken).NotOfABridge();
+        [PieceKinds.Chest], PieceKinds.Path, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken).NotOfABridge();
 
     /// <summary>A tree or object stands back from a road.</summary>
     public static readonly Criterion PropBackFromRoad = Off("prop back from road", "The foot of a tree or object keeps the limit from a road.",
-        [PieceKinds.Tree, PieceKinds.Object], StampParts.Paving, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff).NotOfABridge();
+        [PieceKinds.Tree, PieceKinds.Object], PieceKinds.Path, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff).NotOfABridge();
 
     /// <summary>A prop stands back from a house.</summary>
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
