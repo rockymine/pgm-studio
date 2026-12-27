@@ -73,6 +73,19 @@ public sealed class FluidRecipeTests
     }
 
     [Test]
+    public async Task A_river_that_crosses_its_own_mirror_image_is_laid_the_same_on_both_sides()
+    {
+        var river = new FluidProp { Id = "river", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[-12, -8], [10, 8]], Radius = 2.5 }, Depth = 3, Level = Top - 2 };
+
+        var (world, _, _) = Laid(river, FoldMode.MirrorX);
+
+        for (var z = -20; z < 20; z++)
+            for (var x = 0; x < 20; x++)
+                for (var y = 0; y <= Top; y++)
+                    await Assert.That(world.GetBlock(x, y, z)).IsEqualTo(world.GetBlock(-1 - x, y, z)).Because($"({x}, {y}, {z}) and its mirror image");
+    }
+
+    [Test]
     public async Task Ground_kept_clear_from_two_copies_is_named_in_one_complaint()
     {
         var (_, _, placed) = Laid(Pool(4, 12), FoldMode.MirrorX, (x, _) => x is 8 or -9);
