@@ -8,8 +8,8 @@ namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>A stored <c>angular</c> rock is a rough round one, and a paint rule's <c>keepClear</c> is a placement
 /// line; there is no way back.</summary>
-[Migration(153, "Angular rocks and paint keepClear go")]
-public sealed class M0153_AngularAndPaintKeepClearGo : Migration
+[Migration(154, "Angular rocks and paint keepClear go")]
+public sealed class M0154_AngularAndPaintKeepClearGo : Migration
 {
     private const string Line = "painted ground stays open";
     private const string Angular = "angular";

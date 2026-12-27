@@ -3,7 +3,7 @@ using PgmStudio.Migrations;
 
 namespace PgmStudio.Data.Tests;
 
-/// <summary><c>M0153</c> rewrites a stored angular rock and a paint rule's <c>keepClear</c>.</summary>
+/// <summary><c>M0154</c> rewrites a stored angular rock and a paint rule's <c>keepClear</c>.</summary>
 [NotInParallel]
 public sealed class AngularAndKeepClearMigrationTests
 {
@@ -46,12 +46,12 @@ public sealed class AngularAndKeepClearMigrationTests
     private static async Task<string> Carried(string stored)
     {
         await TestDb.ResetSchemaAsync();
-        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 152);
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 153);
         try
         {
             long artifactId;
             await using (var db = TestDb.Connect()) artifactId = StoredDocumentRows.Artifact(db, "board", "sketch_layout_json", stored);
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 153);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 154);
             await using (var db = TestDb.Connect()) return StoredDocumentRows.Data(db, artifactId);
         }
         finally
