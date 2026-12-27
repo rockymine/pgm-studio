@@ -27,7 +27,7 @@ public static class KeptColumns
     }
 
     /// <summary>The first criterion that refuses a column of a prop standing on a stated ground.</summary>
-    public static Func<Column, int?, Criterion?> Stops(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null)
+    public static Func<Column, int?, Criterion?> Stops(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null, bool raised = false)
     {
         var surface = space.Surface!;
         var board = ColumnRect.Around(surface.Keys);
@@ -38,7 +38,7 @@ public static class KeptColumns
             var stands = Columns.Where(board.Grown(criterion.Limits[0].Broken), column => anywhere(column).Holds);
             var holding = new Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>>();
             return (criterion, stands.Grown(criterion.Limits[0].Broken, Neighbours.Eight),
-                ground => holding.TryGetValue(ground, out var held) ? held : holding[ground] = space.Holding(against, CourseSet.Span(ground, ground + height - 1)));
+                ground => holding.TryGetValue(ground, out var held) ? held : holding[ground] = space.Holding(against, CourseSet.Span(ground, ground + height - 1), lowest: Space.LookedDownTo(raised, ground)));
         }).ToList();
         var known = new Dictionary<(Column, int?), Criterion?>();
         return (column, ground) =>

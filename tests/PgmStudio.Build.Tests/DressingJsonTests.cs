@@ -587,7 +587,7 @@ public sealed class PointPropTests
     [Test]
     public async Task A_placement_is_stored_under_x_z_turn_and_height_alone()
     {
-        var placement = typeof(IPointPlacement).GetProperties().Select(property => property.Name);
+        var placement = typeof(IPointPlacement).GetProperties().Concat(typeof(IStatedHeight).GetProperties()).Select(property => property.Name);
 
         await Assert.That(placement).IsEquivalentTo([nameof(IPointPlacement.X), nameof(IPointPlacement.Z), nameof(IPointPlacement.Turn),
             nameof(IPointPlacement.Height), nameof(IPointPlacement.Course)]);

@@ -226,6 +226,8 @@ public static class PlacementQuestion
 
         private IReadOnlyDictionary<Column, int> Ground => space.Surface!;
 
+        private bool Raised => thing.Prop is IStatedHeight { Height.Raised: true };
+
         public string? Refuses(Column column)
         {
             if (thing.Kind == PieceKinds.House) return RefusesHouse(column);
@@ -260,7 +262,7 @@ public static class PlacementQuestion
                 ? stated : Lowest(foot) + form.Over;
             var top = course + form.Top;
             var blocks = form.Blocks.ToDictionary(block => (Column)frame.ToMap(block.Key), block => block.Value.Shifted(course - Canonical));
-            return (foot, aloft ? Math.Min(course, top) : Math.Min(lowest, top), top, blocks);
+            return (foot, aloft || Raised ? Math.Min(course, top) : Math.Min(lowest, top), top, blocks);
         }
 
         private string? Masked(IEnumerable<Column> foot, int from, int to)
@@ -311,7 +313,7 @@ public static class PlacementQuestion
 
         private Func<Column, int?, Criterion?> StopsFor(int height)
         {
-            if (!stops.TryGetValue(height, out var found)) stops[height] = found = KeptColumns.Stops(space, thing.Kind, height, counting.Rows);
+            if (!stops.TryGetValue(height, out var found)) stops[height] = found = KeptColumns.Stops(space, thing.Kind, height, counting.Rows, Raised);
             return found;
         }
 

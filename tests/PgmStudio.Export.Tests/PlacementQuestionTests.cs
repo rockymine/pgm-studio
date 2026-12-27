@@ -64,6 +64,17 @@ public sealed class PlacementQuestionTests
     }
 
     [Test]
+    public async Task A_raised_thing_is_answered_at_every_column_as_the_build_places_it_over_the_trees_below()
+    {
+        var map = Map.Replace("{\"kind\":\"chest\"", "{\"kind\":\"recipe\",\"id\":\"deck\",\"x\":20,\"z\":13,\"style\":\"cart\",\"height\":{\"at\":20}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
+
+        await Agrees(thing, column => Moved("deck", column, map), "deck", map);
+        var answer = PlacementQuestion.Ask(Built(map), Projected(map), thing);
+        await Assert.That(answer.Rows[4 - answer.Board.MinZ][4 - answer.Board.MinX]).IsEqualTo('.').Because("the tree at (4, 4) ends far under it");
+    }
+
+    [Test]
     public async Task A_thing_that_stands_is_offered_its_own_place()
     {
         var built = Built(Map);

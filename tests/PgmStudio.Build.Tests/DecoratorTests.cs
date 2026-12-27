@@ -388,6 +388,26 @@ public sealed class DecoratorTests
         await Assert.That(Decorator.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
     }
 
+    /// <summary>A raised thing looks down three courses, so a roof far under it keeps nothing away.</summary>
+    [Test]
+    [Arguments(1, true)]
+    [Arguments(3, true)]
+    [Arguments(4, false)]
+    [Arguments(20, false)]
+    public async Task A_raised_thing_keeps_off_a_roof_only_within_the_open_air_a_player_needs(int above, bool crowded)
+    {
+        var (world, top) = Plateau(size: 60);
+        var hut = new HouseProp { Id = "hut", Wings = [new AuthoredWing([[17, 18], [23, 22]])] };
+        Decorator.Decorate(world, Context(top, [hut]));
+        var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
+
+        var (again, ground) = Plateau(size: 60);
+        var deck = new RecipeProp { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + above), Style = Cart([0, 0, 0, 5, 0]) };
+        var placed = Decorator.Decorate(again, Context(ground, [hut, deck]));
+
+        await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropBackFromHouse.Name] : Array.Empty<string>());
+    }
+
     /// <summary>A prop off the ground with every column is declined, one whose foot would lie under the world too.</summary>
     [Test]
     public async Task A_prop_with_no_ground_under_any_column_is_declined()

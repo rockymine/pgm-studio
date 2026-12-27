@@ -154,6 +154,12 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         return new(piece, word, team, role, seat, [seat is { } at ? (at.X, at.Y, at.Z) : (x, y, z)]);
     }
 
+    /// <summary>The courses of open air a player needs: how far under a raised thing and over a road another counts.</summary>
+    public const int OpenAir = 3;
+
+    /// <summary>The lowest course a thing at <paramref name="bottom"/> looks down to where it is raised, else 0.</summary>
+    public static int LookedDownTo(bool raised, int bottom) => raised ? bottom - OpenAir : 0;
+
     /// <summary>How many columns from its own point a player may stand at a spawn, wool, pad, post or score box.</summary>
     public const int SeatReach = 3;
 
@@ -184,7 +190,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <param name="against">A region, a stage, or a piece or part.</param>
     /// <param name="seen">The courses asked, blind to anything over them or covered by ground.</param>
     /// <param name="but">The piece left out with its images and its room, or null.</param>
-    public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null)
+    /// <param name="lowest">The lowest course looked at, by <see cref="LookedDownTo"/>.</param>
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null, int lowest = 0)
     {
         var regions = against.Subjects.Where(subject => PlayRegions.All.Contains(subject.Word))
             .Select(subject => Regions?.GetValueOrDefault(subject.Word!)).OfType<Columns>().ToList();
@@ -193,7 +200,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var before = Record.Before;
         var stages = against.Subjects.Select(subject => subject.Word).Intersect(BuildStages.All).ToHashSet();
         var staged = before.Steps.Where(step => stages.Contains(step.Stage)).Select(step => step.Piece).ToHashSet();
-        var under = CourseSet.Span(0, seen.Highest);
+        var under = CourseSet.Span(Math.Max(lowest, 0), seen.Highest);
         var own = but is { } left ? Record.WholePieceOf(left) : (PieceId?)null;
         return column =>
         {
@@ -211,7 +218,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         bool OfOwn(PieceId? other) => own is not null && other is not null && (other.Value.Kind, other.Value.Unit) == (own.Value.Kind, own.Value.Unit);
     }
 
-    /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?)"/> sees them.</summary>
+    /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?, int)"/> sees them.</summary>
     /// <param name="blocks">The blocks of each column.</param>
     /// <param name="seen">The courses asked.</param>
     public Func<Column, (bool Holds, PieceId? Piece)> Holding(IReadOnlyDictionary<Column, CourseSet> blocks, CourseSet seen)
