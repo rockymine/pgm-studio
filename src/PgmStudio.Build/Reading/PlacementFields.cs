@@ -10,7 +10,7 @@ internal static class PlacementFields
     private const string Layout = "layout";
     private const string Lines = "dressing.placement[]";
 
-    private static readonly string[] Words = [PieceKinds.House, PieceKinds.Chest, PieceKinds.Boulder, PieceKinds.Tree, PieceKinds.Object, PieceKinds.Cloud, StatedRecipes.Bridge];
+    private static readonly string[] Words = [PieceKinds.House, PieceKinds.Chest, PieceKinds.Boulder, PieceKinds.Tree, PieceKinds.Object, PieceKinds.Cloud, PieceKinds.Flora, PieceKinds.Fluid, StatedRecipes.Bridge];
 
     internal static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
     [
@@ -18,7 +18,7 @@ internal static class PlacementFields
             new TextThat("an id of its own: the studio's lines for goals, spawns, rooms, doors and kept ground are not replaced", id => !PlacementRules.Fixed.Contains(id)),
             layout => Read(layout).Select(entry => new FieldPlace<string?>($"{entry.Where}.id", entry.Line.Id, entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
-            new TextThat("at least one of a standing kind, a use, a recipe name or the id of a prop", word => word.Length > 0),
+            new TextThat("at least one of a kind, a use, a recipe name or the id of a prop", word => word.Length > 0),
             layout => Read(layout).Where(entry => entry.Line.For is not { Count: > 0 })
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.for", "", entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal, new StatedId(),
@@ -33,7 +33,7 @@ internal static class PlacementFields
     ];
 
     private static HashSet<string> Named(SketchLayout layout) =>
-        [.. LayoutFields.StyleNames(layout), .. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") is not (PieceKinds.Flora or PieceKinds.Fluid or PieceKinds.Path))
+        [.. LayoutFields.StyleNames(layout), .. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") is not PieceKinds.Path)
             .Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
     private static IEnumerable<StatedMask> Masks(SketchLayout layout) =>

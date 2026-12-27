@@ -57,10 +57,7 @@ public static class PlacementRules
     public static PlacementRuleJson LineOf(Criterion row)
     {
         var within = row.Limits[0].Low!.Value - 1;
-        var masks = row.Against!.Subjects.Select(subject => new PaintMaskJson
-        {
-            Kind = MaskKinds.Blocks, Of = subject.Word, Side = MaskSides.Across, Within = within, Not = true,
-        }).ToList();
+        var masks = row.Against!.Subjects.Select(subject => Across(subject.Word!, within)).ToList();
         return new PlacementRuleJson { Id = row.Name, For = [.. row.Subject.Only!], Masks = masks };
     }
 
@@ -68,8 +65,34 @@ public static class PlacementRules
     public static IReadOnlyList<PlacementRuleJson> LinesOf(Criterion row) =>
         row.Subject.Without is { } without ? [LineOf(row), new PlacementRuleJson { Id = row.Name, For = [.. without] }] : [LineOf(row)];
 
+    /// <summary>The studio's lines for what grows and flows, asked column by column.</summary>
+    public static IReadOnlyList<PlacementRuleJson> Cover { get; } =
+    [
+        Kept(PropCriteria.PropOffDoorApproach, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.DoorApproach),
+        Kept(PropCriteria.PropOffKeptClear, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.KeptClear),
+        Kept(PropCriteria.PropKeepsClear, [PieceKinds.Flora, PieceKinds.Fluid], BuildStages.GamePieces, PieceKinds.Spawner),
+        Kept(PropCriteria.PropOffObject, [PieceKinds.Flora], PieceKinds.Object, PieceKinds.Enclosure),
+    ];
+
+    private static PlacementRuleJson Kept(Criterion named, List<string> kinds, params string[] of) =>
+        new() { Id = named.Name, For = kinds, Masks = [.. of.Select(word => Across(word, 0))] };
+
+    private static PaintMaskJson Across(string of, double within) => new() { Kind = MaskKinds.Blocks, Of = of, Side = MaskSides.Across, Within = within, Not = true };
+
     /// <summary>Every studio line, in the order asked.</summary>
-    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf)];
+    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf), .. Cover];
+
+    /// <summary>The lines a plant or water column is asked, the map's laid over the studio's.</summary>
+    /// <param name="kind">Flora or fluid.</param>
+    /// <param name="id">The id of the area or water.</param>
+    /// <param name="map">The map's lines.</param>
+    public static IReadOnlyList<PlacementRuleJson> ForCover(string kind, string id, IReadOnlyList<PlacementRuleJson>? map)
+    {
+        var lines = Cover.Where(line => line.For.Contains(kind)).ToDictionary(line => line.Id, StringComparer.Ordinal);
+        foreach (var line in map ?? [])
+            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || (!ThingWords.Listed(word) && word == id))) lines[line.Id] = line;
+        return [.. lines.Values.Where(line => line.Masks is { Count: > 0 })];
+    }
 
     /// <summary>The studio's lines a map may not replace, by name.</summary>
     public static readonly IReadOnlyList<string> Fixed = [.. new[]

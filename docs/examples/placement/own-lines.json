@@ -1,5 +1,5 @@
 {
-  "summary": "The studio's own lines: what every tree, boulder, object, chest and house is asked before it stands",
+  "summary": "The studio's own lines: what every tree, boulder, object, chest, house, plant and water column is asked",
   "shape": "PlacementRuleJson[]",
   "body": [
     {"id": "prop off goal", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "goal", "side": "across", "within": 4, "not": true}]},
@@ -18,6 +18,10 @@
     {"id": "prop off paving", "for": ["bridge"]},
     {"id": "prop back from road", "for": ["tree", "object"], "masks": [{"kind": "blocks", "of": "path", "side": "across", "within": 2, "not": true}]},
     {"id": "prop back from road", "for": ["bridge"]},
-    {"id": "prop back from house", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "house", "side": "across", "within": 1, "not": true}]}
+    {"id": "prop back from house", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "house", "side": "across", "within": 1, "not": true}]},
+    {"id": "prop off door approach", "for": ["flora", "fluid"], "masks": [{"kind": "blocks", "of": "door approach", "side": "across", "within": 0, "not": true}]},
+    {"id": "prop off kept clear", "for": ["flora", "fluid"], "masks": [{"kind": "blocks", "of": "kept clear", "side": "across", "within": 0, "not": true}]},
+    {"id": "prop keeps clear", "for": ["flora", "fluid"], "masks": [{"kind": "blocks", "of": "game pieces", "side": "across", "within": 0, "not": true}, {"kind": "blocks", "of": "spawner", "side": "across", "within": 0, "not": true}]},
+    {"id": "prop off object", "for": ["flora"], "masks": [{"kind": "blocks", "of": "object", "side": "across", "within": 0, "not": true}, {"kind": "blocks", "of": "enclosure", "side": "across", "within": 0, "not": true}]}
   ]
 }

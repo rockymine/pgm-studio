@@ -109,7 +109,7 @@ public sealed class HouseSiteTests
     {
         var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, cell => cell.X < 0 ? 6 : cell.X < 14 ? 8 : 10);
         var (world, record) = (Filled(ground), new WorldProvenance());
-        var context = new DressingContext(ground, [Hut], (_, _) => null, new Fold(FoldMode.Rot180));
+        var context = new DressingContext(ground, [Hut], new Fold(FoldMode.Rot180));
 
         var placed = Decorator.Decorate(world, context, record);
 

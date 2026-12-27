@@ -1,0 +1,7 @@
+{
+  "summary": "A line of a map: two bare blocks round spawn ground, wool ground, walls, chests, iron and redstone lines, for grass and water",
+  "shape": "PlacementRuleJson[]",
+  "body": [
+    {"id": "bare verge", "for": ["flora", "fluid"], "masks": [{"kind": "blocks", "of": "spawn ground", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "wool ground", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "wall", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "chest", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "ironCube", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "redstoneLine", "side": "across", "within": 2, "not": true}]}
+  ]
+}

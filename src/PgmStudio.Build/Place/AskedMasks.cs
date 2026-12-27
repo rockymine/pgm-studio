@@ -35,6 +35,9 @@ public sealed class AskedMasks
         return known[(column, from, to)] = null;
     }
 
+    /// <summary>The line that keeps a plant or water out of a column, or null.</summary>
+    public PlacementRuleJson? Bars(Column column) => ground.TryGetValue(column, out var over) && Stops(column, over, over) is var (line, _) ? line : null;
+
     /// <summary>What keeps a foot from standing, told of one piece, or null.</summary>
     public Finding? Declines(IEnumerable<Column> foot, PieceId piece, int from, int to)
     {

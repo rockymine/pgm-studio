@@ -22,6 +22,7 @@ public sealed class FluidSite
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
+    private readonly AskedMasks? lines;
 
     private FluidSite(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
     {
@@ -29,6 +30,7 @@ public sealed class FluidSite
         carry = fluid.ToFrame().Inverse().Then(piece.Placement.Frame);
         depths = Drawn(fluid);
         ground = context.GroundFor(fluid);
+        lines = context.Cover?.Invoke(PieceKinds.Fluid, piece.Id.Unit, ground);
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
@@ -67,18 +69,19 @@ public sealed class FluidSite
 
     private static Dictionary<Column, int> Depths(IEnumerable<BedCell> cells) => cells.ToDictionary(cell => new Column(cell.X, cell.Z), cell => cell.Depth);
 
-    private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<Column> Dry) Dug()
+    private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<(Column Cell, string Line)> Dry) Dug()
     {
         var bed = depths.Select(cell => (At: cell.Key, Depth: cell.Value, Ground: GroundAt(cell.Key, least: 1))).ToList();
         var line = LineOver([.. bed.Where(cell => cell.Ground is not null).Select(cell => (cell.At, cell.Ground!.Value))]);
 
-        var (columns, dry) = (new List<FluidColumn>(), new List<Column>());
+        var (columns, dry) = (new List<FluidColumn>(), new List<(Column Cell, string Line)>());
         foreach (var (at, depth, over) in bed)
         {
             if (over is not { } top) continue;
             var (level, map) = (line(at), carry.ToMap(at));
-            var kept = !context.OpenToFluid(map.X, map.Z) && context.KeptClearAt(map.X, map.Z) != KeepOut.Piece;
-            if (kept && !Pours(map, top, level)) dry.Add(map);
+            var barring = lines?.Bars(map);
+            var kept = barring is not null;
+            if (kept && !Pours(map, top, level)) dry.Add((map, barring!.Id));
             else columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
         }
         return (columns, dry);
@@ -111,7 +114,7 @@ public sealed class FluidSite
         let body = toBody(column.At)
         select block with { X = body.X, Z = body.Z };
 
-    private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<Column> Dry) Water() =>
+    private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<(Column Cell, string Line)> Dry) Water() =>
         fluid.Shape == FluidShape.Basin ? (Basin(), []) : Dug();
 
     private IReadOnlyList<FluidColumn> Basin() => fluid.Level is not { } level ? []

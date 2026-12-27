@@ -27,14 +27,24 @@ public static class FloraOverlay
         var (context, area) = (site.Context, copies.Prop);
         var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
         var drawn = area.Outline is { } outline ? OutlineReader.ShapeOf(outline) : null;
-        return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
+        var lines = context.Cover?.Invoke(PieceKinds.Flora, copies.Pieces[0].Id.Unit, ground);
+        var barred = new Dictionary<string, List<Column>>(StringComparer.Ordinal);
+        var covers = copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
             var cells = CellsOf(drawn, carry).OrderBy(cell => cell.Z).ToList();
+            var open = new HashSet<Column>();
+            foreach (var cell in cells)
+                if (lines?.Bars(cell) is not { } line) open.Add(cell);
+                else (barred.TryGetValue(line.Id, out var held) ? held : barred[line.Id] = []).Add(cell);
             return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {
-                Masks = [context.Where(cells, kept => kept is null or KeepOut.Beside), new ClaimMask(claims)],
+                Masks = [new CellsMask(open), new ClaimMask(claims)],
             };
-        });
+        }).ToList();
+        site.Answers.AddRange(barred.Select(held => new Finding(DressingRules.PlacementLine,
+            $"flora '{copies.Pieces[0].Id.Unit}' is bare in {Wording.Count(held.Value.Count, "column", "columns")} where '{held.Key}' does not hold, first at ({held.Value[0].X}, {held.Value[0].Z})",
+            Severity.Complaint, Subjects: [copies.Pieces[0].Id.Unit]) { Name = held.Key }));
+        return covers;
     }
 
     private static IEnumerable<Column> CellsOf(Shape? drawn, Frame carry) =>
