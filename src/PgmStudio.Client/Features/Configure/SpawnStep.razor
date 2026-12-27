@@ -10,7 +10,8 @@
   <Sidebar>
       <Section Title="@(Alone ? "Starting points" : "Spawns")" Description="@(Alone ? "Click an island with the point tool to add a starting point. The export adds its symmetry copies." : "Click an island with the point tool to place a spawn. Every other team gets a symmetry copy.")">
         <div class="panel-list">
-          @if (spawns.Count == 0) { <EmptyState>@(Alone ? "No starting points yet." : "No spawns yet.") Click an island with the point tool.</EmptyState> }
+          @if (spawns.Count == 0 && Alone) { <EmptyState>No starting points yet. Click an island with the point tool.</EmptyState> }
+          @if (spawns.Count == 0 && !Alone) { <EmptyState>No spawns yet. Click an island with the point tool.</EmptyState> }
           @foreach (var s in spawns)
           {
             <ListRow Compact Selected="selectedKey == s.Key" @key="s.Key" OnClick="() => SelectSpawn(s.Key)">

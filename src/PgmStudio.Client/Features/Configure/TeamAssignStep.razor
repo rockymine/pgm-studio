@@ -139,7 +139,14 @@
       {
         <Section>
           <DetailHeader Icon="users" IconMuted Label="Teams" />
-          <EmptyState>@(Alone ? "Nobody has a team." : "No team selected. Pick one to edit its name and colour.")</EmptyState>
+          @if (Alone)
+          {
+            <EmptyState>No teams. Every player plays alone.</EmptyState>
+          }
+          else
+          {
+            <EmptyState>No team selected. Pick one to edit its name and colour.</EmptyState>
+          }
         </Section>
       }
   </Inspector>
