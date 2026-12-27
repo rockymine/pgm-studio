@@ -103,53 +103,6 @@ public sealed class DressingScopeTests
         await Assert.That(symmetry.ImageCell(3, 4, 1)).IsEqualTo((-4, -5));
     }
 
-    // ── what must be left bare ─────────────────────────────────────────────────────────────────────
-    [Test]
-    public async Task Nothing_is_placed_on_what_the_map_is_played_through()
-    {
-        var surface = new Dictionary<Column, int>();
-        for (var z = 0; z < 40; z++)
-        for (var x = 0; x < 40; x++)
-            surface[(x, z)] = 8;
-        var record = new WorldProvenance();
-        record.Lay(surface.Keys, 0, 7);
-        record.Lay(10, 30, 8, 9, new PieceId(PieceKinds.Object, "barrow", 0));
-        record.Stage = BuildStages.GamePieces;
-        record.Lay(30, 30, 7, 7, new PieceId(PieceKinds.WoolRoom, "red", 0));
-
-        var intent = new MapIntent
-        {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }],
-            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20) }],
-        };
-        var keptClear = DressingScope.KeptClearAt(record, surface, intent, DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn));
-
-        // And the mask says WHAT each cell is held for, which is what a decline has to name.
-        await Assert.That(keptClear(5, 5)).IsEqualTo(KeepOut.Spawn);       // the spawn
-        await Assert.That(keptClear(6, 6)).IsEqualTo(KeepOut.Spawn);       // and its margin
-        await Assert.That(keptClear(20, 20)).IsEqualTo(KeepOut.WoolRoom);  // the wool
-        await Assert.That(keptClear(30, 30)).IsEqualTo(KeepOut.Built);
-        await Assert.That(keptClear(32, 32)).IsEqualTo(KeepOut.Beside);
-        await Assert.That(keptClear(10, 30)).IsEqualTo(KeepOut.Piece);
-        await Assert.That(keptClear(11, 30)).IsEqualTo(KeepOut.Beside);
-        await Assert.That(keptClear(15, 34)).IsNull();                     // plain terrain
-    }
-
-    [Test]
-    public async Task Ground_cover_is_free_over_a_goal_and_the_goal_asks_a_different_question()
-    {
-        // A destroyable and a core are absent from the placement mask on purpose. Grass under a floating
-        // monument is what a hand-built map has; what the goal actually asks for is that nothing HIDES it,
-        // which is a wider rect and a different rule.
-        var (world, surface) = Ground(-20, 40);
-        var core = new MapIntent
-        {
-            Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
-        };
-
-        await Assert.That(DressingScope.KeptClearAt(new WorldProvenance(), surface, core, DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn))(20, 20)).IsNull();
-    }
-
     [Test]
     public async Task A_goals_ground_reaches_past_its_own_blocks_whatever_size_it_was_authored_at()
     {
@@ -288,44 +241,27 @@ public sealed class DressingScopeTests
     };
 
     [Test]
-    public async Task The_ground_in_front_of_a_spawn_door_is_kept_clear_and_the_ground_behind_it_is_not()
+    public async Task The_ground_in_front_of_a_spawn_door_is_a_door_approach_and_the_ground_behind_it_is_not()
     {
-        var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(Standing.Stated(SpawnFacingPosZ), RoomShells.BuiltIn));
+        var approach = DressingScope.Regions(Standing.Stated(SpawnFacingPosZ), RoomShells.BuiltIn)[PlayRegions.DoorApproach];
 
-        await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);   // in the lane
-        await Assert.That(keptClear(0, -15)).IsNull();                     // behind the room
-        await Assert.That(keptClear(0, 30)).IsNull();                      // past the lane's reach
+        await Assert.That(approach.Contains(0, 15)).IsTrue();
+        await Assert.That(approach.Contains(0, -15)).IsFalse();
+        await Assert.That(approach.Contains(0, 30)).IsFalse();
     }
 
     [Test]
-    public async Task The_mask_turns_every_kind_away_from_the_approach_boulders_included()
+    public async Task A_wool_rooms_entry_keeps_the_shorter_lane()
     {
-        // A low-cover argument would exempt boulders. A boulder is tall enough
-        // that the sightline argument does not hold for it, and a mask that reads the prop's kind before
-        // deciding whether a lane is a lane is a carve-out nobody driving the studio can predict.
-        var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, SpawnFacingPosZ, DressingScope.Regions(Standing.Stated(SpawnFacingPosZ), RoomShells.BuiltIn));
-
-        await Assert.That(keptClear(0, 15)).IsEqualTo(KeepOut.Approach);
-    }
-
-    [Test]
-    public async Task A_wool_rooms_entry_keeps_the_shorter_lane_clear()
-    {
-        // A legacy wool at (0,0) resolves the default cage with one door, on its −z face where every side faces
-        // the middle alike, so that face carries a ten-block approach — z −8..−12 stands in it; z −17 and past
-        // is beyond it, and the doorless +z face keeps nothing clear.
         var wool = new MapIntent
         {
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 8, 0) }],
         };
-        var (world, surface) = Ground(-40, 80);
-        var keptClear = DressingScope.KeptClearAt(new WorldProvenance(), surface, wool, DressingScope.Regions(Standing.Stated(wool), RoomShells.BuiltIn));
+        var approach = DressingScope.Regions(Standing.Stated(wool), RoomShells.BuiltIn)[PlayRegions.DoorApproach];
 
-        await Assert.That(keptClear(0, -10)).IsEqualTo(KeepOut.Approach);
-        await Assert.That(keptClear(0, -21)).IsNull();
-        await Assert.That(keptClear(0, 10)).IsNull();
+        await Assert.That(approach.Contains(0, -10)).IsTrue();
+        await Assert.That(approach.Contains(0, -21)).IsFalse();
+        await Assert.That(approach.Contains(0, 10)).IsFalse();
     }
 
     // ── the point-and-radius foliage render's source ───────────────────────────────────────────────────

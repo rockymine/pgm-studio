@@ -57,10 +57,7 @@ public static class PlacementRules
     public static PlacementRuleJson LineOf(Criterion row)
     {
         var within = row.Limits[0].Low!.Value - 1;
-        var masks = row.Against!.Subjects.Select(subject => new PaintMaskJson
-        {
-            Kind = MaskKinds.Blocks, Of = subject.Word, Side = MaskSides.Across, Within = within, Not = true,
-        }).ToList();
+        var masks = row.Against!.Subjects.Select(subject => Across(subject.Word!, within)).ToList();
         return new PlacementRuleJson { Id = row.Name, For = [.. row.Subject.Only!], Masks = masks };
     }
 
@@ -68,8 +65,47 @@ public static class PlacementRules
     public static IReadOnlyList<PlacementRuleJson> LinesOf(Criterion row) =>
         row.Subject.Without is { } without ? [LineOf(row), new PlacementRuleJson { Id = row.Name, For = [.. without] }] : [LineOf(row)];
 
+    /// <summary>The studio's lines for what grows and flows, asked column by column.</summary>
+    public static IReadOnlyList<PlacementRuleJson> Cover { get; } =
+    [
+        Kept(PropCriteria.PropOffDoorApproach, [PieceKinds.Fluid], PlayRegions.DoorApproach),
+        Kept(PropCriteria.PropOffKeptClear, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.KeptClear),
+        Kept(PropCriteria.PropKeepsClear, [PieceKinds.Flora, PieceKinds.Fluid], BuildStages.GamePieces, PieceKinds.Spawner),
+    ];
+
+    private static PlacementRuleJson Kept(Criterion named, List<string> kinds, params string[] of) =>
+        new() { Id = named.Name, For = kinds, Masks = [.. of.Select(word => Across(word, 0))] };
+
+    private static PaintMaskJson Across(string of, double within) => new() { Kind = MaskKinds.Blocks, Of = of, Side = MaskSides.Across, Within = within, Not = true };
+
     /// <summary>Every studio line, in the order asked.</summary>
-    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf)];
+    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf), .. Cover];
+
+    /// <summary>The lines a plant or water column is asked, the map's laid over the studio's.</summary>
+    /// <param name="kind">Flora or fluid.</param>
+    /// <param name="id">The id of the area or water.</param>
+    /// <param name="map">The map's lines.</param>
+    public static IReadOnlyList<PlacementRuleJson> ForCover(string kind, string id, IReadOnlyList<PlacementRuleJson>? map)
+    {
+        var lines = Cover.Where(line => line.For.Contains(kind)).ToDictionary(line => line.Id, StringComparer.Ordinal);
+        foreach (var line in map ?? [])
+            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || (!ThingWords.Listed(word) && word == id))) lines[line.Id] = line;
+        return [.. lines.Values.Where(line => line.Masks is { Count: > 0 })];
+    }
+
+    /// <summary>The distances of <paramref name="lines"/> as rows on one kind, and what else they ask.</summary>
+    public static (IReadOnlyList<Criterion> Rows, IReadOnlyList<PlacementRuleJson> Masked) Split(IEnumerable<PlacementRuleJson> lines, string kind)
+    {
+        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
+        foreach (var line in lines)
+        {
+            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
+            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
+            var rest = (line.Masks ?? []).Except(distances).ToList();
+            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
+        }
+        return (made, masked);
+    }
 
     /// <summary>The studio's lines a map may not replace, by name.</summary>
     public static readonly IReadOnlyList<string> Fixed = [.. new[]
@@ -88,17 +124,10 @@ public static class PlacementRules
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
             if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
-        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
-        foreach (var line in own.Values)
-        {
-            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
-            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
-            var rest = (line.Masks ?? []).Except(distances).ToList();
-            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
-        }
+        var (made, masked) = Split(own.Values, kind);
         return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
-            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = made, Lines = [.. own.Values],
+            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Lines = [.. own.Values],
         };
     }
 

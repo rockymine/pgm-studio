@@ -26,18 +26,6 @@ public static class PropAnswers
         return false;
     }
 
-    /// <summary>What the map holds a cell for, in words.</summary>
-    public static string KeptFor(KeepOut keptFor) => keptFor switch
-    {
-        KeepOut.Spawn => "a cell kept clear for a spawn",
-        KeepOut.WoolRoom => "a cell kept clear for a wool room",
-        KeepOut.Structure => "a cell kept clear for a structure",
-        KeepOut.Approach => "a cell kept clear in front of a door",
-        KeepOut.Piece => "a cell a piece stands on",
-        KeepOut.Beside => "a cell within the spacing of built ground",
-        _ => "a cell of built ground",
-    };
-
     /// <summary>A decline for each prop that names a layer without ground.</summary>
     public static IEnumerable<Finding> Stranded(DressingContext context) => context.Props.Where(context.Strands).Select(prop =>
         new Finding(DressingRules.NoSuchLayer, $"prop '{prop.Id}' names layer '{prop.Layer}', which has no ground",

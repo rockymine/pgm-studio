@@ -27,14 +27,29 @@ public static class FloraOverlay
         var (context, area) = (site.Context, copies.Prop);
         var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
         var drawn = area.Outline is { } outline ? OutlineReader.ShapeOf(outline) : null;
-        return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
+        var lines = context.Cover?.Invoke(PieceKinds.Flora, copies.Pieces[0].Id.Unit, ground);
+        var barred = new Dictionary<string, List<Column>>(StringComparer.Ordinal);
+        var covers = copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
             var cells = CellsOf(drawn, carry).OrderBy(cell => cell.Z).ToList();
+            var open = new HashSet<Column>();
+            foreach (var cell in cells)
+                if (lines?.Invoke(cell) is not { } line) open.Add(cell);
+                else (barred.TryGetValue(line, out var held) ? held : barred[line] = []).Add(cell);
             return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {
-                Masks = [context.Where(cells, kept => kept is null or KeepOut.Beside), new ClaimMask(claims)],
+                Masks = [new CellsMask(open), new ClaimMask(claims)],
             };
-        });
+        }).ToList();
+        if (barred.Count > 0 && covers.All(cover => cover.Masks.OfType<CellsMask>().First().Cells.Count == 0))
+        {
+            var (line, columns) = barred.MaxBy(held => held.Value.Count);
+            var unit = copies.Pieces[0].Id.Unit;
+            site.Answers.Add(new Finding(DressingRules.PlacementLine,
+                $"flora '{unit}' holds no plant: its columns are barred, {Wording.Count(columns.Count, "column", "columns")} of them by '{line}', first at ({columns[0].X}, {columns[0].Z})",
+                Severity.Complaint, Subjects: [unit]) { Name = line });
+        }
+        return covers;
     }
 
     private static IEnumerable<Column> CellsOf(Shape? drawn, Frame carry) =>

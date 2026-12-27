@@ -224,8 +224,8 @@ material paints the whole column. Without the flag it paints the courses the sha
 **`keepClear` says the shape is not ground to dress.** A shape drawn to *be* something — a town wall, a crop
 bed, a well's rim, a flight of stairs — is terrain by construction: nothing about its material, its layer or
 its provenance separates it from the ground beside it, so a road repaints its top course and a channel cuts it
-down to its line. Marking it puts its columns in the decoration pass's keep-out (`KeepOut.Structure`), and
-a prop that lands there is declined as `DR-KEEP` naming the cell. The mark is **exact — no margin** — because
+down to its line. Marking it makes its columns the place `kept clear`: a prop that lands there is declined as
+`DR-KEEP` naming the cell, and no plant or water is laid there. The mark is **exact, with no margin,** because
 the wall a road runs through a gate of has to keep its own columns and not a verge either side of them; it is
 the marked shape's own footprint rather than what survives the layer's set algebra, and it travels through the
 symmetry fan with its group, so a marked shape on a mirrored group keeps its images clear too.
@@ -242,6 +242,14 @@ placed and again on the finished map, where a failure complains; the placement q
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
 id or a style.
+
+**Plants and water are asked lines too, column by column.** Neither is laid on kept-clear ground or on what the match
+is played on, and no water in front of a door. Grass and flowers are walked through, so they grow everywhere else they
+can stand, up to the walls and in front of the doors. A column a line bars is left as it was.
+Water
+that would have stood under its level is named once for each line (`DR-HELD`). Plants are named only where the lines
+leave a whole area without one (`DR-PLACE`). A map
+states `flora` or `fluid` in `for` to ask more; the `bare verge` line of `GET /api/examples` keeps water off the walls.
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
 a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the

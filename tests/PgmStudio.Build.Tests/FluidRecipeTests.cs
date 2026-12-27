@@ -41,7 +41,7 @@ public sealed class FluidRecipeTests
         await Assert.That(Courses(stamp, StampParts.Fluid)).IsEquivalentTo([5, 6]);
     }
 
-    private static (VoxelWorld World, WorldProvenance Log, DressingPlacement Placed) Laid(FluidProp fluid, FoldMode symmetry, Func<int, int, KeepOut?>? kept = null)
+    private static (VoxelWorld World, WorldProvenance Log, DressingPlacement Placed) Laid(FluidProp fluid, FoldMode symmetry, Func<int, int, bool>? kept = null)
     {
         var (world, top) = (new VoxelWorld(), new Dictionary<Column, int>());
         for (var z = -20; z < 20; z++)
@@ -51,7 +51,7 @@ public sealed class FluidRecipeTests
                 top[(x, z)] = Top + 1;
             }
         var log = new WorldProvenance();
-        var placed = Decorator.Decorate(world, new DressingContext(top, [fluid], kept ?? ((_, _) => null), new Fold(symmetry, 0, 0)), log);
+        var placed = Decorator.Decorate(world, new DressingContext(top, [fluid], new Fold(symmetry, 0, 0), Cover: kept is null ? null : Barring.Columns(cell => kept(cell.X, cell.Z))), log);
         return (world, log, placed);
     }
 
@@ -75,7 +75,7 @@ public sealed class FluidRecipeTests
     [Test]
     public async Task Ground_kept_clear_from_two_copies_is_named_in_one_complaint()
     {
-        var (_, _, placed) = Laid(Pool(4, 12), FoldMode.MirrorX, (x, _) => x is 8 or -9 ? KeepOut.Approach : null);
+        var (_, _, placed) = Laid(Pool(4, 12), FoldMode.MirrorX, (x, _) => x is 8 or -9);
 
         var held = placed.Declines.Single(finding => finding.Rule == DressingRules.HeldDry);
         await Assert.That(held.Message).Contains("dry across 24 columns");

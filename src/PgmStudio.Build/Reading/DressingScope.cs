@@ -97,51 +97,6 @@ public static class DressingScope
         Columns.Of(surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z)
             .Any(held => kinds.Contains(held.Piece.Kind) && held.Courses.Highest >= column.Value - 1)).Select(column => column.Key));
 
-    /// <summary>What the dressing leaves bare and why, read from the map's regions and the build record.</summary>
-    public static Func<int, int, KeepOut?> KeptClearAt(
-        WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, MapIntent intent,
-        IReadOnlyDictionary<string, Columns> regions, int margin = DressingLimits.KeptClearDistance)
-    {
-        var blocked = new Dictionary<Column, KeepOut>();
-
-        void Keep(Columns columns, KeepOut why)
-        {
-            foreach (var (x, z) in columns.Grown(margin, Neighbours.Eight)) blocked[(x, z)] = why;
-        }
-
-        Keep(regions[PlayRegions.SpawnGround], KeepOut.Spawn);
-        Keep(regions[PlayRegions.WoolGround], KeepOut.WoolRoom);
-        // A destroyable and a core are deliberately absent from this mask. They are not ground the pass must
-        // avoid — grass and flowers belong under a floating monument as much as anywhere — and what they do
-        // ask for is a different and wider thing: see GoalGroundAt.
-
-        var stated = intent.Structures is { } structures
-            ? structures.Walls.Select(wall => wall.Stamp).Concat(structures.Chests.Select(chest => chest.Stamp))
-                .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
-                .ToHashSet()
-            : [];
-        foreach (var placed in record.ColumnsOf(stated)) Keep(Columns.Of(placed.Cells), KeepOut.Structure);
-
-        // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
-        // through a gate of has to keep its own columns and not a two-block verge either side of them.
-        foreach (var cell in regions[PlayRegions.KeptClear])
-            blocked[cell] = KeepOut.Structure;
-
-        var built = new HashSet<Column>();
-        foreach (var (cell, top) in surfaceTop)
-            if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
-                built.Add(cell);
-        var pieces = Over(record, surfaceTop, PieceKinds.Object, PieceKinds.Enclosure);
-        Keep(Columns.Of(built.Concat(pieces)), KeepOut.Beside);
-        foreach (var cell in pieces) blocked[cell] = KeepOut.Piece;
-        foreach (var cell in built) blocked[cell] = KeepOut.Built;
-
-        var approach = regions[PlayRegions.DoorApproach];
-        return (x, z) => blocked.TryGetValue((x, z), out var why) ? why
-            : approach.Contains(x, z) ? KeepOut.Approach
-            : null;
-    }
-
     /// <summary>The cells the map is played between: every spawn, wool room, monument, objective anchor and flag post.</summary>
     public static IReadOnlyList<Column> WaypointsOf(MapIntent intent)
     {

@@ -30,7 +30,7 @@ public sealed class TreesApartTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, (_, _) => null, Fold.None);
+        => new(top, props, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
 
@@ -122,7 +122,7 @@ public sealed class TreesApartTests
         var (world, top) = Meadow();
         var symmetry = new Fold(FoldMode.MirrorX, 40.5, 40.5);
         await Assert.That(symmetry.ImageCell(40, 20, 1)).IsEqualTo((40, 20));
-        var placed = Decorator.Decorate(world, new DressingContext(top, [Oak("axis", 40, 20)], (_, _) => null, symmetry));
+        var placed = Decorator.Decorate(world, new DressingContext(top, [Oak("axis", 40, 20)], symmetry));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(1);

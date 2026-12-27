@@ -116,10 +116,9 @@ names the two exceptions: a house takes the paving it stands on, and flora grows
 `GroundClaims` is the decoration's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
 
-**What the decoration keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
-a column a drawn piece owns is `KeepOut.Piece`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
-spacing for rocks, houses and props; ground cover grows there, and a fluid carves and fills there. A
-fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
+**What the decoration keeps bare is read from the record too.** A column of plants or water is asked the placement
+lines at its ground, so a stamped or drawn piece bars it where a line says so. A fluid fills under and round a thing's
+own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 
 **A column can be owned by several things at once.** The record keeps every course a piece owns there
 (`ColumnPiece.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and

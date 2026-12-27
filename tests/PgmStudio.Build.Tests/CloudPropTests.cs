@@ -33,7 +33,7 @@ public sealed class CloudPropTests
 
     private static DressingPlacement Dress(VoxelWorld world, Dictionary<Column, int> top, CloudProp cloud,
                                            FoldMode symmetry = FoldMode.None)
-        => Decorator.Decorate(world, new DressingContext(top, [cloud], (_, _) => null,
+        => Decorator.Decorate(world, new DressingContext(top, [cloud],
                                                          new Fold(symmetry)));
 
     /// <summary>Every block the world holds at or over <paramref name="fromY"/>.</summary>

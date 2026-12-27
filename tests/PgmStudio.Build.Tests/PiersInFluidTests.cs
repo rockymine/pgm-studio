@@ -116,7 +116,7 @@ public class PiersInFluidTests
         {
             Id = "channel", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, Middle], [Side - 5, Middle]], Radius = 4 }, Depth = 3, Fluid = fluid,
         };
-        var context = new DressingContext(Surface(), [channel, .. props], (_, _) => null, new Fold(FoldMode.None, 0, 0));
+        var context = new DressingContext(Surface(), [channel, .. props], new Fold(FoldMode.None, 0, 0));
         return (world, record, Decorator.Decorate(world, context, record, roads));
     }
 

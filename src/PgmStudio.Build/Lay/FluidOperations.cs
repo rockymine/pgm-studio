@@ -14,7 +14,7 @@ public static class FluidOperations
     /// <summary>Lays a fluid and its copies, and says where kept clear ground leaves it dry.</summary>
     public static void Fluid(BuildSite site, IReadOnlyList<Piece> copies)
     {
-        var dry = new List<Column>();
+        var dry = new List<(Column Cell, string Line)>();
         foreach (var piece in copies)
         {
             if (site.Read(piece) is not { } ready) continue;
@@ -23,10 +23,10 @@ public static class FluidOperations
             site.Place(ready, BuildOperations.Lay);
             site.Dressing.Cover(piece, [.. site.Log.BlocksOf(piece.Id).Keys]);
         }
-        if (dry.Count > 0) site.Dressing.Answers.Add(HeldDry(site.Dressing.Context, copies[0].Id.Unit, dry));
+        site.Dressing.Answers.AddRange(dry.GroupBy(held => held.Line).Select(held => HeldDry(copies[0].Id.Unit, held.Key, [.. held.Select(at => at.Cell)])));
     }
 
-    private static Finding HeldDry(DressingContext context, string fluid, IReadOnlyList<Column> dry) =>
+    private static Finding HeldDry(string fluid, string line, IReadOnlyList<Column> dry) =>
         new(DressingRules.HeldDry, $"fluid '{fluid}' is dry across {Wording.Count(dry.Count, "column", "columns")} of its bed, "
-            + $"first at ({dry[0].X}, {dry[0].Z}), {PropAnswers.KeptFor(context.KeptClearAt(dry[0].X, dry[0].Z)!.Value)}", Severity.Complaint, Subjects: [fluid]);
+            + $"first at ({dry[0].X}, {dry[0].Z}), where '{line}' does not hold", Severity.Complaint, Subjects: [fluid]) { Name = line };
 }

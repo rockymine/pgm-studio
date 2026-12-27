@@ -28,7 +28,7 @@ public sealed class TreeOnBareGroundTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, (_, _) => null, Fold.None);
+        => new(top, props, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) =>
         new() { Id = id, X = x, Z = z, Seed = 11 };

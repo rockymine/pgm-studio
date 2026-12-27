@@ -33,7 +33,7 @@ public sealed class RockOnAFaceTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, int? cliff)
-        => new(top, props, (_, _) => null, Fold.None,
+        => new(top, props, Fold.None,
                SteepAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
 
     private static Finding? Steep(DressingPlacement placed) =>

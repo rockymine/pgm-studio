@@ -44,10 +44,11 @@ public sealed class DecoratorTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
-        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centreX = 0, double centreZ = 0,
+        Func<int, int, bool>? keptClear = null, FoldMode symmetry = FoldMode.None, double centreX = 0, double centreZ = 0,
         (string Word, Columns Ground)? region = null)
-        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centreX, centreZ),
-               Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
+        => new(top, props, new Fold(symmetry, centreX, centreZ),
+               Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null,
+               Cover: keptClear is null ? null : Barring.Columns(cell => keptClear(cell.X, cell.Z)));
 
     private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
 
@@ -1360,14 +1361,14 @@ public sealed class DecoratorTests
     public async Task Ground_cover_grows_within_a_things_spacing_and_never_on_the_thing()
     {
         var (world, top) = Plateau();
-        KeepOut? kept(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Piece : x is >= 16 and <= 23 ? KeepOut.Beside : null;
+        bool kept(int x, int z) => x is >= 18 and <= 21;
         Decorator.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
             keptClear: kept));
 
         bool Covered(Column cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
-        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Beside).Count(Covered)).IsGreaterThan(20);
-        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Piece).Any(Covered)).IsFalse();
+        await Assert.That(top.Keys.Where(cell => !kept(cell.X, cell.Z) && cell.X is >= 16 and <= 23).Count(Covered)).IsGreaterThan(20);
+        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z)).Any(Covered)).IsFalse();
     }
 
     /// <summary><b>Water stays open unless the area states a lily share, and lava floats nothing.</b></summary>
@@ -1518,8 +1519,8 @@ public sealed class DecoratorTests
         for (var y = 5; y <= 6; y++)
             world.SetBlock(x, y, z, Blocks.Planks, 1);
 
-        KeepOut? hull(int x, int z) =>
-            x is >= 19 and <= 21 && z is >= 19 and <= 21 ? KeepOut.Structure : null;
+        bool hull(int x, int z) =>
+            x is >= 19 and <= 21 && z is >= 19 and <= 21 ? true : false;
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "harbour", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[14, 14], [26, 14], [26, 26], [14, 26]] },
@@ -1585,7 +1586,7 @@ public sealed class DecoratorTests
     public async Task A_channel_left_dry_by_a_keep_out_is_not_claimed_as_fluid_and_is_named()
     {
         var (world, top) = Plateau();
-        KeepOut? approach(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Approach : null;
+        bool approach(int x, int z) => x is >= 18 and <= 21 ? true : false;
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 4], [20, 35]], Radius = 5 }, Depth = 2,
@@ -1602,7 +1603,7 @@ public sealed class DecoratorTests
         await Assert.That(held).IsNotNull();
         await Assert.That(held!.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(held.Message).Contains("canal");
-        await Assert.That(held.Message).Contains("kept clear in front of a door");
+        await Assert.That(held.Message).Contains("prop off kept clear");
     }
 
     [Test]
@@ -1690,7 +1691,7 @@ public sealed class DecoratorTests
             [(10, 10)] = 7, [(11, 10)] = 7, [(12, 10)] = 6, [(13, 10)] = 6, [(14, 10)] = 6,
             [(20, 10)] = 7,
         };
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        var tally = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                                      StackWater: Stacked(water)));
 
         foreach (var x in new[] { 10, 11 })
@@ -1715,7 +1716,7 @@ public sealed class DecoratorTests
         var (world, top) = Trench();
         var floor = Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10)).ToList();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                       StackWater: Stacked(water)));
 
         await Assert.That(Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10))).IsEquivalentTo(floor);
@@ -1744,7 +1745,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_beside_a_cell_with_no_ground_falls_down_past_it_to_the_floor()
     {
         var (world, top) = EdgeChannel();
-        var record = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        var record = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                                    StackWater: Stacked(ChannelWater()))).Record!;
 
         for (var y = 0; y <= 6; y++)
@@ -1762,7 +1763,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                       StackWater: Stacked(water)));
 
         var falling = 0;
@@ -1777,7 +1778,7 @@ public sealed class DecoratorTests
     public async Task A_fall_stops_at_the_floor_it_is_given()
     {
         var (world, top) = EdgeChannel();
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                       StackWater: Stacked(ChannelWater(), fallFloor: 3)));
 
         await Assert.That(world.GetBlock(-1, 3, 10).Id).IsEqualTo(Blocks.Water);
@@ -1789,7 +1790,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = EdgeChannel();
         world.SetBlock(-1, 3, 10, Blocks.Stone);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                       StackWater: Stacked(ChannelWater())));
 
         await Assert.That(world.GetBlock(-1, 4, 10).Id).IsEqualTo(Blocks.Water);
@@ -1801,7 +1802,7 @@ public sealed class DecoratorTests
     public async Task A_board_with_no_water_from_the_stack_is_dressed_as_before()
     {
         var (world, top) = Trench();
-        var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
+        var tally = Decorator.Decorate(world, new DressingContext(top, [], Fold.None,
                                                                      StackWater: Stacked(new Dictionary<Column, int>())));
 
         await Assert.That(tally.FluidCells).IsEqualTo(0);
@@ -1990,7 +1991,7 @@ public sealed class DecoratorTests
             new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 },
             new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
-        ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? KeepOut.Structure : null,
+        ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? true : false,
            region: Kept((x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8)));
 
         await Assert.That(tally.Trees).IsEqualTo(0);

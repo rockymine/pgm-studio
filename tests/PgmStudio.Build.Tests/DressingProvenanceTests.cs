@@ -37,7 +37,7 @@ public sealed class DressingProvenanceTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
-        => new(top, props, (_, _) => null, new Fold(symmetry));
+        => new(top, props, new Fold(symmetry));
 
     private static DressingPlacement Dress(IReadOnlyList<PlacedProp> props, FoldMode symmetry = FoldMode.None)
     {
@@ -101,7 +101,7 @@ public sealed class DressingProvenanceTests
         // The case the record exists to make visible: no claim at all, rather than a claim over bare ground.
         var (world, top) = Plateau();
         var blocked = new DressingContext(top, [new TreeProp { Id = "t1", X = 4, Z = 4, Seed = 5 }],
-                                          (_, _) => null, Fold.None,
+                                          Fold.None,
                                           Regions: new Dictionary<string, Columns> { [PlayRegions.KeptClear] = Columns.Of([new Column(4, 4)]) });
 
         var placed = Decorator.Decorate(world, blocked);

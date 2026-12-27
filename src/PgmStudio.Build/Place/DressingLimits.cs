@@ -11,9 +11,6 @@ public static class DressingLimits
     /// <summary>How many blocks around what a building stamps stay clear of every later prop.</summary>
     public const int StructureClearance = PropCriteria.HouseLeast - 1;
 
-    /// <summary>How many blocks around what the map keeps clear stay free of props.</summary>
-    public const int KeptClearDistance = PropCriteria.KeptClearLeast - 1;
-
     /// <summary>The deepest carve a building's seat makes at one column without a complaint, in blocks.</summary>
     public const int SettleDepth = 3;
 

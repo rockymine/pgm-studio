@@ -3,7 +3,7 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The rule ids a placed prop, a fluid and a path are held to.</summary>
 public static class DressingRules
 {
-    /// <summary>A prop stands where a mask of the map's placement line does not hold, and is not placed.</summary>
+    /// <summary>A mask of a placement line does not hold, and nothing is placed there.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c>, or change the line in <c>dressing.placement</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
         Name = "placement line not held", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
@@ -131,9 +131,8 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string SteepBank = "DR-BANK";
 
-    /// <summary>A fluid overlaps kept clear ground that stands no lower than the fluid level.</summary>
-    /// <remarks>Either move the fluid in <c>dressing.props</c> until it no longer overlaps kept clear ground, or
-    /// set the <c>level</c> of the fluid to a height above the kept clear ground.</remarks>
+    /// <summary>A fluid overlaps barred ground that stands no lower than the fluid level.</summary>
+    /// <remarks>Either move the fluid in <c>dressing.props</c>, or change the line in <c>dressing.placement</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World,
         Name = "fluid over kept clear ground", Group = CriteriaGroups.Ground)]
     public const string HeldDry = "DR-HELD";

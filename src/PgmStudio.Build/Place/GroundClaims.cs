@@ -3,28 +3,6 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 namespace PgmStudio.Build;
 
-/// <summary>Why a cell is kept clear of everything the dressing pass places — the answer a decline names, so
-/// a dropped prop says <em>what</em> stopped it rather than only that something did. The sibling of
-/// <see cref="ClaimKind"/>: that says what another prop took, this says what the map itself is holding.</summary>
-public enum KeepOut
-{
-    /// <summary>A spawn point, or the protection area authored around it.</summary>
-    Spawn,
-    /// <summary>A wool room, its spawn or one of its monuments.</summary>
-    WoolRoom,
-    /// <summary>A stated wall, iron cube, chest, redstone line or kept-clear shape.</summary>
-    Structure,
-    /// <summary>A column whose surface block a stamp step laid, as the build record says.</summary>
-    Built,
-    /// <summary>A column a piece of the board stands on: kept for props, open to fluid under and round it.</summary>
-    Piece,
-    /// <summary>A cell within the spacing of a built column: kept for props, open to fluid.</summary>
-    Beside,
-    /// <summary>The lane in front of a spawn room's door or a wool room's entry — the ground players walk out
-    /// through, which is part of what the door is for.</summary>
-    Approach,
-}
-
 /// <summary>What kind of thing claimed a cell of ground during the dressing pass. The kind is what lets one
 /// rule differ by claimant where the rules genuinely differ: a building collides with a fluid and with another
 /// building but never with a road (a road is meant to run to its porch), and a prop's standoff is stated

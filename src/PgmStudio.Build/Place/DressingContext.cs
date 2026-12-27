@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -11,7 +12,6 @@ namespace PgmStudio.Build;
 /// <summary>What the placing of props reads about the world: what it places, what it may not touch, and how the map is mirrored.</summary>
 /// <param name="SurfaceTop">The first air Y above each column.</param>
 /// <param name="Props">What the author placed, in the order placed.</param>
-/// <param name="KeptClearAt">What keeps a cell clear of every prop, or null.</param>
 /// <param name="Symmetry">How the map is mirrored, placing and turning each prop's images.</param>
 /// <param name="IsGoalGround">A goal's ground grown by its clearance, kept free of cover.</param>
 /// <param name="SurfaceByLayer">Each layer's surface tops, where a prop naming the layer seats.</param>
@@ -22,10 +22,10 @@ namespace PgmStudio.Build;
 /// <param name="DrawnPieces">The sketch's pieces, whose claims hold no ground for spacing.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, read by the criteria.</param>
 /// <param name="Lines">The map's placement lines.</param>
+/// <param name="Cover">The lines for plants and water, by kind, id and ground.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<Column, int> SurfaceTop,
     IReadOnlyList<PlacedProp> Props,
-    Func<int, int, KeepOut?> KeptClearAt,
     Fold Symmetry,
     Func<int, int, bool>? IsGoalGround = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
@@ -35,10 +35,11 @@ public sealed record DressingContext(
     Func<int, int, int, bool>? Held = null,
     IReadOnlySet<PieceId>? DrawnPieces = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,
-    IReadOnlyList<PlacementRuleJson>? Lines = null)
+    IReadOnlyList<PlacementRuleJson>? Lines = null,
+    Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? Cover = null)
 {
     public DressingContext(IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props)
-        : this(surfaceTop, props, (_, _) => null, Fold.None) { }
+        : this(surfaceTop, props, Fold.None) { }
 
     /// <summary>What the props of a map read of its painted and carved ground.</summary>
     public static DressingContext Of(BuildSite site)
@@ -46,10 +47,26 @@ public sealed record DressingContext(
         var (terrain, options, intent) = (site.Terrain, site.Map.Options, site.Map.Intent);
         var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground,
             DressingScope.Over(site.Log, terrain.Ground, PieceKinds.Object));
-        return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
+        var around = site.Around with
+        {
+            Stands = (named, parts, seen) => PiecePlaces.Stands(site.Log, site.World, regions, site.Enclosures, options.StackWater, named, parts, seen),
+        };
+        var asked = new Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>>();
+        Func<Column, string?> Cover(string kind, string id, IReadOnlyDictionary<Column, int> ground)
+        {
+            var lines = PlacementRules.ForCover(kind, id, options.Lines);
+            var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
+            if (asked.TryGetValue(key, out var known)) return known;
+            var (rows, masked) = PlacementRules.Split(lines, kind);
+            var stops = KeptColumns.Stops(new Space(site.Log, site.World, Regions: regions, Surface: ground), kind, 1, rows);
+            var rest = new AskedMasks(masked, ground, around);
+            return asked[key] = column => !ground.TryGetValue(column, out var over) ? null : stops(column, over)?.Name ?? rest.Bars(column)?.Id;
+        }
+        return new DressingContext(terrain.Ground, options.Props, site.Map.Fold,
             DressingScope.GoalGroundAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.SteepAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
-            options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions, options.Lines);
+            options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions, options.Lines,
+            Cover);
     }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>
@@ -58,19 +75,12 @@ public sealed record DressingContext(
             ? SurfaceByLayer?.GetValueOrDefault(layer) ?? Empty
             : SurfaceTop;
 
-    /// <summary>Those of <paramref name="cells"/> whose keep-out, or null for none, <paramref name="open"/> lets pass.</summary>
-    public CellsMask Where(IEnumerable<Column> cells, Func<KeepOut?, bool> open) =>
-        new(cells.Where(cell => open(KeptClearAt(cell.X, cell.Z))).ToHashSet());
-
     private static readonly IReadOnlyDictionary<Column, int> Empty =
         new Dictionary<Column, int>();
 
     /// <summary>Whether a prop names a layer without ground.</summary>
     public bool Strands(PlacedProp prop) =>
         prop.Layer is { Length: > 0 } layer && SurfaceByLayer?.ContainsKey(layer) != true;
-
-    /// <summary>Whether a fluid may carve, fill and shore the cell.</summary>
-    public bool OpenToFluid(int x, int z) => KeptClearAt(x, z) is null or KeepOut.Beside;
 
     /// <summary>Whether tall cover may stand on a cell; a goal's ground takes none.</summary>
     public bool AllowsCover(int x, int z) => IsGoalGround is null || !IsGoalGround(x, z);

@@ -35,8 +35,8 @@ public sealed class HousePropTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
-        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None)
-        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry));
+        FoldMode symmetry = FoldMode.None)
+        => new(top, props, new Fold(symmetry));
 
     private static HouseProp House(int minX, int minZ, int maxX, int maxZ, Side? front = null) => new()
     {
@@ -303,7 +303,7 @@ public sealed class HousePropTests
         // A room's own margin is not a reason to lose a building someone drew: the mask keeps the small props
         // off the cells the map is played through, and a rectangle drawn on the canvas is not one of those.
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top, [House(2, 3, 10, 9)], keptClear: (_, _) => KeepOut.Spawn));
+        var tally = Decorator.Decorate(world, Context(top, [House(2, 3, 10, 9)]));
 
         await Assert.That(tally.Houses).IsEqualTo(1);
         await Assert.That(Height(world, 2, 3)).IsGreaterThan(8);
@@ -312,7 +312,7 @@ public sealed class HousePropTests
         // is big enough to close entirely. Declined and named, rather than refusing the whole export.
         var (lane, laneTop) = Plateau();
         var approach = new Dictionary<string, Columns> { [PlayRegions.DoorApproach] = Columns.Of([ColumnRect.FromSize(0, 3, 40, 20)]) };
-        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)], keptClear: (_, _) => KeepOut.Spawn) with { Regions = approach });
+        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)]) with { Regions = approach });
 
         await Assert.That(blocked.Houses).IsEqualTo(0);
         var decline = blocked.Declines.Single();
