@@ -25,7 +25,6 @@ src/PgmStudio.Build/Place/RecipeOperations.cs	-	1
 src/PgmStudio.Build/Place/RecipeSettings.cs	-	1
 src/PgmStudio.Build/Place/Recipes/SignRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StageCopyRecipe.cs	-	1
-src/PgmStudio.Build/Place/Recipes/StatedRecipe.cs	-	1
 src/PgmStudio.Build/Place/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Place/SeedFolder.cs	-	1
 src/PgmStudio.Build/Place/SiteLevel.cs	-	1

@@ -42,15 +42,6 @@ public static class SiteReadings
     public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => piece.Parent is not { } room ? new(piece.Settings!)
         : At(piece, ((Height.Absolute)site.Log.Listed(room)!.Placement.Height).Y + 1 + ((Height.Area)piece.Placement.Height).Difference, piece.Settings!);
 
-    /// <summary>A stated recipe at its course, or its height over the lowest ground or bed under its foot.</summary>
-    public static SiteReading Stated(BuildSite site, Piece piece)
-    {
-        var stated = (RecipeProp)piece.Settings!;
-        var built = StatedRecipe.Build(stated.Style);
-        return stated.Course is { } course ? At(piece, course, stated.Style) with { Built = built }
-            : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
-    }
-
     internal static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Caves;
 using PgmStudio.Build.Recipes.Enclosures;
@@ -66,7 +67,7 @@ public static class RecipeCatalogue
         new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: HouseSite.Read, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
         new(PieceKinds.Boulder, [typeof(BoulderProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: BoulderSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Tree, [typeof(TreeProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: TreeSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
-        new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: SiteReadings.Stated, Asks: OfProps, Notes: PropOperations.Noted),
+        new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: StatedSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: CloudSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),

@@ -4,7 +4,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Stated;
 
 /// <summary>Builds a recipe the document states.</summary>
 public static class StatedRecipe
