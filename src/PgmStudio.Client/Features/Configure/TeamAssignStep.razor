@@ -23,7 +23,7 @@
         </SmartSuggestion>
       }
 
-      <Section Title="Who plays" Description="@(Alone ? "Every player is on their own. The next step sets the starting points." : TeamGoals.Count > 0 ? $"Delete the {string.Join(" and ", TeamGoals)} first to choose everyone alone. They belong to teams." : "Choosing everyone alone takes the teams and their spawns away.")">
+      <Section Title="Who plays" Description="@WhoPlaysNote">
         <div class="filter-group-options">
           <Chip Active="!Alone" Disabled="WriteReason is not null" OnClick="() => SetAlone(false)">Teams</Chip>
           <Chip Active="Alone" Disabled="WriteReason is not null || (!Alone && TeamGoals.Count > 0)" OnClick="() => SetAlone(true)">Everyone alone</Chip>
