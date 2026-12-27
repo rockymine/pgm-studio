@@ -127,28 +127,32 @@ public enum Fluid
     Lava,
 }
 
-/// <summary>One tree at its placement, built from the <see cref="TreeStyle"/> its key names in the document's registry.</summary>
-public sealed record TreeProp : PlacedProp, IPointPlacement
+/// <summary>A prop placed at one column, with the roll that varies it.</summary>
+public abstract record PointProp : PlacedProp, IPointPlacement
 {
-    /// <summary>The roll of the crown and the trunk: another number is another tree of the same style.</summary>
-    public uint Seed { get; init; }
+    /// <summary>Another number is another of the same; a chest or stated recipe reads none.</summary>
+    [JsonPropertyOrder(-5)] public uint Seed { get; init; }
 
     /// <inheritdoc/>
-    public int X { get; init; }
+    [JsonPropertyOrder(-4)] public int X { get; init; }
 
     /// <inheritdoc/>
-    public int Z { get; init; }
+    [JsonPropertyOrder(-3)] public int Z { get; init; }
 
     /// <inheritdoc/>
-    public int Turn { get; init; }
+    [JsonPropertyOrder(-2)] public int Turn { get; init; }
 
     /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(-1), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
 
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
+}
 
+/// <summary>One tree at its placement, built from the <see cref="TreeStyle"/> its key names in the document's registry.</summary>
+public sealed record TreeProp : PointProp
+{
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -158,27 +162,8 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
 }
 
 /// <summary>One placement of a recipe the document states: on the ground, over it, sunk into it or at a course.</summary>
-public sealed record RecipeProp : PlacedProp, IPointPlacement
+public sealed record RecipeProp : PointProp
 {
-    /// <summary>Stored for a stated recipe and read by nothing.</summary>
-    public uint Seed { get; init; }
-
-    /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -195,27 +180,8 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>
-public sealed record ChestProp : PlacedProp, IPointPlacement
+public sealed record ChestProp : PointProp
 {
-    /// <summary>Stored for a chest and read by nothing.</summary>
-    public uint Seed { get; init; }
-
-    /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
     /// <summary>What is in it, at most <see cref="ChestItem.Slots"/> stacks. A stack stating a slot takes that
     /// slot; the rest fill the free slots in order.</summary>
     public IReadOnlyList<ChestItem> Items { get; init; } = [];
@@ -255,27 +221,8 @@ public sealed record ChestEnchantment
     public int Level { get; init; } = 1;
 }
 
-public sealed record BoulderProp : PlacedProp, IPointPlacement
+public sealed record BoulderProp : PointProp
 {
-    /// <summary>The roll of the rock: another number is another rock of the same style.</summary>
-    public uint Seed { get; init; }
-
-    /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
@@ -284,27 +231,8 @@ public sealed record BoulderProp : PlacedProp, IPointPlacement
 }
 
 /// <summary>One cumulus cloud in glass, its flat base at its height: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>.</summary>
-public sealed record CloudProp : PlacedProp, IPointPlacement
+public sealed record CloudProp : PointProp
 {
-    /// <summary>The roll of the cloud: another number is another cloud of the same size.</summary>
-    public uint Seed { get; init; }
-
-    /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
     public CloudForm Form { get; init; } = CloudForm.Heap;
 
     /// <summary>How far the main lobe spans from the cloud's middle, in blocks; every other lobe keeps its
