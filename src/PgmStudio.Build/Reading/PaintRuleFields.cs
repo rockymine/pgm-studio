@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
@@ -15,6 +16,11 @@ public sealed record PlacedPaint(SketchLayout Layout, IReadOnlyCollection<string
 /// <summary>One mask of a list, with where it stands and what it belongs to.</summary>
 internal sealed record StatedMask(PaintMaskJson Mask, string Where, string Named, IReadOnlyList<string> Subjects);
 
+/// <summary>A placed piece a paint rule may paint by its id.</summary>
+/// <param name="Kind">What it is called: house, tree, boulder, cloud or object.</param>
+/// <param name="Parts">The parts a mask may name on it.</param>
+internal sealed record PaintedThing(string Kind, IReadOnlyList<string> Parts);
+
 /// <summary>The checked fields of the paint rules of a layout.</summary>
 public static class PaintRuleFields
 {
@@ -23,6 +29,8 @@ public static class PaintRuleFields
     private const int FarthestAcross = 8, FarthestOver = 16, FarthestUpright = 16;
 
     private static readonly string[] Span = ["from", "to"];
+    private static readonly string[] TreeParts = [StampParts.Foot, StampParts.Trunk, StampParts.Crown];
+    private static readonly string[] BoulderParts = [StampParts.Foot, StampParts.Bed, StampParts.Rock];
 
     private static readonly IReadOnlyDictionary<string, string[]> ByKind = new Dictionary<string, string[]>
     {
@@ -66,8 +74,8 @@ public static class PaintRuleFields
             rule => rule is { Off: false, Material: null, Biome: null } ? "none" : null),
         Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
             rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
-        Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a house or a hall takes no biome of its own, so name its ground with an `outline`", _ => false),
-            rule => rule.Biome is null ? null : "biome", layout => Houses(layout).Union(Halls(layout)).ToHashSet()),
+        Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a hall or a thing painted by its id takes no biome of its own, so name its ground with an `outline`", _ => false),
+            rule => rule.Biome is null ? null : "biome", layout => Things(layout).Keys.Union(Halls(layout)).ToHashSet()),
         Said("label", RequestRules.Unread, Severity.Complaint, new TextThat("a rule with a `material`: a rule that only states a biome lays no ground to use", _ => false),
             rule => rule is { Material: null, Biome: not null } ? rule.Label : null),
         .. MaskRows(Masks, Of, standing: false),
@@ -87,11 +95,13 @@ public static class PaintRuleFields
         WordAt(path, of, "side", "side", MaskSides.All, mask => mask.Side),
         NullMasksAt(path, of),
         NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(StampParts.OfHouse),
-            (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) ? mask.Parts?.Select(part => part ?? "null") ?? [] : []),
+            (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) ? Named(mask) : []),
         NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(Enclosure.PaintedParts),
-            (layout, mask) => mask.Of is { } id && Halls(layout).Contains(id) ? mask.Parts?.Select(part => part ?? "null") ?? [] : []),
-        NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("left out: only a house or a hall has parts", _ => false),
-            (layout, mask) => mask.Parts is not null && (mask.Of is not { } id || !Houses(layout).Contains(id) && !Halls(layout).Contains(id)) ? ["parts"] : []),
+            (layout, mask) => mask.Of is { } id && Halls(layout).Contains(id) ? Named(mask) : []),
+        .. standing
+            ? (FieldRow<SketchLayout>[])[NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("left out: only a house or a hall has parts", _ => false),
+                (layout, mask) => mask.Parts is not null && (mask.Of is not { } id || !Houses(layout).Contains(id) && !Halls(layout).Contains(id)) ? ["parts"] : [])]
+            : PartsOfPaint(path, of),
         NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("at least one part, or left out for all of it", _ => false),
             (_, mask) => mask.Parts is { Count: 0 } ? ["[]"] : []),
         NamesAt(path, of, "blocks", "block", SketchRules.NamesNothing, new TextThat("a block name of GET /api/blocks", name => PaintRuleReader.BlocksNamed(name).Count > 0),
@@ -105,7 +115,8 @@ public static class PaintRuleFields
             :
             [
                 NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new TextThat("a ground shape, a modifier, a fluid or a house built from a style: trees and things are no ground", _ => false),
-                    (layout, mask) => mask.Of is { } id && !IsWord(mask) && Later(layout).Contains(id) ? [id] : []),
+                    (layout, mask) => mask.Of is { } id && !IsWord(mask) && Later(layout).Contains(id)
+                        && !(mask.Side is null or MaskSides.At && Things(layout).ContainsKey(id)) ? [id] : []),
                 NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("a ground or fluid kind, `house` or `enclosure`: it stands after the ground is painted", _ => false),
                     (_, mask) => mask.Of is { } word && IsWord(mask) && Array.IndexOf(ThingWords.Painted, word) < 0 && !ThingWords.PaintedPlace(word) ? [word] : []),
                 NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("one house or hall by its id: a rule with no `side` paints the thing it names", _ => false),
@@ -173,7 +184,7 @@ public static class PaintRuleFields
             layout =>
             {
                 var things = named?.Invoke(layout);
-                return Rules(layout).Where(entry => things is null || PaintedHouse(entry.Rule, things) is not null || PaintedHall(entry.Rule, things) is not null)
+                return Rules(layout).Where(entry => things is null || Painting(entry.Rule, things) is not null)
                     .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
             });
 
@@ -213,31 +224,91 @@ public static class PaintRuleFields
     internal static HashSet<string> Houses(SketchLayout layout) =>
         [.. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == PieceKinds.House).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
-    /// <summary>The house whose blocks <paramref name="rule"/> paints, or null for the ground.</summary>
-    internal static string? PaintedHouse(PaintRuleJson rule, IReadOnlySet<string> houses) =>
-        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, houses) && !mask!.Not)?.Of;
+    /// <summary>The placed pieces a rule may paint by their ids: houses built from a style, trees, boulders, clouds and recipes.</summary>
+    internal static Dictionary<string, PaintedThing> Things(SketchLayout layout)
+    {
+        var things = new Dictionary<string, PaintedThing>(StringComparer.Ordinal);
+        foreach (var prop in LayoutFields.Props(layout))
+        {
+            if (LayoutFields.Text(prop, "id") is not { } id) continue;
+            PaintedThing? thing = LayoutFields.Text(prop, "kind") switch
+            {
+                PieceKinds.House => new(PieceKinds.House, StampParts.OfHouse),
+                PieceKinds.Tree => new(PieceKinds.Tree, TreeParts),
+                PieceKinds.Boulder => new(PieceKinds.Boulder, BoulderParts),
+                PieceKinds.Cloud => new(PieceKinds.Cloud, [StampParts.Lobe]),
+                StatedRecipes.Kind => RecipeAsThing(layout, LayoutFields.Text(prop, "style")),
+                _ => null,
+            };
+            if (thing is not null) things[id] = thing;
+        }
+        return things;
+    }
 
-    /// <summary>The hall <paramref name="rule"/> paints and its parts, or null for no hall.</summary>
-    internal static (string Id, IReadOnlyList<string> Parts)? PaintedHall(PaintRuleJson rule, IReadOnlySet<string> halls) =>
-        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, halls) && !mask!.Not) is { Of: { } of } mask
-            ? (of, mask.Parts is { Count: > 0 } parts ? parts : Enclosure.PaintedParts) : null;
+    private static PaintedThing RecipeAsThing(SketchLayout layout, string? style)
+    {
+        var stated = style is not null && layout.Dressing is { ValueKind: JsonValueKind.Object } dressing
+            && dressing.TryGetProperty("styles", out var styles) && styles.ValueKind == JsonValueKind.Object
+            && styles.TryGetProperty(style, out var entry) ? entry : default;
+        var parts = stated.ValueKind == JsonValueKind.Object && stated.TryGetProperty("parts", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(part => LayoutFields.Text(part, "name")).OfType<string>().Distinct().ToList() : [];
+        return new PaintedThing(StatedRecipes.KindOf(LayoutFields.Text(stated, "label") ?? PieceKinds.Object), parts);
+    }
 
-    private static bool AtOf(PaintMaskJson? mask, IReadOnlySet<string> houses) =>
-        mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && houses.Contains(of);
+    private static PaintMaskJson? Painting(PaintRuleJson rule, IReadOnlySet<string> ids) =>
+        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, ids) && !mask!.Not);
 
-    /// <summary>What <paramref name="rule"/> paints, in words: the ground with houses left out, or a house or hall and its parts.</summary>
-    internal static string PaintsOf(PaintRuleJson rule, IReadOnlySet<string> houses, IReadOnlySet<string> halls)
+    /// <summary>What <paramref name="rule"/> paints by its id, or null for the ground.</summary>
+    internal static PaintTarget? TargetOf(PaintRuleJson rule, IReadOnlyDictionary<string, PaintedThing> things, IReadOnlySet<string> halls)
+    {
+        if (Painting(rule, things.Keys.ToHashSet()) is { Of: { } thing } placed)
+            return new PaintTarget(thing, placed.Parts is { Count: > 0 } named ? named : null, Placed: true);
+        return Painting(rule, halls) is { Of: { } hall } mask
+            ? new PaintTarget(hall, mask.Parts is { Count: > 0 } parts ? parts : Enclosure.PaintedParts, Placed: false) : null;
+    }
+
+    private static bool AtOf(PaintMaskJson? mask, IReadOnlySet<string> ids) =>
+        mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && ids.Contains(of);
+
+    /// <summary>What <paramref name="rule"/> paints, in words: the ground with houses left out, or one thing and its parts.</summary>
+    internal static string PaintsOf(PaintRuleJson rule, IReadOnlyDictionary<string, PaintedThing> things, IReadOnlySet<string> halls)
     {
         var named = (rule.Masks ?? []).OfType<PaintMaskJson>()
-            .Where(mask => mask is { Kind: MaskKinds.Blocks, Side: null or MaskSides.At, Of: not null } && (houses.Contains(mask.Of) || halls.Contains(mask.Of))).ToList();
-        if (named.FirstOrDefault(mask => !mask.Not) is not { } painted) return houses.Count > 0 ? "ground, houses left out" : "ground";
-        if (named.Any(mask => !mask.Not && houses.Contains(mask.Of!) && mask.Of != painted.Of && houses.Contains(painted.Of!)))
-            return "nothing: two houses";
-        var kind = houses.Contains(painted.Of!) ? "house" : "hall";
+            .Where(mask => mask is { Kind: MaskKinds.Blocks, Side: null or MaskSides.At, Of: not null } && (things.ContainsKey(mask.Of) || halls.Contains(mask.Of))).ToList();
+        if (named.FirstOrDefault(mask => !mask.Not) is not { } painted)
+            return things.Values.Any(thing => thing.Kind == PieceKinds.House) ? "ground, houses left out" : "ground";
+        var others = named.Where(mask => !mask.Not && mask.Of != painted.Of && things.ContainsKey(mask.Of!) && things.ContainsKey(painted.Of!)).ToList();
+        if (others.Count > 0)
+            return others.Append(painted).All(mask => things[mask.Of!].Kind == PieceKinds.House) ? "nothing: two houses" : "nothing: two things";
+        var kind = things.TryGetValue(painted.Of!, out var found) ? found.Kind : "hall";
         var parts = painted.Parts is { Count: > 0 } stated ? $": {string.Join(", ", stated)}" : "";
         var left = named.Where(mask => mask.Not && mask.Of == painted.Of && mask.Parts is { Count: > 0 }).SelectMany(mask => mask.Parts!).ToList();
         return $"{kind} {painted.Of}{parts}{(left.Count > 0 ? $", {string.Join(", ", left)} left out" : "")}";
     }
+
+    private static IEnumerable<string> Named(PaintMaskJson mask) => mask.Parts?.Select(part => part ?? "null") ?? [];
+
+    private static FieldRow<SketchLayout>[] PartsOfPaint(string path, Func<SketchLayout, IEnumerable<StatedMask>> of)
+    {
+        FieldRow<SketchLayout> Parts(FieldTakes<string?> takes, Func<SketchLayout, PaintMaskJson, IEnumerable<string>> read) =>
+            NamesAt(path, of, "parts", "part", RequestRules.Unreadable, takes, read);
+        IEnumerable<string> OfKind(SketchLayout layout, PaintMaskJson mask, string kind) =>
+            mask.Of is { } id && Things(layout).GetValueOrDefault(id)?.Kind == kind && !Recipes(layout).Contains(id) ? Named(mask) : [];
+        return
+        [
+            Parts(new WordOf(TreeParts), (layout, mask) => OfKind(layout, mask, PieceKinds.Tree)),
+            Parts(new WordOf(BoulderParts), (layout, mask) => OfKind(layout, mask, PieceKinds.Boulder)),
+            Parts(new WordOf([StampParts.Lobe]), (layout, mask) => OfKind(layout, mask, PieceKinds.Cloud)),
+            Parts(new TextThat("a part its recipe states", _ => false), (layout, mask) =>
+                mask.Of is { } id && Recipes(layout).Contains(id) ? Named(mask).Except(Things(layout)[id].Parts) : []),
+            Parts(new WordOf(ThemeBuckets.All), (_, mask) => mask.Of == PieceKinds.Ground ? Named(mask) : []),
+            Parts(new TextThat("left out: only a thing painted by its id, or the `ground`, has parts", _ => false),
+                (layout, mask) => mask.Parts is not null && (mask.Of is not { } id || id != PieceKinds.Ground && !Things(layout).ContainsKey(id) && !Halls(layout).Contains(id)) ? ["parts"] : []),
+        ];
+    }
+
+    private static HashSet<string> Recipes(SketchLayout layout) =>
+        [.. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == StatedRecipes.Kind).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
     internal static HashSet<string> Halls(SketchLayout layout) =>
         [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes).Where(shape => shape.Operation == ShapeOperations.Enclose).Select(shape => shape.Id)];
@@ -249,43 +320,47 @@ public static class PaintRuleFields
 
     private static IEnumerable<FieldRow<SketchLayout>> OfHouseRules()
     {
-        IEnumerable<(PaintRuleJson Rule, int At, string House)> Painting(SketchLayout layout)
+        IEnumerable<(PaintRuleJson Rule, int At, string Thing, string Kind)> OnThings(SketchLayout layout)
         {
-            var houses = Houses(layout);
-            return Rules(layout).Where(entry => !entry.Rule.Off).Select(entry => (entry.Rule, entry.At, House: PaintedHouse(entry.Rule, houses)!))
-                .Where(entry => entry.House is not null);
+            var things = Things(layout);
+            var ids = things.Keys.ToHashSet();
+            return Rules(layout).Where(entry => !entry.Rule.Off).Select(entry => (entry.Rule, entry.At, Thing: Painting(entry.Rule, ids)?.Of!))
+                .Where(entry => entry.Thing is not null).Select(entry => (entry.Rule, entry.At, entry.Thing, things[entry.Thing].Kind));
         }
 
         yield return new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.kind", "kind", RequestRules.Unreadable, Severity.Refusal,
-            new TextThat("left out of a rule that paints a house: a house has no slope and no depth", _ => false),
-            layout => Painting(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) => (mask, at))
+            new TextThat("left out of a rule that paints a thing by its id: it has no slope and no depth", _ => false),
+            layout => OnThings(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) => (mask, at))
                 .Where(stated => stated.mask is { Kind: MaskKinds.Slope or MaskKinds.Depth })
                 .Select(stated => new FieldPlace<string?>($"paint[{entry.At}].masks[{stated.at}].kind", stated.mask!.Kind, $"a mask of paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))));
 
         yield return new FieldRow<SketchLayout, string?>(Layout, "paint[].patchFloor", "number", RequestRules.Unread, Severity.Complaint,
-            new TextThat("left out: a rule on a house is not held to a smallest patch", _ => false),
-            layout => Painting(layout).Where(entry => entry.Rule.PatchFloor is > 0)
+            new TextThat("left out: a rule that paints a thing by its id is not held to a smallest patch", _ => false),
+            layout => OnThings(layout).Where(entry => entry.Rule.PatchFloor is > 0)
                 .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].patchFloor", $"{entry.Rule.PatchFloor}", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
 
         yield return new FieldRow<SketchLayout, string?>(Layout, "paint[].label", "label", RequestRules.Unreadable, Severity.Refusal,
-            new TextThat("left out: a path is laid before the houses, so move it above the first rule that names one", _ => false),
+            new TextThat("left out: a path is laid before anything stands on it, so move it above the first rule that names a thing", _ => false),
             layout =>
             {
-                var houses = Houses(layout);
+                var things = Things(layout);
                 var live = Rules(layout).Where(entry => !entry.Rule.Off).ToList();
-                var first = live.FindIndex(entry => (entry.Rule.Masks ?? []).Any(mask => mask?.Of is { } of && houses.Contains(of)));
+                var first = live.FindIndex(entry => (entry.Rule.Masks ?? []).Any(mask => mask?.Of is { } of && things.ContainsKey(of)));
                 return first < 0 ? [] : live.Skip(first).Where(entry => entry.Rule.Label == PaintLabels.Path).Select(entry =>
                     new FieldPlace<string?>($"paint[{entry.At}].label", PaintLabels.Path,
                         $"paint rule '{entry.Rule.Id}', after '{live[first].Rule.Id}'", [entry.Rule.Id]));
             });
 
         yield return new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.of", "id", SketchRules.DrawsNothing, Severity.Complaint,
-            new TextThat("one house: a block belongs to one, so this rule paints nothing", _ => false),
+            new TextThat("one thing: a block belongs to one, so this rule paints nothing", _ => false),
             layout =>
             {
-                var houses = Houses(layout);
-                return Rules(layout).Where(entry => (entry.Rule.Masks ?? []).Where(mask => AtOf(mask, houses) && !mask!.Not).Select(mask => mask!.Of).Distinct().Count() > 1)
-                    .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].masks", "two houses", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
+                var things = Things(layout);
+                var ids = things.Keys.ToHashSet();
+                return Rules(layout).Select(entry => (entry.Rule, entry.At, Named: (entry.Rule.Masks ?? []).Where(mask => AtOf(mask, ids) && !mask!.Not).Select(mask => mask!.Of!).Distinct().ToList()))
+                    .Where(entry => entry.Named.Count > 1)
+                    .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].masks", entry.Named.All(id => things[id].Kind == PieceKinds.House) ? "two houses" : "two things",
+                        $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
             });
 
         foreach (var (rule, takes, parts) in new (string Rule, BlockOf Takes, string[]? Parts)[]
@@ -296,7 +371,7 @@ public static class PaintRuleFields
             (HouseStyleRules.GlowstoneLight, HouseStyleFields.NoBareLight, null),
         })
             yield return new FieldRow<SketchLayout, IReadOnlyList<(int Id, int Data)>?>(Layout, "paint[].material", "block", rule, Severity.Complaint, takes,
-                layout => Painting(layout).Where(entry => parts is null || Reaches(entry.Rule, entry.House, parts))
+                layout => OnThings(layout).Where(entry => entry.Kind == PieceKinds.House && (parts is null || Reaches(entry.Rule, entry.Thing, parts)))
                     .Select(entry => new FieldPlace<IReadOnlyList<(int Id, int Data)>?>($"paint[{entry.At}].material", LaidBy(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
     }
 

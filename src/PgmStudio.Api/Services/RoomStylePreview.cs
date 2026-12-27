@@ -91,7 +91,7 @@ public static class RoomStylePreview
         var pad = new Piece(new PieceId(PieceKinds.WoolSpawn, "preview", 0), new Placement(new Frame(sample.Pad.Footprint.Centre), new Height.Absolute(FloorY)), room.Id,
             Settings: new WoolSpawnSettings(new PadSettings(sample.Pad.Size, WoolColors.AtDamage(SampleColor)), [], [], []));
         foreach (var piece in new[] { room, pad }) Placer.Place(world, record, RecipeCatalogue.Build(piece), piece);
-        HousePaint.LayStyle(world, record, new MaskSurroundings(world, (x, z) => (x, z), PlacesOf: (id, parts) => PiecePlaces.Of(record, [], null, id, parts)), room, house);
+        PiecePaint.LayStyle(world, record, new MaskSurroundings(world, (x, z) => (x, z), PlacesOf: (id, parts) => PiecePlaces.Of(record, [], null, id, parts)), room, house);
         return world;
     }
 

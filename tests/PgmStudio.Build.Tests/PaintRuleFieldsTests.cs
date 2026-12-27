@@ -11,7 +11,7 @@ public sealed class PaintRuleFieldsTests
     private const string Layout = """
         {"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
+         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
          "things":[{"id":"arch","kind":"object"}],
          "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"},{"id":"hall","type":"rectangle","operation":"enclose"}],"groups":[]}},
                    {"id":"arch-layer","thing":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
@@ -46,7 +46,7 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","groups":["pinks"]}""", "groups")]
     [Arguments("""{"kind":"blocks","of":"nowhere"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"twice"}""", "of")]
-    [Arguments("""{"kind":"blocks","of":"oak"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"oak","side":"beside"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"arch"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"pillar"}""", "of")]
     [Arguments("""{"kind":"blocks","side":"above"}""", "")]
@@ -161,7 +161,8 @@ public sealed class PaintRuleFieldsTests
     [Test]
     public async Task What_is_no_ground_is_refused_with_that_reason()
     {
-        await Assert.That(Found("""{"kind":"blocks","of":"oak"}""")[0].Message).Contains("trees and things are no ground");
+        await Assert.That(Found("""{"kind":"blocks","of":"oak","side":"beside"}""")[0].Message).Contains("trees and things are no ground");
+        await Assert.That(Found("""{"kind":"blocks","of":"box"}""")[0].Message).Contains("trees and things are no ground");
         await Assert.That(Found("""{"kind":"blocks","of":"twice"}""")[0].Message).Contains("stated 2 times");
     }
 
@@ -214,5 +215,26 @@ public sealed class PaintRuleFieldsTests
             .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind"]);
 
         await Assert.That(MaskKinds.All.SelectMany(PaintRuleFields.ReadBy).Distinct()).IsEquivalentTo(fields);
+    }
+
+    [Test]
+    [Arguments("""{"kind":"blocks","of":"oak","parts":["crown","trunk","foot"]}""")]
+    [Arguments("""{"kind":"blocks","of":"rock","parts":["rock","bed"]}""")]
+    [Arguments("""{"kind":"blocks","of":"ground","parts":["rim","surface","wall","fill"]}""")]
+    [Arguments("""{"kind":"blocks","of":"oak","parts":["crown"],"not":true}""")]
+    public async Task The_parts_of_a_thing_and_of_the_ground_are_taken(string mask) => await Assert.That(Found(mask)).IsEmpty();
+
+    [Test]
+    [Arguments("""{"kind":"blocks","of":"oak","parts":["rock"]}""")]
+    [Arguments("""{"kind":"blocks","of":"rock","parts":["crown"]}""")]
+    [Arguments("""{"kind":"blocks","of":"ground","parts":["floor"]}""")]
+    [Arguments("""{"kind":"blocks","of":"beck","parts":["wall"]}""")]
+    public async Task A_part_a_thing_does_not_have_is_refused(string mask) =>
+        await Assert.That(Found(mask).Select(finding => finding.Field)).Contains("paint[0].masks[0].parts");
+
+    [Test]
+    public async Task A_goal_is_no_thing_a_rule_paints()
+    {
+        await Assert.That(Found("""{"kind":"blocks","of":"red-monument"}""")).IsNotEmpty();
     }
 }

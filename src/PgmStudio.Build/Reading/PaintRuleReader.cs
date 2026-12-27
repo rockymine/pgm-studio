@@ -20,7 +20,7 @@ public static class PaintRuleReader
     public static IReadOnlyList<PaintRule> Of(SketchLayout? layout, IReadOnlyDictionary<string, MaskArea>? places = null)
     {
         var rules = new List<PaintRule>();
-        var houses = layout is null ? [] : PaintRuleFields.Houses(layout);
+        var things = layout is null ? [] : PaintRuleFields.Things(layout);
         var halls = layout is null ? [] : PaintRuleFields.Halls(layout);
         var late = false;
         var sketch = new Lazy<SketchImages>(() => new SketchImages(layout));
@@ -28,7 +28,7 @@ public static class PaintRuleReader
         foreach (var rule in layout?.Paint ?? [])
         {
             if (rule.Off) continue;
-            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || houses.Contains(named)));
+            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || things.ContainsKey(named)));
             if (rule.Material is null && rule.Biome is null) continue;
             TerrainMaterial? material;
             BiomeField? biome;
@@ -38,15 +38,15 @@ public static class PaintRuleReader
                 biome = rule.Biome is { } stated ? TerrainThemeJson.DeserializeBiome(stated.GetRawText()) : null;
             }
             catch (System.Text.Json.JsonException) { continue; }
-            var (house, hall) = (PaintRuleFields.PaintedHouse(rule, houses), PaintRuleFields.PaintedHall(rule, halls));
+            var target = PaintRuleFields.TargetOf(rule, things, halls);
             List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskOf).OfType<Mask>()];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
             IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Late = late, House = house, Hall = hall, Biome = house is null && hall is null ? biome : null, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
-                Paints = material is null && house is null && hall is null ? "biome" : PaintRuleFields.PaintsOf(rule, houses, halls),
+                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Biome = target is null ? biome : null, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, things, halls),
                 Label = material is not null && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }

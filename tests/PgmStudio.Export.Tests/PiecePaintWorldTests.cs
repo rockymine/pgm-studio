@@ -6,8 +6,8 @@ using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 
-/// <summary>What a paint rule that names a house colours, on every copy of it, and what it leaves alone.</summary>
-public sealed class HousePaintWorldTests
+/// <summary>What a paint rule that names a placed piece or parts of the ground colours, on every copy, and what it leaves alone.</summary>
+public sealed class PiecePaintWorldTests
 {
     private const int Sandstone = 24, Gravel = 13, Quartz = 155;
 
@@ -291,5 +291,80 @@ public sealed class HousePaintWorldTests
         var map = Built(Rule("up", Sandstone, Mill("\"wayUp\"")));
 
         await Assert.That(Said(map).Where(message => message.Contains("has no block it can lay"))).Count().IsEqualTo(1);
+    }
+
+    private const string Yard = """
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+         "dressing":{"styles":{"post":{"kind":"recipe","label":"object","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]}},
+                     "props":[{"kind":"tree","id":"oak","x":8,"z":8,"species":"oak","height":9,"seed":4},
+                              {"kind":"boulder","id":"rock","x":18,"z":8,"form":"cairn","size":4,"seed":11},
+                              {"kind":"cloud","id":"puff","x":10,"z":20,"height":{"at":30},"seed":1},
+                              {"kind":"recipe","id":"post","x":22,"z":20,"style":"post"},
+                              {"kind":"tree","id":"lost","x":200,"z":200,"species":"oak","height":9,"seed":4}]},
+         "paint":[RULES],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":6},
+           {"id":"step","type":"rectangle","operation":"add","min_x":2,"min_z":22,"max_x":8,"max_z":28,"height":12}],"groups":[]}}]}
+        """;
+
+    private static BuiltWorld Yarded(params string[] rules) =>
+        BuiltWorlds.Of(Yard.Replace("RULES", string.Join(",", rules)), new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+    private static Dictionary<(int X, int Y, int Z), (int Id, int Data)> Tall(BuiltWorld map)
+    {
+        var blocks = new Dictionary<(int, int, int), (int, int)>();
+        foreach (var cell in map.World.Columns)
+            for (var y = 0; y < 48; y++)
+                if (map.World.GetBlock(cell.X, y, cell.Z) is { Id: not 0 } block) blocks[(cell.X, y, cell.Z)] = (block.Id, block.Data);
+        return blocks;
+    }
+
+    private static List<(int X, int Y, int Z)> Painted(BuiltWorld before, BuiltWorld after)
+    {
+        var (was, now) = (Tall(before), Tall(after));
+        return [.. was.Keys.Union(now.Keys).Where(at => was.GetValueOrDefault(at) != now.GetValueOrDefault(at))];
+    }
+
+    private static HashSet<(int X, int Y, int Z)> Owned(BuiltWorld map, string unit, string? part) =>
+        [.. map.Provenance.Every.Where(held => held.Held.Piece.Unit == unit && (part is null || StampParts.Within(held.Held.Part, part)))
+            .SelectMany(held => held.Held.Courses.Courses().Select(y => (held.Cell.X, y, held.Cell.Z)))];
+
+    private static string Of(string id, string part = "") => $$"""{"kind":"blocks","of":"{{id}}"{{(part.Length > 0 ? $",\"parts\":[\"{part}\"]" : "")}}}""";
+
+    [Test]
+    [Arguments("oak", "crown")]
+    [Arguments("oak", "trunk")]
+    [Arguments("rock", "rock")]
+    [Arguments("puff", "lobe")]
+    [Arguments("post", "cap")]
+    public async Task A_rule_on_a_part_of_a_thing_paints_that_part_on_every_copy(string id, string part)
+    {
+        var (plain, map) = (Yarded(), Yarded(Rule("p", Quartz, Of(id, part))));
+        var changed = Painted(plain, map);
+        var owned = Owned(map, id, part);
+
+        await Assert.That(Said(map)).DoesNotContain(line => line.Contains("paints nothing"));
+        await Assert.That(changed).IsNotEmpty();
+        await Assert.That(changed.Where(at => !owned.Contains(at))).IsEmpty();
+        await Assert.That(changed.Select(at => (-at.X - 1, at.Y, -at.Z - 1)).Where(at => !changed.Contains(at))).IsEmpty();
+        await Assert.That(changed.Select(at => Tall(map)[at].Id).Distinct()).IsEquivalentTo([Quartz]);
+    }
+
+    [Test]
+    public async Task A_rule_on_a_tree_that_was_not_placed_says_so()
+    {
+        var map = Yarded(Rule("p", Quartz, Of("lost")));
+
+        await Assert.That(Said(map)).Contains("paint rule 'p' paints nothing: tree 'lost' was not placed");
+    }
+
+    [Test]
+    public async Task A_rule_on_the_wall_of_the_ground_reaches_the_whole_face_and_no_thing()
+    {
+        var (plain, map) = (Yarded(), Yarded(Rule("cliffs", Quartz, $$"""{"kind":"blocks","of":"ground","parts":["wall"]}""")));
+        var changed = Painted(plain, map);
+
+        await Assert.That(changed.Count(at => at.X == 2 && at.Z == 25)).IsGreaterThan(1);
+        await Assert.That(changed.Where(at => at.X == 5 && at.Z == 25)).IsEmpty();
+        await Assert.That(changed.Where(at => Owned(map, "oak", null).Contains(at))).IsEmpty();
     }
 }
