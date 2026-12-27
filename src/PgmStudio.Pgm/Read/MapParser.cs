@@ -641,7 +641,6 @@ public sealed partial class MapParser
         return (spawns, observer);
     }
 
-    // What a <spawns> block hands each spawn under it, the nearest stated winning.
     private readonly record struct SpawnInheritance(string Kit, double Yaw, bool Spread, bool Safe);
 
     private (List<(XElement Element, SpawnInheritance Inherited)>, (XElement Element, SpawnInheritance Inherited)?) CollectSpawnElements(
