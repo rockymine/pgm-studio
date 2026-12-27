@@ -95,7 +95,8 @@ public readonly record struct DressingPlacement(
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<StatedPiece>? Stamped = null, WorldProvenance? Record = null,
-    IReadOnlyList<PropClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null)
+    IReadOnlyList<PropClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null,
+    IReadOnlyList<StatedDistance>? Distances = null)
 {
     /// <summary>Every block of a prop that did not land.</summary>
     public IReadOnlyList<PropClip> Clips => Clipped ?? [];

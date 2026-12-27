@@ -29,7 +29,13 @@ public static class CriteriaCatalogue
     public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
         var asked = criteria.ToHashSet();
-        return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement))))];
+        var own = asked.Contains(PropCriteria.PropOverGround) ? space.Layout?.Distances ?? [] : [];
+        return
+        [
+            .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement)))),
+            .. own.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
+                Criteria.Judge.Ask(space, PropCriteria.OfLine(line.Name, line.Piece.Kind, line.Against, line.Least), line.Piece)))),
+        ];
     }
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in their order.</summary>

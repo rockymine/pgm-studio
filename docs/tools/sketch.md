@@ -237,9 +237,11 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
 kind, a use, the id of a prop or the name of a style. A studio id takes the place of that row, a line without masks
 exempts, and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
-the match is played on cannot be replaced. A replaced row is asked when the thing is placed and not again on the finished
-map. A `blocks` mask `across` with `not` is a distance; every other mask is asked at the top block of ground under each
-column of the foot.
+the match is played on cannot be replaced. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
+placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
+keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
+sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
+id or a style.
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
 a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the

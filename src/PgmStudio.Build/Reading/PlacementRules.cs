@@ -26,8 +26,14 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     /// <summary>The studio rows a line of the map takes the place of, by name.</summary>
     public IReadOnlyList<string> Replaced { get; init; } = [];
 
+    /// <summary>The distance rows the map's lines make.</summary>
+    public IReadOnlyList<Criterion> Own { get; init; } = [];
+
+    /// <summary>The map's lines that count.</summary>
+    public IReadOnlyList<PlacementRuleJson> Lines { get; init; } = [];
+
     /// <summary>The rows asked of a house's wall columns.</summary>
-    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PropCriteria.OfHouseWalls.Contains(row) || !PropCriteria.All.Contains(row)))];
+    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PropCriteria.OfHouseWalls.Contains(row) || Own.Contains(row)))];
 
     /// <summary>The rows asked of walls and eaves.</summary>
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
@@ -82,28 +88,28 @@ public static class PlacementRules
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
             if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
-        var masked = new List<PlacementRuleJson>();
-        var rows = PropCriteria.All.Where(row => !own.ContainsKey(row.Name)).ToList();
+        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
         foreach (var line in own.Values)
         {
-            if (line.Masks is not { Count: > 0 }) continue;
-            if (RowOf(line, kind) is { } row) rows.Add(row);
-            else masked.Add(line);
+            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
+            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
+            var rest = (line.Masks ?? []).Except(distances).ToList();
+            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
         }
-        return new CountingLines(rows, masked) { Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)] };
+        return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
+        {
+            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = made, Lines = [.. own.Values],
+        };
     }
 
-    private static Criterion? RowOf(PlacementRuleJson line, string kind)
+    private static bool IsDistance(PaintMaskJson mask) =>
+        mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
+        && mask.Within == Math.Floor(mask.Within.Value);
+
+    private static Criterion RowOf(string name, string kind, IReadOnlyList<PaintMaskJson> masks, int within)
     {
-        var masks = line.Masks!;
-        if (!masks.All(mask => mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
-            && mask.Within == masks[0].Within && mask.Within == Math.Floor(mask.Within.Value))) return null;
-        var studio = PropCriteria.All.FirstOrDefault(row => row.Name == line.Id);
         var against = masks.SelectMany(mask => Other.Called(mask.Of!).Subjects).ToList();
-        return new Criterion(line.Id, CriteriaGroups.Pieces, studio?.Asks ?? "A prop's foot keeps the limit of a line of the map.", Subject.EachOf([kind], StampParts.Foot),
-            new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
-            [Limit.Least("within", (int)masks[0].Within!.Value + 1, MeasureUnit.Blocks)],
-            Against: against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), Alias: studio?.Alias ?? DressingRules.PlacementLine);
+        return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1);
     }
 
     /// <summary>The row the lines of one name make: the first asks, a later one exempts.</summary>

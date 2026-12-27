@@ -134,7 +134,7 @@ public static class PlacementQuestion
             return !ground.ContainsKey(column) ? ' ' : refusals.TryGetValue(column, out var stop) ? letters[stop] : May[0];
         })])).ToList();
         var told = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(), Declines(group.Key), Saying(group.Key, lines))).ToList();
-        return new Answer(board, thing, rows, ground.Count - refusals.Count, told, Unasked(thing));
+        return new Answer(board, thing, rows, ground.Count - refusals.Count, told, Unasked(thing, counting, DressingScope.DocOf(layoutJson)));
     }
 
     /// <summary>The answer as characters: the picture, then each letter with its rule, its columns and its lines.</summary>
@@ -165,8 +165,11 @@ public static class PlacementQuestion
         CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Name == rule) is not { } named
         || (named.Verdict == Severity.Decline && (named.Alias is null || RulePolicy.Enforces(named.Alias)));
 
-    private static IReadOnlyList<Finding> Unasked(Thing thing)
+    private static IReadOnlyList<Finding> Unasked(Thing thing, CountingLines counting, DressingDoc dressing)
     {
+        var later = counting.Lines.Where(line => (line.Masks ?? []).Any(mask => mask.Of is { } of && PlacedLater(dressing, of, thing.Kind))).Select(line => line.Id).ToArray();
+        Finding[] blind = later.Length == 0 ? []
+            : [Finding.NotAsked($"{string.Join(", ", later)} keeps off a thing placed later, which only the finished map is judged by", later)];
         string[] still = thing.Kind switch
         {
             PieceKinds.House => [.. new[] { DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround }.Select(RuleNames.NameOf)],
@@ -174,8 +177,15 @@ public static class PlacementQuestion
             PieceKinds.Boulder or PieceKinds.Object => [LossCriteria.PropKeepsItsBlocks.Name],
             _ => [],
         };
-        return still.Length == 0 ? []
-            : [Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", still)}, and a thing placed there can push out one placed later", still)];
+        return still.Length == 0 ? blind
+            : [.. blind, Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", still)}, and a thing placed there can push out one placed later", still)];
+    }
+
+    private static bool PlacedLater(DressingDoc dressing, string word, string kind)
+    {
+        var other = PieceKinds.All.Contains(word) ? [word]
+            : dressing.Props.Where(prop => prop.Id == word || PropPieces.RecipeOf(prop) == word).Select(PlacedProp.PieceOf).ToList();
+        return ReaderTable.PlaceOfProp(kind) is { } place && other.Any(each => ReaderTable.PlaceOfProp(each) is { } after && after > place);
     }
 
     private static IReadOnlyDictionary<string, Columns> RegionsFor(BuiltWorld built, WorldProvenance record, Thing thing)
@@ -236,7 +246,7 @@ public static class PlacementQuestion
                 var held = foot.Except(copies.Skip(at + 1).SelectMany(later => later.Foot));
                 if (KeptColumns.First(StopsFor(Math.Max(1, top - from + 1)), held, from) is { } stopped && !(aloft && stopped == PropCriteria.PropOverGround))
                     return stopped.Name;
-                if (Masked(foot) is { } line)
+                if (Masked(foot, from, top) is { } line)
                     return line;
                 if (thing.Kind == PieceKinds.Tree && thing.Prop is not null && Touches(blocks, copies.Where((_, other) => other != at).Select(other => other.Blocks)))
                     return TreeCriteria.TreesApart.Name;
@@ -257,13 +267,13 @@ public static class PlacementQuestion
             return (foot, aloft ? Math.Min(course, top) : Math.Min(lowest, top), top, blocks);
         }
 
-        private string? Masked(IEnumerable<Column> foot)
+        private string? Masked(IEnumerable<Column> foot, int from, int to)
         {
             masks ??= new AskedMasks(counting.Masked, Ground, new MaskSurroundings(built.World, fold.Canonical, null, space.Record,
                 (id, parts) => PiecePlaces.Of(space.Record, built.Enclosures ?? [], stacked, id, parts),
                 (named, parts, seen) => PiecePlaces.Stands(space.Record, built.World, space.Regions, built.Enclosures ?? [], stacked, named, parts, seen)));
             foreach (var cell in foot)
-                if (masks.Stops(cell) is var (line, _)) return line.Id;
+                if (masks.Stops(cell, from, to) is var (line, _)) return line.Id;
             return null;
         }
 
@@ -291,7 +301,7 @@ public static class PlacementQuestion
                 var (low, high, bare) = SiteLevel.Read(Ground, cells);
                 if (bare is null && low != int.MaxValue && high - low >= SiteLevel.Limit(style)) return SlopeCriteria.HouseOnGentleGround.Name;
             }
-            return Masked(walls.SelectMany(cells => cells));
+            return Masked(walls.SelectMany(cells => cells), lowest, lowest + rise - 1);
         }
 
         private readonly Dictionary<(int, int), Func<Column, int?, Criterion?>> houseStops = [];

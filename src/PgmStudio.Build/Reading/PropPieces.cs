@@ -53,7 +53,8 @@ public static class PropPieces
         _ => Writes.Replace,
     };
 
-    private static string? RecipeOf(PlacedProp prop) => prop switch
+    /// <summary>The style a prop names, or null.</summary>
+    public static string? RecipeOf(PlacedProp prop) => prop switch
     {
         HouseProp house => Named(house.StyleKey),
         BoulderProp boulder => Named(boulder.StyleKey),

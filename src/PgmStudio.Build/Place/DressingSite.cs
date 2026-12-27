@@ -55,11 +55,17 @@ public sealed class DressingSite
     /// <summary>The studio rows a line of the map takes off a piece.</summary>
     public HashSet<(PieceId Piece, string Row)> Lifted { get; } = [];
 
-    /// <summary>Takes <paramref name="rows"/> off each of <paramref name="pieces"/>.</summary>
-    public void Lift(IEnumerable<Piece> pieces, IReadOnlyList<string> rows)
+    /// <summary>The distances the map's own lines keep a piece at.</summary>
+    public List<StatedDistance> Distances { get; } = [];
+
+    /// <summary>Records how the finished map judges each of <paramref name="pieces"/>.</summary>
+    public void Judged(IEnumerable<Piece> pieces, CountingLines counting)
     {
         foreach (var piece in pieces)
-            foreach (var row in rows) Lifted.Add((piece.Id, row));
+        {
+            foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
+            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value)));
+        }
     }
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
@@ -93,7 +99,7 @@ public sealed class DressingSite
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
         Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips),
-        Lifted: Lifted.Count > 0 ? Lifted : null);
+        Lifted: Lifted.Count > 0 ? Lifted : null, Distances: Held(Distances));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 
