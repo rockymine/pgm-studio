@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -14,7 +15,7 @@ namespace PgmStudio.Build.Reading;
 public sealed record PlacedPaint(SketchLayout Layout, IReadOnlyCollection<string> Places);
 
 /// <summary>One mask of a list, with where it stands and what it belongs to.</summary>
-internal sealed record StatedMask(PaintMaskJson Mask, string Where, string Named, IReadOnlyList<string> Subjects);
+internal sealed record StatedMask(MaskJson Mask, string Where, string Named, IReadOnlyList<string> Subjects);
 
 /// <summary>A placed piece a paint rule may paint by its id.</summary>
 /// <param name="Kind">What it is called: house, tree, boulder, cloud or object.</param>
@@ -51,8 +52,8 @@ public static class PaintRuleFields
         .Where(property => property.Name != nameof(StatedOutline.Type) && property.GetCustomAttribute<JsonPropertyNameAttribute>() is not null)
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
-    private static readonly IReadOnlyDictionary<string, PropertyInfo> Own = typeof(PaintMaskJson).GetProperties()
-        .Where(property => property.Name != nameof(PaintMaskJson.Kind))
+    private static readonly IReadOnlyDictionary<string, PropertyInfo> Own = typeof(MaskJson).GetProperties()
+        .Where(property => property.Name != nameof(MaskJson.Kind))
         .ToDictionary(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
     /// <summary>The fields a mask of a kind reads, beside the kind itself.</summary>
@@ -104,7 +105,7 @@ public static class PaintRuleFields
             : PartsOfPaint(path, of),
         NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("at least one part, or left out for all of it", _ => false),
             (_, mask) => mask.Parts is { Count: 0 } ? ["[]"] : []),
-        NamesAt(path, of, "blocks", "block", SketchRules.NamesNothing, new TextThat("a block name of GET /api/blocks", name => PaintRuleReader.BlocksNamed(name).Count > 0),
+        NamesAt(path, of, "blocks", "block", SketchRules.NamesNothing, new TextThat("a block name of GET /api/blocks", name => MaskReader.BlocksNamed(name).Count > 0),
             (_, mask) => mask.Blocks ?? []),
         NamesAt(path, of, "groups", "block group", SketchRules.NamesNothing, new WordOf([.. BlockGroups.All.Select(group => group.Name)]), (_, mask) => mask.Groups ?? []),
         NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("a place read `across`, as `side: across`", _ => false),
@@ -139,7 +140,7 @@ public static class PaintRuleFields
         new FieldRow<SketchLayout, string?>(Layout, $"{path}.within", "distance", RequestRules.Unread, Severity.Complaint, new TextThat("the farthest block on a `side`", _ => false),
             layout => Stated(of(layout)).Where(entry => entry.Mask is { Kind: MaskKinds.Blocks, Within: not null, Side: null or MaskSides.At })
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.within", $"{entry.Mask.Within}", $"a mask of {entry.Named}", entry.Subjects))),
-        .. new (string Field, Func<PaintMaskJson, double?> Read)[] { ("from", mask => mask.From), ("to", mask => mask.To) }.SelectMany(bound => new[]
+        .. new (string Field, Func<MaskJson, double?> Read)[] { ("from", mask => mask.From), ("to", mask => mask.To) }.SelectMany(bound => new[]
         {
             NumberAt(path, of, bound.Field, "course", new NumberIn("", Least: 1), mask => mask.Kind == MaskKinds.Depth ? bound.Read(mask) : null, "a depth counts from the top block, which is 1"),
             NumberAt(path, of, bound.Field, "value", new NumberIn("", Least: 0, Most: 1), mask => mask.Kind == MaskKinds.Cell || MaskKinds.Noises.Contains(mask.Kind) || MaskKinds.Grids.Contains(mask.Kind) ? bound.Read(mask) : null),
@@ -188,16 +189,16 @@ public static class PaintRuleFields
                     .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
             });
 
-    private static FieldRow<SketchLayout> WordAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, string[] words, Func<PaintMaskJson, string?> read, bool mustState = false) =>
+    private static FieldRow<SketchLayout> WordAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, string[] words, Func<MaskJson, string?> read, bool mustState = false) =>
         new FieldRow<SketchLayout, string?>(Layout, $"{path}.{field}", noun, RequestRules.Unreadable, Severity.Refusal, new WordOf(words),
             layout => Stated(of(layout)).Select(entry => new FieldPlace<string?>($"{entry.Where}.{field}", read(entry.Mask), entry.Named, entry.Subjects)), mustState);
 
-    private static FieldRow<SketchLayout> NamesAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, string rule, FieldTakes<string?> takes, Func<SketchLayout, PaintMaskJson, IEnumerable<string?>> read,
+    private static FieldRow<SketchLayout> NamesAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, string rule, FieldTakes<string?> takes, Func<SketchLayout, MaskJson, IEnumerable<string?>> read,
         Func<SketchLayout, IReadOnlyCollection<string>>? ids = null) =>
         new FieldRow<SketchLayout, string?>(Layout, $"{path}.{field}", noun, rule, Severity.Refusal, takes,
             layout => Stated(of(layout)).SelectMany(entry => read(layout, entry.Mask).Select(name => new FieldPlace<string?>($"{entry.Where}.{field}", name, entry.Named, entry.Subjects))), Ids: ids);
 
-    private static FieldRow<SketchLayout> NumberAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, NumberIn takes, Func<PaintMaskJson, double?> read, string? reason = null)
+    private static FieldRow<SketchLayout> NumberAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, NumberIn takes, Func<MaskJson, double?> read, string? reason = null)
     {
         var inner = field.Length == 0 ? "" : $".{field}";
         return new FieldRow<SketchLayout, double?>(Layout, $"{path}{inner}", noun, RequestRules.Unreadable, Severity.Refusal, takes,
@@ -210,7 +211,7 @@ public static class PaintRuleFields
 
     private static IEnumerable<string> Outlined(PlacedPaint paint) => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).Concat(paint.Places);
 
-    private static bool IsWord(PaintMaskJson mask) => mask.Of is { } word && ThingWords.Listed(word);
+    private static bool IsWord(MaskJson mask) => mask.Of is { } word && ThingWords.Listed(word);
 
     private static IEnumerable<string> Sought(SketchLayout layout) =>
         SketchLayout.Stack(layout).Where(layer => !layer.OfPiece).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)
@@ -249,7 +250,7 @@ public static class PaintRuleFields
         return new PaintedThing(StatedRecipes.KindOf(LayoutFields.Text(stated, "label") ?? PieceKinds.Object), parts);
     }
 
-    private static PaintMaskJson? Painting(PaintRuleJson rule, IReadOnlySet<string> ids) =>
+    private static MaskJson? Painting(PaintRuleJson rule, IReadOnlySet<string> ids) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, ids) && !mask!.Not);
 
     /// <summary>What <paramref name="rule"/> paints by its id, or null for the ground.</summary>
@@ -261,13 +262,13 @@ public static class PaintRuleFields
             ? new PaintTarget(hall, mask.Parts is { Count: > 0 } parts ? parts : Enclosure.PaintedParts, Placed: false) : null;
     }
 
-    private static bool AtOf(PaintMaskJson? mask, IReadOnlySet<string> ids) =>
+    private static bool AtOf(MaskJson? mask, IReadOnlySet<string> ids) =>
         mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && ids.Contains(of);
 
     /// <summary>What <paramref name="rule"/> paints, in words: the ground with houses left out, or one thing and its parts.</summary>
     internal static string PaintsOf(PaintRuleJson rule, IReadOnlyDictionary<string, PaintedThing> things, IReadOnlySet<string> halls)
     {
-        var named = (rule.Masks ?? []).OfType<PaintMaskJson>()
+        var named = (rule.Masks ?? []).OfType<MaskJson>()
             .Where(mask => mask is { Kind: MaskKinds.Blocks, Side: null or MaskSides.At, Of: not null } && (things.ContainsKey(mask.Of) || halls.Contains(mask.Of))).ToList();
         if (named.FirstOrDefault(mask => !mask.Not) is not { } painted)
             return things.Values.Any(thing => thing.Kind == PieceKinds.House) ? "ground, houses left out" : "ground";
@@ -280,13 +281,13 @@ public static class PaintRuleFields
         return $"{kind} {painted.Of}{parts}{(left.Count > 0 ? $", {string.Join(", ", left)} left out" : "")}";
     }
 
-    private static IEnumerable<string> Named(PaintMaskJson mask) => mask.Parts?.Select(part => part ?? "null") ?? [];
+    private static IEnumerable<string> Named(MaskJson mask) => mask.Parts?.Select(part => part ?? "null") ?? [];
 
     private static FieldRow<SketchLayout>[] PartsOfPaint(string path, Func<SketchLayout, IEnumerable<StatedMask>> of)
     {
-        FieldRow<SketchLayout> Parts(FieldTakes<string?> takes, Func<SketchLayout, PaintMaskJson, IEnumerable<string>> read) =>
+        FieldRow<SketchLayout> Parts(FieldTakes<string?> takes, Func<SketchLayout, MaskJson, IEnumerable<string>> read) =>
             NamesAt(path, of, "parts", "part", RequestRules.Unreadable, takes, read);
-        IEnumerable<string> OfKind(SketchLayout layout, PaintMaskJson mask, string kind) =>
+        IEnumerable<string> OfKind(SketchLayout layout, MaskJson mask, string kind) =>
             mask.Of is { } id && Things(layout).GetValueOrDefault(id)?.Kind == kind && !Recipes(layout).Contains(id) ? Named(mask) : [];
         return
         [
@@ -371,7 +372,7 @@ public static class PaintRuleFields
 
     private static bool Reaches(PaintRuleJson rule, string house, string[] parts)
     {
-        var masks = (rule.Masks ?? []).OfType<PaintMaskJson>().Where(mask => mask.Of == house && mask.Side is null or MaskSides.At).ToList();
+        var masks = (rule.Masks ?? []).OfType<MaskJson>().Where(mask => mask.Of == house && mask.Side is null or MaskSides.At).ToList();
         var named = masks.FirstOrDefault(mask => !mask.Not)?.Parts ?? [.. StampParts.OfHouse];
         var left = masks.Where(mask => mask.Not).SelectMany(mask => mask.Parts ?? [.. StampParts.OfHouse]);
         return named.Except(left).Any(parts.Contains);

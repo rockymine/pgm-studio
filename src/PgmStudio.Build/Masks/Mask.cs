@@ -1,3 +1,7 @@
+using Palette = PgmStudio.Minecraft.Palette.Blocks;
+using PgmStudio.Build.Paint;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
@@ -5,9 +9,8 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using Palette = PgmStudio.Minecraft.Palette.Blocks;
 
-namespace PgmStudio.Build.Paint;
+namespace PgmStudio.Build.Masks;
 
 /// <summary>One block position a mask is asked about.</summary>
 /// <param name="Cell">The column it stands in.</param>
@@ -296,4 +299,32 @@ public sealed record LoneDrawMask(double Share, uint Seed) : Mask
     }
 
     private double Drawn(Column sample) => PatternNoise.Unit(sample.X, sample.Z, Seed);
+}
+
+/// <summary>Clumps of cover, thinner on ground that takes less.</summary>
+/// <param name="Coverage">The share of the columns that pass on fertile ground.</param>
+/// <param name="Scale">The width of a clump in blocks.</param>
+/// <param name="Octaves">The layers of noise a clump is made of.</param>
+/// <param name="Seed">The clumps' seed.</param>
+public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint Seed) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position)
+    {
+        var (x, z) = position.Sample;
+        var share = Math.Clamp(Coverage * DressingPalette.SoilShare(position.Below.Id, position.Below.Data), 0, 1);
+        var clump = PatternNoise.Field(x, z, Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain);
+        return PatternNoise.Unit(x, z, Seed + 17) < share + Math.Min(share, 1 - share) * (clump - 0.5);
+    }
+}
+
+/// <summary>Ground no other prop claims, and water a fluid shares with flora.</summary>
+/// <param name="Claims">Who holds the ground.</param>
+public sealed record ClaimMask(GroundClaims.LayerClaims Claims) : Mask
+{
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position) => Claims.At(position.Cell.X, position.Cell.Z) is not { } holder
+        || (holder.Kind == ClaimKind.Fluid && Water.Holds(position.Below.Id, position.Below.Data));
 }

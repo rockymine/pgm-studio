@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Reading;
 using System.Text.Json.Serialization;
 using PgmStudio.Criteria;
@@ -16,7 +17,7 @@ public sealed class PlacementRuleJson
     [JsonPropertyName("for")] public List<string> For { get; set; } = [];
 
     /// <summary>What has to hold, asked at the top block of ground under the foot; none exempts.</summary>
-    [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<PaintMaskJson>? Masks { get; set; }
+    [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<MaskJson>? Masks { get; set; }
 
     /// <summary>The parts of the thing asked, at the place of each of their blocks; absent, the ground under the foot.</summary>
     [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
@@ -70,7 +71,7 @@ public static class PlacementRules
     public static PlacementRuleJson SteepGround { get; } = new()
     {
         Id = SlopeCriteria.BoulderOffSteepGround.Name, For = [PieceKinds.Boulder],
-        Masks = [new PaintMaskJson { Kind = MaskKinds.Slope, To = SlopeCriteria.BoulderMost }],
+        Masks = [new MaskJson { Kind = MaskKinds.Slope, To = SlopeCriteria.BoulderMost }],
     };
 
     /// <summary>Whether <paramref name="row"/> is one the lines say.</summary>
@@ -99,7 +100,7 @@ public static class PlacementRules
     private static PlacementRuleJson Kept(Criterion named, List<string> kinds, params string[] of) =>
         new() { Id = named.Name, For = kinds, Masks = [.. of.Select(word => Across(word, 0))] };
 
-    private static PaintMaskJson Across(string of, double within) => new() { Kind = MaskKinds.Blocks, Of = of, Side = MaskSides.Across, Within = within, Not = true };
+    private static MaskJson Across(string of, double within) => new() { Kind = MaskKinds.Blocks, Of = of, Side = MaskSides.Across, Within = within, Not = true };
 
     /// <summary>Every studio line, in the order asked.</summary>
     public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf), SteepGround, .. Cover];
@@ -168,7 +169,7 @@ public static class PlacementRules
             : [];
 
     /// <summary>Whether <paramref name="mask"/> asks that no block of a part is taken by other pieces or ground.</summary>
-    public static bool IsLoss(PaintMaskJson mask) =>
+    public static bool IsLoss(MaskJson mask) =>
         mask is { Kind: MaskKinds.Blocks, Of: ThingWords.OtherPieces or PieceKinds.Ground, Side: null or MaskSides.At, Not: true, Within: null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } };
 
     /// <summary>The verdict word of a line that only complains.</summary>
@@ -189,17 +190,17 @@ public static class PlacementRules
             Id = row.Name,
             For = [.. row.Subject.Only ?? [row.Subject.Word!]],
             Parts = [row.Subject.Part ?? row.Against?.Word ?? ThingWords.Whole],
-            Masks = [.. of.Select(word => new PaintMaskJson { Kind = MaskKinds.Blocks, Of = word, Not = true })],
+            Masks = [.. of.Select(word => new MaskJson { Kind = MaskKinds.Blocks, Of = word, Not = true })],
             Share = limit.Unit == MeasureUnit.Share ? Math.Round(1 - limit.High!.Value, 4) : null,
             Verdict = row.Verdict == Severity.Complaint ? Complaint : null,
         };
     }
 
-    private static bool IsDistance(PaintMaskJson mask) =>
+    private static bool IsDistance(MaskJson mask) =>
         mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
         && mask.Within == Math.Floor(mask.Within.Value);
 
-    private static Criterion RowOf(string name, string kind, IReadOnlyList<PaintMaskJson> masks, int within)
+    private static Criterion RowOf(string name, string kind, IReadOnlyList<MaskJson> masks, int within)
     {
         var against = masks.SelectMany(mask => Other.Called(mask.Of!).Subjects).ToList();
         return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1);

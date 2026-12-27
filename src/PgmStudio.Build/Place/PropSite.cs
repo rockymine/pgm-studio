@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;

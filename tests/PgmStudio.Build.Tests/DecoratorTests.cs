@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Trees;
@@ -421,7 +422,7 @@ public sealed class DecoratorTests
         var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
         PlacementRuleJson[] lines =
         [
-            new() { Id = "off the roof", For = [PieceKinds.Object], Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.House, Parts = [StampParts.Roof], Side = MaskSides.Across, Within = 3, Not = true }] },
+            new() { Id = "off the roof", For = [PieceKinds.Object], Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.House, Parts = [StampParts.Roof], Side = MaskSides.Across, Within = 3, Not = true }] },
         ];
 
         var (again, ground) = Plateau(size: 60);
@@ -744,7 +745,7 @@ public sealed class DecoratorTests
             with
         {
             Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
+                Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
         };
 
         var report = Decorator.Decorate(world, context);
@@ -763,7 +764,7 @@ public sealed class DecoratorTests
             with
         {
             Lines = [new PlacementRuleJson { Id = "crown high up", For = [PieceKinds.Tree], Parts = [StampParts.Crown],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
+                Masks = [new MaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
         };
 
         var report = Decorator.Decorate(world, context);
@@ -780,7 +781,7 @@ public sealed class DecoratorTests
         var context = Context(top, [LevelHouse("h", 10)]) with
         {
             Lines = [new PlacementRuleJson { Id = "low roof", For = [PieceKinds.House], Parts = [StampParts.Roof],
-                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, To = 2 }] }],
+                Masks = [new MaskJson { Kind = MaskKinds.Height, To = 2 }] }],
         };
 
         var report = Decorator.Decorate(world, context);
@@ -798,7 +799,7 @@ public sealed class DecoratorTests
             Lines =
             [
                 new PlacementRuleJson { Id = "walls kept", For = [PieceKinds.House], Parts = [StampParts.Wall],
-                    Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
+                    Masks = [new MaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
                 .. new[] { "prop back from house" }.Select(keep => new PlacementRuleJson { Id = keep, For = [PieceKinds.House] }),
             ],
         };

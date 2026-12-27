@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
@@ -31,7 +32,7 @@ public sealed class SketchModifierJson
 
     /// <summary>Which columns it moves, or the hall floors it shapes.</summary>
     [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<PaintMaskJson>? Masks { get; set; }
+    public List<MaskJson>? Masks { get; set; }
 
     /// <summary>A Hill's or a Ridge's height at its deepest point, in blocks.</summary>
     [JsonPropertyName("rise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

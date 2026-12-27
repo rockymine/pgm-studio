@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Text.Json;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
@@ -51,7 +52,7 @@ public static class StylePaintFields
     /// <summary>What a style's rule paints, in words.</summary>
     public static string PaintsOf(PaintRuleJson rule)
     {
-        var masks = (rule.Masks ?? []).OfType<PaintMaskJson>().ToList();
+        var masks = (rule.Masks ?? []).OfType<MaskJson>().ToList();
         var parts = masks.Where(mask => !mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var left = masks.Where(mask => mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var said = parts.Count > 0 ? $"house: {string.Join(", ", parts)}" : "house";
@@ -73,13 +74,13 @@ public static class StylePaintFields
     {
         var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
         (rule.Outline, rule.Label, rule.KeepClear, rule.PatchFloor) = (null, null, false, null);
-        foreach (var mask in (rule.Masks ?? []).OfType<PaintMaskJson>())
+        foreach (var mask in (rule.Masks ?? []).OfType<MaskJson>())
             (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
-        rule.Masks = [.. rule.Masks ?? [], new PaintMaskJson { Kind = MaskKinds.Blocks, Of = house }];
+        rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];
         return rule;
     }
 
-    private static FieldRow<HouseStyle> Refused(string field, string noun, string wanted, Func<PaintMaskJson, string?> read) =>
+    private static FieldRow<HouseStyle> Refused(string field, string noun, string wanted, Func<MaskJson, string?> read) =>
         new FieldRow<HouseStyle, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
             style => (style.Paint ?? []).SelectMany((rule, at) => (rule.Masks ?? []).Select((mask, index) => new FieldPlace<string?>(
                 $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", mask is null ? null : read(mask), $"a mask of paint rule '{rule.Id}'"))));

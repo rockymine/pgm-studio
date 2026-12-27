@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Paint;
 

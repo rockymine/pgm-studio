@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
@@ -96,8 +97,8 @@ public static class ModifierFields
             mask => Others(mask.Mask)),
     ];
 
-    private static IEnumerable<string> Others(PaintMaskJson mask) => typeof(PaintMaskJson).GetProperties()
-        .Where(property => property.Name is not (nameof(PaintMaskJson.Kind) or nameof(PaintMaskJson.Of) or nameof(PaintMaskJson.Parts) or nameof(PaintMaskJson.Not))
+    private static IEnumerable<string> Others(MaskJson mask) => typeof(MaskJson).GetProperties()
+        .Where(property => property.Name is not (nameof(MaskJson.Kind) or nameof(MaskJson.Of) or nameof(MaskJson.Parts) or nameof(MaskJson.Not))
             && property.GetValue(mask) is not null)
         .Select(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name);
 
@@ -105,7 +106,7 @@ public static class ModifierFields
         SketchLayout.Stack(layout).Where(layer => !layer.OfPiece).SelectMany(layer => layer.Shapes).Where(shape => shape.Id.Length > 0);
 
     private static FieldRow<SketchLayout> Mask(string field, string noun, string rule, FieldTakes<string?> takes,
-        Func<(SketchModifierJson Modifier, PaintMaskJson Mask), IEnumerable<string?>> read,
+        Func<(SketchModifierJson Modifier, MaskJson Mask), IEnumerable<string?>> read,
         Func<SketchLayout, IEnumerable<string>>? ids = null, bool mustState = false)
     {
         var path = field.Length == 0 ? "" : $".{field}";

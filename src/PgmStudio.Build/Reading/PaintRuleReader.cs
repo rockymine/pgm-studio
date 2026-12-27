@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
@@ -40,7 +41,7 @@ public static class PaintRuleReader
             catch (System.Text.Json.JsonException) { continue; }
             var target = PaintRuleFields.TargetOf(rule, things, halls);
             if (material is null && target is not null) continue;
-            List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskOf).OfType<Mask>()];
+            List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskReader.MaskOf).OfType<Mask>()];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
             IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
@@ -70,7 +71,7 @@ public static class PaintRuleReader
         }
         catch (System.Text.Json.JsonException exception) { return ([], [$"`masks` will not read: {exception.Message}"]); }
         var wrong = FieldCheck.Of(PaintRuleFields.Rows, layout!).Select(finding => finding.Message).ToList();
-        return wrong.Count > 0 ? ([], wrong) : ([.. layout!.Paint![0].Masks!.Select(MaskOf).OfType<Mask>()], []);
+        return wrong.Count > 0 ? ([], wrong) : ([.. layout!.Paint![0].Masks!.Select(MaskReader.MaskOf).OfType<Mask>()], []);
     }
 
     /// <summary>The rules a house style states that are switched on, in order.</summary>
@@ -85,46 +86,15 @@ public static class PaintRuleReader
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(material, [.. (StylePaintFields.Named(rule, house).Masks ?? []).Select(MaskOf).OfType<Mask>()], rule.Id));
+            rules.Add(new PaintRule(material, [.. (StylePaintFields.Named(rule, house).Masks ?? []).Select(MaskReader.MaskOf).OfType<Mask>()], rule.Id));
         }
         return rules;
     }
-
-    /// <summary>The blocks a name stands for, both still and flowing for water and lava.</summary>
-    /// <returns>Empty where no block has the name.</returns>
-    public static IReadOnlyList<(int Id, int? Data)> BlocksNamed(string? name) =>
-        name?.Trim().ToLowerInvariant() is BlockGroups.Water or BlockGroups.Lava ? BlockGroups.Named(name.Trim().ToLowerInvariant())!.Blocks
-        : name is not null && Blocks.Named(name) is { } block ? [(block.Id, Blocks.HasKinds(block.Id) && block.Data >= 0 ? block.Data : null)] : [];
 
     private static IReadOnlyList<MaskArea> AreasOf(SketchLayout layout, SketchImages sketch, string id, IReadOnlyDictionary<string, MaskArea>? places)
     {
         if (layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is not { } modifier)
             return places?.GetValueOrDefault(id) is { } place ? sketch.Of(place) : [];
         return ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask)) is { } spec ? [.. spec.Areas.Select(area => Modifiers.Followed(spec.Op, area))] : [];
-    }
-
-    /// <summary>One mask as stated, or null for a kind there is none of.</summary>
-    public static Mask? MaskOf(PaintMaskJson mask)
-    {
-        var (seed, cellSize, scale, octaves, rise) = (mask.Seed ?? 1, Math.Max(1, mask.CellSize ?? 1), Math.Max(1, mask.Scale ?? 1), mask.Octaves ?? 2, mask.Rise ?? 0);
-        FieldMask Noise(PatternNoise.NoiseShape shape) => new(new NoiseField(seed, scale, octaves, shape, rise).At, mask.From, mask.To);
-        int? from = mask.From is { } least ? (int)Math.Ceiling(least) : null, to = mask.To is { } most ? (int)Math.Floor(most) : null;
-        switch (mask.Kind)
-        {
-            case MaskKinds.Depth: return new DepthMask(from, to);
-            case MaskKinds.Height: return new HeightMask(from, to);
-            case MaskKinds.Slope: return new SlopeMask(from, to);
-            case MaskKinds.Blocks:
-                return new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
-                    mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
-            case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? 100, mask.Warp ?? 0, rise).At, mask.From, mask.To);
-            case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);
-            case MaskKinds.Checker: return new FieldMask(new CheckerField(cellSize).At, mask.From, mask.To);
-            case MaskKinds.Stripes: return new FieldMask(new StripesField(cellSize, mask.Angle ?? 0).At, mask.From, mask.To);
-            case MaskKinds.Noise: return Noise(PatternNoise.NoiseShape.Plain);
-            case MaskKinds.Turbulence: return Noise(PatternNoise.NoiseShape.Billow);
-            case MaskKinds.Electric: return Noise(PatternNoise.NoiseShape.Ridge);
-            default: return null;
-        }
     }
 }

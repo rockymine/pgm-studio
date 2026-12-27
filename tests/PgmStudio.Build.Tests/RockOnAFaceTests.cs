@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.World;
 using PgmStudio.Build.Builder;
@@ -73,7 +74,7 @@ public sealed class RockOnAFaceTests
     [Test]
     public async Task A_line_of_the_map_with_the_same_id_states_its_own_angle_and_stays_the_studios_rule()
     {
-        PlacementRuleJson[] lines = [new() { Id = Line, For = [PieceKinds.Boulder], Masks = [new PaintMaskJson { Kind = MaskKinds.Slope, To = 80 }] }];
+        PlacementRuleJson[] lines = [new() { Id = Line, For = [PieceKinds.Boulder], Masks = [new MaskJson { Kind = MaskKinds.Slope, To = 80 }] }];
         var (gentle, gentleTop) = Slope(70);
         var (sheer, sheerTop) = Ledge(200);
         var (aloft, aloftTop) = Ledge(200);

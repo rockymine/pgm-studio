@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
@@ -47,7 +48,7 @@ public sealed class LossLineTests
         var line = new PlacementRuleJson
         {
             Id = "crown in the air", For = [PieceKinds.Tree], Parts = [StampParts.Crown],
-            Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Blocks = ["air"] }],
+            Masks = [new MaskJson { Kind = MaskKinds.Blocks, Blocks = ["air"] }],
         };
 
         var (rows, masked) = PlacementRules.Split([line], PieceKinds.Tree);
