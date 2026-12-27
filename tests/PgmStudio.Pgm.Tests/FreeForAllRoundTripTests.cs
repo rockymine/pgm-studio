@@ -15,7 +15,7 @@ public sealed class FreeForAllRoundTripTests
           <name>Free Map</name>
           <version>1.0.0</version>
           <objective>Get the most kills</objective>
-          <players min="2" max="32" max-overfill="40" colors="true"/>
+          <players min="2" max="32" max-overfill="40" colors="true" show-name-tags="false"/>
           <rules>
             <rule>Every hit kills.</rule>
             <rule>Fall damage is off.</rule>
@@ -43,7 +43,7 @@ public sealed class FreeForAllRoundTripTests
         </map>
         """;
 
-    private static readonly string[] Tags = ["players", "rules", "spawns", "disabledamage", "timelock", "itemkeep", "itemremove", "toolrepair", "hunger"];
+    private static readonly string[] Tags = ["players", "world", "rules", "spawns", "disabledamage", "timelock", "itemkeep", "itemremove", "toolrepair", "hunger"];
 
     private static string Stated(MapXml map)
     {
@@ -77,6 +77,7 @@ public sealed class FreeForAllRoundTripTests
         await Assert.That(written).Contains("spread=\"true\"");
         await Assert.That(written).Contains("<timelock>off</timelock>");
         await Assert.That(written).Contains("max-overfill=\"40\"");
+        await Assert.That(written).Contains("show-name-tags=\"false\"");
         await Assert.That(written).Contains("<damage>fall</damage>");
         await Assert.That(Stated(MapParser.ParseXmlString(written))).IsEqualTo(Stated(first));
     }
@@ -87,5 +88,22 @@ public sealed class FreeForAllRoundTripTests
         var first = MapParser.ParseXmlString(Xml);
 
         await Assert.That(Stated(Deserializer.FromDict(Serializer.ToDict(first)))).IsEqualTo(Stated(first));
+    }
+
+    [Test]
+    public async Task A_time_of_day_and_the_lock_beside_it_are_written_in_the_world()
+    {
+        var map = MapParser.ParseXmlString("""
+            <?xml version="1.0"?>
+            <map proto="1.5.0">
+              <name>Night Map</name>
+              <world><timelock>on</timelock><timeset>18000</timeset></world>
+            </map>
+            """);
+        var root = XDocument.Parse(XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(map)))).Root!;
+
+        await Assert.That(root.Element("world")!.Element("timeset")!.Value).IsEqualTo("18000");
+        await Assert.That(root.Element("world")!.Element("timelock")!.Value).IsEqualTo("on");
+        await Assert.That(root.Element("timelock")).IsNull();
     }
 }

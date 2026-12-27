@@ -89,6 +89,7 @@ public static class Deserializer
             {
                 Min = AsIntN(Val(players, "min")), Max = AsIntN(Val(players, "max")),
                 MaxOverfill = AsIntN(Val(players, "max_overfill")), Colors = AsBoolN(Val(players, "colors")),
+                ShowNameTags = AsBoolN(Val(players, "show_name_tags")),
             };
         map.DisabledDamage = DocAccess.ListOf(d, "disabled_damage").Select(x => AsDict(x)).Select(damage => new DisabledDamage
         {
@@ -102,6 +103,7 @@ public static class Deserializer
         map.ToolRepair = TextsOf(d, "tool_repair");
         map.HungerDepletion = Val(d, "hunger") as string;
         map.Timelock = Val(d, "timelock") as string;
+        map.TimeSet = Val(d, "time_set") as string;
         map.KillRewards = DocAccess.ListOf(d, "kill_rewards").Select(x => AsDict(x)).Select(reward => new KillReward
         {
             Items = DocAccess.ListOf(reward, "items").Select(item => DecodeItemSpec(AsDict(item))).ToList(),

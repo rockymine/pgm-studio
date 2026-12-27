@@ -78,7 +78,8 @@ reads it. An action written inside a reward rather than named is not read, since
 
 The reader also keeps what a map without teams states beside them: `<players>`, the `<rules>` lines,
 `<disabledamage>`, `<timelock>`, `<itemkeep>`, `<itemremove>`, `<toolrepair>` and `<hunger>`. A `<spawn>` keeps
-`spread` and `safe`, in two columns of `spawn` (migration `M0152`).
+`spread` and `safe`, in two columns of `spawn` (migration `M0152`). A time lock is read at the root or in
+`<world>`, and a `<timeset>` there is kept and written in `<world>` with the lock.
 
 In the map document the rules are `time`, `respawn`, `respawns`, `blitz`, `rage`, `kill_rewards`, `players`,
 `disabled_damage`, `rules`, `timelock`, `item_keep`, `item_remove`, `tool_repair` and `hunger`
