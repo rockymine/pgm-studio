@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
@@ -9,7 +10,57 @@ namespace PgmStudio.Build.Reading;
 public static class StatedPieces
 {
     /// <summary>What the stated pieces of <paramref name="intent"/> break.</summary>
-    public static Findings Check(MapIntent intent) => StatedCheck.Of([.. Goals(intent), .. Rooms(intent)], intent.Symmetry);
+    public static Findings Check(MapIntent intent) =>
+        new([.. StatedCheck.Of([.. Goals(intent), .. Rooms(intent)], intent.Symmetry), .. PointSizes(intent), .. PointsSharing(intent), .. BoxesOnPoints(intent)]);
+
+    private static IEnumerable<Finding> PointSizes(MapIntent intent)
+    {
+        var hills = Stated(intent);
+        return StatedCheck.Broken(PlayCriteria.PointSize, [.. hills.Select(hill => new StatedRect(LayoutRoles.StatedPointSize, ColumnRect.FromSize(0, 0, hill.Size, hill.Size)))])
+            .Select(broken => (broken.Judgement, Hill: hills[broken.At]))
+            .Select(broken => broken.Judgement.Raised() with
+            {
+                Message = $"{ScoringCheck.Name(broken.Hill)} is stated {broken.Hill.Size} blocks wide and built {broken.Hill.PadSize} blocks wide",
+                Subjects = [broken.Hill.Id],
+            });
+    }
+
+    private static IEnumerable<Finding> PointsSharing(MapIntent intent)
+    {
+        var hills = Stated(intent);
+        return StatedCheck.Broken(PlayCriteria.PointsApart, [.. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill))])
+            .Select(broken => (broken.Judgement, One: hills[broken.At], Other: hills[broken.Against!.Value]))
+            .Select(broken => broken.Judgement.Raised() with
+            {
+                Message = $"{ScoringCheck.Name(broken.One)} and {ScoringCheck.Name(broken.Other)} overlap",
+                Subjects = [broken.One.Id, broken.Other.Id], Against = broken.Other.Id,
+            });
+    }
+
+    private static IEnumerable<Finding> BoxesOnPoints(MapIntent intent)
+    {
+        var boxes = (intent.ScoreBoxes ?? []).Select((score, index) => (score.Box, Name: $"score box {index + 1}"))
+            .Where(box => box.Box.Size.IsSolid).ToList();
+        var hills = (intent.Played().ControlPoints ?? []).ToList();
+        List<StatedRect> rects =
+        [
+            .. boxes.Select(box => new StatedRect(LayoutRoles.ScoreBoxPlan, box.Box.Footprint)),
+            .. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill)),
+        ];
+        return StatedCheck.Broken(PlayCriteria.ScoreBoxOffPoints, rects)
+            .Select(broken => (broken.Judgement, Box: boxes[broken.At], Hill: hills[broken.Against!.Value - boxes.Count]))
+            .Select(broken => broken.Judgement.Raised() with
+            {
+                Message = $"{broken.Box.Name} stands on {ScoringCheck.Name(broken.Hill)}",
+                Subjects = [broken.Box.Name, broken.Hill.Id], Against = broken.Hill.Id,
+            });
+    }
+
+    private static List<ControlPointIntent> Stated(MapIntent intent) =>
+        [.. (intent.Played().ControlPoints ?? []).Where(hill => hill.Stamp.Image == 0)];
+
+    private static StatedRect Pad(string role, ControlPointIntent hill) =>
+        new(role, ObjectiveFootprint.Anchored(hill.Anchor, ObjectiveFootprint.ControlPoint(hill.PadSize)));
 
     private static IEnumerable<StatedRect> Goals(MapIntent intent)
     {

@@ -72,10 +72,35 @@ public static class LayoutRoles
     /// <summary>The cells of a form along the side its hub lies at.</summary>
     public const string DockedSide = "docked side";
 
+    /// <summary>The pad of a control point.</summary>
+    public const string ControlPad = "control pad";
+
+    /// <summary>The square a control point states, however wide it is built.</summary>
+    public const string StatedPointSize = "stated point size";
+
+    /// <summary>The ground plan of a score box.</summary>
+    public const string ScoreBoxPlan = "score box plan";
+
+    /// <summary>A water lane.</summary>
+    public const string LaneArea = "lane area";
+
+    /// <summary>A build zone.</summary>
+    public const string ZoneArea = "zone area";
+
+    /// <summary>The columns in or beside the region protected round a spawn.</summary>
+    public const string SpawnReach = "spawn reach";
+
+    /// <summary>The ground one shape or room draws.</summary>
+    public const string DrawnGround = "drawn ground";
+
+    /// <summary>A hall under a roof a modifier raises the floor of, from that floor to the roof.</summary>
+    public const string RaisedHall = "raised hall";
+
     /// <summary>Every role.</summary>
     public static readonly string[] All =
     [
         Wing, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
         SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, FormRoom, DockedSide, HousePlan, BoulderSite, BuildCeiling,
+        ControlPad, StatedPointSize, ScoreBoxPlan, LaneArea, ZoneArea, SpawnReach, DrawnGround, RaisedHall,
     ];
 }

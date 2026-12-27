@@ -1,4 +1,3 @@
-using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Intent;
@@ -12,10 +11,10 @@ public static class ScoringCheck
         var played = intent.Played();
         var hills = played.ControlPoints ?? [];
         var stated = hills.Where(hill => hill.Stamp.Image == 0).ToList();
-        return [.. Boxes(intent, hills), .. Hills(stated), .. Ending(played, hills)];
+        return [.. Boxes(intent), .. Hills(stated), .. Ending(played, hills)];
     }
 
-    private static IEnumerable<Finding> Boxes(MapIntent intent, IReadOnlyList<ControlPointIntent> hills)
+    private static IEnumerable<Finding> Boxes(MapIntent intent)
     {
         foreach (var (score, index) in (intent.ScoreBoxes ?? []).Select((score, index) => (score, index)))
         {
@@ -32,27 +31,14 @@ public static class ScoringCheck
                 continue;
             }
             if (score.Points < 0) yield return Negative(name, score.Points, subjects);
-            foreach (var hill in hills.Where(hill => ShapeRelation.Of(Pad(hill), score.Box.Footprint).Overlaps))
-                yield return new Finding(ObjectiveRules.ScoreBoxOnPoint, $"{name} stands on {Name(hill)}",
-                    Severity.Complaint, Subjects: [name, hill.Id]);
         }
         if (intent.KillPoints < 0) yield return Negative("a kill", intent.KillPoints.Value, ["killPoints"]);
     }
 
     private static IEnumerable<Finding> Hills(IReadOnlyList<ControlPointIntent> hills)
     {
-        foreach (var (hill, index) in hills.Select((hill, index) => (hill, index)))
-        {
-            if (hill.Points < 0) yield return Negative(Name(hill), hill.Points, [hill.Id]);
-            if (hill.Size is < ObjectiveDefaults.MinControlPointSize or > ObjectiveDefaults.MaxControlPointSize)
-                yield return new Finding(ObjectiveRules.PointSize,
-                    $"{Name(hill)} is stated {hill.Size} blocks wide and built {hill.PadSize} blocks wide",
-                    Severity.Complaint, Subjects: [hill.Id],
-                    Measured: new Measurement(hill.Size, ObjectiveDefaults.MinControlPointSize, ObjectiveDefaults.MaxControlPointSize));
-            foreach (var other in hills.Skip(index + 1).Where(other => ShapeRelation.Of(Pad(other), Pad(hill)).Overlaps))
-                yield return new Finding(ObjectiveRules.PointsShareGround, $"{Name(hill)} and {Name(other)} overlap",
-                    Severity.Complaint, Subjects: [hill.Id, other.Id]);
-        }
+        foreach (var hill in hills.Where(hill => hill.Points < 0))
+            yield return Negative(Name(hill), hill.Points, [hill.Id]);
     }
 
     private static IEnumerable<Finding> Ending(MapIntent played, IReadOnlyList<ControlPointIntent> hills)
@@ -73,9 +59,7 @@ public static class ScoringCheck
         new(ObjectiveRules.NegativePoints, $"{payer} pays {points:0.##} points, less than 0", Severity.Complaint, Subjects: subjects,
             Measured: new Measurement(points, Low: 0));
 
-    private static string Name(ControlPointIntent hill) =>
+    /// <summary>A control point as a finding names it.</summary>
+    public static string Name(ControlPointIntent hill) =>
         hill.Name.Length > 0 ? $"control point '{hill.Name}'" : $"the control point at ({hill.Anchor.X:0.#}, {hill.Anchor.Z:0.#})";
-
-    private static ColumnRect Pad(ControlPointIntent hill) =>
-        ObjectiveFootprint.Anchored(hill.Anchor, ObjectiveFootprint.ControlPoint(hill.PadSize));
 }

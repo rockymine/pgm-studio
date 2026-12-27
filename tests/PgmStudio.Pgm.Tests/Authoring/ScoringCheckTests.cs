@@ -66,35 +66,10 @@ public sealed class ScoringCheckTests
     }
 
     [Test]
-    public async Task A_box_on_a_hill_or_on_the_copy_of_one_is_complained_of()
-    {
-        await Raises(Clean() with { ScoreBoxes = [Box with { Box = BlockCuboid.FromLast(3, 10, 30, 5, 12, 32) }] },
-            ObjectiveRules.ScoreBoxOnPoint, Severity.Complaint);
-        await Raises(Clean() with { ScoreBoxes = [Box with { Box = BlockCuboid.FromLast(-1, 10, -32, 1, 12, -30) }] },
-            ObjectiveRules.ScoreBoxOnPoint, Severity.Complaint);
-        await Assert.That(ScoringCheck.Check(Clean() with { ScoreBoxes = [Box with { Box = BlockCuboid.FromLast(4, 10, 30, 6, 12, 32) }] })).IsEmpty();
-    }
-
-    [Test]
-    public async Task Two_hills_that_overlap_are_complained_of()
-    {
-        await Raises(Clean() with { ControlPoints = [Hill, Hill with { Id = "near", Anchor = new Pt(6, 0, 30) }] },
-            ObjectiveRules.PointsShareGround, Severity.Complaint);
-        await Assert.That(ScoringCheck.Check(Clean() with { ControlPoints = [Hill, Hill with { Id = "beside", Anchor = new Pt(7, 0, 30) }] })).IsEmpty();
-    }
-
-    [Test]
     public async Task Points_below_zero_are_complained_of()
     {
         await Raises(Clean() with { ScoreBoxes = [Box with { Points = -1 }] }, ObjectiveRules.NegativePoints, Severity.Complaint);
         await Raises(Clean() with { ControlPoints = [Hill with { Points = -0.5 }] }, ObjectiveRules.NegativePoints, Severity.Complaint);
         await Raises(Clean() with { KillPoints = -1 }, ObjectiveRules.NegativePoints, Severity.Complaint);
-    }
-
-    [Test]
-    public async Task A_hill_built_smaller_than_stated_is_complained_of()
-    {
-        await Raises(Clean() with { ControlPoints = [Hill with { Anchor = new Pt(0, 0, 60), Size = 40 }] }, ObjectiveRules.PointSize, Severity.Complaint);
-        await Assert.That(ScoringCheck.Check(Clean() with { ControlPoints = [Hill with { Size = ObjectiveDefaults.MaxControlPointSize }] })).IsEmpty();
     }
 }

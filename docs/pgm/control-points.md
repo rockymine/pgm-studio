@@ -449,9 +449,9 @@ sits beside them on the intent. A map stating none ends at 250 times what all it
 a team holding every point wins in 250 seconds whatever their number: 750 on three points paying 1. The corpus ties
 the two: its limits last 250 to 375 seconds held on every point on 71 of 95 maps.
 
-`ScoringCheck` complains of a stated limit a team holding every point reaches in under 120 seconds (`OB55`), of points
-that overlap (`OB58`) or pay less than 0 (`OB59`), and of a `size` outside 3 to 15, which is built at that limit
-(`OB60`).
+`ScoringCheck` complains of a stated limit a team holding every point reaches in under 120 seconds (`OB55`) and of points
+that pay less than 0 (`OB59`). Criteria complain of points that overlap (`OB58`) and of a `size` outside 3 to 15, which
+is built at that limit (`OB60`).
 
 **`captureMode` is how a point is taken, `hold` or `touch`** (`CaptureModes`). `hold`, the default, is §7's hill: a
 team holds it alone for its capture time, through a neutral state. `touch` is the arcade point pgmvox writes as

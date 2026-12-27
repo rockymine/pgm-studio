@@ -1202,8 +1202,7 @@ public sealed record SpawnerIntent
     /// <c>&lt;id&gt;-reach</c> — so it has to be unique among the board's spawners. Required.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>The block the stack lands on. The coordinates are moved to the block's centre, so a drop
-    /// falls in the middle of a block rather than on a corner.</summary>
+    /// <summary>Where the stack lands: a whole number an even pad's middle corner, a half a block's middle.</summary>
     public Pt At { get; init; }
 
     /// <summary>How near a player must be standing, in blocks, for the clock to run — the radius of the

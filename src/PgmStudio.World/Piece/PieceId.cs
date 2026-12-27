@@ -32,6 +32,10 @@ public readonly record struct PieceId(string Kind, string Unit, int Image)
     [JsonIgnore]
     public bool OfTheGround => Array.IndexOf(PieceKinds.OfTheGround, Kind) >= 0;
 
+    /// <summary>Whether water or lava holds the piece: of the kind <see cref="PieceKinds.Object"/>.</summary>
+    [JsonIgnore]
+    public bool Floats => Kind == PieceKinds.Object;
+
     /// <summary>Whether the piece is dressing grown over the ground: of a <see cref="PieceKinds.Grown"/> kind.</summary>
     [JsonIgnore]
     public bool Grown => Array.IndexOf(PieceKinds.Grown, Kind) >= 0;

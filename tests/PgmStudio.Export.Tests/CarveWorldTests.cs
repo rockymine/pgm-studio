@@ -1,4 +1,5 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
@@ -222,4 +223,25 @@ public sealed class CarveWorldTests
                     .IsTrue().Because($"copy {image} of the {name} holds the image of block {id}");
         }
     }
+
+    [Test]
+    [Arguments("0.5", 6)]
+    [Arguments("5.5", 0)]
+    public async Task A_ladder_that_hangs_over_a_chamber_is_named(string z, int air)
+    {
+        var carves = """
+            { "id": "room", "op": "chamber", "floor": 10, "height": 6, "dress": false,
+              "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": 0.5, "radius": 7 } ], "mirror": false } },
+            { "id": "shaft", "op": "shaft", "floor": 10, "dress": false,
+              "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": Z, "radius": 2 } ], "mirror": false } }
+            """.Replace("Z", z);
+        var built = BuiltWorlds.Of(Board(carves), Intent());
+
+        var judged = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Surface: built.Surface), PieceCriteria.LadderReached)
+            .Where(judgement => !judgement.Met).ToList();
+
+        await Assert.That(judged.Count).IsEqualTo(air == 0 ? 0 : 1);
+        if (air > 0) await Assert.That(judged[0].Measured).IsEqualTo(air);
+    }
+
 }

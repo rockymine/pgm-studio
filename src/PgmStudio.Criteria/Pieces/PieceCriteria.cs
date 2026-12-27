@@ -13,11 +13,16 @@ public static class PieceCriteria
 
     /// <summary>A piece reaches the floor along faces through ground, objects or an enclosure, or touches what does.</summary>
     public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
-        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does, or carries the observer stand where no player reaches.", Subject.Map with { Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
+        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does, or carries the observer stand where no player reaches, and placed objects lying on water or lava are held.", Subject.Map with { Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,
         "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner)) with { Against = Carrying };
+
+    /// <summary>The ladder of a shaft ends where a player on the floor reaches it.</summary>
+    public static readonly Criterion LadderReached = Criterion.Complaint("ladder reached", CriteriaGroups.Pieces,
+        "Under the lowest rung of a ladder lies at most one block of air.", Subject.Each(PieceKinds.Carve, StampParts.Ladder),
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under a ladder", 1, MeasureUnit.Blocks));
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("piece top reached", CriteriaGroups.Pieces,
@@ -29,5 +34,5 @@ public static class PieceCriteria
         "A piece that stands on the bottom of the world has ground in one of its columns.", Subject.Each(null), "offTheBareFloor") with { Alias = SketchRules.SeatedOnNothing };
 
     /// <summary>Every piece criterion.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PieceHeld, PieceMeetsByFace, PieceTopReached, PieceOnGround];
+    public static readonly IReadOnlyList<Criterion> All = [LadderReached, PieceHeld, PieceMeetsByFace, PieceTopReached, PieceOnGround];
 }

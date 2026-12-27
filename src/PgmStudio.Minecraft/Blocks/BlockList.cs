@@ -124,7 +124,7 @@ public static partial class Blocks
             new(14, "Red Wool", 0x963430),
             new(15, "Black Wool", 0x191616),
         ]),
-        One(PistonMoving, "Moving Piston", "PISTON_MOVING_PIECE", 0x9C8151, Means.Front, Tag.Placed),
+        One(PistonMoving, "Moving Piston", "PISTON_MOVING_PIECE", 0x9C8151, Means.Front, Tag.Placed | Tag.Passed),
         One(Dandelion, "Dandelion", "YELLOW_FLOWER", 0xD3D82F, Means.None, Tag.Growing | Tag.Passed, drops: ["yellow flower"]),
         Kinds(Flower, "RED_ROSE", Means.None, Tag.Growing | Tag.Passed, kindBits: 15, family: ("Flower", 0xB02A20), drops: ["red rose"], kinds:
         [

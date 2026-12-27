@@ -66,6 +66,8 @@ public static class WorldBuilder
             judged = provenance.Steps.Count;
         }
 
+        MarkOverVoid(site.Terrain.Ground.Keys, ground, world, provenance);
+
         built.AddRange(StageAnswers.PiecesInStamps(site));
         var dressed = site.Dressing.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
@@ -78,5 +80,16 @@ public static class WorldBuilder
         options.MoveKinds?.Paint(site);
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
                               dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Dressing.Context.Regions);
+    }
+
+    private static void MarkOverVoid(IEnumerable<Column> columns, BuildGround ground, VoxelWorld world, WorldProvenance provenance)
+    {
+        var roofed = ground.Enclosures.SelectMany(enclosure => enclosure.Roofed).ToHashSet();
+        List<LaidBlock> marks =
+        [
+            .. columns.Where(cell => !roofed.Contains(cell) && BlockRead.Of(world, cell.X, 0, cell.Z).IsAir)
+                .Select(cell => new LaidBlock(cell.X, 0, cell.Z, Blocks.PistonMoving, 0)),
+        ];
+        if (marks.Count > 0) Commit.Write(world, provenance, BuildOperations.Lay, new PieceId(PieceKinds.Fix, "void-marks", 0), [], [(null, marks)]);
     }
 }

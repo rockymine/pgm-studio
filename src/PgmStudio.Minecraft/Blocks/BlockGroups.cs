@@ -155,7 +155,7 @@ public static class BlockGroups
 
     /// <summary>Whether a segment of ground passes over a block, as over one a player walks through.</summary>
     public static bool SegmentExclude(int id) =>
-        Palette.Blocks.Is(id, BlockTag.Passed) || id is Palette.Blocks.PistonMoving or Palette.Blocks.Barrier;
+        Palette.Blocks.Is(id, BlockTag.Passed) || id is Palette.Blocks.Barrier;
 
     /// <summary>Whether a block is ground a player stands on.</summary>
     public static bool IsSolid(int id, int y) => id != 0 && !SegmentExclude(id) && !IsFloorMarker(id, y);

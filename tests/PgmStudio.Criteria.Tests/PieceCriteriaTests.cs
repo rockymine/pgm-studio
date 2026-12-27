@@ -59,6 +59,28 @@ public sealed class PieceCriteriaTests
 
         await Assert.That(Failing.Of(new Space(record, world), PieceCriteria.PieceHeld).Count).IsEqualTo(faults);
     }
+
+    [Test]
+    [Arguments(Blocks.Water, 0)]
+    [Arguments(Blocks.Air, 1)]
+    public async Task A_placed_object_lying_on_water_is_held(int under, int faults)
+    {
+        var (world, record) = Ground();
+        world.SetBlock(20, 5, 0, under);
+        Lay(world, record, 20, 6, Stair);
+
+        await Assert.That(Failing.Of(new Space(record, world), PieceCriteria.PieceHeld).Count).IsEqualTo(faults);
+    }
+
+    [Test]
+    public async Task A_drawn_shape_lying_on_water_still_floats()
+    {
+        var (world, record) = Ground();
+        world.SetBlock(20, 5, 0, Blocks.Water);
+        Lay(world, record, 20, 6, Lintel);
+
+        await Assert.That(Failing.Of(new Space(record, world), PieceCriteria.PieceHeld).Count).IsEqualTo(1);
+    }
 }
 
 public sealed class PieceTopReachedTests
@@ -87,4 +109,5 @@ public sealed class PieceTopReachedTests
 
         await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([Ledge.ToString()]);
     }
+
 }

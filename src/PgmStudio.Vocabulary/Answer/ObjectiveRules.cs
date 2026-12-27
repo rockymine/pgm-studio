@@ -271,14 +271,12 @@ public static class ObjectiveRules
 
     /// <summary>A score box overlaps a control point.</summary>
     /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the control point.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "score box on a point", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective)]
     public const string ScoreBoxOnPoint = "OB57";
 
     /// <summary>A control point overlaps another control point.</summary>
     /// <remarks>Move one of the control points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "points share ground", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective)]
     public const string PointsShareGround = "OB58";
 
     /// <summary>A score box, a control point or a kill pays less than 0 points.</summary>
@@ -290,8 +288,7 @@ public static class ObjectiveRules
 
     /// <summary>A control point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
     /// <remarks>Set the <c>size</c> of the control point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "point size", Group = CriteriaGroups.Goals)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective)]
     public const string PointSize = "OB60";
 
     /// <summary>A wool has no source in the world.</summary>
