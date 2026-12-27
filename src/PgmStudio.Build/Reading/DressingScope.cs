@@ -78,7 +78,6 @@ public static class DressingScope
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
                 .SelectMany(entry => entry.Place.Keys)),
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
-            [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
             [PlayRegions.DrawnObject] = objects ?? Columns.Of(Array.Empty<Column>()),
         };
         if (laid is not null) regions[PlayRegions.WoolEdge] = WoolLines.Edge(intent, laid);

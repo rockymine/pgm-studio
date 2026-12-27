@@ -79,8 +79,8 @@ public sealed class TeamTerritoryTests
         new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8), Stamp = new PieceId("spawn", "0", 1) },
     ]);
 
-    /// <summary>On an island both teams enter, a thing's layer wears the team of the image that drew it, while the
-    /// ground under it keeps the island's one colour.</summary>
+    /// <summary>On an island both teams enter, a thing's layer wears the team of the image that drew it, whichever
+    /// spawn is nearer.</summary>
     [Test]
     public async Task A_thing_on_shared_ground_wears_the_team_of_its_image()
     {
@@ -89,7 +89,40 @@ public sealed class TeamTerritoryTests
 
         await Assert.That(dmg("tower", 2, 2)).IsEqualTo(11);   // drawn by image 1, blue
         await Assert.That(dmg("tower", 7, 7)).IsEqualTo(14);   // drawn by image 0, red
-        await Assert.That(dmg("ground", 2, 2)).IsEqualTo(14);  // the island's owner
+        await Assert.That(dmg("ground", 2, 2)).IsEqualTo(14);  // red's spawn is nearer
+    }
+
+    /// <summary>Ground two teams spawn on takes the colour of the nearer spawn, so a turned map has as many blocks
+    /// of one team as of the other.</summary>
+    [Test]
+    public async Task Ground_two_teams_share_takes_the_colour_of_the_nearer_spawn()
+    {
+        var plate = (from x in Enumerable.Range(-10, 20) from z in Enumerable.Range(-4, 8) select new Column(x, z)).ToList();
+        var intent = TwoTeams(
+        [
+            new SpawnIntent { Team = "red", Point = new Pt(-7, 1, 0), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", Point = new Pt(7, 1, 0), Stamp = new PieceId("spawn", "0", 1) },
+        ]);
+        var dmg = TeamTerritory.DamageAt(plate, intent);
+
+        await Assert.That(plate.Count(cell => dmg(cell.X, cell.Z) == 14)).IsEqualTo(80);
+        await Assert.That(plate.Count(cell => dmg(cell.X, cell.Z) == 11)).IsEqualTo(80);
+        await Assert.That(plate.Where(cell => dmg(cell.X, cell.Z) == 14).All(cell => dmg(-1 - cell.X, -1 - cell.Z) == 11)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_column_as_far_from_two_teams_stays_neutral()
+    {
+        var plate = (from x in Enumerable.Range(-5, 11) from z in Enumerable.Range(0, 3) select new Column(x, z)).ToList();
+        var intent = TwoTeams(
+        [
+            new SpawnIntent { Team = "red", Point = new Pt(-3.5, 1, 1.5), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", Point = new Pt(4.5, 1, 1.5), Stamp = new PieceId("spawn", "0", 1) },
+        ]);
+        var dmg = TeamTerritory.DamageAt(plate, intent);
+
+        await Assert.That(plate.Where(cell => cell.X == 0).Select(cell => dmg(cell.X, cell.Z))).IsEquivalentTo([-1, -1, -1]);
+        await Assert.That(plate.Where(cell => cell.X != 0).All(cell => dmg(cell.X, cell.Z) == (cell.X < 0 ? 14 : 11))).IsTrue();
     }
 
     /// <summary>A thing cell no mirroring group drew takes the image of the spawn nearest it, and a neutral island
@@ -118,66 +151,6 @@ public sealed class TeamTerritoryTests
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent, new HashSet<string> { "tower" }, images);
 
         await Assert.That(dmg("tower", 2, 2)).IsEqualTo(14);
-    }
-
-    // ── land more than one team enters ─────────────────────────────────────────────────────────
-    /// <summary>A team per island is the arrangement the tint can state, so nothing is shared.</summary>
-    [Test]
-    public async Task A_board_with_a_team_on_each_island_shares_none_of_its_land()
-    {
-        var intent = TwoTeams(
-        [
-            new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5) },
-            new SpawnIntent { Team = "blue", Point = new Pt(52, 1, 2) },
-        ]);
-
-        await Assert.That(TeamTerritory.Shared(TwoIslands(), intent)).IsEmpty();
-    }
-
-    /// <summary>Two spawns of one team on one island is still one team's land — the question is how many
-    /// teams enter it, not how many doors they come through.</summary>
-    [Test]
-    public async Task Two_spawns_of_one_team_do_not_share_an_island()
-    {
-        var intent = TwoTeams(
-        [
-            new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1) },
-            new SpawnIntent { Team = "red", Point = new Pt(8, 1, 8) },
-        ]);
-
-        await Assert.That(TeamTerritory.Shared(TwoIslands(), intent)).IsEmpty();
-    }
-
-    [Test]
-    [Arguments(null)]
-    [Arguments("blue")]
-    public async Task One_island_both_teams_enter_is_shared_whoever_it_is_assigned_to(string? assigned)
-    {
-        var intent = TwoTeams(
-        [
-            new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1) },
-            new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8) },
-        ]);
-        if (assigned is not null) intent.IslandTeams["1"] = assigned;
-
-        var shared = TeamTerritory.Shared(TwoIslands(), intent);
-
-        await Assert.That(shared.Count).IsEqualTo(100);
-        await Assert.That(shared.Contains(8, 8)).IsTrue();
-    }
-
-    /// <summary>A team the document never declared is not a team, so a spawn carrying one cannot make an
-    /// island shared — the ownership itself resolves such a spawn to neutral.</summary>
-    [Test]
-    public async Task A_spawn_of_an_undeclared_team_does_not_share_an_island()
-    {
-        var intent = TwoTeams(
-        [
-            new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1) },
-            new SpawnIntent { Team = "green", Point = new Pt(8, 1, 8) },
-        ]);
-
-        await Assert.That(TeamTerritory.Shared(TwoIslands(), intent)).IsEmpty();
     }
 
     [Test]
