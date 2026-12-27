@@ -84,6 +84,26 @@ public static class Deserializer
                 JoinFilterId = Str(blitz, "join_filter"),
             };
         map.Rage = AsBool(Val(d, "rage"), false);
+        if (Val(d, "players") is Dict players)
+            map.Players = new PlayerLimits
+            {
+                Min = AsIntN(Val(players, "min")), Max = AsIntN(Val(players, "max")),
+                MaxOverfill = AsIntN(Val(players, "max_overfill")), Colors = AsBoolN(Val(players, "colors")),
+                ShowNameTags = AsBoolN(Val(players, "show_name_tags")),
+            };
+        map.DisabledDamage = DocAccess.ListOf(d, "disabled_damage").Select(x => AsDict(x)).Select(damage => new DisabledDamage
+        {
+            Cause = Str(damage, "cause"),
+            Ally = AsBoolN(Val(damage, "ally")), Self = AsBoolN(Val(damage, "self")),
+            Enemy = AsBoolN(Val(damage, "enemy")), Other = AsBoolN(Val(damage, "other")),
+        }).ToList();
+        map.Rules = TextsOf(d, "rules");
+        map.ItemKeep = TextsOf(d, "item_keep");
+        map.ItemRemove = TextsOf(d, "item_remove");
+        map.ToolRepair = TextsOf(d, "tool_repair");
+        map.HungerDepletion = Val(d, "hunger") as string;
+        map.Timelock = Val(d, "timelock") as string;
+        map.TimeSet = Val(d, "time_set") as string;
         map.KillRewards = DocAccess.ListOf(d, "kill_rewards").Select(x => AsDict(x)).Select(reward => new KillReward
         {
             Items = DocAccess.ListOf(reward, "items").Select(item => DecodeItemSpec(AsDict(item))).ToList(),
@@ -93,6 +113,9 @@ public static class Deserializer
             VictimAction = Str(reward, "victim_action"),
         }).ToList();
     }
+
+    private static List<string> TextsOf(Dict d, string key) =>
+        DocAccess.ListOf(d, key).Select(item => item as string ?? "").Where(item => item.Length > 0).ToList();
 
     private static RespawnRule DecodeRespawn(Dict d) => new()
     {
@@ -359,6 +382,8 @@ public static class Deserializer
     {
         Team = Str(d, "team"),
         Kit = Str(d, "kit"),
+        Spread = AsBool(Val(d, "spread"), false),
+        Safe = AsBool(Val(d, "safe"), false),
         Regions = DocAccess.ListOf(d, "regions").Select(entry => DecodeSpawnRegion(AsDict(entry), regions)).OfType<SpawnRegion>().ToList(),
     };
 

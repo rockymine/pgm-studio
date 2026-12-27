@@ -254,18 +254,22 @@ public static class Serializer
         ["dye_color"] = t.DyeColor, ["max_players"] = t.MaxPlayers, ["min_players"] = t.MinPlayers,
     };
 
-    /// <summary>A spawn as <c>{team, kit, regions}</c>, each region <c>{region, yaw}</c> where <c>region</c> is
-    /// the region's id, or the whole region where it has none.</summary>
-    private static Dict EncodeSpawn(Spawn s) => new()
+    private static Dict EncodeSpawn(Spawn s)
     {
-        ["team"] = s.Team,
-        ["kit"] = s.Kit,
-        ["regions"] = s.Regions.Select(place => (object?)new Dict
+        var spawn = new Dict
         {
-            ["region"] = place.Region.Id.Length > 0 ? place.Region.Id : EncodeRegion(place.Region),
-            ["yaw"] = place.Yaw,
-        }).ToList(),
-    };
+            ["team"] = s.Team,
+            ["kit"] = s.Kit,
+            ["regions"] = s.Regions.Select(place => (object?)new Dict
+            {
+                ["region"] = place.Region.Id.Length > 0 ? place.Region.Id : EncodeRegion(place.Region),
+                ["yaw"] = place.Yaw,
+            }).ToList(),
+        };
+        if (s.Spread) spawn["spread"] = true;
+        if (s.Safe) spawn["safe"] = true;
+        return spawn;
+    }
 
     private static string WoolSlug(string value) => value.Trim().ToLowerInvariant().Replace(" ", "_");
 
@@ -468,8 +472,7 @@ public static class Serializer
         return r;
     }
 
-    /// <summary>The match rules under the keys the map document carries them at — <c>time</c>, <c>respawn</c>,
-    /// <c>respawns</c>, <c>blitz</c>, <c>rage</c> — holding only what the map states; empty where it states none.</summary>
+    /// <summary>The match rules under their keys in the map document; empty where the map states none.</summary>
     public static Dict EncodeMatchRules(MapXml m)
     {
         var r = new Dict();
@@ -498,8 +501,36 @@ public static class Serializer
             r["blitz"] = b;
         }
         if (m.Rage) r["rage"] = true;
+        if (m.ItemKeep.Count > 0) r["item_keep"] = m.ItemKeep.ToList<object?>();
+        if (m.ItemRemove.Count > 0) r["item_remove"] = m.ItemRemove.ToList<object?>();
+        if (m.ToolRepair.Count > 0) r["tool_repair"] = m.ToolRepair.ToList<object?>();
+        if (m.HungerDepletion is { Length: > 0 } hunger) r["hunger"] = hunger;
+        if (m.Players is { } players)
+        {
+            var p = new Dict();
+            if (players.Min is { } min) p["min"] = min;
+            if (players.Max is { } max) p["max"] = max;
+            if (players.MaxOverfill is { } overfill) p["max_overfill"] = overfill;
+            if (players.Colors is { } colors) p["colors"] = colors;
+            if (players.ShowNameTags is { } shown) p["show_name_tags"] = shown;
+            r["players"] = p;
+        }
+        if (m.DisabledDamage.Count > 0) r["disabled_damage"] = m.DisabledDamage.Select(EncodeDisabledDamage).ToList<object?>();
+        if (m.Rules.Count > 0) r["rules"] = m.Rules.ToList<object?>();
+        if (m.Timelock is { } timelock) r["timelock"] = timelock;
+        if (m.TimeSet is { } day) r["time_set"] = day;
         if (m.KillRewards.Count > 0) r["kill_rewards"] = m.KillRewards.Select(EncodeKillReward).ToList<object?>();
         return r;
+    }
+
+    private static Dict EncodeDisabledDamage(DisabledDamage damage)
+    {
+        var d = new Dict { ["cause"] = damage.Cause };
+        if (damage.Ally is { } ally) d["ally"] = ally;
+        if (damage.Self is { } self) d["self"] = self;
+        if (damage.Enemy is { } enemy) d["enemy"] = enemy;
+        if (damage.Other is { } other) d["other"] = other;
+        return d;
     }
 
     private static Dict EncodeKillReward(KillReward reward)

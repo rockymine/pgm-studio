@@ -136,6 +136,30 @@ public sealed class Spawn
     /// <summary>The regions the spawn states, in the order PGM reads them: its <c>region</c> attribute, each
     /// <c>&lt;region&gt;</c> child, then each child of each <c>&lt;regions&gt;</c> block.</summary>
     public List<SpawnRegion> Regions = [];
+    /// <summary>Whether PGM spreads the players of the spawn over its regions.</summary>
+    public bool Spread;
+    /// <summary>Whether PGM picks only a place where the player can stand.</summary>
+    public bool Safe;
+}
+
+/// <summary><c>&lt;players&gt;</c>, the sides of a map without teams; a null field is one the map leaves out.</summary>
+public sealed class PlayerLimits
+{
+    public int? Min;
+    public int? Max;
+    public int? MaxOverfill;
+    public bool? Colors;
+    public bool? ShowNameTags;
+}
+
+/// <summary>One <c>&lt;damage&gt;</c> under <c>&lt;disabledamage&gt;</c>: the cause, and which hits of it are off.</summary>
+public sealed class DisabledDamage
+{
+    public string Cause = "";
+    public bool? Ally;
+    public bool? Self;
+    public bool? Enemy;
+    public bool? Other;
 }
 
 /// <summary>One region a spawn places a player in, and the yaw the player faces there — the region's own, or the
@@ -868,6 +892,17 @@ public sealed class MapXml
     public BlitzConfig? Blitz;
     /// <summary>Whether <c>&lt;rage&gt;</c> is stated: every hit with a weapon kills.</summary>
     public bool Rage;
+
+    /// <summary>The <c>&lt;players&gt;</c> element; null where the map states none.</summary>
+    public PlayerLimits? Players;
+    /// <summary>The damage the map switches off.</summary>
+    public List<DisabledDamage> DisabledDamage = [];
+    /// <summary>The lines of <c>&lt;rules&gt;</c> the map shows its players.</summary>
+    public List<string> Rules = [];
+    /// <summary>The text of <c>&lt;timelock&gt;</c>, at the root or in <c>&lt;world&gt;</c>; null where the map states none.</summary>
+    public string? Timelock;
+    /// <summary>The time of day the map starts at, as <c>&lt;world&gt;&lt;timeset&gt;</c> states it; null where the map states none.</summary>
+    public string? TimeSet;
 
     /// <summary>The shops a player can buy from, and the keepers that open them. Two lists rather than one
     /// nesting the other, because PGM keeps them apart and so does the XML: a shop is referenced by id from

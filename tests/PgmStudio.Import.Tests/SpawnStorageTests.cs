@@ -64,4 +64,39 @@ public sealed class SpawnStorageTests
             .IsEquivalentTo(new[] { 90.0, 180.0, -90.0 });
         await Assert.That(SpawnsOf(read)).IsEqualTo(SpawnsOf(parsed));
     }
+
+    [Test]
+    public async Task A_map_without_teams_writes_the_same_after_storage()
+    {
+        await TestDb.ResetSchemaAsync();
+        await using var db = TestDb.Connect();
+        var mapId = await new MapRepository(db).InsertAsync(new MapRow
+        {
+            Slug = "free-map", Name = "Free Map", Version = "1.0.0", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+        });
+        var parsed = MapParser.ParseXmlString("""
+            <?xml version="1.0"?>
+            <map proto="1.5.0">
+              <name>Free Map</name>
+              <players max="16" colors="true"/>
+              <rules><rule>Every hit kills.</rule></rules>
+              <spawns>
+                <spawn spread="true" safe="true"><regions><point yaw="20">1.5,23,1.5</point></regions></spawn>
+              </spawns>
+              <disabledamage><damage>fall</damage></disabledamage>
+              <timelock>on</timelock>
+              <itemremove><item>arrow</item></itemremove>
+              <hunger><depletion>off</depletion></hunger>
+            </map>
+            """);
+
+        await new MapWriter(db).WriteEntitiesAsync(mapId, parsed);
+        var read = await new MapReader(db).ReadAsync(await db.Maps.FirstAsync(m => m.Id == mapId));
+
+        await Assert.That(SpawnsOf(read)).IsEqualTo(SpawnsOf(parsed));
+        await Assert.That(SpawnsOf(read)).Contains("spread=\"true\" safe=\"true\"");
+        await Assert.That((read.Players!.Max, read.Rules.Single(), read.DisabledDamage.Single().Cause, read.Timelock))
+            .IsEqualTo(((int?)16, "Every hit kills.", "fall", "on"));
+        await Assert.That((read.ItemRemove.Single(), read.HungerDepletion)).IsEqualTo(("arrow", "off"));
+    }
 }
