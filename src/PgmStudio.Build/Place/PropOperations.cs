@@ -26,12 +26,15 @@ public static class PropOperations
     {
         var (dressing, piece) = (site.Dressing, seat.Ready.Piece);
         List<BlockPlace> wanted = [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))];
-        var landing = new PropLanding(site.World, wanted, wanted.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece == piece.Id).ToHashSet());
+        var landing = new PropLanding(site.World, wanted, seat.Wanted.Zip(seat.Stood(site.World)).Where(at => Holds(at.First.Block, at.Second)).Select(at => at.Second.At).ToHashSet());
         if (landing.Landed.Count > 0) dressing.Raise(piece);
         if (StandsWhole(piece.Id)) dressing.Stamps.Add(new StatedPiece(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
         else dressing.Clips.AddRange(seat.Wanted.Zip(seat.Stood(site.World)).Where(at => !landing.Landed.Contains(at.Second.At))
             .Select(at => new PropClip(piece.Id, at.Second.At.X, at.Second.At.Y, at.Second.At.Z, at.First.Block.Id, at.Second.Id)));
         return landing;
+
+        bool Holds(LaidBlock own, BlockRead stood) => site.Log.BlockAt(own.X, own.Y, own.Z)?.Piece is { } holder
+            && (holder == piece.Id || (holder.At(0) == piece.Id.At(0) && (stood.Id, stood.Data) == (own.Id, own.Data)));
     }
 
     private static void Credit(List<string> builders, string? builder)

@@ -186,6 +186,31 @@ public sealed class BuildRecordTests
     }
 
     [Test]
+    public async Task Every_id_a_map_names_finds_the_steps_of_its_own_side()
+    {
+        var stored = Intent() with
+        {
+            Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-20, 4, 0), Yaw = 0 }],
+            Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] }],
+            Destroyables = [new DestroyableIntent { Id = "monument-red", Owner = "red", Anchor = new Pt(-20, 4, -20) }],
+            Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(-30.5, 0, 0.5) }] }],
+        };
+        var played = stored.Played();
+        var record = WorldBuilder.Build(Layout, stored).Provenance;
+        var ids = played.Spawns.Select(spawn => spawn.Id).Concat(played.Wools!.Select(wool => wool.Id))
+            .Concat(played.Destroyables!.Select(goal => goal.Id)).Concat(IntentNaming.Flags(played).Select(flag => flag.Id)).ToList();
+
+        await Assert.That(ids.Count).IsEqualTo(8);
+        foreach (var id in ids)
+        {
+            var names = PieceNames.Called(stored, [PieceWord.Of(id)]);
+            var found = record.Steps.Select(step => step.Piece).Where(piece => names.Any(PieceWord.Of(piece.ToString()).Meets)).ToList();
+            await Assert.That(found).IsNotEmpty().Because(id);
+            await Assert.That(found.Select(piece => piece.Image).Distinct().Count()).IsEqualTo(1).Because(id + ": " + string.Join(" ", found.Distinct()));
+        }
+    }
+
+    [Test]
     public async Task A_ground_block_is_owned_by_the_shape_that_laid_it()
     {
         var built = WorldBuilder.Build(Layout, Intent());

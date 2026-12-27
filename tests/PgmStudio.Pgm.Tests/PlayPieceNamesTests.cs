@@ -20,16 +20,33 @@ public sealed class PlayPieceNamesTests
     };
 
     [Test]
-    [Arguments("spawn-blue", "spawn:1#0")]
-    [Arguments("spawn:1#0", "spawn-blue")]
-    [Arguments("spawn:spawn-red", "spawn:0#0")]
-    [Arguments("wool-red", "woolRoom:0#0")]
+    [Arguments("spawn-blue", "house:spawn:spawn-blue#0")]
+    [Arguments("spawn-blue", "spawnPoint:spawn-blue#0")]
+    [Arguments("spawnPoint:spawn-blue#0", "spawn-blue")]
+    [Arguments("spawn:spawn-red", "spawnPoint:spawn-red#0")]
+    [Arguments("wool-red", "woolSpawn:wool-red#0")]
+    [Arguments("wool-red", "chest:woolRoom:wool-red#0")]
     public async Task Either_name_finds_the_other(string asked, string other)
     {
         var called = PieceNames.Called(Intent, [PieceWord.Of(asked)]);
         await Assert.That(called.Any(PieceWord.Of(other).Meets)).IsTrue();
         await Assert.That(called.Any(PieceWord.Of(asked.Contains("red") ? "spawn-blue" : "spawn-red").Meets)).IsFalse();
     }
+
+    [Test]
+    public async Task An_id_of_the_record_with_its_image_is_that_one_piece()
+    {
+        var called = PieceNames.Called(Intent, [PieceWord.Of("marker:woolRoom:wool-red#0")]);
+
+        await Assert.That(called).IsEquivalentTo(new[] { PieceWord.Of("marker:woolRoom:wool-red#0") });
+    }
+
+    [Test]
+    [Arguments("marker:woolRoom:wool-red#0")]
+    [Arguments("woolSpawn:wool-red#0")]
+    [Arguments("chest:woolRoom:wool-red#0")]
+    public async Task A_name_of_the_map_finds_everything_built_for_it(string built) =>
+        await Assert.That(PieceNames.Called(Intent, [PieceWord.Of("wool-red")]).Any(PieceWord.Of(built).Meets)).IsTrue();
 
     [Test]
     public async Task A_name_no_play_piece_has_stands_for_itself() =>

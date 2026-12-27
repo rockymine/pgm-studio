@@ -55,6 +55,24 @@ public sealed class RecordQuestionEndpointTests
         [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(2).TakeWhile(line => !line.StartsWith("===")).Where(line => !line.StartsWith("     "))];
 
     [Test]
+    public async Task The_first_line_names_the_pieces_a_name_of_the_map_stands_for()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
+            {"meta":{"name":"Named"},"teams":[{"id":"red","name":"Red","color":"red","size":8}],
+             "spawns":[{"id":"spawn-red","team":"red","point":{"x":25,"y":10,"z":25},
+                        "protection":[{"points":[[20,20],[30,20],[30,30],[20,30]]}],"house":{"wings":[{"corners":[[22,22],[27,27]]}]}}]}
+            """, Encoding.UTF8, "application/json"));
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var named = await client.GetStringAsync($"/api/map/{slug}/record?piece=spawn-red");
+
+        await Assert.That(named.Split('\n')[0]).Contains("piece=spawn-red (house:spawn:spawn-red#0, spawnPoint:spawn-red#0)");
+        await Assert.That(Rows(named)).IsNotEmpty();
+    }
+
+    [Test]
     public async Task Each_word_narrows_the_steps_and_the_first_line_says_what_was_asked()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
