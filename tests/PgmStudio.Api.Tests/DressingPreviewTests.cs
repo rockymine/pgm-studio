@@ -138,7 +138,7 @@ public sealed class DressingPreviewTests
         var species = DressingPreview.SpeciesCards(PictureSprites.Flat);
 
         await Assert.That(forms.Select(card => card.Key)).IsEquivalentTo(PgmStudio.Vocabulary.BoulderForms.All);
-        await Assert.That(species.Select(card => card.Key)).IsEquivalentTo(DressingPalette.Species.Select(row => row.Name));
+        await Assert.That(species.Select(card => card.Key)).IsEquivalentTo(PlantPalette.Species.Select(row => row.Name));
 
         foreach (var card in forms.Concat(species))
         {

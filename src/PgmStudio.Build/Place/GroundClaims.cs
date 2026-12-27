@@ -28,7 +28,7 @@ public sealed class GroundClaims
 
     /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
     public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<Column, int>?> surface,
-                        int clearance = DressingLimits.StructureClearance, IReadOnlySet<PieceId>? drawnPieces = null) =>
+                        int clearance = PropLimits.StructureClearance, IReadOnlySet<PieceId>? drawnPieces = null) =>
         (Record, Surface, Clearance, DrawnPieces) = (record, surface, Math.Max(0, clearance), drawnPieces ?? new HashSet<PieceId>());
 
     /// <summary>The build record the claims are read from.</summary>

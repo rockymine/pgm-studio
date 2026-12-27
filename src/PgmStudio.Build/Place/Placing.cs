@@ -33,7 +33,7 @@ public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOn
     public IReadOnlyList<PropSite> Seats => seats ??= [.. ready.Select(piece => new PropSite((PlacedProp)Settings!, piece))];
 
     /// <summary>The images of a building, seated.</summary>
-    public IReadOnlyList<HouseSite> Buildings => buildings ??= [.. copies.Select(piece => HouseSite.Of(site.Dressing.Context, piece)!)];
+    public IReadOnlyList<HouseSite> Buildings => buildings ??= [.. copies.Select(piece => HouseSite.Of(site, piece)!)];
 
     /// <summary>What only complains.</summary>
     public List<Finding> Remarks { get; } = [];
@@ -50,8 +50,8 @@ public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOn
     {
         if (Settings is not PlacedProp || recipe.Asks is null) return true;
         var passed = recipe.Asks.All(question => question.Holds(this));
-        if (passed || recipe.SaysOfTheRefused) site.Dressing.Answers.AddRange(Remarks);
-        site.Dressing.Answers.AddRange(declined);
+        if (passed || recipe.SaysOfTheRefused) site.Placed.Answers.AddRange(Remarks);
+        site.Placed.Answers.AddRange(declined);
         return passed;
     }
 }

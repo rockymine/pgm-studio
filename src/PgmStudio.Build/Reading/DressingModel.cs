@@ -29,7 +29,7 @@ namespace PgmStudio.Build.Reading;
 /// <param name="DeadBushShare">0–1; how much of the cover on dry ground is dead bush: all the cover sand and
 /// clay carry that is not cactus, and this share of the grass and fern on dirt.</param>
 /// <param name="CactusShare">0–1; how much of the cover on sand is cactus, each one to
-/// <see cref="DressingPalette.CactusTallest"/> blocks tall.</param>
+/// <see cref="PlantPalette.CactusTallest"/> blocks tall.</param>
 /// <param name="LilyShare">0–1; how much of the open still water inside the area the lily rafts cover — a field
 /// at the cover's own patch size cut at 1 − share, so about half the water at 0.5 and all of it at 1. Water
 /// only: lava floats nothing.</param>
@@ -114,7 +114,7 @@ public abstract record PropStyle;
 /// <summary>One tree, as a recipe: a vanilla species at a height.</summary>
 public sealed record TreeStyle : PropStyle
 {
-    /// <summary>A row in <see cref="DressingPalette.Species"/>, or null for the first of them.</summary>
+    /// <summary>A row in <see cref="PlantPalette.Species"/>, or null for the first of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Species { get; init; }
 
@@ -125,7 +125,7 @@ public sealed record TreeStyle : PropStyle
     [JsonIgnore] public double Reach => Math.Clamp(Height, 5, 40);
 
     /// <summary>The wood of its species.</summary>
-    [JsonIgnore] public TreeWood Timber => DressingPalette.SpeciesNamed(Species).Wood;
+    [JsonIgnore] public TreeWood Timber => PlantPalette.SpeciesNamed(Species).Wood;
 }
 
 /// <summary>One boulder, as a recipe: a glacial erratic's form, its reach, its width and height against the form's

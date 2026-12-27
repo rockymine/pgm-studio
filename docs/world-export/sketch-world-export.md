@@ -72,7 +72,7 @@ A chest has a row for each document that states one: the wall chest of the inten
 Every word has a row in the ground stage as well, because a sketch may draw a thing of any word in layers of its own.
 
 **One loop builds the list.** `BuildLoop.Run` opens a stage in the log and runs the operation of each of its pieces on
-the `BuildSite`; what the pieces read and write of the dressed ground is the `DressingSite`.
+the `BuildSite`; what the pieces read and write of the dressed ground is the `PlacedSoFar`.
 
 **Every piece with a recipe is built by one method, `RecipeOperations.Lay`.** It reads and builds the piece and its
 copies before one is laid, asks the `Asks` of the recipe whether they may stand, lays them and runs its `Notes`. They

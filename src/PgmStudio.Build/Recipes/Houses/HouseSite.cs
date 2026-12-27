@@ -28,13 +28,13 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     public const string Word = "building";
 
     /// <summary>The site of a copy, or null for a statement that makes no building.</summary>
-    public static HouseSite? Of(DressingContext context, Piece piece)
+    public static HouseSite? Of(BuildSite site, Piece piece)
     {
         var house = (HouseProp)piece.Settings!;
         if (house.Plan() is not { } authored) return null;
         var stated = AsStated(house, authored);
         var plan = authored.CarriedBy(stated.Middle.Inverse().Then(piece.Placement.Frame));
-        var ground = context.GroundFor(house);
+        var ground = site.GroundFor(house);
         var standing = plan.Cells.Where(cell => ground.ContainsKey(cell)).ToList();
         if (standing.Count == 0) return new HouseSite(piece, stated with { FloorY = Placer.NoGround }, plan, ground, 0);
         var (lowest, highest, _) = SiteLevel.Read(ground, standing);
@@ -63,7 +63,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     public SiteDig Digs(VoxelWorld world)
     {
         var tops = Plan.Cells.Where(cell => Ground.ContainsKey(cell)).Select(cell => new BlockPlace(cell.X, Ground[cell] - 1, cell.Z));
-        List<BlockPlace> cleared = [.. BlockRead.Among(world, tops, block => !DressingPalette.IsStamp(block.Id)).SelectMany(top => OverFloor(top.At))];
+        List<BlockPlace> cleared = [.. BlockRead.Among(world, tops, block => !PlantPalette.IsStamp(block.Id)).SelectMany(top => OverFloor(top.At))];
         return new SiteDig(this, cleared, BlockRead.Among(world, cleared, block => !block.IsAir));
     }
 
@@ -84,7 +84,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
 
     /// <summary>A room on its floor, or a building with its front door cut, or nothing where none is stated.</summary>
     public static SiteReading? Read(BuildSite site, Piece piece) => piece.Settings is RoomSettings ? Room(site, piece)
-        : HouseSite.Of(site.Dressing.Context, piece) is not { } read ? null : At(piece, read.FloorY, new HouseSettings(read.Stated)
+        : HouseSite.Of(site, piece) is not { } read ? null : At(piece, read.FloorY, new HouseSettings(read.Stated)
         {
             Opened = [.. read.Digs(site.World).Cleared.Select(place => piece.Placement.Frame.ToLocal(place.Column) is var at ? new BlockPlace(at.X, place.Y - read.FloorY, at.Z) : default)],
         });

@@ -19,14 +19,14 @@ public static class FloraOverlay
     private static readonly BlockMask OnDirt = On((Blocks.Dirt, null));
     private static readonly BlockMask OnSand = On((Blocks.Sand, null));
     private static readonly BlockMask OnDry = On((Blocks.Sand, null), (Blocks.HardenedClay, null), (Blocks.StainedClay, null));
-    private static readonly BlockMask OnMushroomSoil = On((Blocks.Mycelium, null), (Blocks.Dirt, DressingPalette.PodzolData));
+    private static readonly BlockMask OnMushroomSoil = On((Blocks.Mycelium, null), (Blocks.Dirt, PlantPalette.PodzolData));
     private static readonly BlockMask OnFarmland = On((Blocks.Farmland, null));
     private static readonly BlockMask OnStillWater = On((Blocks.Water, 0), (Blocks.StationaryWater, 0));
 
     /// <summary>The overlay of an area of cover and of each of its copies, on whatever ground is still free.</summary>
-    public static IEnumerable<GroundCover> Of(DressingSite site, PropCopies<FloraProp> copies)
+    public static IEnumerable<GroundCover> Of(PlacedSoFar site, PropCopies<FloraProp> copies)
     {
-        var (context, area) = (site.Context, copies.Prop);
+        var (context, area) = (site.Site, copies.Prop);
         var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
         var drawn = area.Outline is { } outline ? OutlineReader.ShapeOf(outline) : null;
         var lines = context.Cover?.Invoke(PieceKinds.Flora, copies.Pieces[0].Id.Unit, ground);
@@ -72,36 +72,36 @@ public static class FloraOverlay
         [
             new([OnStillWater, new PatchMask(flora.LilyShare, flora.Scale, seed + 55), grown], _ => [Blocks.LilyPad]),
             new([OnFarmland, new DrawMask(flora.CropShare, seed + 91)], position => Crop(flora, seed, position.Sample)),
-            Wild(DressingPalette.Mushrooms, seed + 52, OnMushroomSoil, new DrawMask(flora.MushroomShare, seed + 51)),
+            Wild(PlantPalette.Mushrooms, seed + 52, OnMushroomSoil, new DrawMask(flora.MushroomShare, seed + 51)),
             new([OnSand, new DrawMask(flora.CactusShare, seed + 81), grown], position => CactusOf(seed, position.Sample))
             {
                 Carried = [tall, new LoneDrawMask(flora.CactusShare, seed + 81), new OpenSidesMask(BlockTag.Growing | BlockTag.Liquid)],
             },
-            One(DressingPalette.DeadBush, OnDry, new DrawMask(flora.DeadBushShare, seed + 71)),
-            One(DressingPalette.LargeFern, OnFertile, new DrawMask(flora.TallShare, seed + 61), new DrawMask(flora.FernShare, seed + 62)),
-            One(DressingPalette.TallGrass, OnFertile, new DrawMask(flora.TallShare, seed + 61)),
-            Wild(DressingPalette.Flowers, seed + 88,
+            One(PlantPalette.DeadBush, OnDry, new DrawMask(flora.DeadBushShare, seed + 71)),
+            One(PlantPalette.LargeFern, OnFertile, new DrawMask(flora.TallShare, seed + 61), new DrawMask(flora.FernShare, seed + 62)),
+            One(PlantPalette.TallGrass, OnFertile, new DrawMask(flora.TallShare, seed + 61)),
+            Wild(PlantPalette.Flowers, seed + 88,
                 OnFertile, new PatchMask(flora.FlowerShare, flora.FlowerScale, seed + 33), new DrawMask(FlowersInAPatch, seed + 44)),
-            One(DressingPalette.DeadBush, OnDirt, new DrawMask(flora.DeadBushShare, seed + 71)),
-            One(DressingPalette.Fern, OnFertile, new DrawMask(flora.FernShare, seed + 21)),
-            One(DressingPalette.Grass, OnFertile),
+            One(PlantPalette.DeadBush, OnDirt, new DrawMask(flora.DeadBushShare, seed + 71)),
+            One(PlantPalette.Fern, OnFertile, new DrawMask(flora.FernShare, seed + 21)),
+            One(PlantPalette.Grass, OnFertile),
         ];
     }
 
     private static IReadOnlyList<BlockState> CactusOf(uint seed, Column sample) =>
-        [.. Enumerable.Repeat<BlockState>(Blocks.Cactus, 1 + (int)(PatternNoise.Unit(sample.X, sample.Z, seed + 82) * DressingPalette.CactusTallest))];
+        [.. Enumerable.Repeat<BlockState>(Blocks.Cactus, 1 + (int)(PatternNoise.Unit(sample.X, sample.Z, seed + 82) * PlantPalette.CactusTallest))];
 
     private static IReadOnlyList<BlockState> Crop(FloraSpec flora, uint seed, Column sample)
     {
         IReadOnlyList<string> crops = flora.Crops is { Count: > 0 } named ? named : [CropKinds.Wheat];
         var plot = Column.CellHolding(sample.X, sample.Z, Math.Max(1, flora.Scale));
         var pick = (int)(PatternNoise.Unit(plot.X, plot.Z, seed + 92) * crops.Count) % crops.Count;
-        if (DressingPalette.CropBlock(crops[pick]) is not { } block) return [];
+        if (PlantPalette.CropBlock(crops[pick]) is not { } block) return [];
 
-        var stage = (int)Math.Round(Math.Clamp(flora.Ripeness, 0, 1) * DressingPalette.CropRipe, MidpointRounding.AwayFromZero)
+        var stage = (int)Math.Round(Math.Clamp(flora.Ripeness, 0, 1) * PlantPalette.CropRipe, MidpointRounding.AwayFromZero)
             + (int)(PatternNoise.Unit(plot.X, plot.Z, seed + 93) * 3) - 1;
         if (PatternNoise.Unit(sample.X, sample.Z, seed + 94) < 0.2) stage -= 1;
-        return [(block, Math.Clamp(stage, 0, DressingPalette.CropRipe))];
+        return [(block, Math.Clamp(stage, 0, PlantPalette.CropRipe))];
     }
 
     private static BlockMask On(params (int Id, int? Data)[] blocks) => new(blocks, Side: MaskSides.Below);

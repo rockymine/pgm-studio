@@ -60,13 +60,13 @@ public static class Questions
     {
         var (site, seats, prop) = (asked.Site, asked.Seats, (PlacedProp)asked.Settings!);
         if (seats.All(seat => seat.Wanted.Count == 0)) return false;
-        var (dressing, around) = (site.Dressing, site.Around);
+        var around = site.Around;
         var first = seats[0].Ready.Piece;
         var aloft = prop is IPointPlacement { Course: not null };
-        var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
-        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, dressing.Context.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
+        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(prop));
+        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
-        var ground = dressing.Context.GroundFor(prop);
+        var ground = site.GroundFor(prop);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],
             seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks, aloft)
             ?? Counted(asked, counting, seats.Select(seat => (seat.Wanted, seat.Ready.Piece.Id)), ground));
@@ -75,7 +75,7 @@ public static class Questions
     private static bool BuildingKeptOff(Placing asked)
     {
         var (site, seats, ready) = (asked.Site, asked.Buildings, asked.Ready);
-        var space = new Space(site.Log, site.World, Regions: site.Dressing.Context.Regions, Surface: seats[0].Ground);
+        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: seats[0].Ground);
         var overBottom = seats.SelectMany(seat => seat.Plan.Cells).Distinct().Where(cell => seats[0].Ground.GetValueOrDefault(cell) > Placer.NoGround)
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
         var built = seats.Zip(ready, (seat, piece) => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, piece))).ToList();
@@ -100,8 +100,8 @@ public static class Questions
 
     private static CountingLines Counting(BuildSite site, Piece piece, IEnumerable<Piece> judged)
     {
-        var counting = PlacementRules.For(piece.Id.Kind, piece.Use, piece.Id.Unit, piece.Recipe, site.Dressing.Context.Lines);
-        site.Dressing.Judged(judged, counting);
+        var counting = PlacementRules.For(piece.Id.Kind, piece.Use, piece.Id.Unit, piece.Recipe, site.Lines);
+        site.Placed.Judged(judged, counting);
         return counting;
     }
 
@@ -134,7 +134,7 @@ public static class Questions
     {
         var (site, seats) = (asked.Site, asked.Seats);
         var whole = LaidWhole.Contains(seats[0].Ready.Piece.Id.Kind);
-        var counting = PlacementRules.For(seats[0].Ready.Piece.Id.Kind, seats[0].Ready.Piece.Use, seats[0].Ready.Piece.Id.Unit, seats[0].Ready.Piece.Recipe, site.Dressing.Context.Lines);
+        var counting = PlacementRules.For(seats[0].Ready.Piece.Id.Kind, seats[0].Ready.Piece.Use, seats[0].Ready.Piece.Id.Unit, seats[0].Ready.Piece.Recipe, site.Lines);
         IReadOnlyList<Criterion> among =
         [
             .. LossCriteria.OfProps.Where(row => !counting.Replaced.Contains(row.Name)),
@@ -149,7 +149,7 @@ public static class Questions
 
     private static bool KeepsTheWay(Placing asked)
     {
-        var (site, house, seats) = (asked.Site.Dressing, (HouseProp)asked.Settings!, asked.Buildings);
+        var (site, house, seats) = (asked.Site.Placed, (HouseProp)asked.Settings!, asked.Buildings);
         foreach (var built in asked.Ready.Select(piece => Taken(new PropSite(house, piece))))
             foreach (var (road, paving) in site.Roads)
                 if (RouteCrossing.Crosses(Paved(asked.Site.Log, road, paving), built)

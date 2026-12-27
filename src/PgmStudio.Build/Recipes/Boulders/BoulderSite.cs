@@ -21,7 +21,7 @@ public static class BoulderSite
     public static SiteReading Read(BuildSite site, Piece piece)
     {
         var boulder = (BoulderProp)piece.Settings!;
-        var ground = site.Dressing.Context.GroundFor(boulder);
+        var ground = site.Placed.Site.GroundFor(boulder);
         var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
         var built = BoulderRecipe.Build(settings);
         var foot = built.Foot;

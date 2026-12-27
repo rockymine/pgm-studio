@@ -27,7 +27,7 @@ public static class PropAnswers
     }
 
     /// <summary>A decline for each prop that names a layer without ground.</summary>
-    public static IEnumerable<Finding> Stranded(DressingContext context) => context.Props.Where(context.Strands).Select(prop =>
+    public static IEnumerable<Finding> Stranded(BuildSite site) => site.Map.Options.Props.Where(site.Strands).Select(prop =>
         new Finding(DressingRules.NoSuchLayer, $"prop '{prop.Id}' names layer '{prop.Layer}', which has no ground",
             Severity.Decline, Subjects: [prop.Id]));
 }

@@ -1,4 +1,5 @@
 using PgmStudio.Measures;
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -7,32 +8,32 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>What the operations of placed props read and write: the dressed ground and what was placed so far.</summary>
-public sealed class DressingSite
+/// <summary>What the operations of placed props have placed so far, and the claims and answers that go with it.</summary>
+public sealed class PlacedSoFar
 {
     private readonly GroundClaims claims;
     private readonly List<PieceId> owners = [];
     private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
     private readonly Lazy<WayThrough?> ways;
 
-    /// <summary>The site of the props on the ground <paramref name="context"/> reads.</summary>
-    public DressingSite(VoxelWorld world, WorldProvenance log, DressingContext context)
+    /// <summary>Nothing placed yet on the ground <paramref name="site"/> reads.</summary>
+    public PlacedSoFar(BuildSite site)
     {
-        (World, Log, Context) = (world, log, context);
-        claims = new GroundClaims(log, layer => layer.Length > 0 ? context.SurfaceByLayer?.GetValueOrDefault(layer) : context.SurfaceTop,
-            RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.DrawnPieces);
-        ways = new(context.Ways);
-        Answers.AddRange(PropAnswers.Stranded(context));
+        Site = site;
+        claims = new GroundClaims(site.Log, layer => layer.Length > 0 ? site.SurfaceByLayer?.GetValueOrDefault(layer) : site.Terrain.Ground,
+            RulePolicy.Minimal ? 0 : PropLimits.StructureClearance, site.Ground.DrawnPieceIds);
+        ways = new(site.Ways);
+        Answers.AddRange(PropAnswers.Stranded(site));
     }
 
+    /// <summary>The site the props are placed in.</summary>
+    public BuildSite Site { get; }
+
     /// <summary>The world the props are placed in.</summary>
-    public VoxelWorld World { get; }
+    public VoxelWorld World => Site.World;
 
     /// <summary>The log their blocks are committed to.</summary>
-    public WorldProvenance Log { get; }
-
-    /// <summary>What is kept clear and where the ground stands.</summary>
-    public DressingContext Context { get; }
+    public WorldProvenance Log => Site.Log;
 
     /// <summary>What the placing says of the props.</summary>
     public List<Finding> Answers { get; } = [];
@@ -108,4 +109,55 @@ public sealed class DressingSite
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 
     private static List<T>? Held<T>(List<T> said) => said.Count > 0 ? said : null;
+}
+
+/// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>
+/// <param name="Owner">The prop image that wanted the block.</param>
+/// <param name="X">The block's x.</param>
+/// <param name="Y">The block's course.</param>
+/// <param name="Z">The block's z.</param>
+/// <param name="Wanted">The block id the prop states there.</param>
+/// <param name="Stood">The block id that stood there when the prop was placed.</param>
+public sealed record PropClip(PieceId Owner, int X, int Y, int Z, int Wanted, int Stood);
+
+/// <summary>What one dressing pass placed and declined, counted per orbit image, with what it placed read from the build record.</summary>
+public readonly record struct DressingPlacement(
+    int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
+    int Chests = 0, int Clouds = 0, int Objects = 0,
+    IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
+    IReadOnlyList<string>? Builders = null,
+    IReadOnlyList<string>? Makers = null, IReadOnlyList<StatedPiece>? Stamped = null, WorldProvenance? Record = null,
+    IReadOnlyList<PropClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null,
+    IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
+{
+    /// <summary>Every block of a prop that did not land.</summary>
+    public IReadOnlyList<PropClip> Clips => Clipped ?? [];
+
+    /// <summary>Every building and boulder placed, with every block of each.</summary>
+    public IReadOnlyList<StatedPiece> WholeStamps => Stamped ?? [];
+
+    /// <summary>Every tree placed, with the blocks it owns.</summary>
+    public IReadOnlyList<TreeOutline> TreeOutlines =>
+        Record is not { } record || Owners is not { } owners ? []
+        : [.. owners.Where(owner => owner.Kind == PieceKinds.Tree).Select(tree => new TreeOutline(tree,
+            [.. record.BlocksOf(tree).OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z)
+                .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z)))]))
+            .Where(tree => tree.Blocks.Count > 0)];
+
+    /// <summary>Who built the copied trees that stand.</summary>
+    public IReadOnlyList<string> TreeBuilders => Builders ?? [];
+
+    /// <summary>Who built the other stated recipes that stand.</summary>
+    public IReadOnlyList<string> ObjectBuilders => Makers ?? [];
+
+    /// <summary>Everything placed, each with the columns it owns.</summary>
+    public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> Placements =>
+        Record is { } record && Owners is { } owners ? record.ColumnsOf(owners) : [];
+
+    /// <summary>What the placing says of its props, declined ones and complaints alike.</summary>
+    public IReadOnlyList<Finding> Declines => Declined ?? [];
+
+    /// <summary>The columns of each building placed.</summary>
+    public IEnumerable<(PieceId Piece, IReadOnlyList<Column> Cells)> Structures =>
+        Placements.Where(placed => placed.Piece.Built);
 }

@@ -103,6 +103,6 @@ public static class OperationTable
             foreach (var cover in covers(site, pieces)) OverlayOperations.Lay(site, cover);
         });
 
-    private static OperationRow Covering<T>(string word, Func<DressingSite, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
-        Overlaid<T>(word, (site, pieces) => covers(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
+    private static OperationRow Covering<T>(string word, Func<PlacedSoFar, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
+        Overlaid<T>(word, (site, pieces) => covers(site.Placed, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }

@@ -217,7 +217,7 @@ public static class TreeForms
     public static string Canonical(string? form) => All.Contains(form) ? form! : Template;
 }
 
-/// <summary>The species a template tree may be — the wire words for <c>DressingPalette.Species</c>: the six
+/// <summary>The species a template tree may be — the wire words for <c>PlantPalette.Species</c>: the six
 /// vanilla ones and a willow. The profiles are what separate them: a notched cone is a spruce, a flat umbrella on
 /// a leaning trunk is an acacia, and a low dome hung with curtains is a willow.</summary>
 public static class TreeSpeciesNames
@@ -274,7 +274,7 @@ public static class BoulderForms
     };
 }
 
-/// <summary>What a flora cover sows on farmland — the wire words for <c>DressingPalette.Crops</c>.</summary>
+/// <summary>What a flora cover sows on farmland — the wire words for <c>PlantPalette.Crops</c>.</summary>
 public static class CropKinds
 {
     public const string Wheat = "wheat";

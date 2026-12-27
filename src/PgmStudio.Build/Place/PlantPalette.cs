@@ -9,11 +9,11 @@ namespace PgmStudio.Build.Place;
 public readonly record struct Plant(int Id, int Data, bool Tall)
 {
     /// <summary>Its blocks, the lowest first.</summary>
-    public IReadOnlyList<BlockState> Courses => Tall ? [(Id, Data), (Id, DressingPalette.DoublePlantUpper)] : [(Id, Data)];
+    public IReadOnlyList<BlockState> Courses => Tall ? [(Id, Data), (Id, PlantPalette.DoublePlantUpper)] : [(Id, Data)];
 }
 
 /// <summary>The blocks the dressing stage places: leaves that never decay, and the flagged upper half of a tall plant.</summary>
-public static class DressingPalette
+public static class PlantPalette
 {
     // ── plants ──────────────────────────────────────────────────────────────────
     /// <summary>A crop's last growth stage: data 0 is just sown and this is ready. Wheat, carrots and potatoes

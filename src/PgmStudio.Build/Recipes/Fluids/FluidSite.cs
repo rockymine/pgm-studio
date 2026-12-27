@@ -19,26 +19,25 @@ public sealed class FluidSite
     private static readonly FluidProp Plain = new();
 
     private readonly BuildSite site;
-    private readonly DressingContext context;
     private readonly FluidProp fluid;
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
     private readonly Func<Column, string?>? lines;
 
-    private FluidSite(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
+    private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
     {
-        (this.site, this.fluid, this.context) = (site, fluid, context);
+        (this.site, this.fluid) = (site, fluid);
         carry = fluid.ToFrame().Inverse().Then(piece.Placement.Frame);
         depths = Drawn(fluid);
-        ground = context.GroundFor(fluid);
-        lines = context.Cover?.Invoke(PieceKinds.Fluid, piece.Id.Unit, ground);
+        ground = site.GroundFor(fluid);
+        lines = site.Cover?.Invoke(PieceKinds.Fluid, piece.Id.Unit, ground);
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
     public static FluidSettings? Of(BuildSite site, Piece piece, FluidProp fluid)
     {
-        var here = new FluidSite(site, site.Dressing.Context, piece, fluid);
+        var here = new FluidSite(site, piece, fluid);
         var (columns, dry) = here.Water();
         if (columns.Count == 0 && dry.Count == 0) return null;
         var drawn = fluid.ToFrame();
@@ -51,7 +50,7 @@ public sealed class FluidSite
     /// <summary>What the water of the modifier stack is built from.</summary>
     public static FluidSettings Of(BuildSite site, Piece piece, StackedWater water)
     {
-        var here = new FluidSite(site, site.Dressing.Context, piece, Plain);
+        var here = new FluidSite(site, piece, Plain);
         var columns = here.Flooded(water.Columns.Keys.Order(), at => water.Columns[at].Surface - 1);
         return new FluidSettings(columns, Plain.FluidBlock, here.Falls(water, columns), [])
         {
@@ -103,7 +102,7 @@ public sealed class FluidSite
         int StationOf(Column at) => (int)Math.Round(Polyline.Nearest(centreline, at.Centre[0], at.Centre[1]).Arc);
         var lows = bed.GroupBy(cell => StationOf(cell.At)).ToDictionary(station => station.Key, station => (double)station.Min(cell => cell.Ground));
         var stations = Enumerable.Range(0, lows.Keys.Max() + 1).Select(station => lows.GetValueOrDefault(station, double.PositiveInfinity)).ToList();
-        var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, context.Symmetry.RunsBack(fluid.Line));
+        var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, site.Map.Fold.RunsBack(fluid.Line));
         return at => (int)lines[StationOf(at)];
     }
 
@@ -142,7 +141,7 @@ public sealed class FluidSite
                 let lip = column.Value.Surface - 1
                 where Stands(column.Key, lip)
                 from beside in column.Key.Beside()
-                where !context.SurfaceTop.ContainsKey(beside)
+                where !site.Terrain.Ground.ContainsKey(beside)
                 let free = Cover.Below(site.World, beside.X, lip + 1, beside.Z).Count
                 from down in Enumerable.Range(0, free)
                 where lip - down >= water.FallFloor
@@ -151,7 +150,7 @@ public sealed class FluidSite
     }
 
     private int? GroundAt(Column drawn, int least) => carry.ToMap(drawn) is var (x, z) && ground.TryGetValue((x, z), out var top) && top - 1 >= least
-        && !DressingPalette.IsStamp(BlockRead.Of(site.World, x, top - 1, z).Id) ? top - 1 : null;
+        && !PlantPalette.IsStamp(BlockRead.Of(site.World, x, top - 1, z).Id) ? top - 1 : null;
 
     private bool Pours(Column map, int top, int line) =>
         Enumerable.Range(top + 1, Math.Max(0, line - top)).Any(course => BlockRead.Of(site.World, map.X, course, map.Z).IsAir);

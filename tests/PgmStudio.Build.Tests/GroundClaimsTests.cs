@@ -18,7 +18,7 @@ public sealed class GroundClaimsTests
     private static readonly IReadOnlyDictionary<Column, int> High =
         Flat.ToDictionary(cell => cell.Key, _ => Top + 20);
 
-    private static GroundClaims Book(int clearance = DressingLimits.StructureClearance) =>
+    private static GroundClaims Book(int clearance = PropLimits.StructureClearance) =>
         new(new WorldProvenance(), layer => layer switch { "" or "ground" => Flat, "sky" => High, _ => null }, clearance);
 
     // A thing's blocks landing in the record, from course `from` to course `to` of each cell.

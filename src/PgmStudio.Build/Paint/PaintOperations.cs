@@ -110,8 +110,8 @@ public static class PaintOperations
         foreach (var piece in pieces.Where(piece => piece.Id == rule.PieceOn(piece.Id.Image)))
         {
             if (piece.Shape is not null) site.Log.List(piece);
-            site.Dressing.Stamps.Add(new StatedPiece(piece.Id, [.. wanted[piece.Id.Image]]));
-            site.Dressing.Cover(piece, [.. laid[piece.Id.Image].Select(block => new Column(block.X, block.Z)).Distinct()]);
+            site.Placed.Stamps.Add(new StatedPiece(piece.Id, [.. wanted[piece.Id.Image]]));
+            site.Placed.Cover(piece, [.. laid[piece.Id.Image].Select(block => new Column(block.X, block.Z)).Distinct()]);
         }
     }
 

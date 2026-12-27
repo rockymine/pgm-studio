@@ -125,7 +125,7 @@ public sealed class OverlayTests
         Grow(open, tall);
         Lay(goal, Writes.Yield, [.. FloraOverlay.Entries(tall, 7, new CellsMask(new HashSet<Column>()))]);
 
-        await Assert.That(open.GetBlock(Cell.X, Top + 1, Cell.Z)).IsEqualTo((Blocks.DoublePlant, DressingPalette.DoublePlantUpper));
+        await Assert.That(open.GetBlock(Cell.X, Top + 1, Cell.Z)).IsEqualTo((Blocks.DoublePlant, PlantPalette.DoublePlantUpper));
         await Assert.That(At(goal, Top)).IsEqualTo(Blocks.Air);
     }
 }

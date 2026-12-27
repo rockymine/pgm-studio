@@ -18,5 +18,5 @@ public static class StatedRecipe
 
     private static IEnumerable<LaidBlock> Laid(IEnumerable<BlockRow> rows) =>
         rows.Where(row => row.Id != Blocks.Air)
-            .Select(row => new LaidBlock(row.At.X, row.At.Y, row.At.Z, row.Id, TreeRecipe.IsLeaf(row.Id) ? (row.Data & 3) | DressingPalette.LeafNoDecay : row.Data));
+            .Select(row => new LaidBlock(row.At.X, row.At.Y, row.At.Z, row.Id, TreeRecipe.IsLeaf(row.Id) ? (row.Data & 3) | PlantPalette.LeafNoDecay : row.Data));
 }

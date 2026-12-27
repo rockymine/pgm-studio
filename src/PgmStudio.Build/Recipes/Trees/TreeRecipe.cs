@@ -28,16 +28,16 @@ public static class TreeRecipe
     {
         var (built, timber) = (Template(tree), tree.Style.Timber);
         PartBlock Wood(BlockPlace at, string part) =>
-            new(part, new LaidBlock(at.X, at.Y, at.Z, timber.LogId, timber.LogData | DressingPalette.LogAllBark));
+            new(part, new LaidBlock(at.X, at.Y, at.Z, timber.LogId, timber.LogData | PlantPalette.LogAllBark));
         return
         [
             .. built.Trunk.Select(at => Wood(at, StampParts.Trunk)),
             .. built.Limbs.Select(at => Wood(at, StampParts.Crown)),
             .. built.Leaves.Select(at => new PartBlock(StampParts.Crown,
-                new LaidBlock(at.X, at.Y, at.Z, timber.LeafId, timber.LeafData | DressingPalette.LeafNoDecay))),
+                new LaidBlock(at.X, at.Y, at.Z, timber.LeafId, timber.LeafData | PlantPalette.LeafNoDecay))),
         ];
     }
 
     private static TemplateTree Template(TreeSettings tree) =>
-        TreeTemplate.Build(DressingPalette.SpeciesNamed(tree.Style.Species).ShapeAt(tree.Style.Reach), tree.Seed);
+        TreeTemplate.Build(PlantPalette.SpeciesNamed(tree.Style.Species).ShapeAt(tree.Style.Reach), tree.Seed);
 }

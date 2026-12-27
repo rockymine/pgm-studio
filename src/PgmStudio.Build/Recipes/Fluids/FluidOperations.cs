@@ -15,8 +15,8 @@ public static class FluidOperations
     /// <summary>Counts the columns a fluid covers, and says where kept clear ground leaves it dry.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        foreach (var piece in ready.Where(piece => piece.Stamp.Parts.Count > 0)) site.Dressing.Cover(copies.First(copy => copy.Id == piece.Piece.Id), [.. site.Log.BlocksOf(piece.Piece.Id).Keys]);
-        site.Dressing.Answers.AddRange(ready.SelectMany(piece => ((FluidSettings)piece.Settings!).Dry).GroupBy(held => held.Line)
+        foreach (var piece in ready.Where(piece => piece.Stamp.Parts.Count > 0)) site.Placed.Cover(copies.First(copy => copy.Id == piece.Piece.Id), [.. site.Log.BlocksOf(piece.Piece.Id).Keys]);
+        site.Placed.Answers.AddRange(ready.SelectMany(piece => ((FluidSettings)piece.Settings!).Dry).GroupBy(held => held.Line)
             .Select(held => HeldDry(copies[0].Id.Unit, held.Key, [.. held.Select(at => at.Cell)])));
     }
 

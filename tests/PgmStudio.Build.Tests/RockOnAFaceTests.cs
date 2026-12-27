@@ -33,7 +33,7 @@ public sealed class RockOnAFaceTests
         return (world, top);
     }
 
-    private static DressingContext Context(
+    private static PropGround Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, IReadOnlyList<PlacementRuleJson>? lines = null)
         => new(top, props, Fold.None, Lines: lines);
 
@@ -49,7 +49,7 @@ public sealed class RockOnAFaceTests
         var (world, top) = Ledge();
         await Assert.That(SurfaceGradient.Degrees(top, 29, 30)).IsLessThan(SurfaceGradient.Level);
 
-        var placed = Decorator.Decorate(world, Context(top, [Crag(29)]));
+        var placed = PropGround.Decorate(world, Context(top, [Crag(29)]));
 
         var finding = Steep(placed);
         await Assert.That(finding).IsNotNull();
@@ -64,7 +64,7 @@ public sealed class RockOnAFaceTests
     {
         var (world, top) = Ledge();
 
-        var placed = Decorator.Decorate(world, Context(top, [Crag(29)],
+        var placed = PropGround.Decorate(world, Context(top, [Crag(29)],
             [new PlacementRuleJson { Id = Line, For = [PieceKinds.Boulder] }]));
 
         await Assert.That(Steep(placed)).IsNull();
@@ -79,9 +79,9 @@ public sealed class RockOnAFaceTests
         var (sheer, sheerTop) = Ledge(200);
         var (aloft, aloftTop) = Ledge(200);
 
-        var stands = Decorator.Decorate(gentle, Context(gentleTop, [Crag(30)], lines));
-        var refused = Decorator.Decorate(sheer, Context(sheerTop, [Crag(29)], lines));
-        var stated = Decorator.Decorate(aloft, Context(aloftTop, [Crag(29, course: 210)], lines));
+        var stands = PropGround.Decorate(gentle, Context(gentleTop, [Crag(30)], lines));
+        var refused = PropGround.Decorate(sheer, Context(sheerTop, [Crag(29)], lines));
+        var stated = PropGround.Decorate(aloft, Context(aloftTop, [Crag(29, course: 210)], lines));
 
         await Assert.That(stands.Boulders).IsEqualTo(1);
         await Assert.That(Steep(refused)!.Rule).IsEqualTo(DressingRules.BoulderOnAFace);
@@ -94,7 +94,7 @@ public sealed class RockOnAFaceTests
     {
         var (world, top) = Ledge();
 
-        var placed = Decorator.Decorate(world, Context(top, [Crag(29, course: 26)]));
+        var placed = PropGround.Decorate(world, Context(top, [Crag(29, course: 26)]));
 
         await Assert.That(Steep(placed)).IsNull();
     }
@@ -121,7 +121,7 @@ public sealed class RockOnAFaceTests
         foreach (var form in Enum.GetValues<BoulderForm>())
         {
             var (world, top) = Slope(70);
-            var placed = Decorator.Decorate(world, Context(top, [Crag(30, form)]));
+            var placed = PropGround.Decorate(world, Context(top, [Crag(30, form)]));
 
             await Assert.That(Steep(placed)).IsNotNull();
             await Assert.That(placed.Boulders).IsEqualTo(0);
@@ -132,7 +132,7 @@ public sealed class RockOnAFaceTests
     public async Task A_rock_on_50_degrees_stands()
     {
         var (world, top) = Slope(50);
-        var placed = Decorator.Decorate(world, Context(top, [Crag(30)]));
+        var placed = PropGround.Decorate(world, Context(top, [Crag(30)]));
 
         await Assert.That(Steep(placed)).IsNull();
         await Assert.That(placed.Boulders).IsEqualTo(1);
@@ -147,7 +147,7 @@ public sealed class RockOnAFaceTests
         foreach (var seed in new uint[] { 3, 4, 5 })
         {
             var (world, top) = Slope(30);
-            var placed = Decorator.Decorate(world, Context(top,
+            var placed = PropGround.Decorate(world, Context(top,
                 [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = form, Size = 4 } }]));
             await Assert.That(placed.Boulders).IsEqualTo(1);
 

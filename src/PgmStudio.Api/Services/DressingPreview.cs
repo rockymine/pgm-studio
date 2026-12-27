@@ -77,7 +77,7 @@ public static class DressingPreview
 
     /// <summary>Every vanilla species as a picker card, with the proportions it was drawn at.</summary>
     public static IReadOnlyList<PropOptionDto> SpeciesCards(PictureSprites sprites)
-        => [.. DressingPalette.Species.Select(species => Card(species.Name, species.Name,
+        => [.. PlantPalette.Species.Select(species => Card(species.Name, species.Name,
             new TreeProp { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } }, sprites,
             new JsonObject { ["species"] = species.Name, ["height"] = species.Height }.ToJsonString()))];
 
@@ -179,6 +179,6 @@ public static class DressingPreview
         var record = new WorldProvenance();
         PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
         TerrainPainter.Paint(world, record, surface, theme);
-        return (world, Decorator.Decorate(world, new DressingContext(surface, props), record), patch.Grown(-Edge));
+        return (world, Decorator.Decorate(Decorator.Site(world, surface, props, record: record)), patch.Grown(-Edge));
     }
 }

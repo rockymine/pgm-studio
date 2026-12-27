@@ -24,13 +24,13 @@ public static class HouseOperations
             PaintByStyle(site, ready);
             return;
         }
-        var dressing = site.Dressing;
+        var placed = site.Placed;
         foreach (var (piece, built) in copies.Zip(ready))
         {
-            dressing.Stamps.Add(new StatedPiece(piece.Id, Stated(new PropSite(house, built))));
-            dressing.Raise(piece, listed: false);
+            placed.Stamps.Add(new StatedPiece(piece.Id, Stated(new PropSite(house, built))));
+            placed.Raise(piece, listed: false);
         }
-        dressing.Count(PieceKinds.House, copies.Count);
+        placed.Count(PieceKinds.House, copies.Count);
         PaintByStyle(site, ready);
     }
 

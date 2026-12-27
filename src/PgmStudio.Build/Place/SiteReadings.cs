@@ -44,7 +44,7 @@ public static class SiteReadings
 
     internal static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
-        var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
+        var ground = site.GroundFor((PlacedProp)piece.Settings!);
         return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => StandsAt(site, piece, ground, cell))
             .DefaultIfEmpty(Placer.NoGround).Min() + over, settings) with { Built = built };
     }

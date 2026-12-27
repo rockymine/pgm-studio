@@ -3,7 +3,7 @@ using PgmStudio.Criteria;
 namespace PgmStudio.Build.Place;
 
 /// <summary>The limits the dressing holds a prop to that no criterion states yet.</summary>
-public static class DressingLimits
+public static class PropLimits
 {
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks.</summary>
     public const int RouteRunGap = 2;

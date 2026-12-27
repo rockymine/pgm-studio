@@ -312,7 +312,7 @@ public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint See
     public override bool Holds(in MaskPosition position)
     {
         var (x, z) = position.Sample;
-        var share = Math.Clamp(Coverage * DressingPalette.SoilShare(position.Below.Id, position.Below.Data), 0, 1);
+        var share = Math.Clamp(Coverage * PlantPalette.SoilShare(position.Below.Id, position.Below.Data), 0, 1);
         var clump = PatternNoise.Field(x, z, Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain);
         return PatternNoise.Unit(x, z, Seed + 17) < share + Math.Min(share, 1 - share) * (clump - 0.5);
     }
