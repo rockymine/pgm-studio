@@ -81,16 +81,16 @@ public static class ExportRules
         Name = "checks not asked", Group = CriteriaGroups.Request)]
     public const string NotAsked = "EX13";
 
-    /// <summary>A map states starting points and also teams or spawns.</summary>
-    /// <remarks>Remove the <c>starts</c> of the game settings, or remove its <c>teams</c> and <c>spawns</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn,
-        Name = "starts beside teams", Group = CriteriaGroups.Goals)]
+    /// <summary>A map has both starting points and teams or spawns.</summary>
+    /// <remarks>Either set <c>starts</c> of the game settings to <c>null</c>, or set <c>teams</c> and <c>spawns</c> to
+    /// <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn, Stops = RuleStop.Read,
+        Name = "starts beside teams", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List, RuleMoments.File])]
     public const string StartsWithTeams = "EX14";
 
-    /// <summary>A map states starting points and a goal that belongs to a team.</summary>
-    /// <remarks>Remove the goal the finding names, or replace the <c>starts</c> with <c>teams</c> and
-    /// <c>spawns</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "team goal without teams", Group = CriteriaGroups.Goals)]
+    /// <summary>A map has both starting points and a goal of a team.</summary>
+    /// <remarks>Set the field the finding names to <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Read,
+        Name = "team goal without teams", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List, RuleMoments.File])]
     public const string TeamGoalWithoutTeams = "EX15";
 }

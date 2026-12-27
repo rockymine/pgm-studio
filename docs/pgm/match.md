@@ -138,5 +138,8 @@ copies it as it copies a spawner. The map gets `<players max colors="true">` fro
 `starts` beside `teams` or `spawns` is refused, and so is a goal that belongs to a team. Control points, and score
 boxes and flags without a team, stay.
 
+A shop on a map with `starts` needs a stated place for its keeper. The default stands at the teams' spawns, so such a
+map gets no keeper.
+
 Three complaints judge the starts. A player stands on ground at each. From each a player walks to at least half of
 the others without placing a block. Two are at least 12 blocks apart in a straight line through space.
