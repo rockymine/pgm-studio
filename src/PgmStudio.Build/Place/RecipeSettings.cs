@@ -99,7 +99,11 @@ public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, Sta
 /// <param name="House">The house, or null for a room on open ground.</param>
 /// <param name="Foundation">The stone that levels the ground under it, in its own frame.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record HouseSettings(StatedHouse? House, IReadOnlyList<BlockPlace>? Foundation = null, string? Layer = null) : IOnLayer;
+public sealed record HouseSettings(StatedHouse? House, IReadOnlyList<BlockPlace>? Foundation = null, string? Layer = null) : IOnLayer
+{
+    /// <summary>The ground over its floor it opens.</summary>
+    public IReadOnlyList<BlockPlace> Opened { get; init; } = [];
+}
 
 /// <summary>What a pad states.</summary>
 /// <param name="Size">Its edge in blocks.</param>

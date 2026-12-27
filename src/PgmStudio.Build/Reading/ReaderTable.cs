@@ -115,8 +115,9 @@ public static class ReaderTable
     private static IEnumerable<Piece> StackWater(ReadMap map) => map.Options.StackWater is { Columns.Count: > 0 } water
         ? [new Piece(FluidOperations.StackWaterPiece, Everywhere, Settings: water)] : [];
 
-    private static IEnumerable<Piece> Biome(ReadMap map) => map.Options.Biome is { } field
-        ? [new Piece(new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), Everywhere, Settings: field)] : [];
+    private static IEnumerable<Piece> Biome(ReadMap map) =>
+        (map.Options.Biome ?? (map.Options.Paint.Rules.Any(rule => rule.Biome is not null) ? new SolidBiome() : null)) is { } field
+            ? [new Piece(new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), Everywhere, Settings: field)] : [];
 
     private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<TerrainTheme, bool> lays) =>
         from theme in map.Options.Paint.Themes

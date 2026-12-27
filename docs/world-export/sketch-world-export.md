@@ -72,8 +72,11 @@ A chest has a row for each document that states one: the wall chest of the inten
 Every word has a row in the ground stage as well, because a sketch may draw a thing of any word in layers of its own.
 
 **One loop builds the list.** `BuildLoop.Run` opens a stage in the log and runs the operation of each of its pieces on
-the `BuildSite`. A prop and its copies reach their operation together as `PropCopies`, since they stand together or
-not at all; what they read and write of the dressed ground is the `DressingSite`.
+the `BuildSite`; what the pieces read and write of the dressed ground is the `DressingSite`.
+
+**Every piece with a recipe is built by one method, `RecipeOperations.Lay`.** It reads and builds the piece and its
+copies before one is laid, asks the `Asks` of the recipe whether they may stand, lays them and runs its `Notes`. They
+stand together or not at all. A copy of a fluid or a house therefore reads ground no other copy has changed.
 
 **Some statements run together.** The themes are painted together,
 because a column's theme is found for the whole map at once, and so is their snow. The ground is laid together too, since
@@ -164,7 +167,7 @@ each connected patch of it with fewer columns. A rule `of` a house is a step of 
 blocks, laid after the houses with every rule after it; the house's record takes the painted blocks, so it still stands
 whole. The floor inside a house's walls is recorded as `floor` whether a surface is laid over the foundation or not.
 
-**The biome is a step that holds no block.** `biome:biome#0` says that the map states a biome field and that it was laid.
+**The biome is a step that holds no block.** `biome:biome#0` says that the map or a paint rule states a biome and that it was laid.
 The biomes themselves are in the region files, one for each column.
 
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
@@ -632,7 +635,7 @@ one of the settings.
 build from, and where the piece stands if the site decides it: the ground under a wall, the floor and the foundation of a
 room, the blocks round a score box, the clear height over the spawn of the observers. It asks the build record and writes
 nothing. Every recipe piece is laid by the same call,
-`BuildSite.Lay`.
+`RecipeOperations.Lay`.
 
 **A stamp stands on its y 0.** What it holds under that lies in the ground, as a goal's plate and a control point's skirt
 do, and the height of the piece is measured without it. Such a part is left out alone where the world ends above it.
@@ -685,7 +688,8 @@ that use whose only blocks of its own are the stone that levels its ground.
 use, and one on `Subject.Each(PieceKinds.House)` of every house, a spawn and a wool room included.
 
 **A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, how far the ground
-rises under it and how deep its site has to be dug. `PropChecks` asks it the criteria of a prop on its walls and eaves. The recipe of a building reads the same site (`SiteReadings.House`).
+rises under it and how deep its site has to be dug. `PropChecks` asks it the criteria of a prop on its walls and eaves. The recipe of a building reads the same site (`SiteReadings.House`), and its
+stamp carries the ground it digs as the part `opened`.
 
 **Each part has one builder.** `HouseDesign` settles the style on the plan once: the storeys, the doorways, the front and
 the roof. Every builder reads it and lays its own part through `HouseBlocks`, and `HouseStamper.Stamp` runs them in the

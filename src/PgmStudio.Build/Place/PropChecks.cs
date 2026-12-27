@@ -39,12 +39,12 @@ public static class PropChecks
     }
 
     /// <summary>Why the copies of a building may not stand, asked by its walls and its eaves, or null.</summary>
-    public static Finding? Declines(BuildSite site, IReadOnlyList<HouseSite> seats, List<Finding> remarks)
+    public static Finding? Declines(BuildSite site, IReadOnlyList<HouseSite> seats, IReadOnlyList<ReadyPiece> ready, List<Finding> remarks)
     {
         var space = new Space(site.Log, site.World, Regions: site.Dressing.Context.Regions, Surface: seats[0].Ground);
         var overBottom = seats.SelectMany(seat => seat.Plan.Cells).Distinct().Where(cell => seats[0].Ground.GetValueOrDefault(cell) > Placer.NoGround)
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
-        var built = seats.Select(seat => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, site.Read(seat.Piece)!))).ToList();
+        var built = seats.Zip(ready, (seat, piece) => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, piece))).ToList();
         List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
         var house = seats[0].Piece;
         var counting = PlacementRules.For(house.Id.Kind, house.Use, house.Id.Unit, house.Recipe, site.Dressing.Context.Lines);

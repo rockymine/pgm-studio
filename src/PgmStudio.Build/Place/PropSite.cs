@@ -22,7 +22,7 @@ public sealed record PropSite(PlacedProp Prop, ReadyPiece Ready)
 
     /// <summary>Every block of it inside the world, where it lands, with its part.</summary>
     public IReadOnlyList<PartBlock> Wanted { get; } =
-        [.. SetDown(Ready).SelectMany(part => part.Blocks.Select(block => new PartBlock(part.Name, block))).Where(at => at.Block.Y is >= LowestCourse and < VoxelWorld.MaxHeight)];
+        [.. SetDown(Ready).Where(part => part.Name != StampParts.Opened).SelectMany(part => part.Blocks.Select(block => new PartBlock(part.Name, block))).Where(at => at.Block.Y is >= LowestCourse and < VoxelWorld.MaxHeight)];
 
     /// <summary>The columns under its lowest course.</summary>
     public IReadOnlyList<Column> Foot { get; } = [.. Ready.Stamp.Foot.Select(cell => Ready.Piece.Placement.Frame.ToMap(cell))];

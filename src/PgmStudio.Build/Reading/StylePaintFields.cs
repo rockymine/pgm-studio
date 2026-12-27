@@ -19,6 +19,7 @@ public static class StylePaintFields
         Refused("paint[].masks[].side", "side", "left out: a style's rule reads its own blocks only", mask => mask.Side),
         RefusedRule("paint[].outline", "outline", "left out: a style's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
         RefusedRule("paint[].label", "label", "left out: a house is no path", rule => rule.Label),
+        RefusedRule("paint[].biome", "field", "left out: a style's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
         RefusedRule("paint[].keepClear", "field", "left out: a house keeps no ground clear", rule => rule.KeepClear ? "true" : null),
         RefusedRule("paint[].patchFloor", "number", "left out: a rule on a house is not held to a smallest patch", rule => rule.PatchFloor?.ToString()),
         RefusedRule("paint[].material", "material", "a terrain material", rule => rule.Material is null ? "none" : null),
