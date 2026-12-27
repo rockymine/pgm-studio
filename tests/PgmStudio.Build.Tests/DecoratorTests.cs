@@ -428,6 +428,24 @@ public sealed class DecoratorTests
         await Assert.That(placed.Declines).IsEmpty();
     }
 
+    /// <summary>A thing placed on the middle of the map is its own image: what the image laid is where it stands.</summary>
+    [Test]
+    [Arguments(Blocks.Planks, false)]
+    [Arguments(Blocks.Stone, true)]
+    public async Task A_thing_on_its_own_image_is_cut_only_where_the_image_lays_another_block(int opposite, bool cut)
+    {
+        var (world, top) = Plateau(size: 60);
+        var cart = new RecipeProp
+        {
+            Id = "middle", X = 30, Z = 30,
+            Style = Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0]),
+        };
+
+        var placed = Decorator.Decorate(world, Context(top, [cart], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
+
+        await Assert.That(placed.Clips.Count > 0).IsEqualTo(cut);
+    }
+
     /// <summary>A prop off the ground with every column is declined, one whose foot would lie under the world too.</summary>
     [Test]
     public async Task A_prop_with_no_ground_under_any_column_is_declined()
