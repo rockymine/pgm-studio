@@ -52,10 +52,6 @@ public sealed record ControlPointSettings(int Size, string Shape, string? Layer 
 /// <param name="Depth">Its columns along z.</param>
 public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size);
 
-/// <summary>The line round the build areas.</summary>
-/// <param name="Columns">Its columns in its own frame.</param>
-public sealed record OutlineSettings(Columns Columns);
-
 /// <summary>The water under the build areas.</summary>
 /// <param name="Columns">Its columns in its own frame.</param>
 public sealed record ZoneWaterSettings(Columns Columns);

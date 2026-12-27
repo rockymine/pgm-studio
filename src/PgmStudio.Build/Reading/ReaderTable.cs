@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Outlines;
 using PgmStudio.Build.Recipes.FlagPosts;
 using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;

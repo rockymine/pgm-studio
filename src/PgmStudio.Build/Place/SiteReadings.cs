@@ -70,18 +70,6 @@ public static class SiteReadings
         });
     }
 
-    /// <summary>The line round the build areas, clear of them and of the ground, or nothing where none is left.</summary>
-    public static SiteReading? Outline(BuildSite site, Piece piece)
-    {
-        var build = (BuildIntent)piece.Settings!;
-        var hollow = Columns.Of(site.Enclosures.SelectMany(enclosure => enclosure.Void));
-        var line = OutlineRecipe.Along(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(), build.Holes.Ground(),
-            Columns.Of(site.Terrain.Ground.Keys).Except(hollow)).Columns;
-        if (line.IsEmpty) return null;
-        var middle = (Column)line.Bounds.Centre;
-        return new(new OutlineSettings(line.Shifted(-middle.X, -middle.Z)), piece.Placement with { Frame = new Frame(middle) });
-    }
-
     /// <summary>The build areas without their holes, where y 0 is still air.</summary>
     public static SiteReading? ZoneWater(BuildSite site, Piece piece)
     {

@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Outlines;
 
 /// <summary>What the line round the build areas is built of, far under the ground players stand on.</summary>
 public static class OutlineRecipe
