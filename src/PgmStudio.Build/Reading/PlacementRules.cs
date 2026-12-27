@@ -16,6 +16,15 @@ public sealed class PlacementRuleJson
 
     /// <summary>What has to hold, asked at the top block of ground under the foot; none exempts.</summary>
     [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<PaintMaskJson>? Masks { get; set; }
+
+    /// <summary>The parts of the thing asked, at the place of each of their blocks; absent, the ground under the foot.</summary>
+    [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
+
+    /// <summary>The least share of the asked blocks at which every mask holds; absent, 1.</summary>
+    [JsonPropertyName("share"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Share { get; set; }
+
+    /// <summary>Decline or complaint; absent, decline.</summary>
+    [JsonPropertyName("verdict"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Verdict { get; set; }
 }
 
 /// <summary>The lines that count for one thing.</summary>
@@ -28,6 +37,9 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
 
     /// <summary>The distance rows the map's lines make.</summary>
     public IReadOnlyList<Criterion> Own { get; init; } = [];
+
+    /// <summary>What the map's lines let a part lose.</summary>
+    public IReadOnlyList<StatedLoss> Losses { get; init; } = [];
 
     /// <summary>The map's lines that count.</summary>
     public IReadOnlyList<PlacementRuleJson> Lines { get; init; } = [];
@@ -109,6 +121,11 @@ public static class PlacementRules
         var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
         foreach (var line in lines)
         {
+            if (line.Parts is not null)
+            {
+                if (LossesOf(line, kind).Count == 0) masked.Add(line);
+                continue;
+            }
             var distances = (line.Masks ?? []).Where(IsDistance).ToList();
             made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
             var rest = (line.Masks ?? []).Except(distances).ToList();
@@ -138,7 +155,42 @@ public static class PlacementRules
         if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
         return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
-            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Lines = [.. own.Values],
+            Replaced = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Losses = [.. own.Values.SelectMany(line => LossesOf(line, kind))], Lines = [.. own.Values],
+        };
+    }
+
+    /// <summary>The losses a line on parts states, or none where it asks other masks.</summary>
+    public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>
+        line is { Parts: { } parts, Masks: { Count: > 0 } masks } && masks.All(IsLoss)
+            ? [.. masks.SelectMany(mask => parts.Select(part => new StatedLoss(new PgmStudio.World.PieceId(kind, "", 0), line.Id,
+                part == ThingWords.Whole ? null : part, mask.Of == PieceKinds.Ground, Math.Round(1 - (line.Share ?? 1), 4), line.Verdict != Complaint)))]
+            : [];
+
+    /// <summary>Whether <paramref name="mask"/> asks that no block of a part is taken by other pieces or ground.</summary>
+    public static bool IsLoss(PaintMaskJson mask) =>
+        mask is { Kind: MaskKinds.Blocks, Of: ThingWords.OtherPieces or PieceKinds.Ground, Side: null or MaskSides.At, Not: true, Within: null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } };
+
+    /// <summary>The verdict word of a line that only complains.</summary>
+    public const string Complaint = "complaint";
+
+    /// <summary>The verdict word of a line that refuses.</summary>
+    public const string Decline = "decline";
+
+    /// <summary>The line that says what a rule on a thing's lost blocks says.</summary>
+    public static PlacementRuleJson LossLineOf(Criterion row)
+    {
+        var toGround = row.Subject.Part is not null;
+        var limit = row.Limits[0];
+        string[] of = toGround ? [PieceKinds.Ground]
+            : row.Reads!.Found == MeasuredPlaces.LostByAProp ? [ThingWords.OtherPieces] : [ThingWords.OtherPieces, PieceKinds.Ground];
+        return new PlacementRuleJson
+        {
+            Id = row.Name,
+            For = [.. row.Subject.Only ?? [row.Subject.Word!]],
+            Parts = [row.Subject.Part ?? row.Against?.Word ?? ThingWords.Whole],
+            Masks = [.. of.Select(word => new PaintMaskJson { Kind = MaskKinds.Blocks, Of = word, Not = true })],
+            Share = limit.Unit == MeasureUnit.Share ? Math.Round(1 - limit.High!.Value, 4) : null,
+            Verdict = row.Verdict == Severity.Complaint ? Complaint : null,
         };
     }
 

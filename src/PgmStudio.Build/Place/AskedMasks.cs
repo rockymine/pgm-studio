@@ -20,7 +20,7 @@ public sealed class AskedMasks
     public AskedMasks(IReadOnlyList<PlacementRuleJson> lines, IReadOnlyDictionary<Column, int> ground, MaskSurroundings around)
     {
         (this.ground, this.around) = (ground, around);
-        asked = [.. lines.Select(line => (line, line.Masks!.Select(stated => (stated, PaintRuleReader.MaskOf(stated)!.Read(around))).ToArray()))];
+        asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select(stated => (stated, PaintRuleReader.MaskOf(stated)!.Read(around))).ToArray()))];
     }
 
     /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
@@ -34,6 +34,26 @@ public sealed class AskedMasks
             for (var at = 0; at < masks.Length; at++)
                 if (!masks[at].Read.Holds(in position)) return known[(column, from, to)] = (line, at);
         return known[(column, from, to)] = null;
+    }
+
+    /// <summary>What a line on named parts says of a thing, where too few of their blocks pass.</summary>
+    /// <param name="lines">The lines that count; one without parts says nothing here.</param>
+    /// <param name="blocks">The thing's blocks by part.</param>
+    /// <param name="piece">The piece they are.</param>
+    /// <param name="ground">The first course of air over each column.</param>
+    /// <param name="around">What the masks read.</param>
+    public static IEnumerable<Finding> Counted(IReadOnlyList<PlacementRuleJson> lines, IReadOnlyList<PartBlock> blocks, PieceId piece, IReadOnlyDictionary<Column, int> ground, MaskSurroundings around)
+    {
+        foreach (var line in lines.Where(line => line.Parts is not null))
+        {
+            var masks = line.Masks!.Select(stated => PaintRuleReader.MaskOf(stated)!.Read(around)).ToList();
+            var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, part))).Select(at => at.Block).ToList();
+            var passing = places.Count(at => Mask.AllHold(masks, new MaskPosition((at.X, at.Z), around.SampleOf(at.X, at.Z), ground.GetValueOrDefault((at.X, at.Z)) - 1, Around: around).At(at.Y)));
+            var least = line.Share ?? 1;
+            if (places.Count == 0 || passing >= least * places.Count) continue;
+            yield return new Finding(DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: {passing} of {places.Count} blocks pass, at least {least.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+                line.Verdict == PlacementRules.Complaint ? Severity.Complaint : Severity.Decline, Subjects: [piece.Unit]) { Name = line.Id };
+        }
     }
 
     /// <summary>The line that keeps a plant or water out of a column, or null.</summary>

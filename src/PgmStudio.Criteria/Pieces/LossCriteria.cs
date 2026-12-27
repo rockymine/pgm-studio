@@ -66,6 +66,29 @@ public static class LossCriteria
     /// <summary>Every criterion on what one piece takes from another.</summary>
     public static readonly IReadOnlyList<Criterion> All = [.. OfProps, PropStandsWhole, InsideKeptClear];
 
+    /// <summary>The criterion a line of the map makes.</summary>
+    /// <param name="name">The line's id.</param>
+    /// <param name="kind">The kind of piece asked.</param>
+    /// <param name="part">A part name, or null.</param>
+    /// <param name="toGround">Whether the ground takes it, else another piece.</param>
+    /// <param name="most">The share it may lose.</param>
+    /// <param name="declines">Whether it is refused past that.</param>
+    public static Criterion OfLine(string name, string kind, string? part, bool toGround, double most, bool declines)
+    {
+        var studio = All.FirstOrDefault(row => row.Name == name);
+        var lost = new[] { Limit.Most("lost", most, MeasureUnit.Share) };
+        var form = !toGround
+            ? TreeKeepsItsCrown with { Subject = Subject.Map with { Only = [kind] }, Against = part is null ? null : new Other(part), Limits = lost }
+            : most == 0
+                ? TrunkOverGround with { Subject = Subject.Each(kind, part) }
+                : TrunkOverGround with { Subject = Subject.Each(kind, part), Reads = new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.Lost), Limits = lost };
+        return form with
+        {
+            Name = name, Asks = studio?.Asks ?? "A thing keeps the share of its blocks a line of the map asks for.",
+            Verdict = declines ? Severity.Decline : Severity.Complaint, Alias = studio is null ? DressingRules.PlacementLine : studio.Alias,
+        };
+    }
+
     private static Criterion Whole(string name, string asks, string kind, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.Map with { Only = [kind] }, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Lost), Severity.Decline,
             [Limit.Most("blocks taken", 0, MeasureUnit.Count, "blocks")], Alias: alias);

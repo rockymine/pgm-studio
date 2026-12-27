@@ -672,6 +672,46 @@ public sealed class DecoratorTests
         await Assert.That(said.Measured!.Value).IsGreaterThan(1);
     }
 
+    [Test]
+    [Arguments(1.0, "complaint", 1, 1)]
+    [Arguments(0.5, "complaint", 1, 0)]
+    [Arguments(1.0, "decline", 0, 1)]
+    public async Task A_line_on_the_trunk_over_the_ground_states_how_much_may_be_lost_and_what_follows(double share, string verdict, int trees, int said)
+    {
+        var (world, top) = Stepped(rise: 2);
+        var context = Context(top, [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.Ground, Not = true }], Share = share, Verdict = verdict }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Trees).IsEqualTo(trees);
+        await Assert.That(report.Declines.Count(finding => finding.Name == "trunk over the ground")).IsEqualTo(said);
+    }
+
+    [Test]
+    [Arguments(0.0, 0)]
+    [Arguments(1.0, 1)]
+    public async Task A_line_on_parts_with_another_mask_counts_the_blocks_that_pass(double share, int said)
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [new TreeProp { Id = "oak", X = 3, Z = 3, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "crown high up", For = [PieceKinds.Tree], Parts = [StampParts.Crown],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, From = 40 }], Share = share, Verdict = "complaint" }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        var found = report.Declines.Where(finding => finding.Name == "crown high up").ToList();
+        await Assert.That(found.Count).IsEqualTo(said);
+        foreach (var finding in found) await Assert.That(finding.Message).Contains("0 of ");
+    }
+
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
     [Arguments(1, 0)]

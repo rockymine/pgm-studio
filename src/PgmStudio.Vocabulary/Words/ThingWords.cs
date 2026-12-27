@@ -13,6 +13,12 @@ public static class ThingWords
     /// <summary>Every word: the kinds, the uses and the places.</summary>
     public static readonly string[] All = [.. PieceKinds.All.Union(Places).Append(StatedRecipes.Bridge)];
 
+    /// <summary>A placement line's word for every piece but the thing itself and the ground.</summary>
+    public const string OtherPieces = "other pieces";
+
+    /// <summary>A placement line's word for every block of the thing.</summary>
+    public const string Whole = "whole";
+
     /// <summary>Whether <paramref name="word"/> is one of the lists' words.</summary>
     public static bool Listed(string word) => Array.IndexOf(All, word) >= 0;
 

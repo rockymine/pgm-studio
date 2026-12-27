@@ -58,6 +58,9 @@ public sealed class DressingSite
     /// <summary>The distances the map's own lines keep a piece at.</summary>
     public List<StatedDistance> Distances { get; } = [];
 
+    /// <summary>What the map's own lines let a piece lose.</summary>
+    public List<StatedLoss> Losses { get; } = [];
+
     /// <summary>Records how the finished map judges each of <paramref name="pieces"/>.</summary>
     public void Judged(IEnumerable<Piece> pieces, CountingLines counting)
     {
@@ -65,6 +68,7 @@ public sealed class DressingSite
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
             Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value)));
+            Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
         }
     }
 
@@ -99,7 +103,7 @@ public sealed class DressingSite
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
         Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips),
-        Lifted: Lifted.Count > 0 ? Lifted : null, Distances: Held(Distances));
+        Lifted: Lifted.Count > 0 ? Lifted : null, Distances: Held(Distances), Losses: Held(Losses));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 

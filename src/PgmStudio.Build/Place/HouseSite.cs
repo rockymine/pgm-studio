@@ -50,12 +50,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     /// <summary>What <paramref name="criterion"/> says of the ground under its walls, or null where it holds.</summary>
     public Finding? Fails(Criterion criterion) => Fails(criterion, Plan, Stated.Style, ((HouseProp)Piece.Settings!).Id, Ground);
 
-    /// <summary>What <paramref name="criterion"/> says of the ground under <paramref name="plan"/>, or null.</summary>
-    /// <param name="criterion">The criterion asked.</param>
-    /// <param name="plan">The plan of the walls.</param>
-    /// <param name="style">The house's style, which gives its height.</param>
-    /// <param name="name">What the finding calls the house.</param>
-    /// <param name="ground">The first course of air over each column.</param>
+    /// <summary>The same of a house as <paramref name="name"/> calls it, on any plan.</summary>
     public static Finding? Fails(Criterion criterion, BuildingPlan plan, HouseStyle style, string name, IReadOnlyDictionary<Column, int> ground) => StatedCheck.Declines(criterion,
         new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: name, Top: SiteLevel.Limit(style), Covers: Columns.Of(plan.Cells)), ground);
 

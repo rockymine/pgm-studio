@@ -40,7 +40,7 @@ public static class HeightDifference
     public static int Slope(IReadOnlyDictionary<Column, int> surface, ColumnRect footprint) =>
         SurfaceGradient.Degrees(surface, footprint.Centre.X, footprint.Centre.Z, Math.Max(SurfaceGradient.Window, footprint.ShortSide / 2));
 
-    /// <summary>The lowest and the highest ground under <paramref name="cells"/> and the first place it is highest, or null where there is none.</summary>
+    /// <summary>The lowest and highest ground under <paramref name="cells"/> and where it peaks, or null.</summary>
     public static (int Lowest, int Highest, BlockPlace At)? Rise(IReadOnlyDictionary<Column, int> surface, IEnumerable<Column> cells)
     {
         var under = cells.Where(surface.ContainsKey).Select(cell => new BlockPlace(cell.X, surface[cell] - 1, cell.Z)).ToList();

@@ -67,7 +67,8 @@ public static class Questions
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
         var ground = dressing.Context.GroundFor(prop);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],
-            seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks, aloft));
+            seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks, aloft)
+            ?? Counted(asked, counting, seats.Select(seat => (seat.Wanted, seat.Ready.Piece.Id)), ground));
     }
 
     private static bool BuildingKeptOff(Placing asked)
@@ -83,10 +84,18 @@ public static class Questions
         var walls = seats.SelectMany(seat => seat.Plan.Cells).Select(cell => (Column)cell);
         return Decides(asked, Stops(site, counting,
             [(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), counting.Walls), (space, Footed(seat => seat.Covered), counting.Eaves)],
-            [(house, walls, seats[0].Ground, built.SelectMany(at => at.Ready.Wanted).Select(at => at.Block.Y))], asked.Remarks));
+            [(house, walls, seats[0].Ground, built.SelectMany(at => at.Ready.Wanted).Select(at => at.Block.Y))], asked.Remarks)
+            ?? Counted(asked, counting, built.Select(at => (at.Ready.Wanted, at.Ready.Ready.Piece.Id)), seats[0].Ground));
     }
 
     private static bool Decides(Placing asked, Finding? stopped) => stopped is null || asked.Declines(stopped);
+
+    private static Finding? Counted(Placing asked, CountingLines counting, IEnumerable<(IReadOnlyList<PartBlock> Blocks, PieceId Piece)> images, IReadOnlyDictionary<Column, int> ground)
+    {
+        var found = images.SelectMany(image => AskedMasks.Counted(counting.Masked, image.Blocks, image.Piece, ground, asked.Site.Around)).ToList();
+        asked.Remarks.AddRange(found.Where(finding => finding.Severity == Severity.Complaint));
+        return found.FirstOrDefault(finding => finding.Severity == Severity.Decline);
+    }
 
     private static CountingLines Counting(BuildSite site, Piece piece, IEnumerable<Piece> judged)
     {
@@ -123,7 +132,13 @@ public static class Questions
     {
         var (site, seats) = (asked.Site, asked.Seats);
         var whole = LaidWhole.Contains(seats[0].Ready.Piece.Id.Kind);
-        return Decides(asked, Asking.Loses(site.Log, Asked(site, seats, site.Around, _ => whole), whole ? Kept(site, seats) : [], asked.Remarks));
+        var counting = PlacementRules.For(seats[0].Ready.Piece.Id.Kind, seats[0].Ready.Piece.Use, seats[0].Ready.Piece.Id.Unit, seats[0].Ready.Piece.Recipe, site.Dressing.Context.Lines);
+        IReadOnlyList<Criterion> among =
+        [
+            .. LossCriteria.OfProps.Where(row => !counting.Replaced.Contains(row.Name)),
+            .. counting.Losses.Select(line => LossCriteria.OfLine(line.Name, line.Piece.Kind, line.Part, line.ToGround, line.Most, line.Declines)),
+        ];
+        return Decides(asked, Asking.Loses(site.Log, Asked(site, seats, site.Around, _ => whole), whole ? Kept(site, seats) : [], asked.Remarks, among));
     }
 
     private static bool LevelEnough(Placing asked) =>
