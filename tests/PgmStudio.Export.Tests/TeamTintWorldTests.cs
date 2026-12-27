@@ -84,4 +84,20 @@ public sealed class TeamTintWorldTests
 
         await Assert.That(Tint(built)).IsEmpty();
     }
+
+    [Test]
+    public async Task A_paint_rule_with_a_tint_colours_each_half_of_shared_ground_for_its_team()
+    {
+        var layout = SketchLayout.Parse(Board(TerrainTheme.Default, Slab("a", -40, 40)));
+        layout!.Paint = [new PaintRuleJson
+        {
+            Id = "tint",
+            Material = JsonSerializer.SerializeToElement<TerrainMaterial>(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.Grass)), TerrainThemeJson.Options),
+        }];
+
+        var built = WorldBuilder.Build(layout.ToJson(), TwoTeams);
+
+        await Assert.That(built.World.GetBlock(-30, 3, 0).Data).IsEqualTo((byte)14);
+        await Assert.That(built.World.GetBlock(29, 3, -1).Data).IsEqualTo((byte)11);
+    }
 }

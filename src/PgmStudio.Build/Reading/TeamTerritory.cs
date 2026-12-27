@@ -17,35 +17,40 @@ public static class TeamTerritory
     /// <summary>The team colour of each cell as a damage value from 0 to 15, or -1 for neutral ground.</summary>
     public static Func<int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent)
     {
-        var (cellToId, islandTeams, _) = Ownership(footprint, intent);
-        var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
-        return (x, z) => cellToId.TryGetValue((x, z), out var id)
-            && islandTeams.TryGetValue(id.ToString(), out var team)
-            && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
+        var at = DamageAt(footprint, intent, new HashSet<string>(), null);
+        return (x, z) => at("", x, z);
     }
 
-    /// <summary>The team colour of each layer's cell: on shared ground its team is read from
-    /// <paramref name="images"/> or the nearest spawn.</summary>
+    /// <summary>The team colour of each layer's cell, read on shared ground from <paramref name="images"/> or the
+    /// nearest spawn.</summary>
     public static Func<string, int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent,
         IReadOnlySet<string> pieceLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {
         var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
         var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
         var teamOfImage = new Dictionary<int, string>();
-        foreach (var spawn in intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)))
-            teamOfImage.TryAdd(spawn.Stamp.Image, spawn.Team);
         var spawns = intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)).ToList();
+        foreach (var spawn in spawns) teamOfImage.TryAdd(spawn.Stamp.Image, spawn.Team);
 
         int Damage(string? team) => team is not null && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
+
+        string? NearestTeam(Column cell)
+        {
+            var distances = spawns.Select(spawn => (spawn.Team, Distance: (cell.At(spawn.Point.Y) - spawn.Point).Length)).ToList();
+            var least = distances.Min(entry => entry.Distance);
+            var nearest = distances.Where(entry => entry.Distance < least + 1e-6).Select(entry => entry.Team).Distinct().ToList();
+            return nearest.Count == 1 ? nearest[0] : null;
+        }
 
         return (layer, x, z) =>
         {
             if (!cellToId.TryGetValue((x, z), out var id)) return -1;
             var owner = islandTeams.GetValueOrDefault(id.ToString(), Neutral);
-            var single = owner != Neutral && spawnTeams.GetValueOrDefault(id) is not { Count: > 1 };
-            if (single || !pieceLayers.Contains(layer) || spawns.Count == 0) return Damage(owner);
-            var image = images is not null && images.TryGetValue((layer, x, z), out var drawn) ? drawn : NearestSpawn(spawns, (x, z))!.Stamp.Image;
-            return Damage(teamOfImage.GetValueOrDefault(image));
+            var several = spawnTeams.GetValueOrDefault(id) is { Count: > 1 };
+            if (spawns.Count == 0 || !several && (owner != Neutral || !pieceLayers.Contains(layer))) return Damage(owner);
+            return Damage(images is not null && images.TryGetValue((layer, x, z), out var drawn)
+                ? teamOfImage.GetValueOrDefault(drawn)
+                : NearestTeam((x, z)));
         };
     }
 
