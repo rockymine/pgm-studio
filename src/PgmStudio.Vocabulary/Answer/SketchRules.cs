@@ -240,7 +240,6 @@ public static class SketchRules
     /// roof.</summary>
     /// <remarks>Either set the <c>rise</c> or <c>top</c> of the modifier to lift the floor by at most the
     /// <c>clearance</c> less 3, or set the <c>clearance</c> of the hall's shape to more.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World, Stops = RuleStop.Read,
-        Name = "floor too near the roof", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World, Stops = RuleStop.Read)]
     public const string FloorNearsRoof = "SK41";
 }

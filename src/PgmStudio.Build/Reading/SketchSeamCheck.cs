@@ -1,5 +1,7 @@
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -16,31 +18,56 @@ public static class SketchSeamCheck
         if (SketchGround.Of(layoutJson, intent) is not { } ground) return Findings.None;
         var areas = (intent.Build?.Areas ?? []).Authored(intent.Symmetry);
         var lanes = (intent.WaterLanes?.Rects ?? []).Authored(intent.Symmetry);
-        var findings = new List<Finding>();
+        var zones = areas.Select(area => (area.Id, What: "build zone", Columns: area.Columns()))
+            .Concat(lanes.Select(lane => (lane.Id, What: "water lane", Columns: lane.Columns()))).ToList();
 
-        foreach (var (zone, what) in areas.Select(area => (area, "build zone")).Concat(lanes.Select(lane => (lane, "water lane"))))
-        {
-            var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(ring => ShapeRelation.Of(ring.Columns(), zone.Columns()).Joins))
-                .Select(spawn => spawn.Id).ToList();
-            if (spawns.Count > 0)
-                findings.Add(Complaint(LayoutRules.ZoneTouchesSpawn,
-                    $"{what} '{zone.Id}' touches the region of {(spawns.Count == 1 ? "spawn" : "spawns")} {Wording.Ids(spawns)}",
-                    [zone.Id, .. spawns]));
-        }
-
-        foreach (var lane in lanes)
-            foreach (var owner in lane.Cells().Where(ground.Filled.ContainsKey).Select(cell => ground.Filled[cell].Owner).Distinct())
-                findings.Add(Complaint(LayoutRules.WaterLaneOverGround,
-                    $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects(lane.Id, owner)));
-
-        return findings;
+        return new([.. TouchingSpawns(zones, intent), .. OverGround([.. lanes.Select(lane => (lane.Id, lane.Columns()))], ground)]);
     }
+
+    private static IEnumerable<Finding> TouchingSpawns(IReadOnlyList<(string Id, string What, Columns Columns)> zones, MapIntent intent)
+    {
+        var spawns = intent.Spawns.Select(spawn => (spawn.Id, Reach: Columns.Of(spawn.Protection.SelectMany(ring => ring.Columns().Grown(1)))))
+            .Where(spawn => !spawn.Reach.IsEmpty).ToList();
+        List<StatedRect> rects =
+        [
+            .. zones.Select(zone => Stated(LayoutRoles.ZoneArea, zone.Columns)),
+            .. spawns.Select(spawn => Stated(LayoutRoles.SpawnReach, spawn.Reach)),
+        ];
+        return StatedCheck.Broken(PlayCriteria.ZoneOffSpawns, rects).GroupBy(broken => broken.At).Select(broken =>
+        {
+            var zone = zones[broken.Key];
+            var met = broken.Select(one => spawns[one.Against!.Value - zones.Count].Id).ToList();
+            return broken.First().Judgement.Raised() with
+            {
+                Message = $"{zone.What} '{zone.Id}' touches the region of {(met.Count == 1 ? "spawn" : "spawns")} {Wording.Ids(met)}",
+                Subjects = [zone.Id, .. met], Measured = null,
+            };
+        });
+    }
+
+    private static IEnumerable<Finding> OverGround(IReadOnlyList<(string Id, Columns Columns)> lanes, BoardGround ground)
+    {
+        var owners = ground.Filled.GroupBy(entry => entry.Value.Owner).Select(owner => (Name: owner.Key, Columns: Columns.Of(owner.Select(entry => entry.Key)))).ToList();
+        List<StatedRect> rects =
+        [
+            .. lanes.Select(lane => Stated(LayoutRoles.LaneArea, lane.Columns)),
+            .. owners.Select(owner => Stated(LayoutRoles.DrawnGround, owner.Columns)),
+        ];
+        return StatedCheck.Broken(PlayCriteria.LaneOverVoid, rects).Select(broken =>
+        {
+            var (lane, owner) = (lanes[broken.At], owners[broken.Against!.Value - lanes.Count].Name);
+            return broken.Judgement.Raised() with
+            {
+                Message = $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects = Subjects(lane.Id, owner), Measured = null,
+            };
+        });
+    }
+
+    private static StatedRect Stated(string role, Columns columns) =>
+        new(role, columns.Bounds, Covers: columns);
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];
 
     private static string Named(string owner) => owner == SketchGround.GroundOwner ? "ground no group draws" : $"'{owner}'";
-
-    private static Finding Complaint(string rule, string message, params string[] subjects) =>
-        new(rule, message, Severity.Complaint, Subjects: subjects);
 }

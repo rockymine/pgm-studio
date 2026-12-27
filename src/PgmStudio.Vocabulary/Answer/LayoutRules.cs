@@ -255,8 +255,7 @@ public static class LayoutRules
     /// <summary>A build zone or water lane touches a spawn's room piece.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build zone or water lane in <c>zones</c>, or move it, until
     /// void lies between it and the spawn's room piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn,
-        Name = "zone touches a spawn", Group = CriteriaGroups.Zones)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string ZoneTouchesSpawn = "BZ5";
 
     /// <summary>The build zone between the fronts is less than 10 blocks from a wool's room, in any symmetry
@@ -276,8 +275,7 @@ public static class LayoutRules
     /// <summary>A water lane overlaps a piece that makes ground.</summary>
     /// <remarks>Shrink the <c>rect</c> of the water lane in <c>zones</c> until it no longer overlaps the
     /// piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain,
-        Name = "water lane over ground", Group = CriteriaGroups.Zones)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
     public const string WaterLaneOverGround = "BZ12";
 
     /// <summary>The walking distance from a monument or core to the nearest enemy spawn is not between 3 and 4

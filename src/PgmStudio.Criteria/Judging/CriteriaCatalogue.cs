@@ -15,7 +15,7 @@ public static class CriteriaCatalogue
         .. PropCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
-        .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All,
+        .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All, .. PlayCriteria.All,
     ];
 
     /// <summary>Every criterion, with <paramref name="rows"/> standing where the prop criteria stand.</summary>

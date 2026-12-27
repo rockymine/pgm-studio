@@ -61,7 +61,8 @@ public static class RuleList
         PlacementRules.Holds(criterion) ? [.. PlacementRules.LinesOf(criterion).Select(line => JsonSerializer.SerializeToElement(line))] : null;
 
     private static string[] RefusesAt(Criterion criterion) =>
-        criterion.Verdict == Severity.Refusal ? [RuleMoments.Stage, RuleMoments.Map] : [];
+        criterion.Verdict != Severity.Refusal ? []
+        : criterion.Alias is { } id && ById[id].Stops == RuleStop.Read ? [RuleMoments.List] : [RuleMoments.Stage, RuleMoments.Map];
 
     private static CriterionDto Measured(Criterion criterion)
     {

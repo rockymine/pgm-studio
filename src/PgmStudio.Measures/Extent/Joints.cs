@@ -8,6 +8,11 @@ public static class Joints
     /// <summary>The columns both rectangles cover.</summary>
     public static int Overlap(ColumnRect one, ColumnRect other) => one.Intersect(other)?.Area ?? 0;
 
+    /// <summary>The columns both pieces cover.</summary>
+    public static int Overlap(StatedRect one, StatedRect other) =>
+        one.Covers is null && other.Covers is null ? Overlap(one.Rect, other.Rect)
+            : (one.Covers ?? Columns.Of(one.Rect)).Intersect(other.Covers ?? Columns.Of(other.Rect)).Count;
+
     /// <summary>The share of the shorter facing side that both have in common, or null where none abuts.</summary>
     public static double? Shared(ColumnRect one, ColumnRect other) =>
         ShapeRelation.Seam(one, other) is { } edge

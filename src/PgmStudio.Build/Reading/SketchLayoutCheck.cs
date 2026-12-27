@@ -3,6 +3,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Movement;
 ﻿using System.Text.Json;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Solve;
 
@@ -101,13 +102,20 @@ public static class SketchLayoutCheck
                     + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
                     Severity.Complaint, Subjects: [shape, cut]));
 
-            foreach (var (modifier, shape, headroom, x, z) in FloorsNearingRoofs(layout))
-                findings.Add(new Finding(SketchRules.FloorNearsRoof,
-                    $"modifier '{modifier}' raises the floor of shape '{shape}' at ({x}, {z}) until "
-                    + (headroom > 0 ? $"{Wording.Count(headroom, "block")} of headroom are left"
-                        : headroom == 0 ? "it reaches the roof" : $"it stands {Wording.Count(-headroom, "block")} over the roof")
-                    + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
-                    Severity.Refusal, Subjects: [modifier, shape]));
+            var floors = RaisedHallFloors(layout).ToList();
+            foreach (var (judgement, at, _) in StatedCheck.Broken(PlayCriteria.RaisedFloorUnderRoof,
+                         [.. floors.Select(floor => new StatedRect(LayoutRoles.RaisedHall, default, Top: floor.Headroom))]))
+            {
+                var (modifier, shape, headroom, x, z) = floors[at];
+                findings.Add(judgement.Raised() with
+                {
+                    Message = $"modifier '{modifier}' raises the floor of shape '{shape}' at ({x}, {z}) until "
+                        + (headroom > 0 ? $"{Wording.Count(headroom, "block")} of headroom are left"
+                            : headroom == 0 ? "it reaches the roof" : $"it stands {Wording.Count(-headroom, "block")} over the roof")
+                        + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
+                    Subjects = [modifier, shape], Measured = null,
+                });
+            }
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in OverlappingLayerSpans(layout))
@@ -637,8 +645,8 @@ public static class SketchLayoutCheck
         }
     }
 
-    /// <summary>Each hall a floor modifier leaves with less than the lowest clearance, at its lowest column.</summary>
-    public static IEnumerable<(string Modifier, string Shape, int Headroom, int X, int Z)> FloorsNearingRoofs(SketchLayout? state)
+    /// <summary>Each hall a floor modifier raises the floor of, at its column of least headroom.</summary>
+    public static IEnumerable<(string Modifier, string Shape, int Headroom, int X, int Z)> RaisedHallFloors(SketchLayout? state)
     {
         var sketch = new SketchImages(state);
         var halls = sketch.Modifiers.Where(modifier => !modifier.Off)
@@ -649,7 +657,6 @@ public static class SketchLayoutCheck
         {
             var low = enclosure.Floor.Where(floor => raisedBy.ContainsKey((enclosure.Layer, floor.Key)))
                 .Select(floor => (Headroom: enclosure.RoofYAt(floor.Key) - floor.Value, Cell: floor.Key))
-                .Where(floor => floor.Headroom < EnclosureLimits.LowerClearance.Lowest)
                 .OrderBy(floor => floor.Headroom).ThenBy(floor => floor.Cell.X).ThenBy(floor => floor.Cell.Z).ToList();
             foreach (var (headroom, cell) in low.DistinctBy(floor => raisedBy[(enclosure.Layer, floor.Cell)]))
             {
