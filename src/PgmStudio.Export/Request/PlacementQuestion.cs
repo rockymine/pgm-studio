@@ -115,7 +115,7 @@ public static class PlacementQuestion
         var letters = counted.Index().ToDictionary(at => at.Item.Key, at => (char)('a' + at.Index));
         var rows = Enumerable.Range(0, board.Depth).Select(row => new string([.. Enumerable.Range(0, board.Width).Select(across =>
         {
-            var column = new Column(board.MinX + across, board.MinZ + row);
+            var column = ((Column)(board.MinX, board.MinZ)).Shifted(across, row);
             return !ground.ContainsKey(column) ? ' ' : refusals.TryGetValue(column, out var stop) ? letters[stop.Name] : May[0];
         })])).ToList();
         var lines = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(), Declines(group.Key),
@@ -282,20 +282,20 @@ public static class PlacementQuestion
         {
             var turn = thing.Prop is IPointPlacement point && thing.Id is not null ? Turns.Quarters(point.Turn / 90) : default;
             var frame = new Frame(column, turn);
-            return thing.Prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame);
+            return PropPieces.Copies(thing.Prop, frame, fold);
         }
 
         private IEnumerable<BuildingPlan> Frames(Column column, BuildingPlan plan)
         {
             var middle = new Frame(plan.Bounds.Centre);
-            var copies = thing.Prop is null or HouseProp ? fold.Images(middle) : [middle];
+            var copies = thing.Prop is null or HouseProp ? PropPieces.Copies(null, middle, fold) : [middle];
             return copies.Select(image => plan.CarriedBy(middle.Inverse().Then(image)));
         }
 
         private BuildingPlan? PlanAt(Column column)
         {
             if (thing.Prop is HouseProp house && house.Plan() is { } authored)
-                return authored.CarriedBy(new Frame((column.X - authored.Bounds.MinX, column.Z - authored.Bounds.MinZ)));
+                return authored.CarriedBy(new Frame(new Column(authored.Bounds.MinX, authored.Bounds.MinZ).OffsetTo(column)));
             return new BuildingPlan(ColumnRect.FromSize(column.X, column.Z, thing.Width, thing.Depth));
         }
 

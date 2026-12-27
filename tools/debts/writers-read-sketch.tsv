@@ -9,7 +9,7 @@ src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchModifierChangesEndpoint.Con
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchPaintEndpoint.Configure	1
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchPutEndpoint.Configure	1
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchReliefEndpoint.Configure	1
-src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchSeatsEndpoint.Configure	1
+src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchPlacementEndpoint.Configure	1
 src/PgmStudio.Api/Endpoints/SketchGeometryEndpoints.cs	SketchLayerListEndpoint	1
 src/PgmStudio.Api/Endpoints/SketchGeometryEndpoints.cs	SketchLayerListEndpoint.Configure	1
 src/PgmStudio.Api/Endpoints/SketchGeometryEndpoints.cs	SketchLayerOfIdEndpoint	1
