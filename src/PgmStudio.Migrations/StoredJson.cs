@@ -218,7 +218,12 @@ internal static class StoredJson
             Run(conn, tx, "UPDATE map_change_document SET blob_hash = @next WHERE change_id = @change AND kind = @kind",
                 ("@next", next), ("@change", changeId), ("@kind", kind));
         }
+        ForgetUnnamed(conn, tx);
     }
+
+    /// <summary>Delete every kept document no change names.</summary>
+    public static void ForgetUnnamed(IDbConnection conn, IDbTransaction tx) => Run(conn, tx,
+        "DELETE FROM document_blob WHERE NOT EXISTS (SELECT 1 FROM map_change_document d WHERE d.blob_hash = document_blob.hash)");
 
     /// <summary>The document with the rule's tokens replaced, or null where it is not JSON or the rule names
     /// none.</summary>

@@ -415,7 +415,8 @@ of two writers wins rather than a read-then-write that both can pass.
 **Every write to a map's refinement, places, sketch layout and intent is a change the map keeps.** `MapChangeLog`
 numbers the changes per slug, stamps each with its writer — the account, and the token's label where a token
 wrote it — the origin and note a source states and the earlier changes it dropped, and keeps the documents it
-wrote once each under their hash. A kept
+wrote once each under their hash. A document no change names is deleted, when a map is deleted and when a
+migration rewrites the stored documents. A kept
 document's revision is the number of the change that last wrote it, and the documents one request writes land
 as one change. The slug's last number outlives the map's row and its history, so a reload carries the history
 on and no revision ever names two boards. `Callers.StampWritesAsync` stamps each writing request after it is
