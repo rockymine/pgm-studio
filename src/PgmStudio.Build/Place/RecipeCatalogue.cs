@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Walls;
 using PgmStudio.Build.Recipes.WoolMonuments;
@@ -35,7 +36,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(WallRecipe.Build), Reads: WallSite.Read),
         new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(IronCubeRecipe.Build), Reads: SiteReadings.OnLaidGround),
         new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipe.Build), Reads: ChestSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
-        new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(StructureRecipes.RedstoneLine)),
+        new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(RedstoneLineRecipe.Build)),
         new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build), Reads: SiteReadings.Outline),
         new(PieceKinds.ZoneWater, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ZoneWaterSettings>(ZoneWaterRecipe.Build), Reads: SiteReadings.ZoneWater),
         new(PieceKinds.Destroyable, [typeof(DestroyableSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.InMaterial<DestroyableSettings>(GoalRecipes.Destroyable)),

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Walls;
 using PgmStudio.Build.Recipes.Chests;
@@ -60,7 +61,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(0, 0, 20, 5, top: 9);
         // A row along x from (4,3) to (9,3).
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.RedstoneLine(new((-2, 0), (3, 0), null)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), RedstoneLineRecipe.Build(new((-2, 0), (3, 0), null)), new Placement(new Frame((6, 3)), new Height.Local(0)), RecordFixtures.Built);
 
         await Assert.That(w.GetBlock(4, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end
         await Assert.That(w.GetBlock(9, 9, 3).Id).IsEqualTo(Blocks.RedstoneTorch);   // end

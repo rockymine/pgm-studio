@@ -656,7 +656,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 |---|---|---|
 | `IronCubeRecipe.Build` | `cube` | the intent's `ironCube` stamp |
 | `WallRecipe.Build` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
+| `RedstoneLineRecipe.Build` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
 | `ChestRecipe.Chest` | `chest` | a decoration chest |
 | `ChestRecipe.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `WoolSpawnRecipe.Build` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |

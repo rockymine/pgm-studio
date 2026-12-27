@@ -10,15 +10,6 @@ namespace PgmStudio.Build;
 /// <summary>What the structures of a match are built of, each facing north in its own frame.</summary>
 public static class StructureRecipes
 {
-    /// <summary>An entrance line: redstone wire with a torch at each end, and one torch where the ends are one block.</summary>
-    public static Stamp RedstoneLine(LineSettings line)
-    {
-        List<Column> cells = line.From == line.To ? [line.From] : [.. Shape.Line([line.From, line.To], 0.5).Cells()];
-        return new Stamp([new StampPart(StampParts.Line, [.. cells.Select((cell, at) => at == 0 || at == cells.Count - 1
-            ? new LaidBlock(cell.X, 0, cell.Z, Blocks.RedstoneTorch, 0)
-            : new LaidBlock(cell.X, 0, cell.Z, Blocks.RedstoneWire, Blocks.RedstoneFullPower))])]);
-    }
-
     /// <summary>A flag's standing banner, turned to its yaw.</summary>
     public static Stamp Banner(BannerSettings banner) =>
         new([new StampPart(StampParts.Banner, [new LaidBlock(0, 0, 0, Blocks.StandingBanner, BlockGeometry.Standing(banner.Yaw ?? 0))],
