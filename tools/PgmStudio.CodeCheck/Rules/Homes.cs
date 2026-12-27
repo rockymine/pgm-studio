@@ -19,6 +19,11 @@ public sealed partial class Homes : IDebtFamily
 {
     private const string Prefix = "PgmStudio.";
     private const string Masks = "src/PgmStudio.Build/Masks/";
+    private const string Recipes = "src/PgmStudio.Build/Recipes/";
+    private const string Catalogue = "src/PgmStudio.Build/Place/RecipeCatalogue.cs";
+
+    /// <summary>The folders whose rows share one, by the word of the folder.</summary>
+    private static readonly string[] SharedFolders = ["Pads", "Caves"];
 
     /// <summary>The table of homes of the architecture contract, then the projects outside it with their references frozen.</summary>
     public static readonly IReadOnlyList<Home> Table =
@@ -49,7 +54,7 @@ public sealed partial class Homes : IDebtFamily
     public string Name => "homes";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace, CodeShape.NamespaceFolder, CodeShape.MaskFolder];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.HomeReference, CodeShape.HomeFolder, CodeShape.HomeNamespace, CodeShape.NamespaceFolder, CodeShape.MaskFolder, CodeShape.RecipeFolder];
 
     /// <inheritdoc/>
     public Run Find(Repository repository)
@@ -105,7 +110,42 @@ public sealed partial class Homes : IDebtFamily
                         $"sits in {folder ?? "the project's root"}, not in {string.Join(", ", home.Folders)}"));
             }
         }
+        hits.AddRange(RecipeRows(repository));
         return new Run(hits, read, failures);
+    }
+
+    private static IEnumerable<Hit> RecipeRows(Repository repository)
+    {
+        if (!repository.Files.Contains(Catalogue)) yield break;
+        var folderOf = repository.Files.Where(file => file.StartsWith(Recipes, StringComparison.Ordinal) && file.EndsWith(".cs", StringComparison.Ordinal))
+            .SelectMany(file => repository.Syntax(file).DescendantNodes().OfType<TypeDeclarationSyntax>()
+                .Select(type => (type.Identifier.Text, Folder: file[Recipes.Length..].Split('/')[0])))
+            .GroupBy(type => type.Text).ToDictionary(group => group.Key, group => group.First().Folder);
+        var served = new Dictionary<string, string>();
+        foreach (var row in repository.Syntax(Catalogue).DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+        {
+            var arguments = row.ArgumentList?.Arguments ?? default;
+            var build = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.Text == "Build")?.Expression;
+            if (build is not InvocationExpressionSyntax made || made.ArgumentList.Arguments is not [var method]) continue;
+            var word = arguments[0].Expression.ToString().Split('.')[^1];
+            var line = Code.LineOf(row);
+            Hit Wrong(string why) => new(CodeShape.RecipeFolder, Catalogue, line, word, $"the row of {word} {why}");
+
+            var recipe = method.Expression.ToString().Split('.')[0];
+            if (!recipe.EndsWith("Recipe", StringComparison.Ordinal) || !folderOf.TryGetValue(recipe, out var folder))
+            {
+                yield return Wrong($"builds in {recipe}, not in a Recipe under {Recipes}");
+                continue;
+            }
+            if (served.TryGetValue(folder, out var other) && !SharedFolders.Contains(folder))
+                yield return Wrong($"shares the folder {folder} with {other}");
+            served[folder] = word;
+
+            var reads = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.Text == "Reads")?.Expression.ToString().Split('.')[0];
+            if (reads is null or "SiteReadings") continue;
+            if (!reads.EndsWith("Site", StringComparison.Ordinal) || folderOf.GetValueOrDefault(reads) != folder)
+                yield return Wrong($"reads in {reads}, not in a Site of {folder}");
+        }
     }
 
     private static string FolderNamespace(Project project, string file) =>

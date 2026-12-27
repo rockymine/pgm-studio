@@ -21,7 +21,7 @@ namespace PgmStudio.Build.Reading;
 /// <param name="FlowerShare">0 to 1; how much ground the flower fields claim.</param>
 /// <param name="FlowerScale">How big a patch of one flower colour gets.</param>
 /// <param name="TallShare">0 to 1; how much plain cover is tall grass, kept off goals.</param>
-/// <param name="DeadBushShare">0 to 1; dead bush on dry ground: non-cactus sand, clay, dirt.</param>
+/// <param name="DeadBushShare">0 to 1; dead bush on dry sand, clay and dirt.</param>
 /// <param name="CactusShare">0 to 1; cactus on sand, up to <see cref="PlantPalette.CactusTallest"/> tall.</param>
 /// <param name="LilyShare">0 to 1; lily rafts over open still water; lava floats none.</param>
 /// <param name="MushroomShare">0 to 1; mushrooms on podzol and mycelium, two in three brown.</param>

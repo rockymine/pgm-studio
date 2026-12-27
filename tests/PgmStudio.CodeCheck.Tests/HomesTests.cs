@@ -127,4 +127,31 @@ public sealed class HomesTests
         await Assert.That(hits.Where(hit => hit.Rule == CodeShape.MaskFolder).Select(hit => hit.File))
             .IsEquivalentTo(new[] { "src/PgmStudio.Build/Overlay/Strayed.cs" });
     }
+
+    [Test]
+    public async Task A_catalogue_row_built_or_read_outside_its_folder_is_refused_and_the_shared_readings_are_not()
+    {
+        static string Type(string folder, string name) => $"namespace PgmStudio.Build.Recipes.{folder};\npublic static class {name} {{ }}\n";
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/PgmStudio.Build.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />"),
+            ("src/PgmStudio.Build/Recipes/Walls/WallRecipe.cs", Type("Walls", "WallRecipe")),
+            ("src/PgmStudio.Build/Recipes/Walls/WallSite.cs", Type("Walls", "WallSite")),
+            ("src/PgmStudio.Build/Recipes/Trees/TreeRecipe.cs", Type("Trees", "TreeRecipe")),
+            ("src/PgmStudio.Build/Place/RecipeCatalogue.cs", """
+                namespace PgmStudio.Build.Place;
+                public static class RecipeCatalogue
+                {
+                    static readonly object[] Built =
+                    [
+                        new(PieceKinds.Wall, Build: RecipeBuild.By<W>(WallRecipe.Build), Reads: WallSite.Read),
+                        new(PieceKinds.Marker, Build: RecipeBuild.By<W>(WallRecipe.Build), Reads: SiteReadings.OnRoomFloor),
+                        new(PieceKinds.Tree, Build: RecipeBuild.By<T>(TreeRecipe.Build), Reads: WallSite.Read),
+                    ];
+                }
+                """));
+        var hits = new Homes().Find(fixture.Read()).Hits;
+
+        await Assert.That(hits.Where(hit => hit.Rule == CodeShape.RecipeFolder).Select(hit => hit.Member))
+            .IsEquivalentTo(new[] { "Marker", "Tree" });
+    }
 }
