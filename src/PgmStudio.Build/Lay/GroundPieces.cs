@@ -170,7 +170,7 @@ public static class GroundPieces
         var tops = TerrainBuilder.SurfaceTops(columns);
         foreach (var ((layer, x, z), spans) in TerrainBuilder.SpansOf(columns, ofLayer.Keys.ToHashSet()))
         {
-            if (spans.Max(span => TerrainBuilder.SurfaceOver(span.Top)) < tops[(x, z)]) continue;
+            if (ofLayer[layer].Kind == PieceKinds.Enclosure && spans.Max(span => TerrainBuilder.SurfaceOver(span.Top)) < tops[(x, z)]) continue;
             if (!at.TryGetValue((x, z), out var here)) at[(x, z)] = here = [];
             here.Add(new ColumnPiece(ofLayer[layer],
                 spans.Aggregate(default(CourseSet), (held, span) => held.Union(CourseSet.Span(span.Floor, span.Top - 1)))));
