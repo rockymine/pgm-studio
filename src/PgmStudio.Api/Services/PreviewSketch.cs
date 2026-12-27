@@ -20,8 +20,7 @@ internal static class PreviewSketch
     /// <summary>Whether the posted body states layers of its own.</summary>
     public static bool StatesLayers(string posted) => JsonNode.Parse(posted) is JsonObject root && root["layers"] is not null;
 
-    /// <summary>The layout to build: without layers it gets ground, and its props lose <c>height</c> and <c>layer</c>.
-    /// Each prop that loses one is answered as a complaint.</summary>
+    /// <summary>The layout to build, with ground where it states no layers, and what was left out.</summary>
     public static (string Layout, ColumnRect? Grass, IReadOnlyList<Finding> LeftOut) Of(string posted)
     {
         var root = JsonNode.Parse(posted) as JsonObject ?? throw new JsonException("the body is not an object");

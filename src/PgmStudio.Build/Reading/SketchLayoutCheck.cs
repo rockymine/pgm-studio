@@ -483,8 +483,7 @@ public static class SketchLayoutCheck
         return found;
     }
 
-    /// <summary>Every add that shares a course with a subtract on another layer, or drawn before it on its own.
-    /// Of a subtract on another layer only the courses where its own layer holds ground count.</summary>
+    /// <summary>Every add over a subtract, asked on another layer only where that layer holds ground.</summary>
     public static List<AddOverSubtract> AddsOverSubtracts(SketchLayout? state)
     {
         var subtracts = new List<Cut>();
@@ -534,8 +533,6 @@ public static class SketchLayoutCheck
         return found;
     }
 
-    /// <summary>Whether a course of <paramref name="span"/> lies where <paramref name="subtract"/> takes ground
-    /// its own layer had drawn before it.</summary>
     private static bool CutsGround(Cut subtract, Column cell, (int Floor, int Top) hole, (int Floor, int Top) span,
         List<Cut> adds) =>
         adds.Any(ground => ground.Layer == subtract.Layer && ground.Index < subtract.Index

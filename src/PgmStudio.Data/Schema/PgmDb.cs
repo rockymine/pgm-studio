@@ -94,22 +94,7 @@ public sealed class PgmDb : DataConnection
     public ITable<BiomePatternRow> BiomePatterns => this.GetTable<BiomePatternRow>();
     public ITable<RoomStyleStoreyRow> RoomStyleStoreys => this.GetTable<RoomStyleStoreyRow>();
 
-    /// <summary>
-    /// Run <paramref name="write"/> as one unit: either everything it writes lands or none of it does.
-    ///
-    /// <para>The studio replaces rather than patches — a document, a map's features and an artifact are each
-    /// stored by deleting what is there and writing what was posted — so a fault between the two halves
-    /// leaves a map with its old state gone and its new state half written, which no read can tell from a
-    /// map that was authored that way.</para>
-    ///
-    /// <para><b>Nesting joins rather than fails.</b> A connection carries one transaction and
-    /// <see cref="DataConnection.BeginTransactionAsync"/> throws on a second, but one writer legitimately
-    /// calls another over the same connection — a finished sketch writes its feature rows and its artifacts
-    /// through two of them — so the outermost call owns the boundary and an inner one runs inside it.</para>
-    ///
-    /// <para>A write the database ends with a deadlock is run again, three times at most, so <paramref name="write"/>
-    /// must be safe to run again after a rollback. An inner one is never run again: the outermost call is.</para>
-    /// </summary>
+    /// <summary>Runs <paramref name="write"/> in one transaction, up to three times on a deadlock.</summary>
     public async Task InOneWriteAsync(Func<Task> write, CancellationToken ct = default)
     {
         if (Transaction is not null) { await write(); return; }
