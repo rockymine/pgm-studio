@@ -52,6 +52,9 @@ public sealed class RoofField
     /// <summary>Whether the ridge runs along x, so the slopes are taken across z.</summary>
     public bool RidgeAlongX { get; }
 
+    /// <summary>The way its ridge runs, as a log is laid along it.</summary>
+    public int RidgeRun => RidgeAlongX ? GridBoundary.RunAlongX : GridBoundary.RunAlongZ;
+
     /// <summary>The two sides the slopes come down to.</summary>
     internal IReadOnlyList<Side> AcrossRidge => RidgeAlongX ? [Side.North, Side.South] : [Side.West, Side.East];
 

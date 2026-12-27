@@ -31,6 +31,8 @@ public static class PaintRuleFields
 
     private static readonly string[] Span = ["from", "to"];
 
+    private static readonly string[] Walls = [StampParts.Wall, StampParts.Head, StampParts.Post, StampParts.Bay, StampParts.Beam, StampParts.Gable];
+
     private static readonly IReadOnlyDictionary<string, string[]> PartsOf = new Dictionary<string, string[]>
     {
         [PieceKinds.House] = StampParts.OfHouse,
@@ -373,8 +375,8 @@ public static class PaintRuleFields
         foreach (var (rule, takes, parts) in new (string Rule, BlockOf Takes, string[]? Parts)[]
         {
             (HouseStyleRules.OreMaterial, HouseStyleFields.NoOre, null),
-            (HouseStyleRules.SurfacingWall, HouseStyleFields.NoSurfacing, [StampParts.Wall, StampParts.Gable, StampParts.PostAndBeam]),
-            (HouseStyleRules.SnowAndIce, HouseStyleFields.NoFrozen, [StampParts.Wall, StampParts.Gable, StampParts.PostAndBeam, StampParts.Roof, StampParts.Porch]),
+            (HouseStyleRules.SurfacingWall, HouseStyleFields.NoSurfacing, Walls),
+            (HouseStyleRules.SnowAndIce, HouseStyleFields.NoFrozen, [.. Walls, StampParts.Roof, StampParts.Verge, StampParts.Canopy, StampParts.CanopyVerge, StampParts.PorchPost, StampParts.Rail]),
             (HouseStyleRules.GlowstoneLight, HouseStyleFields.NoBareLight, null),
         })
             yield return new FieldRow<SketchLayout, IReadOnlyList<(int Id, int Data)>?>(Layout, "paint[].material", "block", rule, Severity.Complaint, takes,

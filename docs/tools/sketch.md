@@ -2217,11 +2217,20 @@ ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it a
 to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.
 
 **`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
-record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, `gable`, `porch` and `wayUp`. A rule that
-names no house leaves every house out by itself. A `height` mask of such a rule counts courses up from the house's
+record, listed below. A rule that names no house leaves every house out by itself. A `height` mask of such a rule counts courses up from the house's
 floor, which is 0, as in a style's own `paint`. A material that goes by height, such as `banded` with the axis
 `height` or `wallDiagonal`, counts from that floor too. With a `side` the mask looks at the house from outside, so a yard of
 gravel is `of` the house, `around`, `within` 3 and `depth` 1.
+
+| Parts of a house | |
+|---|---|
+| `foundation`, `footing` | the plate it stands on, and the course round it |
+| `floor`, `border`, `inlay` | the floor inside the walls, its rings along them and its middle |
+| `wall`, `head`, `gable` | the wall of a storey, the course that closes it, and the wall over the last storey |
+| `post`, `bay`, `beam` | the posts at the corners, the posts between them, and the beam ends past the corners |
+| `window`, `gableWindow`, `door`, `wayUp` | the openings and the ladder |
+| `roof`, `verge` | the roof, and its edge with a capped ridge |
+| `canopy`, `canopyVerge`, `porchPost`, `rail` | the roof of a porch, its edge, its posts and its rail |
 
 Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
@@ -2234,8 +2243,8 @@ cloud, and what a recipe states. The lowest course of a tree or a boulder is its
 Example: [`paint-on-things`](../examples/sketch/paint-on-things.json).
 
 **A rule that names a placed thing is laid after everything stands, and so is every rule below it.** A `label` of `path`
-has to stand above the first such rule. Whole blocks take the material; a stair or a slab takes the same form of it
-and stays where there is none. Such a rule states no `slope` and no `depth`, and the bans of a house style hold for its
+has to stand above the first such rule. Whole blocks take the material, and every other block keeps its kind and the way it lies. A stair or a slab takes the
+same form of the material, a pane takes a pane, a fence a fence and a door a door; one the material has no form for stays. Such a rule states no `slope` and no `depth`, and the bans of a house style hold for its
 material on a house. Goals, spawns, chests, defence walls and lines are no such thing.
 
 **`of` `ground` with `parts` paints those parts of the themed ground.** The words are `rim`, `surface`, `wall` and `fill`,
@@ -2563,7 +2572,7 @@ one undo step, so an unwanted one is taken back with `mod+z` or by pressing the 
 **A building prop states one or more touching rectangles, and what each one is.** Its `wings` field is a list
 of entries — `corners`, the two opposite corners a drag always stored, and an optional `spec` holding
 everything the wing states about itself — and `HouseProp.Plan()` composes them into a `BuildingPlan`
-(`src/PgmStudio.Build/Place/Houses/BuildingPlan.cs`) — **one or more touching rectangles**, the same shape `HouseStamper`
+(`src/PgmStudio.Build/Recipes/Houses/BuildingPlan.cs`) — **one or more touching rectangles**, the same shape `HouseStamper`
 has always taken. An L, a T or a U is therefore one house under one style rather than two standing beside each
 other: the outline is walked as a single landmass, so an L answers six runs of wall and a T eight, a wall ends
 wherever the building turns, and the cell where two wings meet is an inner corner carrying a post of its own.

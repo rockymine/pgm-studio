@@ -226,7 +226,7 @@ public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Sl
 
     /// <inheritdoc/>
     public override TerrainMaterial? Pick(in BucketContext ctx) =>
-        WallStripes.Pick(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y, Slope));
+        WallStripes.Pick(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y - ctx.Floor, Slope));
 
     public bool Equals(WallDiagonalMaterial? other) =>
         other is not null && Slope == other.Slope && Runs.SequenceEqual(other.Runs);
