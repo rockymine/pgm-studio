@@ -71,7 +71,7 @@ public static class HousePaint
         BucketContext context, Turn turn)
     {
         if (there.Id == Blocks.Air || !Mask.AllHold(masks, in position)) return null;
-        var (id, data) = rule.Material.Resolve(context);
+        var (id, data) = rule.Material!.Resolve(context);
         data = BlockGeometry.Turned(id, data, turn);
         if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full)) return (id, data);
         if (Blocks.Is(there.Id, there.Data, BlockTag.Stair) && Blocks.StairOf(id, data) is { } stair) return (stair, there.Data);

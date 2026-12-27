@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>A material laid over the top courses of the ground wherever every condition holds, except on a shape stating its own.</summary>
+/// <summary>A material laid on the ground, or a biome given to it, wherever every condition holds.</summary>
 public sealed class PaintRuleJson
 {
     /// <summary>What the list names the rule by, unique in the document.</summary>
@@ -20,6 +20,10 @@ public sealed class PaintRuleJson
 
     /// <summary>What it lays: a terrain material, in the form a shape's <c>material</c> takes.</summary>
     [JsonPropertyName("material")] public JsonElement? Material { get; set; }
+
+    /// <summary>The biome its columns take, in the form of the biome of the map; absent, they keep the map's.</summary>
+    [JsonPropertyName("biome"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Biome { get; set; }
 
     /// <summary>The ground it lays on; absent, all ground whose shape states no material.</summary>
     [JsonPropertyName("outline"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

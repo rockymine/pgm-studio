@@ -167,7 +167,7 @@ each connected patch of it with fewer columns. A rule `of` a house is a step of 
 blocks, laid after the houses with every rule after it; the house's record takes the painted blocks, so it still stands
 whole. The floor inside a house's walls is recorded as `floor` whether a surface is laid over the foundation or not.
 
-**The biome is a step that holds no block.** `biome:biome#0` says that the map states a biome field and that it was laid.
+**The biome is a step that holds no block.** `biome:biome#0` says that the map or a paint rule states a biome and that it was laid.
 The biomes themselves are in the region files, one for each column.
 
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
