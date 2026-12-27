@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -8,23 +9,22 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// DR-STEEP: a boulder standing on a face rather than on ground. The slope is read off the surface map with
-/// the same gradient the paint is banded by, and the angle it is judged against is the one the theme painting
-/// that cell states — handed to the pass by whoever resolved the paint, so a fixture that resolves none is not
-/// asked at all.
+/// The studio's placement line that keeps a boulder off steep ground: at most 60 degrees at every column it stands on,
+/// read with the same gradient the paint is banded by.
 /// </summary>
 public sealed class RockOnAFaceTests
 {
-    /// <summary>A hillside falling one block per cell across <paramref name="fall"/> — about 45° where it
-    /// falls, level on the shelf either side of it.</summary>
-    private static (VoxelWorld World, Dictionary<Column, int> Top) Hillside(int fall)
+    private const string Line = "boulder off steep ground";
+
+    /// <summary>A shelf <paramref name="shelf"/> high that drops to 8 east of <c>x</c> 31.</summary>
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Ledge(int shelf = 20)
     {
         var world = new VoxelWorld();
         var top = new Dictionary<Column, int>();
         for (var z = 0; z < 60; z++)
         for (var x = 0; x < 60; x++)
         {
-            var height = 8 + Math.Clamp(fall - Math.Max(0, x - 20), 0, fall);
+            var height = x <= 31 ? shelf : 8;
             for (var y = 0; y < height; y++) world.SetBlock(x, y, z, Blocks.Stone);
             top[(x, z)] = height;
         }
@@ -32,89 +32,69 @@ public sealed class RockOnAFaceTests
     }
 
     private static DressingContext Context(
-        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, int? cliff)
-        => new(top, props, Fold.None,
-               SteepAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, IReadOnlyList<PlacementRuleJson>? lines = null)
+        => new(top, props, Fold.None, Lines: lines);
 
     private static Finding? Steep(DressingPlacement placed) =>
-        placed.Declined?.FirstOrDefault(finding => finding.Rule == DressingRules.BoulderOnAFace);
+        placed.Declined?.FirstOrDefault(finding => finding.Name == Line);
+
+    private static BoulderProp Crag(int x, BoulderForm form = BoulderForm.Round, int? course = null) =>
+        new() { Id = "crag", X = x, Z = 30, Seed = 3, Height = course is { } y ? new Height.Absolute(y) : null, Style = new BoulderStyle { Form = form, Size = 3 } };
 
     [Test]
-    public async Task A_rock_on_the_face_is_named_with_the_angle_measured_and_the_angle_the_theme_calls_a_face()
+    public async Task A_boulder_with_one_column_on_a_face_is_refused_though_its_middle_lies_flat()
     {
-        var (world, top) = Hillside(fall: 30);
-        // Mid-fall, where the ground drops a block a cell.
-        var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3 }], cliff: 30));
+        var (world, top) = Ledge();
+        await Assert.That(SurfaceGradient.Degrees(top, 29, 30)).IsLessThan(SurfaceGradient.Level);
+
+        var placed = Decorator.Decorate(world, Context(top, [Crag(29)]));
 
         var finding = Steep(placed);
         await Assert.That(finding).IsNotNull();
-        await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("boulder off the steep band fails boulder site 0 of crag");
-        await Assert.That(finding.Message).Contains("the ground at (30, 30) is inclined 45 degrees, at most 29");
-        await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "crag" });
+        await Assert.That(finding!.Severity).IsEqualTo(Severity.Decline);
+        await Assert.That(finding.Rule).IsEqualTo(DressingRules.BoulderOnAFace);
+        await Assert.That(finding.Message).Contains("its slope mask does not hold at (");
+        await Assert.That(placed.Boulders).IsEqualTo(0);
     }
 
-    /// <summary>A complaint, not a decline: a rock on a hillside reads badly and builds fine, so the world
-    /// keeps it and the author is told where it is.</summary>
     [Test]
-    public async Task The_rock_is_still_in_the_world()
+    public async Task A_line_of_the_map_with_the_same_id_lets_it_stand()
     {
-        var (world, top) = Hillside(fall: 30);
-        var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3 }], cliff: 30));
+        var (world, top) = Ledge();
 
-        await Assert.That(Steep(placed)).IsNotNull();
-        await Assert.That(placed.Boulders).IsEqualTo(1);
-    }
-
-    /// <summary>The shelf at the top of the fall is level ground and holds a rock.</summary>
-    [Test]
-    public async Task A_rock_on_the_flat_says_nothing()
-    {
-        var (world, top) = Hillside(fall: 30);
-        var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "erratic", X = 8, Z = 30, Seed = 3 }], cliff: 30));
+        var placed = Decorator.Decorate(world, Context(top, [Crag(29)],
+            [new PlacementRuleJson { Id = Line, For = [PieceKinds.Boulder] }]));
 
         await Assert.That(Steep(placed)).IsNull();
         await Assert.That(placed.Boulders).IsEqualTo(1);
     }
 
-    /// <summary>The board states the angle, so the same ground is a face or is not depending on where the
-    /// theme painting it cut its bands. A hillside a theme still calls meadow holds a rock.</summary>
     [Test]
-    public async Task The_same_hillside_is_judged_by_the_angle_its_own_theme_states()
+    public async Task A_line_of_the_map_with_the_same_id_states_its_own_angle_and_stays_the_studios_rule()
     {
-        var (world, top) = Hillside(fall: 30);
-        BoulderProp rock() => new() { Id = "crag", X = 30, Z = 30, Seed = 3 };
+        PlacementRuleJson[] lines = [new() { Id = Line, For = [PieceKinds.Boulder], Masks = [new PaintMaskJson { Kind = MaskKinds.Slope, To = 80 }] }];
+        var (gentle, gentleTop) = Slope(70);
+        var (sheer, sheerTop) = Ledge(200);
+        var (aloft, aloftTop) = Ledge(200);
 
-        await Assert.That(Steep(Decorator.Decorate(world, Context(top, [rock()], cliff: 30)))).IsNotNull();
+        var stands = Decorator.Decorate(gentle, Context(gentleTop, [Crag(30)], lines));
+        var refused = Decorator.Decorate(sheer, Context(sheerTop, [Crag(29)], lines));
+        var stated = Decorator.Decorate(aloft, Context(aloftTop, [Crag(29, course: 210)], lines));
 
-        var (second, secondTop) = Hillside(fall: 30);
-        await Assert.That(Steep(Decorator.Decorate(second, Context(secondTop, [rock()], cliff: 80)))).IsNull();
+        await Assert.That(stands.Boulders).IsEqualTo(1);
+        await Assert.That(Steep(refused)!.Rule).IsEqualTo(DressingRules.BoulderOnAFace);
+        await Assert.That(Steep(stated)).IsNull();
+        await Assert.That(stated.Boulders).IsEqualTo(1);
     }
 
-    /// <summary>A caller that resolved no paint — a preview, a fixture — states no angle, and ground with no
-    /// cliff stated has none to be on.</summary>
     [Test]
-    public async Task A_board_whose_paint_nobody_resolved_is_not_asked()
+    public async Task A_boulder_on_a_stated_course_is_not_asked()
     {
-        var (world, top) = Hillside(fall: 30);
-        var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3 }], cliff: null));
+        var (world, top) = Ledge();
+
+        var placed = Decorator.Decorate(world, Context(top, [Crag(29, course: 26)]));
 
         await Assert.That(Steep(placed)).IsNull();
-    }
-
-    /// <summary>The reading is the gradient the paint itself is banded by, so a rule and a band cannot
-    /// disagree about how steep one cell is.</summary>
-    [Test]
-    public async Task The_angle_is_the_one_the_paint_is_banded_by()
-    {
-        var (_, top) = Hillside(fall: 30);
-
-        await Assert.That(SurfaceGradient.Degrees(top, 30, 30)).IsGreaterThanOrEqualTo(30);
-        await Assert.That(SurfaceGradient.Degrees(top, 8, 30)).IsLessThan(SurfaceGradient.Level);
     }
 
     /// <summary>A plane of dirt rising toward +x at <paramref name="degrees"/>.</summary>
@@ -133,33 +113,24 @@ public sealed class RockOnAFaceTests
         return (world, top);
     }
 
-    /// <summary>Ground over 45 degrees is a face whatever the palette says, and a boulder of any form stated
-    /// there is declined rather than stood on it.</summary>
     [Test]
-    public async Task A_rock_on_ground_steeper_than_45_degrees_is_declined()
+    public async Task A_rock_of_any_form_on_ground_of_70_degrees_is_refused()
     {
         foreach (var form in Enum.GetValues<BoulderForm>())
         {
-            var (world, top) = Slope(50);
-            var placed = Decorator.Decorate(world, Context(top,
-                [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = form } }],
-                cliff: null));
+            var (world, top) = Slope(70);
+            var placed = Decorator.Decorate(world, Context(top, [Crag(30, form)]));
 
-            var finding = Steep(placed);
-            await Assert.That(finding).IsNotNull();
-            await Assert.That(finding!.Severity).IsEqualTo(Severity.Decline);
-            await Assert.That(finding.Message).Contains("degrees, at most 45");
+            await Assert.That(Steep(placed)).IsNotNull();
             await Assert.That(placed.Boulders).IsEqualTo(0);
         }
     }
 
     [Test]
-    public async Task A_rock_on_45_degrees_stands()
+    public async Task A_rock_on_50_degrees_stands()
     {
-        var (world, top) = Slope(45);
-        var placed = Decorator.Decorate(world, Context(top,
-            [new BoulderProp { Id = "crag", X = 30, Z = 30, Seed = 3, Style = new BoulderStyle { Form = BoulderForm.Round } }],
-            cliff: null));
+        var (world, top) = Slope(50);
+        var placed = Decorator.Decorate(world, Context(top, [Crag(30)]));
 
         await Assert.That(Steep(placed)).IsNull();
         await Assert.That(placed.Boulders).IsEqualTo(1);
@@ -175,8 +146,7 @@ public sealed class RockOnAFaceTests
         {
             var (world, top) = Slope(30);
             var placed = Decorator.Decorate(world, Context(top,
-                [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = form, Size = 4 } }],
-                cliff: null));
+                [new BoulderProp { Id = "slab", X = 30, Z = 30, Seed = seed, Style = new BoulderStyle { Form = form, Size = 4 } }]));
             await Assert.That(placed.Boulders).IsEqualTo(1);
 
             var columns = 0;

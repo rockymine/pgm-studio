@@ -16,7 +16,6 @@ namespace PgmStudio.Build;
 /// <param name="IsGoalGround">A goal's ground grown by its clearance, kept free of cover.</param>
 /// <param name="SurfaceByLayer">Each layer's surface tops, where a prop naming the layer seats.</param>
 /// <param name="Waypoints">The points a route is traced between.</param>
-/// <param name="SteepAngleAt">The angle a cell's theme calls steep, by layer and cell.</param>
 /// <param name="StackWater">The modifier stack's water, laid ahead of every prop.</param>
 /// <param name="Held">Whether a block at a course is one no prop writes over.</param>
 /// <param name="DrawnPieces">The sketch's pieces, whose claims hold no ground for spacing.</param>
@@ -30,7 +29,6 @@ public sealed record DressingContext(
     Func<int, int, bool>? IsGoalGround = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
     IReadOnlyList<Column>? Waypoints = null,
-    Func<string?, int, int, int>? SteepAngleAt = null,
     StackedWater? StackWater = null,
     Func<int, int, int, bool>? Held = null,
     IReadOnlySet<PieceId>? DrawnPieces = null,
@@ -64,7 +62,6 @@ public sealed record DressingContext(
         }
         return new DressingContext(terrain.Ground, options.Props, site.Map.Fold,
             DressingScope.GoalGroundAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
-            (layer, x, z) => Materials.SteepAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
             options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions, options.Lines,
             Cover);
     }
