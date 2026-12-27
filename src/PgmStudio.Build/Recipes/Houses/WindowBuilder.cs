@@ -21,7 +21,7 @@ public static class WindowBuilder
     internal static void Cut(HouseBlocks blocks, string part, WindowSeat seat, WindowStyle windows, int floorY)
     {
         foreach (var block in HouseWindows.Cut(seat, windows, floorY))
-            blocks.Set(part, new Column(block.X, block.Z), block.Y, new BlockState(block.Id, block.Data));
+            blocks.SetOak(part, new Column(block.X, block.Z), block.Y, new BlockState(block.Id, block.Data));
     }
 
     private static Func<WallSegment, int, bool>? Hosts(HouseStorey storey, HouseBlocks blocks)

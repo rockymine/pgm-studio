@@ -149,7 +149,7 @@ public sealed class PaintRuleFieldsTests
     public async Task A_ban_is_not_asked_of_a_part_a_mask_leaves_out()
     {
         const string ore = """ "id":78} """;
-        const string walls = """{"kind":"blocks","of":"mill"},{"kind":"blocks","of":"mill","parts":["wall","gable","postAndBeam","roof","porch"],"not":true}""";
+        const string walls = """{"kind":"blocks","of":"mill"},{"kind":"blocks","of":"mill","parts":["wall","head","gable","post","bay","beam","roof","verge","canopy","canopyVerge","porchPost","rail"],"not":true}""";
         var layout = Layout.Replace(""" "id":4} """.Trim(), ore.Trim()).Replace("MASK", walls).Replace("OUTLINE", "");
 
         await Assert.That(FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!)).IsEmpty();

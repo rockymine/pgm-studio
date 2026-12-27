@@ -1977,16 +1977,6 @@ public sealed class HouseStamperTests
                 await Assert.That(world.GetBlock(x, FloorY + 5 + course, 6).Id).IsNotEqualTo(Blocks.Air);
     }
 
-    /// <summary>A material that inks a cell whose ring bends at least <paramref name="Angle"/> degrees, so a
-    /// stamped wall reports the turn it was painted with. It is what <see cref="WallFrameMaterial"/> reads, on
-    /// its own: a frame also inks the courses at the top and bottom of a wall, which would ink every cell here
-    /// and say nothing about the corner.</summary>
-    private sealed record TurnProbe(int Angle) : TerrainMaterial
-    {
-        public override (int Id, int Data) Resolve(in BucketContext ctx)
-            => (ctx.PerimeterTurn >= Angle ? Blocks.Stone : Blocks.Dirt, 0);
-    }
-
     /// <summary>A wall reads the bend at its corners exactly as the terrain beside it reads the same outline —
     /// one walk of one ring, so a building and the plateau it stands on cannot frame differently.
     ///
@@ -2006,15 +1996,8 @@ public sealed class HouseStamperTests
     [Arguments(9, 9, 60)]
     public async Task A_wall_bends_where_the_traced_ring_does(int width, int depth, int angle)
     {
-        var style = new HouseStyle { Wall = RoomPart.Of(new TurnProbe(angle), 5), Post = null };
-        var world = new VoxelWorld();
-        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style);
-
-        // Any course of the wall answers, so a cell the doorway took lower down is still read at the top.
-        var inked = new HashSet<Column>();
-        foreach (var (x, z) in Perimeter(width, depth))
-            for (var y = FloorY + 1; y <= FloorY + style.WallCourses; y++)
-                if (world.GetBlock(x, y, z).Id == Blocks.Stone) inked.Add((x, z));
+        var design = new HouseDesign(new StatedHouse(new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, new HouseStyle()));
+        var inked = Perimeter(width, depth).Where(at => design.PlaceOf(StampParts.Wall, at, FloorY + 1).Turn >= angle);
 
         var ring = GridBoundary.TracePerimeter(Cells(width, depth));
         var expected = GridBoundary.Turns(ring, GridBoundary.CornerWindow)

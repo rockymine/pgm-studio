@@ -1,7 +1,5 @@
-using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Recipes.Houses;
 
@@ -10,68 +8,53 @@ public static class RoofBuilder
 {
     private readonly record struct RoofTop(BlockState Block, bool Slope, BlockState Hung);
 
+    private static readonly BlockState Slab = new(Blocks.WoodenSlab, BlockGeometry.Slab(0, upper: false));
+    private static readonly BlockState HungSlab = new(Blocks.WoodenSlab, BlockGeometry.Slab(0, upper: true));
+
     /// <summary>Lays the roof over every wing.</summary>
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
-        foreach (var column in house.Roof.Columns) Lay(house, blocks, StampParts.Roof, column, house.Body);
+        foreach (var column in house.Roof.Columns) Lay(house, blocks, column, house.Body);
     }
 
     /// <summary>Lays one column of a roof: its whole courses, its top and the block hung under it.</summary>
-    internal static void Lay(HouseDesign house, HouseBlocks blocks, string part, RoofColumn column, BuildingPlan ring)
+    internal static void Lay(HouseDesign house, HouseBlocks blocks, RoofColumn column, BuildingPlan ring)
     {
-        var (at, spot, material, crown) = (column.At, column.Spot, column.Material, column.Crown);
-        var run = spot.Roof.RidgeAlongX ? GridBoundary.RunAlongX : GridBoundary.RunAlongZ;
+        var (at, spot, crown) = (column.At, column.Spot, column.Crown);
         var half = spot.Half;
-        var stair = !half && column.Slab < 0 && house.Style.Roof.InStairs ? StairTop(house, blocks, column) : null;
-        for (var y = column.From; y < crown; y++) blocks.Put(part, at, y, material, ring, run: run);
+        var stair = !half && column.Slab < 0 && house.Style.Roof.InStairs ? StairTop(blocks, column) : null;
+        for (var y = column.From; y < crown; y++) blocks.Put(column.Part, at, y, column.Material, ring, run: spot.Roof.RidgeRun);
         if (crown < column.Lowest) return;
 
-        var slab = half ? SlabOf(house, blocks, column) : default;
-        if (half) blocks.Set(part, at, crown, slab);
-        else if (stair is not { } top) blocks.Put(part, at, crown, material, ring, run: run);
-        else blocks.Set(part, at, crown, top.Block);
+        if (half) blocks.Set(column.Part, at, crown, Slab);
+        else if (stair is not { } top) blocks.Put(column.Part, at, crown, column.Material, ring, run: spot.Roof.RidgeRun);
+        else blocks.Set(column.Part, at, crown, top.Block);
 
-        if (Hung(house, blocks, column, stair, half ? slab : null) is { } hung) blocks.Set(part, at, crown - 1, hung);
+        if (Hung(blocks, column, stair) is { } hung) blocks.Set(column.Part, at, crown - 1, hung);
     }
 
-    private static BlockState? Hung(HouseDesign house, HouseBlocks blocks, RoofColumn column, RoofTop? stair, BlockState? slab)
+    private static BlockState? Hung(HouseBlocks blocks, RoofColumn column, RoofTop? stair)
     {
         var (at, under) = (column.At, column.Crown - 1);
         if (!column.Hangs || column.Spot.Riser != 1 || under < column.Lowest || under <= 0 || !blocks.IsClear(at, under)) return null;
         if (stair is { Slope: false } ridge) return ridge.Hung;
         if (!column.Spot.StepsDown) return null;
-        return stair?.Hung ?? (slab is { } course ? new BlockState(course.Id, course.Data | Blocks.SlabUpperHalf) : null);
+        return stair?.Hung ?? (column.Spot.Half ? HungSlab : null);
     }
 
-    private static RoofTop? StairTop(HouseDesign house, HouseBlocks blocks, RoofColumn column)
+    private static RoofTop? StairTop(HouseBlocks blocks, RoofColumn column)
     {
         var spot = column.Spot;
-        var stair = StairOf(house, blocks, column);
         if ((spot.Upslope ?? spot.RidgePartner) is { } up)
-            return new RoofTop(new(stair, BlockGeometry.Stair(up)), spot.Upslope is not null,
-                new(stair, BlockGeometry.Stair(up.Opposite(), upsideDown: true)));
-        return spot.OnRidge && CutSlab(blocks, column) is { } slab
-            ? new RoofTop(slab, false, new(stair, BlockGeometry.Stair(spot.NearerEnd.Opposite(), upsideDown: true)))
-            : null;
+            return new RoofTop(Stair(up), spot.Upslope is not null, Stair(up.Opposite(), upsideDown: true));
+        return spot.OnRidge && IsCut(blocks, column) ? new RoofTop(Slab, false, Stair(spot.NearerEnd.Opposite(), upsideDown: true)) : null;
     }
 
-    private static int StairOf(HouseDesign house, HouseBlocks blocks, RoofColumn column)
-    {
-        if (IsBody(house, column.Material)) return house.Style.Roof.Stair;
-        var block = blocks.Resolve(column.Material, column.At, column.Crown);
-        return Blocks.StairOf(block.Id, block.Data) ?? house.Style.Roof.Stair;
-    }
+    private static BlockState Stair(Side toward, bool upsideDown = false) => new(Blocks.OakStairs, BlockGeometry.Stair(toward, upsideDown));
 
-    private static BlockState SlabOf(HouseDesign house, HouseBlocks blocks, RoofColumn column) =>
-        (IsBody(house, column.Material) ? null : CutSlab(blocks, column))
-        ?? new BlockState(column.Slab, BlockGeometry.Slab(house.Style.Roof.SlabData, upper: false));
-
-    private static BlockState? CutSlab(HouseBlocks blocks, RoofColumn column)
+    private static bool IsCut(HouseBlocks blocks, RoofColumn column)
     {
         var block = blocks.Resolve(column.Material, column.At, column.Crown);
-        return Blocks.SlabOf(block.Id, block.Data) is { } slab ? slab : null;
+        return Blocks.SlabOf(block.Id, block.Data) is not null;
     }
-
-    private static bool IsBody(HouseDesign house, TerrainMaterial material) => ReferenceEquals(material, house.Style.Roof.Body);
-
 }

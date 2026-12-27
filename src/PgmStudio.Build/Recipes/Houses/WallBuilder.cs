@@ -12,7 +12,7 @@ public static class WallBuilder
         {
             if (storey.PostAt(at, course) is not null) continue;
             var y = storey.FloorY + course;
-            if (storey.Style.IsHead(course)) blocks.Put(StampParts.Wall, at, y, storey.Style.Head!, storey.Plan);
+            if (storey.Style.IsHead(course)) blocks.Put(StampParts.Head, at, y, storey.Style.Head!, storey.Plan);
             else blocks.PutCourse(StampParts.Wall, at, y, storey.Wall, course - 1, storey.Plan);
         }
     }
