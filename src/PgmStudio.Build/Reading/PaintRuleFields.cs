@@ -143,7 +143,7 @@ public static class PaintRuleFields
                         (_, mask) => mask is { Of: PieceKinds.Enclosure, Side: null or MaskSides.At } ? [mask.Of] : []),
                     NamesAt(path, layout => OfTheGround(layout).Where(entry => !entry.Grows), "of", "id", SketchRules.NamesNothing, new StatedId(),
                         (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => Sought(layout).ToHashSet(StringComparer.Ordinal)),
-                    NamesAt(path, layout => OfTheGround(layout).Where(entry => entry.Grows), "of", "id", SketchRules.NamesNothing, new StatedId(),
+                    NamesAt(path, layout => OfTheGround(layout).Where(entry => entry.Grows), "of", "id or rule", SketchRules.NamesNothing, new StatedId(),
                         (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => [.. Sought(layout), .. Growing(layout).Select(rule => rule.Rule.Id)]),
                     NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [IsWord(mask) ? null : mask.Of], layout => [.. Sought(layout), .. Paintable(layout).Where(thing => thing.Thing.Kind != PieceKinds.House).Select(thing => thing.Id)]),
                     new FieldRow<SketchLayout, string?>(Layout, $"{path}.of", "id", SketchRules.NamesNothing, Severity.Complaint, new TextThat("renamed: `of` reads this word as the kind or the place, never as the id", _ => false),
