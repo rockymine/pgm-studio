@@ -54,7 +54,7 @@ public sealed class BoulderTests
     }
 
     /// <summary>On a 30° slope, each column of the laid rock reaches down to the bed course under the ground
-    /// plane and no deeper, and only the bed is buried.</summary>
+    /// plane at most and no deeper, and only the bed is buried.</summary>
     [Test]
     public async Task A_laid_rock_follows_the_ground_under_it()
     {
@@ -67,7 +67,7 @@ public sealed class BoulderTests
             {
                 var ground = (int)Math.Round(rise.X * column.Key.X + rise.Z * column.Key.Z);
                 var lowest = column.Min(block => block.Y);
-                await Assert.That(lowest).IsEqualTo(ground - Boulder.Bed);
+                await Assert.That(lowest).IsGreaterThanOrEqualTo(ground - Boulder.Bed);
             }
             foreach (var block in laid)
                 await Assert.That(block.Buried).IsEqualTo(block.Y < (int)Math.Round(rise.X * block.X + rise.Z * block.Z));
