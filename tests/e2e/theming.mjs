@@ -238,6 +238,12 @@ try {
   checks.add("adding a rule lists it in the sidebar and opens it", await rows().count() === before + 1
     && await page.locator(".workspace-inspector", { hasText: "Paint rule" }).count() === 1,
     `${before} → ${await rows().count()} rows`);
+  const off = () => page.locator(".workspace-inspector .detail-header-badges .stack-row-eye--off").count();
+  const offAtFirst = await off();
+  await page.locator('.workspace-inspector .field:has-text("Biome") select').selectOption({ index: 2 });
+  await page.waitForTimeout(1500);
+  checks.add("a new rule is off until it is given a biome or a material", offAtFirst === 1 && await off() === 0,
+    `off before ${offAtFirst}, after ${await off()}`);
   const halves = () => page.locator(".workspace-inspector .field-grid .field--half").count();
   const bare = await halves();
   await page.locator(".workspace-inspector select", { hasText: "Add a mask" }).selectOption("blocks");

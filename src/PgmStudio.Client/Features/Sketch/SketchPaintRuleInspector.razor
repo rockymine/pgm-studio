@@ -30,6 +30,12 @@
         <SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(rule).StyleId" Block="@SlotOf(rule).Block"
                     Unbound="Choose a material" ValueChanged="Fill" />
       </Field>
+      <Field Label="Biome">
+        <div class="lib-bind">
+          <Select Options="BiomeOptions" Value="@BiomeChoice(rule)" Placeholder="@(rule[Biome] is null ? "The map's" : "Not in library")" PlaceholderValue="0" ValueChanged="SetBiome" />
+          <Button Variant="icon" Icon="library" Href="/library/biomes" Title="Open the biome library" />
+        </div>
+      </Field>
     </Section>
 
     <Section Title="Ground">
@@ -133,14 +139,28 @@
 
     private IReadOnlyList<StyleDto> styles = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
+    private IReadOnlyList<BiomePatternSummary> biomes = [];
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
         var stylesRead = Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         var blocksRead = Library.BlocksAsync();
-        await Task.WhenAll(stylesRead, blocksRead);
-        (styles, blocks) = (stylesRead.Result, blocksRead.Result);
+        var biomesRead = Library.ListAsync<BiomePatternSummary>(LibraryKinds.Biomes);
+        await Task.WhenAll(stylesRead, blocksRead, biomesRead);
+        (styles, blocks, biomes) = (stylesRead.Result, blocksRead.Result, biomesRead.Result);
+    }
+
+    private IReadOnlyList<SelectOption> BiomeOptions =>
+        [new("0", "The map's"), .. biomes.Select(pattern => new SelectOption(pattern.Id.ToString(), pattern.Name))];
+
+    private string BiomeChoice(JsonObject rule) =>
+        (rule[Biome] is { } stated ? biomes.FirstOrDefault(pattern => JsonNode.DeepEquals(JsonNode.Parse(pattern.Params), stated))?.Id : null)?.ToString() ?? "0";
+
+    private Task SetBiome(string value)
+    {
+        var picked = biomes.FirstOrDefault(pattern => pattern.Id.ToString() == value);
+        return Edit(rule => SetPaint(rule, Biome, picked is null ? null : JsonNode.Parse(picked.Params)));
     }
 
     private JsonObject? Rule => Parse(PaintJson).FirstOrDefault(rule => IdOf(rule) == RuleId);
@@ -176,7 +196,7 @@
 
     private async Task Edit(Action<JsonObject> edit) => error = await EditAsync(Handle, PaintJson, RuleId, edit);
 
-    private Task Fill(SlotFill fill) => Edit(rule => rule.SetOrRemove(Material, fill.ToMaterial(styles)));
+    private Task Fill(SlotFill fill) => Edit(rule => SetPaint(rule, Material, fill.ToMaterial(styles)));
 
     private Task EditMask(int at, Action<JsonObject> edit) => Edit(rule => { if (rule[Masks]?[at] is JsonObject mask) edit(mask); });
 

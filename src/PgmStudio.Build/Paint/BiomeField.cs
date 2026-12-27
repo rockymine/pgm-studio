@@ -55,8 +55,8 @@ public sealed record CellBiome(uint Seed, int CellSize, int Jitter, IReadOnlyLis
     public override byte At(int x, int z)
     {
         if (Palette is not { Count: > 0 }) return Biome.Plains;
-        var (gx, gz) = Voronoi.NearestSite(x, z, Seed, Math.Max(1, CellSize), Math.Clamp(Jitter / 100.0, 0, 1));
-        return Palette[(int)(PatternNoise.Hash(gx, gz, Seed) % (uint)Palette.Count)];
+        var draw = new CellField(Seed, Math.Max(1, CellSize), Jitter, Warp: 0).Draw(x, 0, z);
+        return Palette[(int)(draw % (uint)Palette.Count)];
     }
 
     public bool Equals(CellBiome? other) => other is not null
@@ -76,8 +76,7 @@ public sealed record NoiseBiome(uint Seed, int Scale, int Octaves, IReadOnlyList
     public override byte At(int x, int z)
     {
         if (Stops is not { Count: > 0 }) return Biome.Plains;
-        var v = PatternNoise.Field(x, z, Seed, Math.Max(1, Scale), Math.Max(1, Octaves),
-            PatternNoise.NoiseShape.Plain);
+        var v = new NoiseField(Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain).At(x, 0, z);
         return Stops[Math.Clamp((int)(v * Stops.Count), 0, Stops.Count - 1)];
     }
 

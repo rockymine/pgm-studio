@@ -44,7 +44,11 @@ public static class PaintOperations
             {
                 site.BiomeRules.Add(rule);
                 site.BiomeGround.UnionWith(ground.Cells);
-                foreach (var column in ground.Taking(rule)) site.RuledBiomes[column] = biome.At(site.Around.SampleOf(column.X, column.Z));
+                foreach (var column in ground.Taking(rule))
+                {
+                    site.RuledBiomes[column] = biome.At(site.Around.SampleOf(column.X, column.Z));
+                    site.BiomeTaken.Add(rule.Id);
+                }
             }
             if (rule.Material is null) continue;
             var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
@@ -72,6 +76,9 @@ public static class PaintOperations
     {
         var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
         TintColumnsWithoutGround(site);
+        foreach (var rule in site.BiomeRules.Where(rule => !site.BiomeTaken.Contains(rule.Id)))
+            site.Answers.Add(new Finding(SketchRules.DrawsNothing,
+                $"paint rule '{rule.Id}' gives no column its biome", Severity.Complaint, Subjects: [rule.Id]));
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column =>
             site.RuledBiomes.TryGetValue(column, out var ruled) ? ruled : field.At(sampleOf(column.X, column.Z)));
     }
@@ -80,13 +87,17 @@ public static class PaintOperations
     {
         if (site.BiomeRules.Count == 0) return;
         var around = site.Around;
-        var rules = site.BiomeRules.Select(rule => (Field: rule.Biome!, Masks: (IReadOnlyList<Mask>)[.. rule.Masks.Select(mask => mask.Read(around))])).ToList();
+        var rules = site.BiomeRules.Select(rule => (rule.Id, Field: rule.Biome!, Masks: (IReadOnlyList<Mask>)[.. rule.Masks.Select(mask => mask.Read(around))])).ToList();
         foreach (var column in site.World.Columns.Where(column => !site.BiomeGround.Contains(column)))
         {
             var sample = around.SampleOf(column.X, column.Z);
             var position = new MaskPosition(column, sample, 0, Around: around).At(0);
-            foreach (var (field, masks) in rules)
-                if (Mask.AllHold(masks, in position)) site.RuledBiomes[column] = field.At(sample);
+            foreach (var rule in rules)
+            {
+                if (!Mask.AllHold(rule.Masks, in position)) continue;
+                site.RuledBiomes[column] = rule.Field.At(sample);
+                site.BiomeTaken.Add(rule.Id);
+            }
         }
     }
 
