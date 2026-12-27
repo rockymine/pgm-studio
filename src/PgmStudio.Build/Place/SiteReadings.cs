@@ -57,19 +57,6 @@ public static class SiteReadings
     /// <summary>A marker over the build height.</summary>
     public static SiteReading OverBuildHeight(BuildSite site, Piece piece) => At(piece, site.MarkerFloor, piece.Settings!);
 
-    /// <summary>How far the ground falls away under the pad of a control point.</summary>
-    public static SiteReading ControlPoint(BuildSite site, Piece piece)
-    {
-        var point = (ControlPointSettings)piece.Settings!;
-        var pad = GoalRecipes.ControlPoint(point);
-        var level = Placer.FloorOf(site.Log, pad, piece.Placement, site.Terrain.Under(point.Layer))(piece.Placement.Frame.Origin);
-        var ground = GroundOf(site, pad.Footprint.Select(piece.Placement.Frame.ToMap), point.Layer, StandingOn);
-        return new(point with
-        {
-            Falls = [.. pad.Footprint.Select(cell => new ColumnCourse(cell, level - ground.GetValueOrDefault(piece.Placement.Frame.ToMap(cell), level)))],
-        });
-    }
-
     /// <summary>The wall that stands round a score box.</summary>
     public static SiteReading ScoreBox(BuildSite site, Piece piece)
     {

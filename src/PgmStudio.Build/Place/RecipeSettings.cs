@@ -24,13 +24,6 @@ public interface IOnLayer
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
 
-/// <summary>What a control point states.</summary>
-/// <param name="Size">The edge of its pad.</param>
-/// <param name="Shape">The shape of its pad, a <see cref="ControlPointShapes"/> word.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
-/// <param name="Falls">How far the ground falls under each column, once read.</param>
-public sealed record ControlPointSettings(int Size, string Shape, string? Layer = null, IReadOnlyList<ColumnCourse>? Falls = null) : IOnLayer;
-
 /// <summary>What a goal's sky marker states.</summary>
 /// <param name="Color">The colour of its wool.</param>
 /// <param name="Width">Its columns along x.</param>

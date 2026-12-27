@@ -8,24 +8,6 @@ namespace PgmStudio.Build;
 /// <summary>What the goals of a match are built of: monuments, cores, control points, and what is laid with them.</summary>
 public static class GoalRecipes
 {
-    /// <summary>The most courses a control point's skirt follows falling ground down.</summary>
-    public const int MaxSkirt = 8;
-
-    /// <summary>A control point's level clay pad, square or round, the air a player captures it in, and its skirt.</summary>
-    public static Stamp ControlPoint(ControlPointSettings point)
-    {
-        var clay = TeamColours.Dyed(Blocks.StainedClay, ObjectiveDefaults.ControlPointColor);
-        var square = ObjectiveFootprint.Centred(0, 0, point.Size, point.Size);
-        var pad = square.Cells().Select(cell => (Column)cell).Where(cell => point.Shape != ControlPointShapes.Disc
-            || Ellipse.Contains(square.Width / 2.0, cell.Centre[0] - square.CentreX, cell.Centre[1] - square.CentreZ)).ToList();
-        return new Stamp([
-            StampPart.Of(StampParts.Pad, pad.Select(cell => new BlockPlace(cell.X, 0, cell.Z)), clay),
-            StampPart.Of(StampParts.Air, pad.SelectMany(cell => Enumerable.Range(1, ObjectiveDefaults.ControlPointCaptureHeight - 1).Select(y => new BlockPlace(cell.X, y, cell.Z))), Blocks.Air),
-            StampPart.Of(StampParts.Skirt, (point.Falls ?? []).SelectMany(column =>
-                Enumerable.Range(1, Math.Clamp(column.Course, 0, MaxSkirt)).Select(y => new BlockPlace(column.At.X, -y, column.At.Z))), clay),
-        ]);
-    }
-
     /// <summary>A goal's marker in the sky, a box of wool.</summary>
     public static Stamp Marker(MarkerSettings marker) =>
         new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSeat.Size - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);

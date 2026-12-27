@@ -1,0 +1,28 @@
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Build.Recipes.ControlPoints;
+
+/// <summary>What a control point is laid from.</summary>
+public static class ControlPointRecipe
+{
+    /// <summary>The most courses a control point's skirt follows falling ground down.</summary>
+    public const int MaxSkirt = 8;
+
+    /// <summary>A control point's level clay pad, square or round, the air a player captures it in, and its skirt.</summary>
+    public static Stamp Build(ControlPointSettings point)
+    {
+        var clay = TeamColours.Dyed(Blocks.StainedClay, ObjectiveDefaults.ControlPointColor);
+        var square = ObjectiveFootprint.Centred(0, 0, point.Size, point.Size);
+        var pad = square.Cells().Select(cell => (Column)cell).Where(cell => point.Shape != ControlPointShapes.Disc
+            || Ellipse.Contains(square.Width / 2.0, cell.Centre[0] - square.CentreX, cell.Centre[1] - square.CentreZ)).ToList();
+        return new Stamp([
+            StampPart.Of(StampParts.Pad, pad.Select(cell => new BlockPlace(cell.X, 0, cell.Z)), clay),
+            StampPart.Of(StampParts.Air, pad.SelectMany(cell => Enumerable.Range(1, ObjectiveDefaults.ControlPointCaptureHeight - 1).Select(y => new BlockPlace(cell.X, y, cell.Z))), Blocks.Air),
+            StampPart.Of(StampParts.Skirt, (point.Falls ?? []).SelectMany(column =>
+                Enumerable.Range(1, Math.Clamp(column.Course, 0, MaxSkirt)).Select(y => new BlockPlace(column.At.X, -y, column.At.Z))), clay),
+        ]);
+    }
+}
