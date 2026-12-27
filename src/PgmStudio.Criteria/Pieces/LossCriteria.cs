@@ -70,9 +70,9 @@ public static class LossCriteria
     /// <param name="name">The line's id.</param>
     /// <param name="kind">The kind of piece asked.</param>
     /// <param name="part">A part name, or null.</param>
-    /// <param name="toGround">Whether the ground takes it, else another piece.</param>
-    /// <param name="most">The share it may lose.</param>
-    /// <param name="declines">Whether it is refused past that.</param>
+    /// <param name="toGround">True for ground, false for pieces.</param>
+    /// <param name="most">Largest lost share.</param>
+    /// <param name="declines">True to refuse.</param>
     public static Criterion OfLine(string name, string kind, string? part, bool toGround, double most, bool declines)
     {
         var studio = All.FirstOrDefault(row => row.Name == name);
