@@ -154,22 +154,6 @@ public static class SiteReadings
             : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
     }
 
-    /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water or lava.</summary>
-    public static SiteReading Boulder(BuildSite site, Piece piece)
-    {
-        var boulder = (BoulderProp)piece.Settings!;
-        var ground = site.Dressing.Context.GroundFor(boulder);
-        var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
-        var built = BoulderRecipe.Build(settings);
-        var foot = built.Foot;
-        int Bed(Column column) => StandsAt(site, piece, ground, column);
-        int? Lowest(Frame frame) => foot.Select(cell => frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => (int?)Bed(cell)).Min();
-
-        var drawn = boulder.ToFrame();
-        var over = ground.ContainsKey(drawn.Origin) && Lowest(drawn) is { } bedded ? Bed(drawn.Origin) - bedded : 0;
-        return At(piece, (Lowest(piece.Placement.Frame) ?? Placer.NoGround) + over, settings) with { Built = built };
-    }
-
     /// <summary>A cloud at the course it states.</summary>
     public static SiteReading Cloud(BuildSite site, Piece piece)
     {

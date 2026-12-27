@@ -26,8 +26,6 @@ src/PgmStudio.Build/Place/Recipe.cs	-	1
 src/PgmStudio.Build/Place/RecipeCatalogue.cs	-	1
 src/PgmStudio.Build/Place/RecipeOperations.cs	-	1
 src/PgmStudio.Build/Place/RecipeSettings.cs	-	1
-src/PgmStudio.Build/Place/Recipes/BoulderRecipe.cs	-	1
-src/PgmStudio.Build/Place/Recipes/BoulderShapes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/CaveRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ChestRecipes.cs	-	1
 src/PgmStudio.Build/Place/Recipes/CloudRecipe.cs	-	1

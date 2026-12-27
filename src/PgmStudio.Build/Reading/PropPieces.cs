@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Boulders;
 using PgmStudio.Criteria;
 using System.Globalization;
 using PgmStudio.Build.Brushes;

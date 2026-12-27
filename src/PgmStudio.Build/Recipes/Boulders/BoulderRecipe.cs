@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Boulders;
 
 /// <summary>Builds boulders.</summary>
 public static class BoulderRecipe

@@ -3,7 +3,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Boulders;
 
 /// <summary>The parts of the boulder brush (<see cref="Boulder"/>) that make each <see cref="BoulderForm"/>.</summary>
 public static class BoulderShapes

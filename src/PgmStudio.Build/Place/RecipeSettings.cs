@@ -58,12 +58,6 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
 public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
 
-/// <summary>What a boulder is built from.</summary>
-/// <param name="Style">Its form, size and rock.</param>
-/// <param name="Seed">What its lumps are drawn by.</param>
-/// <param name="Rise">How far its ground rises a block along x and z.</param>
-public sealed record BoulderSettings(BoulderStyle Style, uint Seed, (double X, double Z) Rise = default);
-
 /// <summary>What a cloud is built from.</summary>
 /// <param name="Form">How its lobes lie.</param>
 /// <param name="Span">How far its main lobe reaches, in blocks.</param>

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Boulders;
 using PgmStudio.Build.Recipes.Trees;
 using System.Text.Json.Serialization;
 using System.Reflection;
