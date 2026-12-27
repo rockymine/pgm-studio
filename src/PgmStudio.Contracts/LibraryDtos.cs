@@ -363,8 +363,9 @@ public sealed record TreeStyleSummary(
 
 /// <summary>A tree recipe (GET /api/tree-styles/{id}); a seeded row refuses edit and delete (<c>LB6</c>).</summary>
 public sealed record TreeStyleDetail(
-    long Id, string Name, string Form, string? Species, double Height, int[][]? Body = null, TreeCut? Cut = null, bool Seeded = false)
-    : TreeStyleSaveRequest(Name, Form, Species, Height, Body, Cut);
+    long Id, string Name, string Form, string? Species, double Height, int[][]? Body = null, TreeCut? Cut = null, bool Seeded = false,
+    double? Thin = null)
+    : TreeStyleSaveRequest(Name, Form, Species, Height, Body, Cut, Thin);
 
 /// <summary>Where a copied tree was cut: the world it stood in, its foot there, when, and who built it there.
 /// Written by the cutter and carried by no other recipe, so a <c>copied</c> row is one somebody took out of a
@@ -379,29 +380,22 @@ public sealed record TreeStyleDetail(
 /// contributor for its trees.</param>
 public sealed record TreeCut(string World, int X, int Y, int Z, DateTime At, string? Builder = null);
 
-/// <summary>Create or replace a tree recipe — one of <b>two</b> trees, which <paramref name="Form"/> picks. A
-/// <c>template</c> tree is vanilla and reads its species; a <c>copied</c> tree is cut out of a world and reads
-/// only its body. Each form reads only its own fields, so the ones it does not read are inert rather than
-/// wrong.</summary>
+/// <summary>Creates or replaces a tree recipe: a template grown from a species, or a copied tree.</summary>
 /// <param name="Name">What the library lists it under.</param>
 /// <param name="Form">Which tree this is, from <see cref="TreeForms"/>.</param>
-/// <param name="Species">Template only, and required there — the vanilla species, whose row carries the wood, the
-/// canopy profile and the proportions. A copied tree states none, since it is made of the blocks it was cut
-/// with.</param>
-/// <param name="Height">Overall height in blocks, held to 5–40: it scales the species' proportions. Ignored
-/// on a copy, whose height is read off its body.</param>
-/// <param name="Body">Copied only — the tree's blocks as <c>[x, y, z, id, data]</c> rows, offsets from the
-/// foot: the lowest wood block stands at <c>(0, 0, 0)</c> and every block at <c>y 0</c> rests on the ground.
-/// A copied recipe's height is read off the body rather than stated.</param>
-/// <param name="Cut">Copied only, and required there — where the body was cut (<see cref="TreeCut"/>). A
-/// <c>copied</c> save without one is refused <c>DR-COPY</c>.</param>
+/// <param name="Species">The species of a template, required there.</param>
+/// <param name="Height">A template's height in blocks, held to 5 to 40.</param>
+/// <param name="Body">A copy's <c>[x, y, z, id, data]</c> rows, foot at origin.</param>
+/// <param name="Cut">Where a copy was cut, required there (<c>DR-COPY</c>).</param>
+/// <param name="Thin">A template's share of outer leaves left out, 0 to 0.75.</param>
 public record TreeStyleSaveRequest(
     string Name,
     [property: WordSet(typeof(TreeForms))] string Form,
     [property: WordSet(typeof(TreeSpeciesNames))] string? Species,
     double Height,
     int[][]? Body = null,
-    TreeCut? Cut = null);
+    TreeCut? Cut = null,
+    double? Thin = null);
 
 /// <summary>A boulder recipe as the library lists it.</summary>
 /// <param name="Id">The row a placement names once the recipe is pulled into a map's registry.</param>

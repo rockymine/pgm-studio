@@ -175,6 +175,9 @@
           <Field Label="Height" Unit="blocks"><LabelEnd><strong>@($"{heightDraft ?? TreeHeight:0}")</strong></LabelEnd>
             <ChildContent><RangeField Min="5" Max="30" Value="@(heightDraft ?? TreeHeight)"
                    ValueChanged="value => heightDraft = value" OnCommit="SetTreeHeight" /></ChildContent></Field>
+          <Field Label="Thinned" Note="The share of the outer leaves removed."><LabelEnd><strong>@($"{thinDraft ?? TreeThin:0%}")</strong></LabelEnd>
+            <ChildContent><RangeField Min="0" Max="0.75" Step="0.05" Value="@(thinDraft ?? TreeThin)"
+                   ValueChanged="value => thinDraft = value" OnCommit="SetTreeThin" /></ChildContent></Field>
         }
       }
       else if (kind == PieceKinds.Boulder)

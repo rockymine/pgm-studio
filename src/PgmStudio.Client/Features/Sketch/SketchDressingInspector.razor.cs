@@ -146,12 +146,9 @@ public partial class SketchDressingInspector
     private IReadOnlyList<RoomStyleSummary> shells = [];
 
     // ── trees ──────────────────────────────────────────────────────────────────
-    /// <summary>A placement names a recipe in the document's registry. A generated tree's recipe is its species
-    /// and height, so tuning the height pulls the tuned recipe and names that; a hand-built tree's is its
-    /// blocks, picked whole from the library.</summary>
     private IReadOnlyList<TreeStyleSummary> trees = [];
     private bool showAllHandBuilt;
-    private double? heightDraft;
+    private double? heightDraft, thinDraft;
 
     /// <summary>How many hand-built trees show before the rest fold under one button.</summary>
     private const int HandBuiltShown = 9;
@@ -178,6 +175,9 @@ public partial class SketchDressingInspector
     private double TreeHeight => WornRecipe?[TreeFields.Height] is { } height && double.TryParse(height.ToString(), out var value)
         ? value : DefaultTreeHeight;
 
+    private double TreeThin => WornRecipe?[TreeFields.Thin] is { } thin && double.TryParse(thin.ToString(), out var value)
+        ? value : 0;
+
     /// <summary>The library card the placement wears: the species' card for a generated tree, the tree itself
     /// for a hand-built one.</summary>
     private TreeStyleSummary? WornTree => IsGeneratedTree
@@ -188,20 +188,25 @@ public partial class SketchDressingInspector
     private async Task PickTree(TreeStyleSummary tree)
     {
         if (Handle is null) return;
-        heightDraft = null;
+        heightDraft = thinDraft = null;
         if (await Library.DocumentAsync(LibraryKinds.Trees, tree.Id) is not { } json) return;
         if (await Handle.InvokeAsync<string?>("pullRecipe", tree.Name, json) is not { } key) return;
         await Set(PropFields.Style, JsonValue.Create(key));
     }
 
-    private async Task SetTreeHeight(double height)
+    private Task SetTreeHeight(double height) => PullGrownTree(height, TreeThin);
+
+    private Task SetTreeThin(double thin) => PullGrownTree(TreeHeight, thin);
+
+    private async Task PullGrownTree(double height, double thin)
     {
-        heightDraft = null;
+        heightDraft = thinDraft = null;
         if (Handle is null) return;
         var recipe = new JsonObject
         {
             ["kind"] = PieceKinds.Tree, [TreeFields.Species] = TreeSpecies, [TreeFields.Height] = height,
         };
+        if (thin > 0) recipe[TreeFields.Thin] = thin;
         if (await Handle.InvokeAsync<string?>("pullRecipe", TreeSpecies, recipe.ToJsonString()) is not { } key) return;
         await Set(PropFields.Style, JsonValue.Create(key));
     }
@@ -513,6 +518,7 @@ public static class TreeFields
 {
     public const string Species = "species";
     public const string Height = "height";
+    public const string Thin = "thin";
 }
 
 /// <summary>A stated recipe's fields, as the registry states them.</summary>

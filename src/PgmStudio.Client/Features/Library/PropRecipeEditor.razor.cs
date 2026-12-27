@@ -88,7 +88,7 @@ public partial class PropRecipeEditor
             (editingId, draftName) = (detail.Id, detail.Name);
             seeded = detail.Seeded;
             tree = new TreeStyleSaveRequest(
-                detail.Name, detail.Form, detail.Species, detail.Height, detail.Body, detail.Cut);
+                detail.Name, detail.Form, detail.Species, detail.Height, detail.Body, detail.Cut, detail.Thin);
             return;
         }
 

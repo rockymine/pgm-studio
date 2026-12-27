@@ -34,7 +34,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
 
     /// <summary>A row as the dressing document states it: a species, or the blocks of a copied tree as a recipe.</summary>
     public static PropStyle TreeOf(TreeStyleRow row) => TreeForms.Canonical(row.Form) != TreeForms.Copied
-        ? new TreeStyle { Species = TreeSpeciesNames.Canonical(row.Species), Height = row.Height }
+        ? new TreeStyle { Species = TreeSpeciesNames.Canonical(row.Species), Height = row.Height, Thin = row.Thin }
         : RecipeStyle.TreeOf(BodyOf(row.Body), row.CutBuilder is { Length: > 0 } builder ? builder : null,
             row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
                 ? new WorldCut(row.CutWorld, x, y, z, row.CutAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null) : null);
@@ -64,6 +64,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
             Height = copied
                 ? BlockRow.Courses(BlockRow.Of(req.Body))
                 : Math.Clamp(req.Height, 5, 40),
+            Thin = !copied && req.Thin is > 0 and { } thin ? Math.Min(thin, TreeStyle.MaxThin) : null,
             Body = copied && req.Body is { Length: > 0 } ? JsonSerializer.Serialize(req.Body) : "",
             CutWorld = cut?.World,
             CutX = cut?.X,
@@ -91,7 +92,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
 
     public static TreeStyleDetail ToDetail(TreeStyleRow row) => new(
         row.Id, row.Name, TreeForms.Canonical(row.Form), row.Species, row.Height,
-        BodyOf(row.Body)?.Select(cell => cell).ToArray(), CutOf(row), row.SeedKey is not null);
+        BodyOf(row.Body)?.Select(cell => cell).ToArray(), CutOf(row), row.SeedKey is not null, row.Thin);
 
     /// <summary>The cut a row records, or none where it records no world.</summary>
     private static TreeCut? CutOf(TreeStyleRow row) =>

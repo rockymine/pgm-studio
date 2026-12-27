@@ -1072,6 +1072,8 @@ public sealed class TreeStyleRow : ILibraryRow
     /// <summary>Template only — the species it grows as; null on a copied tree, which is made of its body.</summary>
     [Column("species")] public string? Species { get; set; } = "oak";
     [Column("height")] public double Height { get; set; } = 12;
+    /// <summary>Template only: the share of its outer leaves left out (M0153), null for a full crown.</summary>
+    [Column("thin")] public double? Thin { get; set; }
     /// <summary>Copied only — the tree's blocks as the recipe's own JSON (<c>[[x, y, z, id, data], …]</c>,
     /// M0031). Empty on a template, which builds its own from its species.</summary>
     [Column("body"), NotNull] public string Body { get; set; } = "";

@@ -2445,7 +2445,9 @@ height are forty positions and one recipe.
 `species` — oak, birch, spruce, jungle, acacia, dark oak or willow — names its wood, its canopy profile and its
 proportions together, since a notched cone is a spruce, a flat umbrella on a leaning trunk is an acacia and a
 low dome hung with curtains is a willow,
-and neither is a knob setting of the other; `height` scales the lot. A `copied` tree is one an author built by
+and neither is a knob setting of the other; `height` scales the lot. `thin` leaves out that share of the leaves
+with a face on the air, 0 to 0.75, so the crown opens from the outside while its wood and its inner leaves stay; a
+leaf that would be left touching nothing goes with them. A `copied` tree is one an author built by
 hand and cut out of a world, carried as its own `body` of `[x, y, z, id, data]` offsets: it states no species
 and no height, because what it looks like is what was built. Each form reads only its own fields, so the
 others are inert rather than wrong. The sidebar lists the library's trees in two groups, **Generated** (one
