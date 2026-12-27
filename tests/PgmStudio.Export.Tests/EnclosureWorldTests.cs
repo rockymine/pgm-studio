@@ -333,7 +333,7 @@ public sealed class EnclosureWorldTests
           { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
           { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
           { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
-          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "angular", "size": 6, "seed": 6 }],
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "round", "rough": {"share": 0.5}, "size": 6, "seed": 6 }],
           "placement": [{ "id": "boulder off steep ground", "for": ["boulder"] }] },
         "layers"
         """);

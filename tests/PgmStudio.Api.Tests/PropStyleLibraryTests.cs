@@ -54,10 +54,10 @@ public sealed class PropStyleLibraryTests
     public async Task Two_boulder_recipes_stand_as_two_rocks()
     {
         var round = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("a", BoulderForms.Round, 5, Stone)));
-        var angular = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("b", BoulderForms.Angular, 5, Stone)));
+        var outcrop = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("b", BoulderForms.Outcrop, 5, Stone)));
         var cobble = Told(PropStyleLibrary.Turnable(new BoulderStyleSaveRequest("c", BoulderForms.Round, 5, Cobblestone)));
 
-        await Assert.That(angular).IsNotEqualTo(round);
+        await Assert.That(outcrop).IsNotEqualTo(round);
         await Assert.That(cobble).IsNotEqualTo(round);
     }
 

@@ -231,21 +231,17 @@ public static class BoulderForms
     /// <summary>One rounded mass standing on the ground, weathered into broad facets.</summary>
     public const string Round = "round";
 
-    /// <summary>The same mass broken up: angular and heavily weathered.</summary>
-    public const string Angular = "angular";
-
     /// <summary>Wide, flat parts with their middle at the surface: a low outcrop.</summary>
     public const string Outcrop = "outcrop";
 
     /// <summary>Three shrinking stones stacked up.</summary>
     public const string Cairn = "cairn";
 
-    public static readonly string[] All = [Round, Angular, Outcrop, Cairn];
+    public static readonly string[] All = [Round, Outcrop, Cairn];
 
     /// <summary>The name a picker offers each form under.</summary>
     public static string Name(string? form) => Canonical(form) switch
     {
-        Angular => "Angular",
         Outcrop => "Outcrop",
         Cairn => "Cairn",
         _ => "Round",
@@ -254,7 +250,6 @@ public static class BoulderForms
     /// <summary>What each form looks like, in one sentence under its name.</summary>
     public static string Describe(string? form) => Canonical(form) switch
     {
-        Angular => "Broken up and heavily weathered.",
         Outcrop => "Wide flat parts, half in the ground.",
         Cairn => "Three shrinking stones stacked up.",
         _ => "One lumpy rounded mass.",
@@ -265,7 +260,6 @@ public static class BoulderForms
     /// <summary>How rough each form is where a recipe states no <c>rough</c>, as a share of its size.</summary>
     public static double Share(string? form) => Canonical(form) switch
     {
-        Angular => 0.5,
         Outcrop => 0.3,
         Cairn => 0.15,
         _ => 0.25,
