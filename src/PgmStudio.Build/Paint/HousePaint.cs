@@ -36,13 +36,12 @@ public static class HousePaint
         return took;
     }
 
-    /// <summary>Lays the rules of its style on a house that stands, restating its stamp.</summary>
+    /// <summary>Lays the rules of its style on a house that stands.</summary>
     /// <param name="world">The world.</param>
     /// <param name="log">The log.</param>
     /// <param name="around">What the masks look at.</param>
     /// <param name="placed">The house, on its floor.</param>
     /// <param name="house">What it was built from.</param>
-    /// <returns>The blocks laid, in order.</returns>
     public static IReadOnlyList<LaidBlock> LayStyle(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
     {
         var floored = house with { FloorY = ((Height.Absolute)placed.Placement.Height).Y };
