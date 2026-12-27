@@ -64,7 +64,7 @@ public static class HousePaint
             {
                 var there = BlockRead.Of(world, cell.X, y, cell.Z).Block;
                 var position = new MaskPosition(cell, sample, courses.Highest, Around: around).At(y);
-                var context = new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team, house.Plan.HandedArc(place.Arc, front), y - house.FloorY, place.Turn, place.Run) { Sample = sample };
+                var context = new BucketContext(local.X, y - house.FloorY, local.Z, TerrainBucket.Fill, 0, team, house.Plan.HandedArc(place.Arc, front), y - house.FloorY, place.Turn, place.Run) { Sample = sample };
                 if (Over(rule, masks, in position, there, context, carry.Turn) is { } block) blocks.Add(new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data));
             }
         }
@@ -98,7 +98,7 @@ public static class HousePaint
         var stamps = site.Dressing.Stamps;
         var at = stamps.FindIndex(stated => stated.Piece == house);
         if (at < 0) return;
-        var painted = blocks.ToDictionary(block => (block.X, block.Y, block.Z));
+        var painted = blocks.GroupBy(block => (block.X, block.Y, block.Z)).ToDictionary(same => same.Key, same => same.Last());
         stamps[at] = new StatedPiece(house, [.. stamps[at].Blocks
             .Select(block => painted.TryGetValue((block.X, block.Y, block.Z), out var now) ? now : block)
             .Where(block => block.Id != Blocks.Air)]);

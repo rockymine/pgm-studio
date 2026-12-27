@@ -2203,7 +2203,8 @@ ground kinds) counts every piece of it and its copies. A place (`spawn ground`, 
 **`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
 record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, `gable`, `porch` and `wayUp`. A rule that
 names no house leaves every house out by itself. A `height` mask of such a rule counts courses up from the house's
-floor, which is 0, as in a style's own `paint`. With a `side` the mask looks at the house from outside, so a yard of
+floor, which is 0, as in a style's own `paint`. A material that goes by height, such as `banded` with the axis
+`height` or `wallDiagonal`, counts from that floor too. With a `side` the mask looks at the house from outside, so a yard of
 gravel is `of` the house, `around`, `within` 3 and `depth` 1.
 
 Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).

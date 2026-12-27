@@ -70,6 +70,30 @@ public sealed class HousePaintWorldTests
     }
 
     [Test]
+    public async Task Of_two_rules_of_a_style_on_one_block_the_later_wins()
+    {
+        const string wall = """{"kind":"blocks","parts":["wall"]}""";
+        var (plain, twice) = (Built(), Styled(Rule("first", Gravel, wall), Rule("second", Sandstone, wall)));
+        var changed = Changed(plain, twice);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Select(at => Blocks(twice)[at].Id).Distinct()).IsEquivalentTo([Sandstone]);
+    }
+
+    [Test]
+    public async Task A_material_that_goes_by_height_counts_from_the_floor_of_the_house()
+    {
+        const string bands = """
+            {"id":"strata","material":{"kind":"banded","axis":"height","stack":{"bands":[{"material":{"kind":"solid","id":24},"thickness":3},{"material":{"kind":"solid","id":155},"thickness":20}]}},"masks":[{"kind":"blocks","parts":["wall"]}]}
+            """;
+        var (plain, painted) = (Built(), Styled(bands));
+        var floor = House(plain).Min(at => at.Y);
+
+        await Assert.That(floor).IsGreaterThan(3);
+        await Assert.That(Changed(plain, painted).Where(at => Blocks(painted)[at].Id == Sandstone)).IsNotEmpty();
+    }
+
+    [Test]
     public async Task A_rule_that_names_no_house_changes_no_block_of_one()
     {
         var plain = Built();
