@@ -267,11 +267,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   `near` choice from `ModifierIds` alone, while `PaintNearJson` carries `Place`. Add a place picker beside the
   modifier's, fed from the map's places document, writing `near.place` and leaving `near.modifier` empty.
   `docs/tools/sketch.md`.
-- [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
-  (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
-  preview of a house, a chest, a cloud or an object draws the prop and answers zero of everything. The client
-  shows no count; the caller who reads one is an agent on `POST /api/terrain/prop-preview`. `DressingPlacement`
-  already holds those tallies: carry them on the DTO. `docs/tools/sketch.md`.
 - [ ] **WE154 — A chest PGM refills.** A `chest` prop's stacks are written into the world and never
   refilled. PGM's `<lootables>` refills one: `<loot id>` states items the way a kit does, and `<fill loot=…
   filter=… refill-interval=…|refill-trigger=…>` fills every container its filter admits the first time it is

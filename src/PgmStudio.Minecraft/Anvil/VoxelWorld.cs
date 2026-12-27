@@ -208,6 +208,13 @@ public sealed class VoxelWorld : IBlockSource
     public ColumnRect? ChunkBounds => _chunks.Count == 0 ? null
         : ColumnRect.Around(_chunks.Keys.Select(key => new Column(key.Cx, key.Cz))).Scaled(16);
 
+    /// <summary>A new world of the blocks inside <paramref name="box"/> and nothing else.</summary>
+    public VoxelWorld Cut(BlockCuboid box)
+    {
+        var courses = CourseSet.Span(box.MinY, box.LastY);
+        return Cut(box.Footprint.Cells().Select(column => (column, courses)));
+    }
+
     /// <summary>A new world of the blocks at <paramref name="courses"/> and the biomes of their columns, without tile entities.</summary>
     public VoxelWorld Cut(IEnumerable<(Column Column, CourseSet Courses)> courses)
     {

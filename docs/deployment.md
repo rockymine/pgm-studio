@@ -74,20 +74,33 @@ so a checkout someone is working in on the same machine is never moved under the
 `sudo /opt/pgm-studio/bin/deploy.sh [ref]` (default `origin/main`) runs these steps and stops at the first
 that fails:
 
-1. fetch and check out the commit;
-2. publish the API and the migrator into `releases/<commit>`, at low priority because the live studio shares
-   the two cores, and stop the build servers the publish leaves behind (~800 MB idle on a box with no swap);
-3. dump the database to `/var/backups/pgm-studio/pgm_studio-<time>-before-<commit>.sql.gz`, and copy the
-   note pictures it does not hold yet into `/var/backups/pgm-studio/pictures` — a picture is named by its hash
-   and never changes, so the copy only adds, and a picture does not compress, so it rides in no dump;
-4. run `--migrate-only`;
-5. point `/opt/pgm-studio/app` at the release and restart the service;
-6. wait up to 30 s for `/api/health`, and check the served `index.html` carries no unfilled placeholder;
-7. start the Generator's board library fill for this release's composer in the background (below);
-8. keep the three newest releases, install the commit's `tools/deploy/*.sh` into `/opt/pgm-studio/bin`, and
-   record the commit as deployed in `/var/lib/pgm-studio-deploy/deployed`.
+1. remove what no deploy needs (`prune.sh`), and stop without a mark when fewer than 2048 MB are
+   free for the releases, the backups or the database;
+2. fetch and check out the commit, and write its full name into `/var/lib/pgm-studio-deploy/failed`;
+3. publish the API and the migrator into `releases/<commit>.part`, at low priority because the live studio
+   shares the two cores, rename it to `releases/<commit>` once both are whole, and stop the build servers the
+   publish leaves behind (~800 MB idle on a box with no swap);
+4. dump the database to `/var/backups/pgm-studio/pgm_studio-<time>-before-<commit>.sql.gz`, under `.part`
+   until it is complete, and copy the note pictures it does not hold yet into
+   `/var/backups/pgm-studio/pictures` — a picture is named by its hash and never changes, so the copy only
+   adds, and a picture does not compress, so it rides in no dump;
+5. run `--migrate-only`;
+6. point `/opt/pgm-studio/app` at the release and restart the service;
+7. wait up to 30 s for `/api/health`, and check the served `index.html` carries no unfilled placeholder;
+8. start the Generator's board library fill for this release's composer in the background (below);
+9. install the commit's `tools/deploy/*.sh` into `/opt/pgm-studio/bin`, record the commit as deployed in
+   `/var/lib/pgm-studio-deploy/deployed`, and take the mark in `failed` away.
 
-**The board library is composed on the server, after a deploy and behind everything else.** Step 7 starts
+**What `prune.sh` keeps.** Of the releases, the running one and the two newest, and never a `.part` folder. Of
+the dumps a deploy wrote, the 10 newest, the last of each day for two weeks, and the last of each week before
+that. A dump with another name, such as `…-before-reseed-trees.sql.gz`, and the note pictures stay.
+
+**`GET /api/health` says what runs and why the next version does not.** `commit` is the first twelve letters
+of the commit that was built. `deploy` is the line in `/var/lib/pgm-studio-deploy/says` with its time:
+`deployed: <commit>`, `failed: <commit>, <why>` or `waits: <free> MB free, a deploy needs 2048`. It is null
+where the file is missing, and anyone can read it, so no script writes a path into it.
+
+**The board library is composed on the server, after a deploy and behind everything else.** The library step starts
 `PgmStudio.Import --compose-library` from the new release as the transient unit `pgm-studio-library`, as the
 `pgm-studio` user with the studio's environment, at `Nice=19`, a tenth of the default CPU weight and idle I/O,
 so it outlives the deploy and the live studio always has the cores first. It composes only what the running
@@ -96,11 +109,12 @@ running by the release before is stopped first. `journalctl -u pgm-studio-librar
 `docs/tools/generator.md` is what it writes.
 
 **A studio that does not come up is pointed back at the release before it.** The schema stays migrated, since
-a migration is not undone by pointing at older code; the dump from step 3 is what restores it. A lock in
+a migration is not undone by pointing at older code; the dump from the backup step is what restores it. A lock in
 `/var/lib/pgm-studio-deploy` keeps a deploy by hand and the timer's from running at once.
 
-**A failed deploy is not retried until something changes.** Its commit is written to
-`/var/lib/pgm-studio-deploy/failed`, and the timer skips it; the next merge, or `deploy.sh` run by hand after
+**A failed deploy is not retried until something changes.** Its commit stands in
+`/var/lib/pgm-studio-deploy/failed` from before the first write until the last step, so whatever ends the
+script early leaves it there, and the timer skips it. The next merge, or `deploy.sh` run by hand after
 the fix, clears it. `journalctl -u pgm-studio-deploy` is every tick's account, and
 `systemctl list-timers pgm-studio-deploy.timer` says when the next one is.
 
@@ -131,9 +145,9 @@ agent's token acts as the person who issued it.
 ## Limits
 
 - **Backups stay on the machine.** The dumps and the picture copies in `/var/backups/pgm-studio` are taken
-  before each deploy, on the disk the database is on, and nothing takes one nightly; a lost disk loses both. Off-machine dumps are
+  before each deploy and thinned as above, on the disk the database is on, and nothing takes one nightly; a lost disk loses both. Off-machine dumps are
   `RP84`.
-- **A failed deploy tells nobody.** It is in the journal and in `/var/lib/pgm-studio-deploy/failed`, and the
+- **A failed deploy tells nobody.** It is in the journal and in the `deploy` field of `/api/health`, and the
   site keeps running the release before it, but no message goes out; also `RP84`.
 - **One machine is one point of failure.** A deploy restarts the studio, and a request in flight during the
   few seconds it takes is lost.

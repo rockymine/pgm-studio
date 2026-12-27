@@ -86,6 +86,8 @@ span.topbar-crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 .app-footer-brand { color: var(--text-muted); user-select: none; }
 .app-footer-links { display: flex; align-items: center; gap: var(--space-4); }
+.app-footer-version { font-family: var(--font-mono); }
+.app-footer-pending { color: var(--color-warning); }
 .app-footer-link {
   display: inline-flex;
   align-items: center;
