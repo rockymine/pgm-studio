@@ -1,7 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Measures;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using System.Reflection;
 using System.Text.Json.Serialization;
@@ -34,9 +33,6 @@ public abstract record PlacedProp
     /// which storey it meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>How many blocks this kind of prop keeps from a road.</summary>
-    public virtual int RouteStandoff => 0;
-
     /// <summary>Every kind a dressing document names, in the order the codec declares them.</summary>
     public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
 
@@ -44,19 +40,11 @@ public abstract record PlacedProp
     public static string PieceOf(PlacedProp prop) => prop is RecipeProp stated ? stated.Style.Label
         : Declared.First(pair => pair.Value.GetType() == prop.GetType()).Key;
 
-    /// <summary>The standoff a named kind keeps from claimed paving, or null where no such kind is named. The number
-    /// lives on the kind's own type (<see cref="RouteStandoff"/>) and is read off an empty one of it, so
-    /// there is no second table of standoffs to disagree with the rule.</summary>
-    public static int? PavingStandoffOf(string kind) =>
-        Prototypes.TryGetValue(kind, out var prototype) ? prototype.RouteStandoff : null;
-
     private static readonly Dictionary<string, PlacedProp> Declared =
         typeof(PlacedProp).GetCustomAttributes<JsonDerivedTypeAttribute>()
             .Where(derived => derived.TypeDiscriminator is string)
             .ToDictionary(derived => (string)derived.TypeDiscriminator!,
                           derived => (PlacedProp)Activator.CreateInstance(derived.DerivedType)!);
-
-    private static readonly Dictionary<string, PlacedProp> Prototypes = Declared.Values.ToDictionary(PieceOf);
 }
 
 /// <summary>A piece placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
@@ -170,9 +158,6 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     /// <summary>The recipe itself, resolved out of the registry when the document was read — never written,
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
-
-    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks.</summary>
-    public override int RouteStandoff => PropCriteria.RoadLeast;
 }
 
 /// <summary>One placement of a recipe the document states: on the ground, over it, sunk into it or at a course.</summary>
@@ -210,9 +195,6 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
 
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public RecipeStyle Style { get; init; } = new();
-
-    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks of a tree and an object, none for a boulder or a house.</summary>
-    public override int RouteStandoff => Style.Label switch { PieceKinds.Tree or PieceKinds.Object => PropCriteria.RoadLeast, _ => 0 };
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>

@@ -1,0 +1,61 @@
+using PgmStudio.Geom;
+using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Criteria;
+
+/// <summary>Asks the prop criteria of every column at once, before there is a prop to ask.</summary>
+public static class KeptColumns
+{
+    /// <summary>The kinds of prop this answers for: those a criterion asks.</summary>
+    public static readonly string[] Kinds = [.. PropCriteria.All.SelectMany(criterion => criterion.Subject.Only!).Distinct()];
+
+    /// <summary>Each column a prop of one column's footing may not stand on, with the first criterion that refuses it.</summary>
+    /// <param name="space">The build the prop is placed on.</param>
+    /// <param name="kind">The kind of prop.</param>
+    /// <param name="height">The courses it rises over the ground.</param>
+    /// <param name="among">The criteria asked, or null for every prop criterion.</param>
+    public static IReadOnlyDictionary<Column, Criterion> Of(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null)
+    {
+        var kept = new Dictionary<Column, Criterion>();
+        if (space.Surface is not { Count: > 0 } surface) return kept;
+        var stops = Stops(space, kind, height, among);
+        foreach (var column in ColumnRect.Around(surface.Keys).Grown(1).Cells())
+            if (stops(column, GroundAt(surface, column)) is { } criterion) kept[column] = criterion;
+        return kept;
+    }
+
+    /// <summary>The first criterion that refuses a column of a prop standing on a stated ground.</summary>
+    public static Func<Column, int?, Criterion?> Stops(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null)
+    {
+        var surface = space.Surface!;
+        var board = ColumnRect.Around(surface.Keys);
+        var asked = (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).Select(criterion =>
+        {
+            if (criterion.Against is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
+            var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
+            var stands = Columns.Where(board.Grown(criterion.Limits[0].Broken), column => anywhere(column).Holds);
+            var holding = new Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>>();
+            return (criterion, stands.Grown(criterion.Limits[0].Broken, Neighbours.Eight),
+                ground => holding.TryGetValue(ground, out var held) ? held : holding[ground] = space.Holding(against, CourseSet.Span(ground, ground + height - 1)));
+        }).ToList();
+        var known = new Dictionary<(Column, int?), Criterion?>();
+        return (column, ground) =>
+        {
+            if (known.TryGetValue((column, ground), out var before)) return before;
+            foreach (var (criterion, near, held) in asked)
+            {
+                if (held is null) { if (!surface.ContainsKey(column) && board.Contains(column)) return known[(column, ground)] = criterion; continue; }
+                if (ground is not { } bottom || !near!.Contains(column)) continue;
+                var limit = criterion.Limits[0];
+                if (Distance.Across([column], held(bottom), limit.Broken) is { } found && limit.Outside(found.Columns) > 0) return known[(column, ground)] = criterion;
+            }
+            return known[(column, ground)] = null;
+        };
+    }
+
+    private static int? GroundAt(IReadOnlyDictionary<Column, int> surface, Column column) =>
+        surface.TryGetValue(column, out var ground) ? ground
+        : column.Within(1).Cells().Where(surface.ContainsKey).Select(near => (int?)surface[near]).Min();
+}

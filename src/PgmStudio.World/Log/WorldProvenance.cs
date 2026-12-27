@@ -323,10 +323,15 @@ public sealed class WorldProvenance
     }
 
     /// <summary>The record as it stood once <paramref name="step"/> was committed.</summary>
-    public WorldProvenance After(BuildStep step)
+    public WorldProvenance After(BuildStep step) => Of(_steps.Take(step.Index + 1), step.Stage);
+
+    /// <summary>The record of the steps <paramref name="keeps"/> alone, in the order they were committed.</summary>
+    public WorldProvenance Only(Func<BuildStep, bool> keeps) => Of(_steps.Where(keeps), Stage);
+
+    private WorldProvenance Of(IEnumerable<BuildStep> steps, string stage)
     {
-        var record = new WorldProvenance { Stage = step.Stage };
-        foreach (var past in _steps.Take(step.Index + 1)) record.AddStep(past);
+        var record = new WorldProvenance { Stage = stage };
+        foreach (var past in steps) record.AddStep(past);
         var begun = record._steps.Select(past => past.Piece).ToHashSet();
         foreach (var piece in Pieces)
             if (begun.Contains(piece.Id)) record.List(piece);

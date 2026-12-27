@@ -360,7 +360,7 @@ public sealed record ClaimRasterDto(
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
 /// <param name="Kind">The kind of prop the rules were asked for.</param>
-/// <param name="Standoff">The blocks that kind keeps from a route.</param>
+/// <param name="Rise">The courses over the ground the prop was asked at.</param>
 /// <param name="FootprintWidth">The box asked about, across.</param>
 /// <param name="FootprintDepth">The box asked about, down.</param>
 /// <param name="Rows">A digit per cell: <c>1</c> seats, <c>0</c> not, space no ground.</param>
@@ -369,6 +369,6 @@ public sealed record ClaimRasterDto(
 /// <param name="Unasked">The rules the pass still asks of a cell that seats.</param>
 /// <param name="SlopeLimit">The rise across the footprint a building is declined from.</param>
 public sealed record SeatsDto(
-    Bounds2dDto Bounds, int Width, int Height, string Kind, int Standoff,
+    Bounds2dDto Bounds, int Width, int Height, string Kind, int Rise,
     int FootprintWidth, int FootprintDepth, IReadOnlyList<string> Rows, int Seats,
     IReadOnlyList<Vocabulary.Finding> Refused, IReadOnlyList<Vocabulary.Finding> Unasked, int? SlopeLimit);
