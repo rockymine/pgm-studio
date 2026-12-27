@@ -51,8 +51,7 @@ public sealed class DecoratorTests
         Func<int, int, bool>? keptClear = null, FoldMode symmetry = FoldMode.None, double centreX = 0, double centreZ = 0,
         (string Word, Columns Ground)? region = null)
         => new(top, props, new Fold(symmetry, centreX, centreZ),
-               Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null,
-               Cover: keptClear is null ? null : Barring.Columns(cell => keptClear(cell.X, cell.Z)));
+               Regions: (keptClear is null ? region : Kept(keptClear)) is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
     private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
 

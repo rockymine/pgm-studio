@@ -20,7 +20,7 @@ public sealed class PlacedSoFar
     public PlacedSoFar(BuildSite site)
     {
         Site = site;
-        claims = new GroundClaims(site.Log, layer => layer.Length > 0 ? site.SurfaceByLayer?.GetValueOrDefault(layer) : site.Terrain.Ground,
+        claims = new GroundClaims(site.Log, layer => layer.Length > 0 ? site.Terrain.SurfaceByLayer.GetValueOrDefault(layer) : site.Terrain.Ground,
             RulePolicy.Minimal ? 0 : PropLimits.StructureClearance, site.Ground.DrawnPieceIds);
         ways = new(site.Ways);
         Answers.AddRange(PropAnswers.Stranded(site));

@@ -19,11 +19,10 @@ internal sealed record PropGround(
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
     StackedWater? StackWater = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,
-    IReadOnlyList<PlacementRuleJson>? Lines = null,
-    Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? Cover = null)
+    IReadOnlyList<PlacementRuleJson>? Lines = null)
 {
     public BuildSite Site(VoxelWorld world, WorldProvenance? record = null, IReadOnlyList<PaintRule>? rules = null) =>
-        Decorator.Site(world, SurfaceTop, Props, Symmetry, record, rules, StackWater, SurfaceByLayer, Regions, Lines, Cover);
+        Decorator.Site(world, SurfaceTop, Props, Symmetry, record, rules, StackWater, SurfaceByLayer, Regions, Lines);
 
     public static DressingPlacement Decorate(VoxelWorld world, PropGround ground, WorldProvenance? record = null, IReadOnlyList<PaintRule>? rules = null) =>
         Decorator.Decorate(ground.Site(world, record, rules));

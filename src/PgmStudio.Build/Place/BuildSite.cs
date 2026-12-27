@@ -19,14 +19,10 @@ public sealed class BuildSite
     private readonly Lazy<WorldProvenance> laidGround;
     private readonly Lazy<Func<int, int, int, bool>> held;
     private readonly Lazy<Columns> protectedGround;
+    private readonly Lazy<IReadOnlyDictionary<string, Columns>> regions;
+    private readonly Lazy<Func<int, int, bool>> goalGround;
+    private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>> barred = [];
     private PlacedSoFar? placed;
-    private bool opening;
-    private Func<int, int, bool>? isGoalGround;
-    private IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? surfaceByLayer;
-    private IReadOnlyList<Column>? waypoints;
-    private IReadOnlyDictionary<string, Columns>? regions;
-    private IReadOnlyList<PlacementRuleJson>? lines;
-    private Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? cover;
     private int staged;
 
     /// <summary>The site of <paramref name="map"/> in <paramref name="world"/>, built up to where <paramref name="log"/> ends.</summary>
@@ -39,6 +35,8 @@ public sealed class BuildSite
         laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
+        regions = new(() => RegionsNow().ToDictionary(word => word.Key, word => StatedRegions?.GetValueOrDefault(word.Key) ?? word.Value));
+        goalGround = new(() => DressingScope.GoalGroundAt(Regions));
     }
 
     /// <summary>The map as the reader read it.</summary>
@@ -88,138 +86,53 @@ public sealed class BuildSite
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
 
-    /// <summary>What the props placed so far; the ground is read for them when the first is placed.</summary>
-    public PlacedSoFar Placed
-    {
-        get
-        {
-            Open();
-            return placed!;
-        }
-    }
+    /// <summary>What the props placed so far.</summary>
+    public PlacedSoFar Placed => placed ??= new PlacedSoFar(this);
 
-    /// <summary>Whether what the props read is stated, so the map is not asked for it.</summary>
-    internal bool GroundStated { get; set; }
+    /// <summary>The columns of each <see cref="PlayRegions"/> word, as they are when the first prop asks.</summary>
+    public IReadOnlyDictionary<string, Columns> Regions => regions.Value;
 
-    /// <summary>A goal's ground grown by its clearance, kept free of cover.</summary>
-    public Func<int, int, bool>? IsGoalGround
-    {
-        get
-        {
-            Open();
-            return isGoalGround;
-        }
-        private set => isGoalGround = value;
-    }
-
-    /// <summary>Each layer's surface tops, where a prop naming the layer seats.</summary>
-    public IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer
-    {
-        get
-        {
-            Open();
-            return surfaceByLayer;
-        }
-        internal set => surfaceByLayer = value;
-    }
-
-    /// <summary>The points a route is traced between.</summary>
-    public IReadOnlyList<Column>? Waypoints
-    {
-        get
-        {
-            Open();
-            return waypoints;
-        }
-        private set => waypoints = value;
-    }
-
-    /// <summary>The columns of each <see cref="PlayRegions"/> word, read by the criteria.</summary>
-    public IReadOnlyDictionary<string, Columns>? Regions
-    {
-        get
-        {
-            Open();
-            return regions;
-        }
-        internal set => regions = value;
-    }
+    /// <summary>Regions stated in place of the map's own, by word, or null.</summary>
+    internal IReadOnlyDictionary<string, Columns>? StatedRegions { get; init; }
 
     /// <summary>The map's placement lines.</summary>
-    public IReadOnlyList<PlacementRuleJson>? Lines
-    {
-        get
-        {
-            Open();
-            return lines;
-        }
-        internal set => lines = value;
-    }
-
-    /// <summary>The lines for plants and water, by kind, id and ground.</summary>
-    public Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? Cover
-    {
-        get
-        {
-            Open();
-            return cover;
-        }
-        internal set => cover = value;
-    }
+    public IReadOnlyList<PlacementRuleJson>? Lines => Map.Options.Lines;
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>
     public IReadOnlyDictionary<Column, int> GroundFor(PlacedProp prop) =>
         prop.Layer is { Length: > 0 } layer
-            ? SurfaceByLayer?.GetValueOrDefault(layer) ?? Empty
+            ? Terrain.SurfaceByLayer.GetValueOrDefault(layer) ?? Empty
             : Terrain.Ground;
 
     private static readonly IReadOnlyDictionary<Column, int> Empty = new Dictionary<Column, int>();
 
     /// <summary>Whether a prop names a layer without ground.</summary>
     public bool Strands(PlacedProp prop) =>
-        prop.Layer is { Length: > 0 } layer && SurfaceByLayer?.ContainsKey(layer) != true;
+        prop.Layer is { Length: > 0 } layer && !Terrain.SurfaceByLayer.ContainsKey(layer);
 
     /// <summary>Whether tall cover may stand on a cell; a goal's ground takes none.</summary>
-    public bool AllowsCover(int x, int z) => IsGoalGround is null || !IsGoalGround(x, z);
+    public bool AllowsCover(int x, int z) => !goalGround.Value(x, z);
 
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
-    public WayThrough? Ways() => Waypoints is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
+    public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
 
-    private void Open()
+    /// <summary>Which line keeps the plants or water <paramref name="id"/> off a column of <paramref name="ground"/>, if any.</summary>
+    public Func<Column, string?> Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
     {
-        if (placed is not null || opening) return;
-        opening = true;
-        if (!GroundStated) ReadForProps();
-        placed = new PlacedSoFar(this);
+        var lines = PlacementRules.ForCover(kind, id, Lines);
+        var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
+        if (barred.TryGetValue(key, out var known)) return known;
+        var (rows, masked) = PlacementRules.Split(lines, kind);
+        var stops = KeptColumns.Stops(new Space(Log, World, Regions: Regions, Surface: ground), kind, 1, rows);
+        var rest = new AskedMasks(masked, ground, Around with
+        {
+            Stands = (named, parts, seen, lowest) => PiecePlaces.Stands(Log, World, Regions, Enclosures, Map.Options.StackWater, named, parts, seen, lowest),
+        });
+        return barred[key] = column => !ground.TryGetValue(column, out var over) ? null : stops(column, over)?.Name ?? rest.Bars(column)?.Id;
     }
 
-    private void ReadForProps()
-    {
-        var (terrain, options, intent) = (Terrain, Map.Options, Map.Intent);
-        var regions = DressingScope.Regions(Standing, options.Shells, options.KeepClear, Enclosures, terrain.SurfaceTop.Keys, Ground,
-            DressingScope.Over(Log, terrain.Ground, PieceKinds.Object));
-        var around = Around with
-        {
-            Stands = (named, parts, seen, lowest) => PiecePlaces.Stands(Log, World, regions, Enclosures, options.StackWater, named, parts, seen, lowest),
-        };
-        var asked = new Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>>();
-        Func<Column, string?> Asked(string kind, string id, IReadOnlyDictionary<Column, int> ground)
-        {
-            var lines = PlacementRules.ForCover(kind, id, options.Lines);
-            var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
-            if (asked.TryGetValue(key, out var known)) return known;
-            var (rows, masked) = PlacementRules.Split(lines, kind);
-            var stops = KeptColumns.Stops(new Space(Log, World, Regions: regions, Surface: ground), kind, 1, rows);
-            var rest = new AskedMasks(masked, ground, around);
-            return asked[key] = column => !ground.TryGetValue(column, out var over) ? null : stops(column, over)?.Name ?? rest.Bars(column)?.Id;
-        }
-        IsGoalGround = DressingScope.GoalGroundAt(regions);
-        SurfaceByLayer = terrain.SurfaceByLayer;
-        Waypoints = DressingScope.WaypointsOf(intent);
-        Regions = regions;
-        Lines = options.Lines;
-        Cover = Asked;
-    }
+    private IReadOnlyDictionary<string, Columns> RegionsNow() => DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures,
+        Terrain.SurfaceTop.Keys, Ground, DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object));
 
     /// <summary>Marks everything the build said since the last stage as found in <paramref name="stage"/>.</summary>
     public void Close(string stage)
@@ -239,10 +152,7 @@ public sealed class BuildSite
     /// <summary>Which columns hold what a word names, by <see cref="PiecePlaces.Stands"/>.</summary>
     public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen, int lowest)
     {
-        var regions = Array.IndexOf(PlayRegions.All, named) >= 0
-            ? DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures, Terrain.SurfaceTop.Keys, Ground,
-                DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object))
-            : null;
+        var regions = Array.IndexOf(PlayRegions.All, named) >= 0 ? RegionsNow() : null;
         return PiecePlaces.Stands(Log, World, regions, Enclosures, Map.Options.StackWater, named, parts, seen, lowest);
     }
 

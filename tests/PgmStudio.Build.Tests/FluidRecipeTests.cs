@@ -55,7 +55,7 @@ public sealed class FluidRecipeTests
                 top[(x, z)] = Top + 1;
             }
         var log = new WorldProvenance();
-        var placed = PropGround.Decorate(world, new PropGround(top, [fluid], new Fold(symmetry, 0, 0), Cover: kept is null ? null : Barring.Columns(cell => kept(cell.X, cell.Z))), log);
+        var placed = PropGround.Decorate(world, new PropGround(top, [fluid], new Fold(symmetry, 0, 0), Regions: kept is null ? null : new Dictionary<string, Columns> { [PlayRegions.KeptClear] = Columns.Of(top.Keys.Where(cell => kept(cell.X, cell.Z))) }), log);
         return (world, log, placed);
     }
 

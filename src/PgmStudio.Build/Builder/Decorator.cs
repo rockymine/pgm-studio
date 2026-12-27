@@ -27,22 +27,17 @@ public static class Decorator
     /// <param name="surfaceByLayer">Each layer's surface tops.</param>
     /// <param name="regions">The columns of each region word.</param>
     /// <param name="lines">The placement lines.</param>
-    /// <param name="cover">The lines for plants and water.</param>
     public static BuildSite Site(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props,
         Fold? symmetry = null, WorldProvenance? record = null, IReadOnlyList<PaintRule>? rules = null, StackedWater? stackWater = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? surfaceByLayer = null,
-        IReadOnlyDictionary<string, Columns>? regions = null, IReadOnlyList<PlacementRuleJson>? lines = null,
-        Func<string, string, IReadOnlyDictionary<Column, int>, Func<Column, string?>>? cover = null)
+        IReadOnlyDictionary<string, Columns>? regions = null, IReadOnlyList<PlacementRuleJson>? lines = null)
     {
         var options = new BuildOptions(RoomShells.BuiltIn, MapPaint.Plain with { Rules = rules ?? [] }, [], props, [],
-            stackWater, null, ChestLoadouts.Seeded);
+            stackWater, null, ChestLoadouts.Seeded, Lines: lines);
         var map = PieceReader.Read(new MapIntent { Symmetry = symmetry ?? Fold.None }, options, BuildGround.Of([]));
-        var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), surfaceTop, new Dictionary<string, IReadOnlyDictionary<Column, int>>(),
+        var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), surfaceTop, surfaceByLayer ?? new Dictionary<string, IReadOnlyDictionary<Column, int>>(),
             new Dictionary<string, IReadOnlyDictionary<Column, int>>());
-        return new BuildSite(map, world, terrain.Record, new Standing(map.Intent, terrain.Record))
-        {
-            Terrain = terrain, GroundStated = true, SurfaceByLayer = surfaceByLayer, Regions = regions, Lines = lines, Cover = cover,
-        };
+        return new BuildSite(map, world, terrain.Record, new Standing(map.Intent, terrain.Record)) { Terrain = terrain, StatedRegions = regions };
     }
 
     /// <summary>Lays the paint rules, places every prop of <paramref name="site"/> and says what landed.</summary>

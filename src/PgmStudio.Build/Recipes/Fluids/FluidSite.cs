@@ -23,7 +23,7 @@ public sealed class FluidSite
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
-    private readonly Func<Column, string?>? lines;
+    private readonly Func<Column, string?> lines;
 
     private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
     {
@@ -31,7 +31,7 @@ public sealed class FluidSite
         carry = fluid.ToFrame().Inverse().Then(piece.Placement.Frame);
         depths = Drawn(fluid);
         ground = site.GroundFor(fluid);
-        lines = site.Cover?.Invoke(PieceKinds.Fluid, piece.Id.Unit, ground);
+        lines = site.Barred(PieceKinds.Fluid, piece.Id.Unit, ground);
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
@@ -80,7 +80,7 @@ public sealed class FluidSite
         {
             if (over is not { } top) continue;
             var (level, map) = (line(at), carry.ToMap(at));
-            var barring = lines?.Invoke(map);
+            var barring = lines(map);
             var kept = barring is not null;
             if (kept && !Pours(map, top, level)) dry.Add((map, barring!));
             else columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
