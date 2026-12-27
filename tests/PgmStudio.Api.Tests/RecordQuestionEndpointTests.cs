@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using PgmStudio.Export;
+using PgmStudio.Intent;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Tests;
 
@@ -190,6 +193,31 @@ public sealed class RecordQuestionEndpointTests
         await Assert.That(Count(before, "standing")).IsEqualTo(Count(laid, "laid"));
         await Assert.That(Count(end, "standing")).IsLessThan(Count(before, "standing"));
         await Assert.That(Count(end, "standing")).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task Stands_names_the_block_that_stands_where_a_paint_covered_the_laid_one()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var painted = Board.TrimEnd().TrimEnd('}') + """
+            , "paint": [{ "id": "crown", "material": { "kind": "solid", "id": 172, "data": 0 }, "masks": [{ "kind": "height", "from": 20 }] }] }
+            """;
+        var slug = await FinishedAsync(client, painted);
+        var world = BuiltWorlds.Of(painted, new MapIntent(), pastRefusals: true).World;
+
+        var text = await client.GetStringAsync($"/api/map/{slug}/record?did=stands&piece=modifier:hill");
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/record?did=stands&piece=modifier:hill&format=json");
+
+        var named = json.GetProperty("steps").EnumerateArray().SelectMany(step => step.GetProperty("laid").EnumerateArray()).ToList();
+        await Assert.That(text).Contains("Hardened Clay ");
+        await Assert.That(named.Any(part => part.GetProperty("block")[0].GetInt32() == 172)).IsTrue();
+        var folder = Directory.CreateTempSubdirectory("record-stands-");
+        File.WriteAllText(Path.Combine(folder.FullName, "provenance.json"), json.GetRawText());
+        var read = WorldProvenanceFile.TryRead(folder.FullName)!;
+        folder.Delete(recursive: true);
+        var wrong = read.Steps.SelectMany(step => step.Laid).SelectMany(part => part.Columns.SelectMany(column => column.Value.Courses()
+            .Where(y => world.GetBlock(column.Key.X, y, column.Key.Z) != part.Block)));
+        await Assert.That(wrong.Count()).IsEqualTo(0);
     }
 
     [Test]

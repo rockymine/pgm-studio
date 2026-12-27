@@ -44,7 +44,7 @@ public static class RecordMoments
             var tally = new Dictionary<string, int>(StringComparer.Ordinal);
             var removed = asked is null ? [] : new Moment(source, world, log, masks).Cut(asked.Removed, tally, removing: true);
             world = world.After(step);
-            log = log.Following(step, source.Record);
+            log.Append(step, source.Record);
             if (asked is null) continue;
             var after = new Moment(source, world, log, masks);
             var kept = asked with { Removed = removed, Laid = after.Cut(asked.Laid, tally), Coloured = after.Cut(asked.Coloured, tally) };
@@ -67,7 +67,7 @@ public static class RecordMoments
     {
         var log = new WorldProvenance();
         var steps = source.Record.Steps.Take(through ?? source.Record.Steps.Count).ToList();
-        foreach (var step in steps) log = log.Following(step, source.Record);
+        foreach (var step in steps) log.Append(step, source.Record);
         var world = new VoxelWorld().With(steps.SelectMany(RecordPlayback.Written));
         var moment = new Moment(source, world, log, masks);
         var answer = new List<BuildStep>();
@@ -86,15 +86,26 @@ public static class RecordMoments
 
         IReadOnlyList<StepPart> Held(IReadOnlyList<StepPart> parts, Func<Column, int, RecordedBlock, bool> holds) =>
         [
-            .. parts.Select(part => part with
+            .. ByStanding(parts.Select(part => part with
             {
                 Columns = part.Columns.Where(column => box is not { } volume || volume.Footprint.Contains(column.Key))
                     .Select(column => (column.Key, Courses: column.Value.Courses()
                         .Where(y => (box is not { } volume || y >= volume.MinY && y <= volume.LastY) && log.BlockAt(column.Key.X, y, column.Key.Z) is { } block && holds(column.Key, y, block))
                         .Aggregate(default(CourseSet), (all, y) => all.With(y))))
                     .Where(column => !column.Courses.IsEmpty).ToDictionary(column => column.Key, column => column.Courses),
-            }).Where(part => part.Columns.Count > 0),
+            }).Where(part => part.Columns.Count > 0)),
         ];
+
+        // A part's block is what its step set, which a later step may have covered.
+        IEnumerable<StepPart> ByStanding(IEnumerable<StepPart> parts) => parts.SelectMany(part => part.Columns
+            .SelectMany(column => column.Value.Courses().Select(y => (column.Key, Y: y, Read: BlockRead.Of(world, column.Key.X, y, column.Key.Z))))
+            .GroupBy(place => (place.Read.Id, place.Read.Data))
+            .Select(block => part with
+            {
+                Block = block.Key,
+                Columns = block.GroupBy(place => place.Key)
+                    .ToDictionary(column => column.Key, column => column.Aggregate(default(CourseSet), (all, place) => all.With(place.Y))),
+            }));
     }
 
     private static IReadOnlyList<(string, int)> Ranked(Dictionary<string, int> tally) =>
