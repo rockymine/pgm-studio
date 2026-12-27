@@ -11,7 +11,7 @@ public sealed class PaintRuleFieldsTests
     private const string Layout = """
         {"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
+         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
          "things":[{"id":"arch","kind":"object"}],
          "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"},{"id":"hall","type":"rectangle","operation":"enclose"}],"groups":[]}},
                    {"id":"arch-layer","thing":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
@@ -236,5 +236,14 @@ public sealed class PaintRuleFieldsTests
     public async Task A_goal_is_no_thing_a_rule_paints()
     {
         await Assert.That(Found("""{"kind":"blocks","of":"red-monument"}""")).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task An_id_of_a_shape_and_a_tree_is_refused()
+    {
+        var layout = Layout.Replace("MASK", """{"kind":"blocks","of":"plate"}""").Replace("OUTLINE", "").Replace("\"id\":\"plate-oak\"", "\"id\":\"plate\"");
+        var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!);
+
+        await Assert.That(found.Select(finding => finding.Message)).Contains(message => message.Contains("2 times"));
     }
 }

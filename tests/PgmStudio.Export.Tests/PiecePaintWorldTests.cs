@@ -367,4 +367,22 @@ public sealed class PiecePaintWorldTests
         await Assert.That(changed.Where(at => at.X == 5 && at.Z == 25)).IsEmpty();
         await Assert.That(changed.Where(at => Owned(map, "oak", null).Contains(at))).IsEmpty();
     }
+
+    [Test]
+    [Arguments("oak")]
+    [Arguments("puff")]
+    public async Task A_rule_with_only_a_biome_that_names_a_thing_changes_no_block(string id)
+    {
+        var map = Yarded($$"""{"id":"p","biome":{"kind":"solid","id":4},"masks":[{{Of(id)}}]}""");
+
+        await Assert.That(Painted(Yarded(), map)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_with_only_a_biome_that_names_a_house_changes_no_block()
+    {
+        var map = Built($$"""{"id":"p","biome":{"kind":"solid","id":4},"masks":[{{Mill()}}]}""");
+
+        await Assert.That(Changed(Built(), map)).IsEmpty();
+    }
 }

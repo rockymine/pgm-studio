@@ -39,6 +39,7 @@ public static class PaintRuleReader
             }
             catch (System.Text.Json.JsonException) { continue; }
             var target = PaintRuleFields.TargetOf(rule, things, halls);
+            if (material is null && target is not null) continue;
             List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskOf).OfType<Mask>()];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
             IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];

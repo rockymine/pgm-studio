@@ -123,7 +123,7 @@ public static class PaintRuleFields
                     (_, mask) => mask.Of is PieceKinds.House or PieceKinds.Enclosure && mask.Side is null or MaskSides.At ? [mask.Of] : []),
                 NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new StatedId(),
                     (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => Sought(layout).ToHashSet(StringComparer.Ordinal)),
-                NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [IsWord(mask) ? null : mask.Of], layout => [.. Sought(layout)]),
+                NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [IsWord(mask) ? null : mask.Of], layout => [.. Sought(layout), .. Paintable(layout).Where(thing => thing.Thing.Kind != PieceKinds.House).Select(thing => thing.Id)]),
                 new FieldRow<SketchLayout, string?>(Layout, $"{path}.of", "id", SketchRules.NamesNothing, Severity.Complaint, new TextThat("renamed: `of` reads this word as the kind or the place, never as the id", _ => false),
                     layout => Stated(of(layout)).Where(entry => IsWord(entry.Mask) && Sought(layout).Contains(entry.Mask.Of!))
                         .Select(entry => new FieldPlace<string?>($"{entry.Where}.of", entry.Mask.Of, entry.Named, entry.Subjects))),
@@ -225,25 +225,19 @@ public static class PaintRuleFields
         [.. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == PieceKinds.House).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
     /// <summary>The placed pieces a rule may paint by their ids: houses built from a style, trees, boulders, clouds and recipes.</summary>
-    internal static Dictionary<string, PaintedThing> Things(SketchLayout layout)
-    {
-        var things = new Dictionary<string, PaintedThing>(StringComparer.Ordinal);
-        foreach (var prop in LayoutFields.Props(layout))
+    internal static Dictionary<string, PaintedThing> Things(SketchLayout layout) =>
+        Paintable(layout).DistinctBy(entry => entry.Id).ToDictionary(entry => entry.Id, entry => entry.Thing, StringComparer.Ordinal);
+
+    private static IEnumerable<(string Id, PaintedThing Thing)> Paintable(SketchLayout layout) =>
+        LayoutFields.Props(layout).Select(prop => (Id: LayoutFields.Text(prop, "id")!, Thing: LayoutFields.Text(prop, "kind") switch
         {
-            if (LayoutFields.Text(prop, "id") is not { } id) continue;
-            PaintedThing? thing = LayoutFields.Text(prop, "kind") switch
-            {
-                PieceKinds.House => new(PieceKinds.House, StampParts.OfHouse),
-                PieceKinds.Tree => new(PieceKinds.Tree, TreeParts),
-                PieceKinds.Boulder => new(PieceKinds.Boulder, BoulderParts),
-                PieceKinds.Cloud => new(PieceKinds.Cloud, [StampParts.Lobe]),
-                StatedRecipes.Kind => RecipeAsThing(layout, LayoutFields.Text(prop, "style")),
-                _ => null,
-            };
-            if (thing is not null) things[id] = thing;
-        }
-        return things;
-    }
+            PieceKinds.House => new PaintedThing(PieceKinds.House, StampParts.OfHouse),
+            PieceKinds.Tree => new PaintedThing(PieceKinds.Tree, TreeParts),
+            PieceKinds.Boulder => new PaintedThing(PieceKinds.Boulder, BoulderParts),
+            PieceKinds.Cloud => new PaintedThing(PieceKinds.Cloud, [StampParts.Lobe]),
+            StatedRecipes.Kind => RecipeAsThing(layout, LayoutFields.Text(prop, "style")),
+            _ => null!,
+        })).Where(entry => entry is { Id: not null, Thing: not null });
 
     private static PaintedThing RecipeAsThing(SketchLayout layout, string? style)
     {

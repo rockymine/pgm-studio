@@ -2221,7 +2221,7 @@ Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
 **`of` a tree, boulder, cloud or recipe, with no `side`, paints that thing on every copy of it.** `parts` takes the
 words of its own build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
-cloud, and what a recipe states. A `height` mask of such a rule is the height in the world.
+cloud, and what a recipe states. The lowest course of a tree or a boulder is its `foot`, so a whole trunk is `foot` and `trunk`. A `height` mask of such a rule is the height in the world.
 
 Example: [`paint-on-things`](../examples/sketch/paint-on-things.json).
 
