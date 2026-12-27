@@ -44,7 +44,7 @@ public static class BoardIsometric
     // lit: a sculpture in quartz is near white already, and lifting its top flattens it into a silhouette.
     private const double TopLight = 1.0, RightLight = 0.78, LeftLight = 0.55;
 
-    private const int BackgroundRgb = 0xF7F7F4, CaptionRgb = 0x6E6E76, Margin = 30, Foot = 26, CaptionPixel = 2;
+    private const int BackgroundRgb = 0xF7F7F4, CaptionRgb = 0x6E6E76, CaptionedMargin = 30, BareMargin = 6, CaptionedFoot = 26, CaptionPixel = 2;
 
     /// <summary>The board from above as a PNG, or null where nothing is drawn.</summary>
     /// <param name="quarter">Which of <see cref="Corners"/> the camera stands at.</param>
@@ -215,14 +215,17 @@ public static class BoardIsometric
         }
         (leftmost, rightmost, topmost, bottommost) = (leftmost - across, rightmost + across, topmost - up, bottommost + 2 * down);
 
+        var bare = caption.Length == 0 && (legend is null || legend.Count == 0);
+        int margin = bare ? BareMargin : CaptionedMargin, foot = bare ? 0 : CaptionedFoot;
+
         // A caption wider than the drawing is set at half size rather than stretching the picture round it.
-        var drawn = rightmost - leftmost + Margin * 2;
-        var captionPixel = Raster.TextWidth(caption, CaptionPixel) + Margin * 2 <= drawn ? CaptionPixel : 1;
+        var drawn = rightmost - leftmost + margin * 2;
+        var captionPixel = Raster.TextWidth(caption, CaptionPixel) + margin * 2 <= drawn ? CaptionPixel : 1;
         var rows = (legend ?? []).Select(row => (row.Rgb, Text: string.Create(CultureInfo.InvariantCulture, $"{row.Label}  {row.Blocks}"))).ToList();
-        var panel = rows.Count == 0 ? 0 : Swatch + LegendGap + rows.Max(row => Raster.TextWidth(row.Text, CaptionPixel)) + Margin;
-        var pictured = Math.Max(drawn, Margin * 2 + Raster.TextWidth(caption, captionPixel));
+        var panel = rows.Count == 0 ? 0 : Swatch + LegendGap + rows.Max(row => Raster.TextWidth(row.Text, CaptionPixel)) + margin;
+        var pictured = Math.Max(drawn, margin * 2 + Raster.TextWidth(caption, captionPixel));
         var width = pictured + panel;
-        var height = Math.Max(bottommost - topmost + Margin * 2 + Foot, rows.Count * LegendLine + Margin * 2 + Foot);
+        var height = Math.Max(bottommost - topmost + margin * 2 + foot, rows.Count * LegendLine + margin * 2 + foot);
         var pixels = new byte[width * height * 3];
         Raster.FillRect(pixels, width, height, 0, 0, width, height, BackgroundRgb);
 
@@ -232,7 +235,7 @@ public static class BoardIsometric
             (RightLight, Spans([(across, down - up), (across, down), (0, 2 * down), (0, 2 * down - up)])),
             (LeftLight, Spans([(-across, down - up), (-across, down), (0, 2 * down), (0, 2 * down - up)])),
         ];
-        int originX = Margin - leftmost, originY = Margin - topmost;
+        int originX = margin - leftmost, originY = margin - topmost;
         foreach (var cell in shown.Keys.OrderBy(cell => cell.X + cell.Y + cell.Z))
         {
             var (drawnX, drawnY) = Drawn(cell);
@@ -249,10 +252,10 @@ public static class BoardIsometric
                     }
             }
         }
-        Raster.DrawText(pixels, width, height, Margin, height - Foot + 6, caption, CaptionRgb, captionPixel);
+        Raster.DrawText(pixels, width, height, margin, height - foot + 6, caption, CaptionRgb, captionPixel);
         for (var index = 0; index < rows.Count; index++)
         {
-            var top = Margin + index * LegendLine;
+            var top = margin + index * LegendLine;
             Raster.FillRect(pixels, width, height, pictured, top, Swatch, Swatch, rows[index].Rgb);
             Raster.DrawText(pixels, width, height, pictured + Swatch + LegendGap, top, rows[index].Text, CaptionRgb, CaptionPixel);
         }

@@ -1,3 +1,17 @@
+/** The columns counted from the lowest course drawn, so what stands rests on the plane at 0. */
+export function standing(payload) {
+  const cols = payload.cols.slice();
+  let lowest = Infinity;
+  for (let at = 0; at < cols.length; at += 3 + cols[at + 2] * 4)
+    for (let run = 0; run < cols[at + 2]; run++) lowest = Math.min(lowest, cols[at + 4 + run * 4]);
+  for (let at = 0; at < cols.length; at += 3 + cols[at + 2] * 4)
+    for (let run = 0; run < cols[at + 2]; run++) {
+      cols[at + 3 + run * 4] -= lowest;
+      cols[at + 4 + run * 4] -= lowest;
+    }
+  return { ...payload, cols };
+}
+
 /** Attach a 3-D surface to `wrapEl`, or null where WebGL cannot run. */
 export async function mount(wrapEl) {
   let scene, meshColumns;
@@ -9,7 +23,7 @@ export async function mount(wrapEl) {
     meshColumns = columns.meshColumns;
     scene = new iso.IsoScene(wrapEl);
   } catch (e) {
-    console.warn("[house-iso] 3-D preview unavailable:", e?.message ?? e);
+    console.warn("[turnable-view] 3-D preview unavailable:", e?.message ?? e);
     return null;
   }
 
@@ -24,7 +38,6 @@ export async function mount(wrapEl) {
   // The wrap is a panel the author can drag wider, and a WebGL canvas does not reflow the way a picture does.
   const observer = new ResizeObserver(paint);
   observer.observe(wrapEl);
-  // The wheel zooms at the pointer, a drag pans and a double-click shows the whole house again.
   const stopNavigating = scene.navigate(wrapEl);
 
   return {
@@ -33,10 +46,10 @@ export async function mount(wrapEl) {
       try {
         payload = typeof json === "string" ? JSON.parse(json) : json;
       } catch (e) {
-        console.warn("[house-iso] the preview's columns could not be read:", e?.message ?? e);
+        console.warn("[turnable-view] the preview's columns could not be read:", e?.message ?? e);
         return;
       }
-      mesh = meshColumns(payload);
+      mesh = meshColumns(standing(payload));
       paint();
     },
 

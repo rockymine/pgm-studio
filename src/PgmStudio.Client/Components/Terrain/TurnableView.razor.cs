@@ -30,7 +30,7 @@ public partial class TurnableView : IAsyncDisposable
         {
             if (mounting) return;
             mounting = true;
-            try { scene = await JS.InvokeAsync<IJSObjectReference?>("studio.mountHouseIso", wrap); }
+            try { scene = await JS.InvokeAsync<IJSObjectReference?>("studio.mountTurnableView", wrap); }
             finally { mounting = false; }
 
             if (scene is null)

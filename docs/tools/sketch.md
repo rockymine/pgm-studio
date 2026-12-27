@@ -3189,7 +3189,7 @@ encodings come off one `CellRaster` per picture, so they cannot disagree; a view
 is a 400 naming the ones it does.
 
 **A thing that stands is drawn as a picture or turned in 3-D.** The card sets (`/terrain/boulder-forms`,
-`/species`, `/woods`) and the library cards answer a picture of it, textured where the studio has sprites and
+`/terrain/species`) and the library cards answer a picture of it, textured where the studio has sprites and
 isometric where it has not. `POST /room-styles/preview`, `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview`, `/tree-styles/preview` and `/boulder-styles/preview` answer the stamped blocks as
 columns for the editor to turn. To look at one as an agent, post it in a sketch to `POST /preview`.
