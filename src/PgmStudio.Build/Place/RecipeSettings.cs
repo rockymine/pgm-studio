@@ -69,11 +69,6 @@ public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, i
 /// <param name="Layer">The layer it lies on, or null for the ground.</param>
 public sealed record LineSettings(Column From, Column To, string? Layer = null) : IOnLayer;
 
-/// <summary>An approach wall over the ground it crosses.</summary>
-/// <param name="Columns">Its local columns, each with the course it starts at.</param>
-/// <param name="Top">Its top course.</param>
-public sealed record WallSettings(IReadOnlyList<ColumnCourse> Columns, int Top);
-
 /// <summary>The line round the build areas.</summary>
 /// <param name="Columns">Its columns in its own frame.</param>
 public sealed record OutlineSettings(Columns Columns);

@@ -1271,7 +1271,7 @@ same commit.
     `topY` from `approach.Surface` — the number the *piece* was drawn at — and the stamper laid bedrock to
     it, so terrain that lifted the seam left the barrier buried while its own defence chest stood correctly
     on the ground above, because the chest reads the solved surface and the wall did not. On that board the
-    bedrock stopped at y11 under ground at y12–13. `SiteReadings.Wall` now takes the solved surface
+    bedrock stopped at y11 under ground at y12–13. `WallSite.Read` now takes the solved surface
     the way every other stamper in `StampStructures` already did, and `topY` is kept as the plan tier's
     answer — what the plan preview draws, and the fallback where the surface has nothing to say about a
     column.

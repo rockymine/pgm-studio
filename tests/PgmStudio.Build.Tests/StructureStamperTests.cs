@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Walls;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -242,8 +243,8 @@ public sealed class StructureStamperTests
     private static int StampWall(VoxelWorld world, IReadOnlyDictionary<Column, int> surface,
                                  IReadOnlyCollection<Column> cells, int topY)
     {
-        var top = SiteReadings.WallTop(surface, cells, topY);
-        Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
+        var top = WallSite.WallTop(surface, cells, topY);
+        Placer.Place(world, new WorldProvenance(), WallRecipe.Build(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
             new Placement(new Frame((0, 0)), new Height.Absolute(0)), RecordFixtures.Built);
         return top;
     }
