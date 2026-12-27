@@ -23,7 +23,7 @@ public sealed record CarveSettings(CarveSpec Carve, IReadOnlyList<MaskArea> Area
 public sealed record CaveDressing(int Seed);
 
 /// <summary>Courses a carve opened one over another in one column.</summary>
-/// <param name="At">The column, in the piece's own frame.</param>
+/// <param name="At">Its column, counted from the piece.</param>
 /// <param name="Floor">The lowest open course.</param>
 /// <param name="Top">The course over the highest open one.</param>
 /// <param name="Stands">Whether the block under it is a floor to dress.</param>

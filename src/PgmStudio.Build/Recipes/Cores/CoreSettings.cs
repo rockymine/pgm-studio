@@ -18,5 +18,5 @@ namespace PgmStudio.Build.Recipes.Cores;
 /// <param name="Height">Its height.</param>
 /// <param name="Shell">How thick the casing is.</param>
 /// <param name="OpenTop">Whether its lava is open to the sky.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 public sealed record CoreSettings(int Size, int Height, int Shell, bool OpenTop = false, string? Layer = null) : IOnLayer;

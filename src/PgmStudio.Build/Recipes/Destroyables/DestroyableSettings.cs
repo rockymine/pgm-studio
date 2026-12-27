@@ -17,5 +17,5 @@ namespace PgmStudio.Build.Recipes.Destroyables;
 /// <param name="Size">Its extent.</param>
 /// <param name="Core">The bedrock centre inside it, or null for a solid one.</param>
 /// <param name="Over">Blocks over the ground, for the plate.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 public sealed record DestroyableSettings(BlockSize Size, BlockSize? Core = null, int? Over = null, string? Layer = null) : IOnLayer;

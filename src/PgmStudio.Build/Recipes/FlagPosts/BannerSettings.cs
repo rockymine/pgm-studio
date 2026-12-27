@@ -16,5 +16,5 @@ namespace PgmStudio.Build.Recipes.FlagPosts;
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
 /// <param name="Yaw">The way it faces, or null for south.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 public sealed record BannerSettings(string Color, double? Yaw = null, string? Layer = null) : IOnLayer;

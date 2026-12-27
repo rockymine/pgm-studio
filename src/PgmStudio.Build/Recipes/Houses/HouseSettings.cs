@@ -16,7 +16,7 @@ namespace PgmStudio.Build.Recipes.Houses;
 /// <summary>What a house is built from, for a room and for a building.</summary>
 /// <param name="House">The house, or null for a room on open ground.</param>
 /// <param name="Foundation">The stone that levels the ground under it, in its own frame.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 public sealed record HouseSettings(StatedHouse? House, IReadOnlyList<BlockPlace>? Foundation = null, string? Layer = null) : IOnLayer
 {
     /// <summary>The ground over its floor it opens.</summary>
@@ -28,5 +28,5 @@ public sealed record HouseSettings(StatedHouse? House, IReadOnlyList<BlockPlace>
 /// <param name="Reach">How many courses its house reaches over its floor.</param>
 /// <param name="House">The house round it, or null on open ground.</param>
 /// <param name="Levels">Whether stone levels the ground under it.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, StatedHouse? House = null, bool Levels = false, string? Layer = null) : IOnLayer;

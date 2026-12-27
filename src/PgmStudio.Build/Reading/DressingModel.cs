@@ -13,37 +13,21 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The ground cover a flora overlay scatters, and how thickly. Everything about it is a noise field
-/// evaluated per cell, so it adds no state and re-exports identically.</summary>
-/// <param name="Coverage">0–1; the share of the eligible ground that carries anything at all, drawn cell by
-/// cell so a thin cover is tufts across the whole area rather than one patch.</param>
-/// <param name="Scale">The clumping field's feature size in blocks — the size of the thicker and thinner patches
-/// the cover gathers into.</param>
-/// <param name="Octaves">Octaves of the clumping field; more is cloudier and finer-grained.</param>
-/// <param name="FernShare">0–1; how much of the plain cover is fern rather than grass.</param>
-/// <param name="FlowerShare">0–1; how much of the ground the flower field claims. Flowers cluster into
-/// <em>fields</em> rather than confetti, which is why they have a field of their own.</param>
-/// <param name="FlowerScale">The flower field's feature size — how big a patch of one colour gets.</param>
-/// <param name="TallShare">0–1; how much of the plain cover is tall (two-block) grass, which is the part of
-/// the overlay that hides a player and so stays off a goal's own ground.</param>
-/// <param name="DeadBushShare">0–1; how much of the cover on dry ground is dead bush: all the cover sand and
-/// clay carry that is not cactus, and this share of the grass and fern on dirt.</param>
-/// <param name="CactusShare">0–1; how much of the cover on sand is cactus, each one to
-/// <see cref="PlantPalette.CactusTallest"/> blocks tall.</param>
-/// <param name="LilyShare">0–1; how much of the open still water inside the area the lily rafts cover — a field
-/// at the cover's own patch size cut at 1 − share, so about half the water at 0.5 and all of it at 1. Water
-/// only: lava floats nothing.</param>
-/// <param name="MushroomShare">0–1; how much of the cover on podzol and mycelium is mushrooms, brown two in
-/// three — the two footings a mushroom keeps by day. Podzol grows the rest as any dirt does, and mycelium
-/// nothing else.</param>
-/// <param name="CropShare">0–1; how much of the farmland inside the area is sown. A field is sown rather than
-/// grown wild, so this is a share of the farmland itself and <see cref="Coverage"/> does not thin it; farmland
-/// carries a crop or nothing.</param>
-/// <param name="Crops">What is sown, one crop to a plot: each square of <see cref="Scale"/> blocks takes one of
-/// these, evenly. Unstated is wheat.</param>
-/// <param name="Ripeness">0–1; how far the crops have grown, from just sown to ready. Each plot stands up to a
-/// stage either side of it, and a fifth of its cells a stage behind the plot, so a field ripens together but
-/// not in step.</param>
+/// <summary>The ground cover a flora overlay scatters, and how thickly.</summary>
+/// <param name="Coverage">0 to 1; the share of eligible ground that carries anything.</param>
+/// <param name="Scale">How wide the thick and thin patches are, in blocks.</param>
+/// <param name="Octaves">Octaves of the clumping field; more is finer-grained.</param>
+/// <param name="FernShare">0 to 1; how much plain cover is fern.</param>
+/// <param name="FlowerShare">0 to 1; how much ground the flower fields claim.</param>
+/// <param name="FlowerScale">How big a patch of one flower colour gets.</param>
+/// <param name="TallShare">0 to 1; how much plain cover is tall grass, kept off goals.</param>
+/// <param name="DeadBushShare">0 to 1; dead bush on dry ground: non-cactus sand, clay, dirt.</param>
+/// <param name="CactusShare">0 to 1; cactus on sand, up to <see cref="PlantPalette.CactusTallest"/> tall.</param>
+/// <param name="LilyShare">0 to 1; lily rafts over open still water; lava floats none.</param>
+/// <param name="MushroomShare">0 to 1; mushrooms on podzol and mycelium, two in three brown.</param>
+/// <param name="CropShare">0 to 1; share of farmland sown, not thinned by coverage.</param>
+/// <param name="Crops">What is sown, one crop per plot; unstated is wheat.</param>
+/// <param name="Ripeness">0 to 1; how far crops have grown, varying by plot.</param>
 public sealed record FloraSpec(
     double Coverage = 0.45,
     int Scale = 12,
@@ -186,9 +170,7 @@ public sealed record BoulderStyle : PropStyle
         ]);
 }
 
-/// <summary>A building's shell, as a registry entry. The shell itself is a <see cref="HouseStyle"/> —
-/// the stamper's own type, which a room style composes to — so this is the wrapper that lets one registry hold
-/// all three kinds under one discriminator rather than three registries differing only in what they hold.</summary>
+/// <summary>A building's shell, as a registry entry.</summary>
 public sealed record HouseStyleRef : PropStyle
 {
     public HouseStyle Shell { get; init; } = new();
