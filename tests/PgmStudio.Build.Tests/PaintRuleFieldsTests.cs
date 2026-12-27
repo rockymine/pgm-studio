@@ -34,6 +34,11 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"fluid","side":"across","within":8}""")]
     [Arguments("""{"kind":"blocks","of":"spawn ground","side":"across","within":2}""")]
     [Arguments("""{"kind":"blocks","of":"house","side":"above"}""")]
+    [Arguments("""{"kind":"blocks","of":"house"}""")]
+    [Arguments("""{"kind":"blocks","of":"house","parts":["roof"]}""")]
+    [Arguments("""{"kind":"blocks","of":"tree","parts":["crown"]}""")]
+    [Arguments("""{"kind":"blocks","of":"tree","side":"across","within":2}""")]
+    [Arguments("""{"kind":"blocks","of":"oak","side":"beside"}""")]
     [Arguments("""{"kind":"cell","seed":3,"cellSize":1,"jitter":0,"warp":0,"rise":2,"to":0.3}""")]
     [Arguments("""{"kind":"voronoi","cellSize":5,"from":1}""")]
     [Arguments("""{"kind":"noise","scale":4,"octaves":3,"from":0.5}""")]
@@ -47,7 +52,6 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","groups":["pinks"]}""", "groups")]
     [Arguments("""{"kind":"blocks","of":"nowhere"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"twice"}""", "of")]
-    [Arguments("""{"kind":"blocks","of":"oak","side":"beside"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"arch"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"pillar"}""", "of")]
     [Arguments("""{"kind":"blocks","side":"above"}""", "")]
@@ -57,12 +61,11 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","side":"across"}""", "")]
     [Arguments("""{"kind":"blocks","of":"mere","blocks":["water"],"side":"across"}""", "side")]
     [Arguments("""{"kind":"blocks","of":"mere","side":"across","within":17}""", "within")]
-    [Arguments("""{"kind":"blocks","of":"house"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"enclosure","side":"at"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"mere","side":"around","within":0}""", "within")]
-    [Arguments("""{"kind":"blocks","of":"tree","side":"across"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"game pieces","side":"across"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"trunk","side":"across"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"tree","parts":["leafs"]}""", "parts")]
     [Arguments("""{"kind":"blocks","of":"drawn object","side":"across"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"spawn ground","side":"beside"}""", "of")]
     [Arguments("""{"kind":"depth","to":0}""", "to")]
@@ -162,8 +165,7 @@ public sealed class PaintRuleFieldsTests
     [Test]
     public async Task What_is_no_ground_is_refused_with_that_reason()
     {
-        await Assert.That(Found("""{"kind":"blocks","of":"oak","side":"beside"}""")[0].Message).Contains("trees and things are no ground");
-        await Assert.That(Found("""{"kind":"blocks","of":"box"}""")[0].Message).Contains("trees and things are no ground");
+        await Assert.That(Found("""{"kind":"blocks","of":"box"}""")[0].Message).Contains("no rule paints this or looks for it");
         await Assert.That(Found("""{"kind":"blocks","of":"twice"}""")[0].Message).Contains("stated 2 times");
     }
 

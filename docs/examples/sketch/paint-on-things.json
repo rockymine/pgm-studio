@@ -1,10 +1,12 @@
 {
-  "summary": "Paint rules that reach a tree's crown, a boulder and the cliffs of the ground",
+  "summary": "Paint rules that thin every tree crown, recolour one tree and paint the cliffs of the ground",
   "shape": "PaintRuleJson[]",
-  "body": [{"id": "autumn", "material": {"kind": "solid", "id": 35, "data": 1},
+  "body": [{"id": "thin", "material": {"kind": "solid", "id": 0},
+    "masks": [{"kind": "blocks", "of": "tree", "parts": ["crown"]}, {"kind": "blocks", "blocks": ["oak leaves", "spruce leaves", "birch leaves",
+      "jungle leaves", "acacia leaves", "dark oak leaves"]},
+      {"kind": "blocks", "blocks": ["air"], "side": "around", "within": 1}, {"kind": "cell", "cellSize": 1, "to": 0.3}]},
+   {"id": "autumn", "material": {"kind": "solid", "id": 35, "data": 1},
     "masks": [{"kind": "blocks", "of": "oak", "parts": ["crown"]}]},
-   {"id": "moss", "material": {"kind": "solid", "id": 48},
-    "masks": [{"kind": "blocks", "of": "rock", "parts": ["rock"]}]},
    {"id": "cliffs", "material": {"kind": "solid", "id": 4},
     "masks": [{"kind": "blocks", "of": "ground", "parts": ["wall"]}]}]
 }

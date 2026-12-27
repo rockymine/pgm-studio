@@ -14,11 +14,11 @@ namespace PgmStudio.Build.Paint;
 /// <summary>Lays a paint rule on the blocks of a placed piece, the same on every copy of it.</summary>
 public static class PiecePaint
 {
-    /// <summary>Paints the piece <paramref name="target"/> names on every copy that was placed.</summary>
+    /// <summary>Paints every piece <paramref name="target"/> names, on every copy that was placed.</summary>
     /// <returns>Whether a block was taken away, which changes what stands round it.</returns>
     public static bool Lay(BuildSite site, PaintRule rule, PaintTarget target)
     {
-        var copies = site.Map.Pieces.Where(piece => piece.Settings is PlacedProp && piece.Id.Unit == target.Id).ToList();
+        var copies = site.Map.Pieces.Where(piece => piece.Settings is PlacedProp && PiecePlaces.IsNamed(piece.Id, target.Id)).ToList();
         var (painted, placed, took) = (0, false, false);
         foreach (var copy in copies)
         {
@@ -33,7 +33,7 @@ public static class PiecePaint
             else
             {
                 if (site.Log.BlocksOf(copy.Id).Count == 0) continue;
-                carry = copies.First(drawn => drawn.Id.Image == 0).Placement.Frame.Inverse().Then(copy.Placement.Frame);
+                carry = copies.First(drawn => drawn.Id == copy.Id with { Image = 0 }).Placement.Frame.Inverse().Then(copy.Placement.Frame);
             }
             placed = true;
             var laid = Over(site.World, site.Log, site.Around, rule, rule.PieceOn(copy.Id.Image), copy, house, carry,
@@ -44,7 +44,8 @@ public static class PiecePaint
         }
         if (painted == 0)
             site.Answers.Add(new Finding(SketchRules.DrawsNothing,
-                $"paint rule '{rule.Id}' paints nothing: {Noun(copies)} '{target.Id}' " + (placed ? "has no block it can lay" : "was not placed"),
+                $"paint rule '{rule.Id}' paints nothing: " + (ThingWords.Listed(target.Id) ? $"no {target.Id} " + (placed ? "has a block it can lay" : "was placed")
+                    : $"{Noun(copies)} '{target.Id}' " + (placed ? "has no block it can lay" : "was not placed")),
                 Severity.Complaint, Subjects: [rule.Id]));
         return took;
     }
