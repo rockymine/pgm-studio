@@ -264,7 +264,7 @@ public static class Relations
     public static Reading? LeadsToOthers(Space space, Subject start)
     {
         if (PlacedReadings.At(space, start) is not { Seat: var seat } own || space.Ground is not { } ground) return null;
-        var others = space.Placed.Where(placed => placed.Word == PieceKinds.Start && placed.Subject.Piece != start.Piece).ToList();
+        var others = space.Placed.Where(placed => placed.Subject.Piece?.Kind == start.Piece?.Kind && placed.Subject.Piece != start.Piece).ToList();
         if (others.Count == 0) return null;
         var field = Walks.Field(seat, ground, MeasureWay.FewestBlocksWalk);
         var walked = others.Count(other => field.TryGetValue(other.Seat, out var cost) && cost.Blocks == 0);

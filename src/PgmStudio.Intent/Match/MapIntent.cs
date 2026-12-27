@@ -13,6 +13,7 @@ public sealed record MapIntent
     public List<TeamDef>? Teams { get; init; }
 
     /// <summary>Where a player may start on a map without teams.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<StartIntent>? Starts { get; init; }
 
     /// <summary>Whether every player plays alone.</summary>
@@ -90,6 +91,7 @@ public sealed record MapIntent
     public bool? Rage { get; init; }
 
     /// <summary>Whether a fall hurts a player; null leaves the map's fall damage untouched.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? FallDamage { get; init; }
 
     /// <summary>The height a player falls into the void below, dying with what they carry, whatever ground is

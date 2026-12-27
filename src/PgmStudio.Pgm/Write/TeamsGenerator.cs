@@ -266,7 +266,6 @@ public static class TeamsGenerator
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>Clear every spawn a team's earlier generation wrote, however many it stated.</summary>
     private static List<string> SpawnTeams(Dict doc) =>
         DocAccess.ListOf(doc, "spawns").OfType<Dict>().Select(spawn => spawn.GetValueOrDefault("team") as string ?? "").ToList();
 

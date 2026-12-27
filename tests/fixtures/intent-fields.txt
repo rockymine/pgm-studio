@@ -92,7 +92,6 @@ MapIntent.build
 MapIntent.controlPoints
 MapIntent.cores
 MapIntent.destroyables
-MapIntent.fallDamage
 MapIntent.flags
 MapIntent.gamemodes
 MapIntent.islandTeams
@@ -110,7 +109,6 @@ MapIntent.scoreLimit
 MapIntent.shops
 MapIntent.spawners
 MapIntent.spawns
-MapIntent.starts
 MapIntent.structures
 MapIntent.symmetry
 MapIntent.teams
@@ -199,8 +197,6 @@ SpawnerIntent.maxEntities
 SpawnerIntent.pad
 SpawnerIntent.protect
 SpawnerIntent.reach
-StartIntent.point
-StartIntent.yaw
 StatedDoor.edge
 StructureIntent.chests
 StructureIntent.ironCubes

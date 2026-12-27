@@ -14,7 +14,7 @@ public static class Distance
     public static (double Blocks, Subject Other)? ToNearestStart(Space space, Subject start)
     {
         if (space.StartOf(start) is not { } own) return null;
-        var others = space.Placed.Where(placed => placed.Word == PieceKinds.Start && placed.Subject.Piece != start.Piece)
+        var others = space.Placed.Where(placed => placed.Subject.Piece?.Kind == start.Piece?.Kind && placed.Subject.Piece != start.Piece)
             .Select(placed => (Blocks: ((Vec3)space.StartOf(placed.Subject)!.Point - own.Point).Length, placed.Subject))
             .OrderBy(other => other.Blocks).ToList();
         return others.Count == 0 ? null : (others[0].Blocks, others[0].Subject);
