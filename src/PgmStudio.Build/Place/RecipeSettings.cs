@@ -75,13 +75,6 @@ public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, i
 /// <param name="Color">The colour of its wool, or null for a stated material.</param>
 public sealed record PadSettings(int Size, string? Color = null);
 
-/// <summary>What a wool states of the room it lies in.</summary>
-/// <param name="Pad">The pad it lies on.</param>
-/// <param name="Chests">Where each stack of two chests stands on it.</param>
-/// <param name="Lower">What the lower chest of a stack holds.</param>
-/// <param name="Upper">What the upper one holds.</param>
-public sealed record WoolSpawnSettings(PadSettings Pad, IReadOnlyList<Frame> Chests, IReadOnlyList<ChestItem> Lower, IReadOnlyList<ChestItem> Upper);
-
 /// <summary>What the monument of a wool states.</summary>
 /// <param name="Color">The colour of the wool.</param>
 public sealed record WoolMonumentSettings(string Color);

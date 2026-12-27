@@ -1,10 +1,10 @@
-using fNbt;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using fNbt;
 
 namespace PgmStudio.Build;
 
@@ -18,13 +18,6 @@ public static class ChestRecipes
     /// <summary>A chest with its items, and the cleared air over it where its lid is asked for.</summary>
     public static Stamp Build(ChestSettings chest) =>
         chest.Lid ? new([.. Chest(chest.Items).Parts, StampPart.Of(StampParts.Lid, [(0, 1, 0)], Blocks.Air)]) : Chest(chest.Items, chest.OnGround ? StampParts.Foot : StampParts.Chest);
-
-    /// <summary>A wool's pad, with a stack of two chests set in at each of its places.</summary>
-    public static Stamp WoolSpawn(WoolSpawnSettings wool)
-    {
-        var stack = new Stamp([new StampInStamp(StampParts.Lower, Chest(wool.Lower), default, 0), new StampInStamp(StampParts.Upper, Chest(wool.Upper), default, 1)]);
-        return new Stamp([.. StructureRecipes.Pad(wool.Pad, null).Parts, .. wool.Chests.Select(at => new StampInStamp(StampParts.Chest, stack, at, 1))]);
-    }
 
     /// <summary>A chest's stated stacks in the slots they name, the rest in the free slots in order.</summary>
     public static IEnumerable<(int Slot, NbtCompound Item)> Contents(IReadOnlyList<ChestItem> items)

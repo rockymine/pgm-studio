@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;

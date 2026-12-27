@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
