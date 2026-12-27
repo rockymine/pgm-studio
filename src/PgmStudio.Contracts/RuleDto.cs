@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 
@@ -22,6 +23,7 @@ namespace PgmStudio.Contracts;
 /// <param name="KeptInMinimal">Whether the minimal mode leaves its verdict as it is.</param>
 /// <param name="Question">The question that several rules ask, each of its own part.</param>
 /// <param name="Criterion">What a criterion measures and its limits.</param>
+/// <param name="Statement">The placement lines of a distance row, or null.</param>
 public sealed record RuleDto(
     string Name, [property: WordSet(typeof(CriteriaGroups))] string Group, [property: WordSet(typeof(Verdicts))] string Verdict,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule = null,
@@ -38,7 +40,8 @@ public sealed record RuleDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(RuleLevelSources))] string? LevelSource = null,
     bool KeptInMinimal = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(RuleQuestions))] string? Question = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CriterionDto? Criterion = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CriterionDto? Criterion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<JsonElement>? Statement = null);
 
 /// <summary>What a criterion measures and the limits it holds.</summary>
 /// <param name="Kind">The piece kind or region judged, or <c>map</c>.</param>

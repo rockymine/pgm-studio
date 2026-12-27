@@ -1,0 +1,5 @@
+{
+  "summary": "The shape of a line a map may later state so that trees keep six blocks from one house",
+  "shape": "PlacementRuleJson",
+  "body": {"id": "clear of the mill", "for": ["tree"], "masks": [{"kind": "blocks", "of": "mill", "side": "across", "within": 5, "not": true}]}
+}

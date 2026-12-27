@@ -1,3 +1,5 @@
+using PgmStudio.Build.Reading;
+using System.Text.Json;
 using System.Reflection;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
@@ -44,7 +46,8 @@ public static class RuleList
         var row = new RuleDto(criterion.Name, criterion.Group, Verdicts.Of(criterion.Verdict), Asks: criterion.Asks, Fix: criterion.Fix,
             Stops: !refuses ? null : rule is { Stops: not RuleStop.None } ? rule.Stops : RuleStop.Finish,
             RefusesAt: refuses ? RefusesAt(criterion) : null,
-            Question: rule is { Name: null } ? rule.Question : null, Criterion: Measured(criterion));
+            Question: rule is { Name: null } ? rule.Question : null, Criterion: Measured(criterion),
+            Statement: Stated(criterion));
         return rule is null ? row : Declared(rule, row);
     }
 
@@ -53,6 +56,9 @@ public static class RuleList
         Rule = rule.Rule, Family = rule.Family, Owner = rule.Owner, Means = rule.Means, Fix = rule.Fix, Category = rule.Category,
         Concerns = rule.Concerns is { Count: > 0 } about ? about : null, KeptInMinimal = rule.KeptInMinimal,
     };
+
+    private static List<JsonElement>? Stated(Criterion criterion) =>
+        PlacementRules.Holds(criterion) ? [.. PlacementRules.LinesOf(criterion).Select(line => JsonSerializer.SerializeToElement(line))] : null;
 
     private static string[] RefusesAt(Criterion criterion) =>
         criterion.Verdict == Severity.Refusal ? [RuleMoments.Stage, RuleMoments.Map] : [];
