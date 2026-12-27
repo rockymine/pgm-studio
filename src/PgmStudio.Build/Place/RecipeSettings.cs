@@ -23,9 +23,3 @@ public interface IOnLayer
 /// <param name="At">The column, in the piece's own frame.</param>
 /// <param name="Course">The course, or how many.</param>
 public readonly record struct ColumnCourse(Column At, int Course);
-
-/// <summary>What the copy of a map at one of its stages is built from.</summary>
-/// <param name="World">The map as it stood then.</param>
-/// <param name="Number">The number of the copy in its row, counted from 1.</param>
-/// <param name="Stage">The name of the stage.</param>
-public sealed record StageCopySettings(VoxelWorld World, int Number, string Stage);

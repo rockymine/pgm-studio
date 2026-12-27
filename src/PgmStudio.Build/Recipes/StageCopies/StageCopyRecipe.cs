@@ -7,7 +7,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.StageCopies;
 
 /// <summary>Builds a whole world as one stamp, signed with the stage it was built to.</summary>
 public static class StageCopyRecipe
