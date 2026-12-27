@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Observers;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;

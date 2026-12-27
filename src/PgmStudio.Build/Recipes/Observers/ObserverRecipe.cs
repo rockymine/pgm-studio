@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Observers;
 
 /// <summary>What the observer stand is built of: a bedrock pad, its sign holders, and a stone platform where the map builds none itself.</summary>
 public static class ObserverRecipe
