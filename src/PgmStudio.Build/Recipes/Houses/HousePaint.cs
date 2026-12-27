@@ -61,7 +61,7 @@ public static class HousePaint
         yield return new Coat(slopes, null, null, null, roof.Body);
         if (roof.InStairs) yield return new Coat([.. slopes, .. edges], null, null, BlockGroups.Stairs, Whole(roof.Stair, 0));
         if (roof.InHalves) yield return new Coat([.. slopes, .. edges], null, null, BlockGroups.Slabs, Whole(roof.Slab, roof.SlabData));
-        yield return new Coat(edges, null, null, null, roof.Verge);
+        yield return new Coat(porch?.Canopy is null ? edges : [StampParts.Verge], null, null, null, roof.Verge);
         if (porch?.Canopy is { } canopy) yield return new Coat([StampParts.Canopy, StampParts.CanopyVerge], null, null, null, canopy);
         yield return new Coat([StampParts.Gable], null, null, null, roof.Gable ?? Course(top, top.Extent - 1));
         if (roof.GableWindows is { Form: not WindowForm.None } windows)
@@ -76,12 +76,12 @@ public static class HousePaint
             yield return new Coat([StampParts.PorchPost], null, null, null, ground.Post ?? Course(ground.Wall!, ground.Wall!.Extent - 1));
             if (porch.RailBlock > 0) yield return new Coat([StampParts.Rail], null, null, null, new SolidMaterial(porch.RailBlock));
         }
-        if (style.Beams.Any) yield return new Coat([StampParts.Beam], null, null, null, new SolidMaterial(style.Beams.Block, style.Beams.Data));
+        if (style.Beams.Any) yield return new Coat([StampParts.Beam], null, null, null, new SolidMaterial(style.Beams.Block, style.Beams.Data & 3));
         if (DoorMaterials.Of(style.Doorway.Door) is { Opens: true } door)
             yield return new Coat([StampParts.Door], null, null, null, new SolidMaterial(Blocks.IdOf(door.Block)));
         if (head.Form == DoorHeadForm.None) yield break;
         yield return new Coat([StampParts.Door], null, null, BlockGroups.Stairs, Whole(head.Block, 0));
-        yield return new Coat([StampParts.Door], null, null, head.Fill == DoorHeadFill.UpperSlab ? BlockGroups.Slabs : BlockGroups.Planks, Whole(head.FillBlock, head.FillData));
+        yield return new Coat([StampParts.Door], null, null, Blocks.Is(head.FillBlock, head.FillData, BlockTag.Slab) ? BlockGroups.Slabs : BlockGroups.Planks, Whole(head.FillBlock, head.FillData));
     }
 
     private static Coat On(string part, int course, TerrainMaterial material) => new([part], course, course, null, material);

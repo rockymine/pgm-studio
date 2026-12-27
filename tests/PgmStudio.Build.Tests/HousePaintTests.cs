@@ -105,4 +105,42 @@ public sealed class HousePaintTests
         await Assert.That(laid.Where(entry => entry.Value.Part == StampParts.Wall).Select(entry => world.GetBlock(entry.Key.X, entry.Key.Y, entry.Key.Z).Id).Distinct()).IsEquivalentTo([Blocks.Bricks]);
         await Assert.That(Plan.Walls.Any(at => world.GetBlock(at.X, FloorY + 5, at.Z).Id == Blocks.Air)).IsTrue();
     }
+
+    [Test]
+    public async Task The_fill_of_a_door_head_stays_a_block_over_a_door_that_opens()
+    {
+        var head = new DoorHeadStyle { Form = DoorHeadForm.Arched, Fill = DoorHeadFill.Solid, FillBlock = Blocks.Bricks };
+        var (world, laid) = Built(Stone with { Doorway = new Doorway { Door = DoorMaterial.SpruceDoor, Head = head, Width = 3, Height = 4 } });
+
+        await Assert.That(laid.Where(entry => entry.Value is { Part: StampParts.Door, Oak.Id: Blocks.Planks }).Select(entry => world.GetBlock(entry.Key.X, entry.Key.Y, entry.Key.Z).Id).Distinct())
+            .IsEquivalentTo([Blocks.Bricks]);
+    }
+
+    [Test]
+    [Arguments(Blocks.CobblestoneWall)]
+    [Arguments(Blocks.IronBars)]
+    [Arguments(Blocks.GlassPane)]
+    public async Task A_rail_is_the_block_the_porch_states(int rail)
+    {
+        var (world, laid) = Built(Stone with { Porch = Stone.Porch! with { RailBlock = rail } });
+
+        await Assert.That(laid.Where(entry => entry.Value.Part == StampParts.Rail).Select(entry => world.GetBlock(entry.Key.X, entry.Key.Y, entry.Key.Z).Id).Distinct()).IsEquivalentTo([rail]);
+    }
+
+    [Test]
+    public async Task The_edge_of_a_canopy_with_its_own_material_never_takes_the_edge_of_the_roof()
+    {
+        var (world, laid) = Built(Stone with { Porch = Stone.Porch! with { Canopy = new SolidMaterial(Blocks.Wool) } });
+
+        await Assert.That(laid.Where(entry => entry.Value is { Part: StampParts.CanopyVerge, Oak.Id: Blocks.OakStairs }).Select(entry => world.GetBlock(entry.Key.X, entry.Key.Y, entry.Key.Z).Id).Distinct())
+            .IsEquivalentTo([Blocks.StoneBrickStairs]);
+    }
+
+    [Test]
+    public async Task The_materials_of_a_style_are_one_step_of_the_build()
+    {
+        var record = LaidHouse.Record(Plan, FloorY, Stone);
+
+        await Assert.That(record.Steps.Count(step => step.Operation == BuildOperations.Paint)).IsEqualTo(1);
+    }
 }

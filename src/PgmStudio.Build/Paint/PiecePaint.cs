@@ -38,8 +38,9 @@ public static class PiecePaint
                 carry = copies.First(drawn => drawn.Id == copy.Id with { Image = 0 }).Placement.Frame.Inverse().Then(copy.Placement.Frame);
             }
             placed = true;
-            var laid = Over(site.World, site.Log, site.Around, rule, rule.PieceOn(copy.Id.Image), copy, house, carry,
+            var laid = Over(site.World, site.Log, site.Around, rule, copy, house, carry,
                 TeamOfCopy(site, site.OwnedBy(copy.Id, target.Parts), copy.Id.Image));
+            Write(site.World, site.Log, rule.PieceOn(copy.Id.Image), [(rule.Part, laid)]);
             painted += laid.Count;
             took |= laid.Any(block => block.Id == Blocks.Air);
             Restate(site, copy.Id, laid);
@@ -64,11 +65,30 @@ public static class PiecePaint
     public static IReadOnlyList<LaidBlock> LayStyle(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
     {
         var floored = house with { FloorY = ((Height.Absolute)placed.Placement.Height).Y };
-        return [.. PaintRuleReader.OfStyle([.. HousePaint.Of(house.Style), .. house.Style.Paint ?? []], placed.Id.Unit)
-            .SelectMany(rule => Over(world, log, around, rule, placed.Id, placed, floored, floored.Middle.Inverse().Then(placed.Placement.Frame), (_, _) => house.Color))];
+        var carry = floored.Middle.Inverse().Then(placed.Placement.Frame);
+        List<LaidBlock> Of(PaintRule rule) => Over(world, log, around, rule, placed, floored, carry, (_, _) => house.Color);
+
+        var coats = new Dictionary<BlockPlace, (string? Part, LaidBlock Block)>();
+        foreach (var rule in PaintRuleReader.OfStyle(HousePaint.Of(house.Style), placed.Id.Unit))
+            foreach (var block in Of(rule)) coats[new BlockPlace(block.X, block.Y, block.Z)] = (rule.Part, block);
+        Write(world, log, placed.Id, [.. coats.Values.GroupBy(coat => coat.Part).Select(part => (part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(coat => coat.Block)]))]);
+
+        var painted = coats.Values.Select(coat => coat.Block).ToList();
+        foreach (var rule in PaintRuleReader.OfStyle(house.Style.Paint, placed.Id.Unit))
+        {
+            var blocks = Of(rule);
+            Write(world, log, placed.Id, [(rule.Part, blocks)]);
+            painted.AddRange(blocks);
+        }
+        return painted;
     }
 
-    private static List<LaidBlock> Over(VoxelWorld world, WorldProvenance log, MaskSurroundings around, PaintRule rule, PieceId by, Piece copy, StatedHouse? house,
+    private static void Write(VoxelWorld world, WorldProvenance log, PieceId by, IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> painted)
+    {
+        if (painted.Any(part => part.Blocks.Count > 0)) Commit.Write(world, log, BuildOperations.Paint, by, [], painted);
+    }
+
+    private static List<LaidBlock> Over(VoxelWorld world, WorldProvenance log, MaskSurroundings around, PaintRule rule, Piece copy, StatedHouse? house,
         Frame carry, Func<int, int, int> teamAt)
     {
         List<Mask> masks = [.. rule.Masks.Select(mask => mask is HeightMask height && house is not null ? height.Over(house.FloorY) : mask.Read(around))];
@@ -93,7 +113,6 @@ public static class PiecePaint
                 if (Painted(rule.Material!, there, context, carry.Turn) is { } block) blocks.Add(new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data));
             }
         }
-        if (blocks.Count > 0) Commit.Write(world, log, BuildOperations.Paint, by, [], [(rule.Part, blocks)]);
         return blocks;
     }
 
@@ -114,6 +133,7 @@ public static class PiecePaint
         data = BlockGeometry.Turned(id, data, turn);
         bool Both(BlockTag kind) => Blocks.Is(there.Id, there.Data, kind) && Blocks.Is(id, data, kind);
         if (Both(BlockTag.Log)) return (id, (data & LogLie) == 0 ? data | (there.Data & LogLie) : data);
+        if (Blocks.Is(there.Id, there.Data, BlockTag.Full) && Blocks.Is(id, data, BlockTag.Door)) return null;
         if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full) || Both(BlockTag.Pane) || Both(BlockTag.Fence)) return (id, data);
         if (Both(BlockTag.Door) || Both(BlockTag.Stair)) return (id, there.Data);
         if (Both(BlockTag.Slab)) return (id, Blocks.KindOf(id, data) | (there.Data & Blocks.SlabUpperHalf));

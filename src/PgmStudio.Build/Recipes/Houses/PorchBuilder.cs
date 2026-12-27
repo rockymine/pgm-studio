@@ -26,7 +26,7 @@ public static class PorchBuilder
 
         if (porch.RailBlock <= 0) return;
         foreach (var at in Rail(house, deck).Where(at => !posts.Contains(at)))
-            blocks.Set(StampParts.Rail, at, house.FloorY + 1, new BlockState(Blocks.OakFence));
+            blocks.SetOak(StampParts.Rail, at, house.FloorY + 1, new BlockState(porch.RailBlock));
     }
 
     private static RoofField Canopy(HouseDesign house, BuildingPlan deck, PorchStyle porch)
