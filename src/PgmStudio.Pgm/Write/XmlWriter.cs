@@ -213,7 +213,9 @@ public static partial class XmlWriter
             root.Add(new XElement("hunger", new XElement("depletion", hd)));
 
         WriteDisabledDamage(root, m.DisabledDamage);
-        if (m.Timelock is { } timelock) root.Add(new XElement("timelock", timelock));
+        var timelock = m.Timelock is { } stated ? new XElement("timelock", stated) : null;
+        if (m.TimeSet is { } time) root.Add(new XElement("world", timelock, new XElement("timeset", time)));
+        else if (timelock is not null) root.Add(timelock);
 
         if (m.MaxBuildHeight is not null) root.Add(new XElement("maxbuildheight", m.MaxBuildHeight.Value.ToString(CultureInfo.InvariantCulture)));
         return root;
@@ -293,6 +295,7 @@ public static partial class XmlWriter
         if (players.Max is { } max) Set(e, "max", max.ToString(CultureInfo.InvariantCulture));
         if (players.MaxOverfill is { } overfill) Set(e, "max-overfill", overfill.ToString(CultureInfo.InvariantCulture));
         SetBool(e, "colors", players.Colors);
+        SetBool(e, "show-name-tags", players.ShowNameTags);
         parent.Add(e);
     }
 

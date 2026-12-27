@@ -193,7 +193,8 @@ public sealed partial class MapParser
         data.Players = ParsePlayers();
         data.DisabledDamage = ParseDisabledDamage();
         data.Rules = [.. _root.Elements("rules").Elements("rule").Select(rule => Xml.Text(rule).Trim()).Where(rule => rule.Length > 0)];
-        data.Timelock = _root.Element("timelock") is { } timelock ? Xml.Text(timelock).Trim() : null;
+        data.Timelock = _root.Elements("timelock").Concat(_root.Elements("world").Elements("timelock")).Select(lockAt => Xml.Text(lockAt).Trim()).LastOrDefault();
+        data.TimeSet = _root.Elements("world").Elements("timeset").Select(time => Xml.Text(time).Trim()).LastOrDefault();
         data.KillRewards = ParseKillRewards(data.Kits);
         // After the variants and constants are resolved, because the gate reads the shop content itself and
         // the corpus writes whole categories inside an <if variant>.
@@ -398,7 +399,7 @@ public sealed partial class MapParser
         return new PlayerLimits
         {
             Min = Number("min"), Max = Number("max"), MaxOverfill = Number("max-overfill"),
-            Colors = Stated(players, "colors"),
+            Colors = Stated(players, "colors"), ShowNameTags = Stated(players, "show-name-tags"),
         };
     }
 

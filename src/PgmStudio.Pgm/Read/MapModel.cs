@@ -149,6 +149,7 @@ public sealed class PlayerLimits
     public int? Max;
     public int? MaxOverfill;
     public bool? Colors;
+    public bool? ShowNameTags;
 }
 
 /// <summary>One <c>&lt;damage&gt;</c> under <c>&lt;disabledamage&gt;</c>: the cause, and which hits of it are off.</summary>
@@ -898,8 +899,10 @@ public sealed class MapXml
     public List<DisabledDamage> DisabledDamage = [];
     /// <summary>The lines of <c>&lt;rules&gt;</c> the map shows its players.</summary>
     public List<string> Rules = [];
-    /// <summary>The text of <c>&lt;timelock&gt;</c>; null where the map states none.</summary>
+    /// <summary>The text of <c>&lt;timelock&gt;</c>, at the root or in <c>&lt;world&gt;</c>; null where the map states none.</summary>
     public string? Timelock;
+    /// <summary>The time of day the map starts at, as <c>&lt;world&gt;&lt;timeset&gt;</c> states it; null where the map states none.</summary>
+    public string? TimeSet;
 
     /// <summary>The shops a player can buy from, and the keepers that open them. Two lists rather than one
     /// nesting the other, because PGM keeps them apart and so does the XML: a shop is referenced by id from

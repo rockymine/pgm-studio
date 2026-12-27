@@ -512,11 +512,13 @@ public static class Serializer
             if (players.Max is { } max) p["max"] = max;
             if (players.MaxOverfill is { } overfill) p["max_overfill"] = overfill;
             if (players.Colors is { } colors) p["colors"] = colors;
+            if (players.ShowNameTags is { } shown) p["show_name_tags"] = shown;
             r["players"] = p;
         }
         if (m.DisabledDamage.Count > 0) r["disabled_damage"] = m.DisabledDamage.Select(EncodeDisabledDamage).ToList<object?>();
         if (m.Rules.Count > 0) r["rules"] = m.Rules.ToList<object?>();
         if (m.Timelock is { } timelock) r["timelock"] = timelock;
+        if (m.TimeSet is { } day) r["time_set"] = day;
         if (m.KillRewards.Count > 0) r["kill_rewards"] = m.KillRewards.Select(EncodeKillReward).ToList<object?>();
         return r;
     }
