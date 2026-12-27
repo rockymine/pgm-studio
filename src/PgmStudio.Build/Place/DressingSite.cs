@@ -23,6 +23,8 @@ public sealed class DressingSite
             RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.DrawnPieces);
         ways = new(context.Ways);
         Answers.AddRange(PropAnswers.Stranded(context));
+        foreach (var drawn in log.Steps.Select(step => step.Piece).Distinct().Where(piece => context.DrawnPieces?.Contains(piece.At(0)) == true))
+            foreach (var row in PlacementRules.For(drawn.Kind, null, drawn.Unit, null, context.Lines).Replaced) Lifted.Add((drawn, row));
     }
 
     /// <summary>The world the props are placed in.</summary>
