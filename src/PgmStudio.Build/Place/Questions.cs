@@ -124,8 +124,9 @@ public static class Questions
     private static Finding? Masked(AskedMasks masks, Piece piece, IEnumerable<Column> foot, IReadOnlyDictionary<Column, int> ground, IEnumerable<int> courses)
     {
         var columns = foot.ToList();
-        var from = columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
-        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max());
+        var raised = piece.Settings is IStatedHeight { Height.Raised: true };
+        var from = raised ? courses.DefaultIfEmpty(0).Min() : columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
+        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max(), raised);
     }
 
     private static bool KeepsItsBlocks(Placing asked)
@@ -148,16 +149,26 @@ public static class Questions
     private static bool KeepsTheWay(Placing asked)
     {
         var (site, house, seats) = (asked.Site.Dressing, (HouseProp)asked.Settings!, asked.Buildings);
-        foreach (var footprint in seats.Select(seat => seat.Covered.ToHashSet()))
+        foreach (var built in asked.Ready.Select(piece => Taken(new PropSite(house, piece))))
             foreach (var (road, paving) in site.Roads)
-                if (RouteCrossing.Crosses(paving, footprint)
+                if (RouteCrossing.Crosses(Paved(asked.Site.Log, road, paving), built)
                     && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, HouseSite.Word,
-                        $"overlaps road '{road}' and leaves it in more separate runs than before"), asked.Remarks, out var crossed))
+                        $"overlaps road '{road.Unit}' and leaves it in more separate runs than before"), asked.Remarks, out var crossed))
                     return Decides(asked, crossed);
         return Decides(asked, site.Ways is { HasRoutes: true } ways
             && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()]) is { } closed
             && TurnsAway(closed, asked.Remarks, out _) ? closed : null);
     }
+
+    private static Dictionary<Column, CourseSet> Paved(WorldProvenance record, PieceId road, IReadOnlyList<Column> cells)
+    {
+        var courses = record.BlocksOf(road);
+        return cells.ToDictionary(cell => cell, cell => courses.GetValueOrDefault(cell));
+    }
+
+    private static Dictionary<Column, CourseSet> Taken(PropSite seat) =>
+        seat.Wanted.GroupBy(at => new Column(at.Block.X, at.Block.Z))
+            .ToDictionary(column => column.Key, column => CourseSet.Span(column.Min(at => at.Block.Y), column.Max(at => at.Block.Y)));
 
     private static bool Digs(Placing asked)
     {

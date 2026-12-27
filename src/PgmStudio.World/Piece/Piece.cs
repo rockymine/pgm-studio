@@ -21,6 +21,13 @@ public enum Writes
     Wade,
 }
 
+/// <summary>What a piece's document states of its height.</summary>
+public interface IStatedHeight
+{
+    /// <summary>How high it stands, or null for standing on the ground.</summary>
+    Height? Height { get; }
+}
+
 /// <summary>One entry of the build list: a piece that was built, whose id its blocks name as their owner.</summary>
 /// <param name="Id">The piece's own id.</param>
 /// <param name="Placement">Where it stands.</param>

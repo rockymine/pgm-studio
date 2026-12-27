@@ -2392,6 +2392,9 @@ named `door` of a stated recipe labelled `object`. At least half the width of th
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.
 
+**A building cuts a road only where it meets the paving or the 3 blocks of air over it.** A road on a bridge passes over the
+house below, and a high eave leaves the road under it open (`DR-CROSS`).
+
 **A road repaints the ground and other roads, and no other block.** The floor of a room, a control point's pad, a house, a
 boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
 are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them.
@@ -2706,7 +2709,8 @@ north before its turn. The inspector offers the four turns as chips.
 ground, or `{"at": y}`, an absolute course. A chest at a course stands exactly there on whatever holds it up, and a
 cloud states the course its base floats at. A stated recipe takes either: `over` counts from
 the lowest ground under its lowest course. At a course nothing under it is asked, and it keeps clear of rooms and of what is
-kept free as any prop does. A height difference other than 0 on anything else, a grown tree or boulder at a course, and a
+kept free as any prop does. A thing raised off the ground, at a course or over it, looks 3 courses below its bottom, so a roof or a tree
+deeper down keeps it no distance. A height difference other than 0 on anything else, a grown tree or boulder at a course, and a
 cloud with no course each refuse the document (`DR-DOC`).
 
 **A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so

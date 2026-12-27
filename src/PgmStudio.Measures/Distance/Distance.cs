@@ -65,7 +65,14 @@ public static class Distance
 
     /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, Other against, int within) =>
-        Over(space, subject) is { } courses ? Across([.. subject.BlocksIn(space.Record).Keys.Order()], space.Holding(against, courses, subject.Piece), within) : null;
+        Over(space, subject) is { } courses
+            ? Across([.. subject.BlocksIn(space.Record).Keys.Order()], space.Holding(against, courses, subject.Piece, LowestSeen(space.Record, subject)), within)
+            : null;
+
+    /// <summary>How far down does a subject look for others: 0, or short of its bottom where raised.</summary>
+    public static int LowestSeen(WorldProvenance record, Subject subject) =>
+        subject.Piece is { } piece && record.Listed(piece)?.Settings is IStatedHeight { Height.Raised: true } && Extent.Box(record, subject) is { } own
+            ? Space.LookedDownTo(true, own.MinY) : 0;
 
     /// <summary>The courses from the ground under a subject to the top of its piece, or null without a block.</summary>
     public static CourseSet? Over(Space space, Subject subject)

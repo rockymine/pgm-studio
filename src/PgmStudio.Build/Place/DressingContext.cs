@@ -47,7 +47,7 @@ public sealed record DressingContext(
             DressingScope.Over(site.Log, terrain.Ground, PieceKinds.Object));
         var around = site.Around with
         {
-            Stands = (named, parts, seen) => PiecePlaces.Stands(site.Log, site.World, regions, site.Enclosures, options.StackWater, named, parts, seen),
+            Stands = (named, parts, seen, lowest) => PiecePlaces.Stands(site.Log, site.World, regions, site.Enclosures, options.StackWater, named, parts, seen, lowest),
         };
         var asked = new Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, string?>>();
         Func<Column, string?> Cover(string kind, string id, IReadOnlyDictionary<Column, int> ground)

@@ -38,7 +38,7 @@ public sealed class DressingSite
     public List<Finding> Answers { get; } = [];
 
     /// <summary>The paved cells of each road copy laid so far, by the road's id.</summary>
-    public List<(string Id, IReadOnlyList<Column> Cells)> Roads { get; } = [];
+    public List<(PieceId Piece, IReadOnlyList<Column> Cells)> Roads { get; } = [];
 
     /// <summary>Every block of each building and boulder placed.</summary>
     public List<StatedPiece> Stamps { get; } = [];
@@ -83,7 +83,7 @@ public sealed class DressingSite
     {
         if (covered.Count > 0) Raise(piece, listed: false);
         Count(piece.Id.Kind, covered.Count);
-        if (piece.Id.Kind == PieceKinds.Path && covered.Count > 0) Roads.Add((piece.Id.Unit, covered));
+        if (piece.Id.Kind == PieceKinds.Path && covered.Count > 0) Roads.Add((piece.Id, covered));
     }
 
     /// <summary>Notes that <paramref name="piece"/> stands, and lists it in the log where it is <paramref name="listed"/>.</summary>

@@ -227,6 +227,8 @@ public static class PlacementQuestion
 
         private IReadOnlyDictionary<Column, int> Ground => space.Surface!;
 
+        private bool Raised => thing.Prop is IStatedHeight { Height.Raised: true };
+
         public string? Refuses(Column column)
         {
             if (thing.Kind == PieceKinds.House) return RefusesHouse(column);
@@ -261,16 +263,16 @@ public static class PlacementQuestion
                 ? stated : Lowest(foot) + form.Over;
             var top = course + form.Top;
             var blocks = form.Blocks.ToDictionary(block => (Column)frame.ToMap(block.Key), block => block.Value.Shifted(course - Canonical));
-            return (foot, aloft ? Math.Min(course, top) : Math.Min(lowest, top), top, blocks);
+            return (foot, Raised && blocks.Count > 0 ? blocks.Values.Min(courses => courses.Lowest) : aloft ? Math.Min(course, top) : Math.Min(lowest, top), top, blocks);
         }
 
         private string? Masked(IEnumerable<Column> foot, int from, int to)
         {
             masks ??= new AskedMasks(thing.Prop is IPointPlacement { Course: not null } ? counting.Aloft : counting.Masked, Ground, new MaskSurroundings(built.World, fold.Canonical, null, space.Record,
                 (id, parts) => PiecePlaces.Of(space.Record, built.Enclosures ?? [], stacked, id, parts),
-                (named, parts, seen) => PiecePlaces.Stands(space.Record, built.World, space.Regions, built.Enclosures ?? [], stacked, named, parts, seen)));
+                (named, parts, seen, lowest) => PiecePlaces.Stands(space.Record, built.World, space.Regions, built.Enclosures ?? [], stacked, named, parts, seen, lowest)));
             foreach (var cell in foot)
-                if (masks.Stops(cell, from, to) is var (line, _)) return line.Id;
+                if (masks.Stops(cell, from, to, Raised) is var (line, _)) return line.Id;
             return null;
         }
 
@@ -317,7 +319,7 @@ public static class PlacementQuestion
 
         private Func<Column, int?, Criterion?> StopsFor(int height)
         {
-            if (!stops.TryGetValue(height, out var found)) stops[height] = found = KeptColumns.Stops(space, thing.Kind, height, counting.Rows);
+            if (!stops.TryGetValue(height, out var found)) stops[height] = found = KeptColumns.Stops(space, thing.Kind, height, counting.Rows, Raised);
             return found;
         }
 
