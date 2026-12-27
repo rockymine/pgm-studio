@@ -1,5 +1,5 @@
 {
-  "summary": "The shape of a line a map may later state so that boulders stand only on slopes",
+  "summary": "A line of dressing.placement: boulders stand only on slopes",
   "shape": "PlacementRuleJson",
   "body": {"id": "boulders on a slope", "for": ["boulder"], "masks": [{"kind": "slope", "from": 20}]}
 }

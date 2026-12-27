@@ -5,7 +5,8 @@ public static class DressingRules
 {
     /// <summary>A prop stands where a placement line of the map does not let it.</summary>
     /// <remarks>Move the prop until the masks of the line hold, or change the line in <c>dressing.placement</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
+        Name = "placement line not held", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PlacementLine = "DR-PLACE";
 
     /// <summary>A tree or an object stands less than 3 blocks from a road.</summary>

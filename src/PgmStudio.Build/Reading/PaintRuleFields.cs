@@ -68,8 +68,8 @@ public static class PaintRuleFields
 
     /// <summary>The fields of a list of masks, each held where <paramref name="of"/> finds it.</summary>
     /// <param name="path">The path of the masks in the layout.</param>
-    /// <param name="of">Every mask with the path to it, its owner's name and ids.</param>
-    /// <param name="standing">Whether the masks are asked where a thing stands, so <c>of</c> may name anything on the map.</param>
+    /// <param name="of">How a mask is found.</param>
+    /// <param name="standing">Whether the masks are asked where a thing stands.</param>
     internal static IEnumerable<FieldRow<SketchLayout>> MaskRows(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, bool standing) =>
     [
         WordAt(path, of, "kind", "kind", MaskKinds.All, mask => mask.Kind, mustState: true),

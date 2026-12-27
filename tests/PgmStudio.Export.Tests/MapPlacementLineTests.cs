@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -33,6 +34,17 @@ public sealed class MapPlacementLineTests
         await Assert.That(Refusal(wet)).IsNull();
         var trunk = wet.Provenance.BlocksOf(wet.Provenance.Pieces.First(piece => piece.Id.Kind == PieceKinds.Tree).Id);
         await Assert.That(trunk.Values.Min(courses => courses.Lowest)).IsLessThan(10);
+    }
+
+    [Test]
+    public async Task What_a_line_allows_is_not_complained_of_on_the_built_map()
+    {
+        var map = With(Tree("oak", 6, 10), """{"id":"prop back from road","for":["oak"]}""");
+        var built = Built(map);
+        var space = MapWalk.Built(built, null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
+
+        await Assert.That(Refusal(built)).IsNull();
+        await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met).Select(one => one.Criterion.Name)).DoesNotContain("prop back from road");
     }
 
     [Test]

@@ -269,7 +269,6 @@ export class DressingDoc {
   // the registry is the document's, so retuning the library row afterwards leaves this map alone.
   #styles = {};
 
-  // The map's placement lines, which the editor shows nowhere and must not lose on a save.
   #placement = null;
 
   // The layer a placement lands on — the layer the board is being drawn on, not a property of the prop

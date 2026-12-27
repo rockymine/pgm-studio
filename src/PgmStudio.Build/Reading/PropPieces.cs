@@ -48,7 +48,7 @@ public static class PropPieces
     public static Writes WritesOf(PlacedProp prop, IReadOnlyList<PlacementRuleJson>? lines) => prop switch
     {
         TreeProp or BoulderProp or ChestProp or RecipeProp when PlacedProp.PieceOf(prop) is var kind && PropCriteria.PropOverGround.Subject.Only!.Contains(kind) && kind != PieceKinds.House =>
-            PlacementRules.For(kind, prop is RecipeProp of ? StatedRecipes.UseOf(of.Style.Label) : null, prop.Id, RecipeOf(prop), lines).KeptOffFluid ? Writes.Yield : Writes.Wade,
+            PlacementRules.For(kind, prop is RecipeProp of ? StatedRecipes.UseOf(of.Style.Label) : null, prop.Id, RecipeOf(prop), lines).KeepsOffFluid(kind) ? Writes.Yield : Writes.Wade,
         ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };

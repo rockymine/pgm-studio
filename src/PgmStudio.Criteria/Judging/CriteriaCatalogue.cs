@@ -29,7 +29,7 @@ public static class CriteriaCatalogue
     public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
         var asked = criteria.ToHashSet();
-        return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion)))];
+        return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement))))];
     }
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in their order.</summary>
@@ -40,6 +40,9 @@ public static class CriteriaCatalogue
     /// <summary>The criteria asked of <paramref name="piece"/> when it is placed.</summary>
     internal static IEnumerable<Criterion> OfPlacement(Space space, Piece piece, IReadOnlyList<Criterion>? among = null) =>
         (among ?? All).Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(space.Record, piece.Id, asked.Part));
+
+    private static bool Lifted(Space space, Judgement judgement) =>
+        judgement.Subject.Piece is { } piece && space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) == true;
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
         judgements.GroupBy(judgement => judgement.Prop)

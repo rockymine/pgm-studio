@@ -11,7 +11,7 @@ internal static class PlacementFields
 
     private static readonly string[] Words = [.. PieceKinds.All, StatedRecipes.Bridge];
 
-    public static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
+    internal static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
     [
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.id", "id", RequestRules.Unreadable, Severity.Refusal,
             new TextThat("an id of its own: the studio's lines for goals, spawns, rooms, doors and kept ground are not replaced", id => !PlacementRules.Fixed.Contains(id)),

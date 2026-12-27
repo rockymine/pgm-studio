@@ -19,18 +19,22 @@ public sealed class PlacementRuleJson
 }
 
 /// <summary>The lines that count for one thing.</summary>
-/// <param name="Rows">The criteria asked, in the order asked: the studio's distance rows and the map's distance lines.</param>
-/// <param name="Masked">The map's lines asked by their masks, at the ground under each column of the foot.</param>
+/// <param name="Rows">The distance criteria asked, in order.</param>
+/// <param name="Masked">The map's lines asked by their masks.</param>
 public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<PlacementRuleJson> Masked)
 {
-    /// <summary>The rows a house is asked by the columns of its walls.</summary>
+    /// <summary>The studio rows a line of the map takes the place of, by name.</summary>
+    public IReadOnlyList<string> Replaced { get; init; } = [];
+
+    /// <summary>The rows asked of a house's wall columns.</summary>
     public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row))];
 
-    /// <summary>The rows a house is asked by the columns of its walls and eaves.</summary>
+    /// <summary>The rows asked of walls and eaves.</summary>
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
 
-    /// <summary>Whether any line keeps the thing off a fluid.</summary>
-    public bool KeptOffFluid => Rows.Any(row => row.Name == PropCriteria.PropOffFluid.Name) || Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name);
+    /// <summary>Whether any line keeps the thing, of <paramref name="kind"/>, off a fluid.</summary>
+    public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name)
+        || Rows.Any(row => row.Name == PropCriteria.PropOffFluid.Name && row.Subject.Only!.Contains(kind));
 
     private static bool OfEaves(Criterion row) => PropCriteria.OfHouseEaves.Any(eaves => eaves.Name == row.Name);
 }
@@ -86,7 +90,7 @@ public static class PlacementRules
             if (RowOf(line, kind) is { } row) rows.Add(row);
             else masked.Add(line);
         }
-        return new CountingLines(rows, masked);
+        return new CountingLines(rows, masked) { Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)] };
     }
 
     private static Criterion? RowOf(PlacementRuleJson line, string kind)

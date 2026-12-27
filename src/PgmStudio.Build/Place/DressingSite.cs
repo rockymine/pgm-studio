@@ -52,6 +52,16 @@ public sealed class DressingSite
     /// <summary>Who built the other stated recipes that stand.</summary>
     public List<string> ObjectBuilders { get; } = [];
 
+    /// <summary>The studio rows a line of the map takes off a piece.</summary>
+    public HashSet<(PieceId Piece, string Row)> Lifted { get; } = [];
+
+    /// <summary>Takes <paramref name="rows"/> off each of <paramref name="pieces"/>.</summary>
+    public void Lift(IEnumerable<Piece> pieces, IReadOnlyList<string> rows)
+    {
+        foreach (var piece in pieces)
+            foreach (var row in rows) Lifted.Add((piece.Id, row));
+    }
+
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
 
@@ -82,7 +92,8 @@ public sealed class DressingSite
         FluidCells: Of(PieceKinds.Fluid), Houses: Of(PieceKinds.House), Chests: Of(PieceKinds.Chest), Clouds: Of(PieceKinds.Cloud),
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
-        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips));
+        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips),
+        Lifted: Lifted.Count > 0 ? Lifted : null);
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 

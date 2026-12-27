@@ -20,7 +20,7 @@ public sealed class AskedMasks
         asked = [.. lines.Select(line => (line, line.Masks!.Select(stated => (stated, PaintRuleReader.MaskOf(stated)!.Read(around))).ToArray()))];
     }
 
-    /// <summary>The first line, and its mask by position, that does not hold at a column with ground; null where all do.</summary>
+    /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
     public (PlacementRuleJson Line, int Mask)? Stops(Column column)
     {
         if (asked.Count == 0 || !ground.TryGetValue(column, out var over)) return null;
