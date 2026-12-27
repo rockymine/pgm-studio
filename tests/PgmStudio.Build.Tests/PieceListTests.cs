@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.Clouds;
 using PgmStudio.Build.Recipes.Boulders;

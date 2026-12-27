@@ -654,7 +654,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 
 | Recipe | Parts | Owner |
 |---|---|---|
-| `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
+| `IronCubeRecipe.Build` | `cube` | the intent's `ironCube` stamp |
 | `WallRecipe.Build` | `wall` | the intent's `wall` stamp |
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
 | `ChestRecipe.Chest` | `chest` | a decoration chest |

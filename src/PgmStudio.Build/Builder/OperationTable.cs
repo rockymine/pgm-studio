@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.WoolMonuments;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Recipes.Chests;

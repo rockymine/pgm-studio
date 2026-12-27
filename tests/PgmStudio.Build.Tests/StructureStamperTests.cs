@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Walls;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Geom;
@@ -78,7 +79,7 @@ public sealed class StructureStamperTests
         var w = new VoxelWorld();
         var surf = FlatSurface(-4, -4, 8, 8, top: 13);
         var (cx, cz) = new ColumnRect(1, 2, 1 + span, 2 + span).Centre;
-        Placer.Place(w, new WorldProvenance().Grounded(surf), StructureRecipes.IronCube(new(span)), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance().Grounded(surf), IronCubeRecipe.Build(new(span)), new Placement(new Frame((cx, cz)), Height.OnGround), RecordFixtures.Built);
 
         // The corner is where the resolver seated it, and the cube runs span blocks from there on all three
         // axes with its base on the surface.

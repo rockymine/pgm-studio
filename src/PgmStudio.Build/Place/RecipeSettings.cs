@@ -46,11 +46,6 @@ public sealed record CoreSettings(int Size, int Height, int Shell, bool OpenTop 
 /// <param name="Falls">How far the ground falls under each column, once read.</param>
 public sealed record ControlPointSettings(int Size, string Shape, string? Layer = null, IReadOnlyList<ColumnCourse>? Falls = null) : IOnLayer;
 
-/// <summary>What an iron cube states.</summary>
-/// <param name="Size">Its edge in blocks.</param>
-/// <param name="Layer">The layer it stands on, or null for the ground.</param>
-public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
-
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
 /// <param name="Yaw">The way it faces, or null for south.</param>

@@ -10,10 +10,6 @@ namespace PgmStudio.Build;
 /// <summary>What the structures of a match are built of, each facing north in its own frame.</summary>
 public static class StructureRecipes
 {
-    /// <summary>A cube of iron.</summary>
-    public static Stamp IronCube(CubeSettings cube) =>
-        new([StampPart.Of(StampParts.Cube, ObjectiveFootprint.Centred(0, 0, cube.Size, cube.Size).Box(0, cube.Size - 1).Blocks(), Blocks.IronBlock)]);
-
     /// <summary>An entrance line: redstone wire with a torch at each end, and one torch where the ends are one block.</summary>
     public static Stamp RedstoneLine(LineSettings line)
     {
