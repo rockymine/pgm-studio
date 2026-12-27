@@ -11,7 +11,11 @@ public static class RecordPlayback
     public static VoxelWorld Played(this WorldProvenance record, int? through = null) =>
         new VoxelWorld().With(record.Steps.Take(through ?? record.Steps.Count).SelectMany(Written));
 
-    private static IEnumerable<(BlockPlace At, int Id, int Data)> Written(BuildStep step) =>
+    /// <summary>The world with one more step's blocks set in it.</summary>
+    public static VoxelWorld After(this VoxelWorld world, BuildStep step) => world.With(Written(step));
+
+    /// <summary>The blocks one step sets, its removals first.</summary>
+    public static IEnumerable<(BlockPlace At, int Id, int Data)> Written(BuildStep step) =>
         step.Removed.SelectMany(part => Places(part, (Blocks.Air, 0)))
             .Concat(step.Laid.Concat(step.Coloured).SelectMany(part => part.Block is { } block ? Places(part, block) : []));
 

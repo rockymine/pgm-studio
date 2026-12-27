@@ -1232,15 +1232,14 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         var built = WorldReads.Build(HttpContext, map, documents).Built;
         var stages = new Lazy<IReadOnlyDictionary<string, int>>(() => RecordStages.Through(built.Provenance, documents.LayoutJson));
         if (await RecordQuery.ReadAsync(HttpContext, built.Intent, built.Provenance, stages,
-                StagedWorld.StagesOf(documents.LayoutJson), ct) is not { } query) return;
+                StagedWorld.StagesOf(documents.LayoutJson), documents.LayoutJson, ct) is not { } query) return;
 
-        var steps = query.Narrows || query.Picture is not null
-            ? RecordNarrowing.Narrow(built.Provenance, query.Keeps, query.Did, query.Box, query.After, query.Through)
-            : built.Provenance.Steps;
+        var answer = query.Narrows || query.Picture is not null ? Answer(built, documents, query) : null;
+        var steps = answer?.Steps ?? built.Provenance.Steps;
         if (query.Picture is { } asked)
         {
             var caption = query.Stated.Length > 0 ? $"{map.Slug} - {query.Stated}" : map.Slug;
-            if (RecordPicture.Draw(steps, asked, caption) is not { } png)
+            if ((query.Stands ? RecordPicture.DrawStanding(answer!, built.World, asked, caption) : RecordPicture.Draw(steps, asked, caption)) is not { } png)
             {
                 await Refusals.WriteAsync(HttpContext, 422, "nothing to draw",
                     [new Vocabulary.Finding(RequestRules.NothingToRead, "the answer holds no block to draw")], ct);
@@ -1257,7 +1256,16 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
         }
 
         await TextAnswer.WriteAsync(HttpContext, query.Narrows
-            ? BuildRecordText.Asked(map.Slug, query.Stated, steps)
+            ? BuildRecordText.Asked(map.Slug, query.Stated, steps, answer!.Names, query.Stands)
             : BuildRecordText.Of(map.Slug, built.Provenance, built.Dressing), ct);
+    }
+
+    private static RecordAnswer Answer(BuiltWorld built, WorldDocuments documents, RecordQuery query)
+    {
+        var source = new RecordSource(built.Provenance, built.Intent.Symmetry ?? Geom.Fold.None, built.Enclosures ?? [],
+            DressingScope.StackWaterOf(documents.LayoutJson));
+        if (query.Stands) return RecordMoments.Standing(source, query.Keeps, query.Masks, query.Box, query.After, query.Through);
+        var cut = RecordNarrowing.Narrow(built.Provenance, query.Keeps, query.Did, query.Box, query.After, query.Through);
+        return RecordMoments.Of(source, cut, query.Masks, query.Through);
     }
 }
