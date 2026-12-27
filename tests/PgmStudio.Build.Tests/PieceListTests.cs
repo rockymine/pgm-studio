@@ -289,15 +289,15 @@ public sealed class PieceListTests
         var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
         var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
 
-        site.Lay(goal with { Placement = goal.Placement with { Height = new Height.Absolute(VoxelWorld.MaxHeight) } });
-        site.Lay(chest);
+        RecipeOperations.Lay(site, [goal with { Placement = goal.Placement with { Height = new Height.Absolute(VoxelWorld.MaxHeight) } }], BuildOperations.Place);
+        RecipeOperations.Lay(site, [chest], BuildOperations.Place);
         var said = site.Answers.Single(answer => answer.Rule == ExportRules.WithoutItsParent);
         await Assert.That(said.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(said.SubjectIds).IsEquivalentTo([$"{chest.Id}", $"{goal.Id}"]);
         await Assert.That(log.Listed(chest.Id)).IsNull();
 
-        site.Lay(goal);
-        site.Lay(chest);
+        RecipeOperations.Lay(site, [goal], BuildOperations.Place);
+        RecipeOperations.Lay(site, [chest], BuildOperations.Place);
         await Assert.That(site.Answers.Count(answer => answer.Rule == ExportRules.WithoutItsParent)).IsEqualTo(1);
         await Assert.That(log.Listed(chest.Id)).IsNotNull();
     }

@@ -12,6 +12,7 @@ public static class HouseRecipe
     /// <summary>The foundation where one is stated and the house, the floor on course 0.</summary>
     public static Stamp Build(HouseSettings stated) => new(
     [
+        .. stated.Opened.Count > 0 ? [StampPart.Of(StampParts.Opened, stated.Opened, Blocks.Air)] : Array.Empty<StampPart>(),
         .. stated.Foundation is { } foundation ? [StampPart.Of(StampParts.Foundation, foundation, Blocks.Stone)] : Array.Empty<StampPart>(),
         .. stated.House is { } house ? Build(house).Parts : [],
     ]);

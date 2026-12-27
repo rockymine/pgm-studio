@@ -114,7 +114,9 @@ public sealed class HouseSiteTests
         var placed = Decorator.Decorate(world, context, record);
 
         await Assert.That(placed.Houses).IsEqualTo(2);
-        await Assert.That(record.Steps.Any(step => step.Operation == BuildOperations.Change)).IsTrue();
+        var dug = new[] { 0, 1 }.SelectMany(copy => HouseSite.Of(context, record.Listed(Copy.Id.At(copy))! with { Settings = Hut })!.Digs(Filled(ground)).Removed).ToList();
+        await Assert.That(dug).IsNotEmpty();
+        await Assert.That(dug.Select(block => world.GetBlock(block.At.X, block.At.Y, block.At.Z).Id)).DoesNotContain(Blocks.Dirt);
         var laid = new[] { 0, 1 }.Select(copy => record.Listed(Copy.Id.At(copy))!).ToList();
         var judged = laid.Select(piece => HouseSite.Of(context, piece with { Settings = Hut })!.FloorY).ToList();
         await Assert.That(judged).IsEquivalentTo([7, 5], CollectionOrdering.Matching);
