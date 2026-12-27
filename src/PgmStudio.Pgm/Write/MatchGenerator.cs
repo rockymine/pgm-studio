@@ -21,7 +21,7 @@ public static class MatchGenerator
         if (intent.TimeLimit is { } time) doc.SetOrRemove("time", time.Duration.Length == 0 ? null : TimeLimit(time));
         else if (!doc.ContainsKey("time") && MatchEnd.Of(intent, ScoreGenerator.Laid(intent, standing ?? Standing.Stated(intent))).Clock is { } clock)
             doc["time"] = new Dict { ["duration"] = clock };
-        if (intent.Respawn is { } respawn) doc["respawn"] = Respawn(respawn);
+        if (intent.Respawn is { } respawn) doc.SetOrRemove("respawn", Respawn(respawn) is { Count: > 0 } stated ? stated : null);
         if (intent.Lives is { } lives) doc.SetOrRemove("blitz", lives > 0 ? new Dict { ["lives"] = (long)lives } : null);
         if (intent.Rage is { } rage) doc.SetOrRemove("rage", rage ? true : null);
         if (intent.FallDamage is { } falls) FallDamage(doc, falls);
