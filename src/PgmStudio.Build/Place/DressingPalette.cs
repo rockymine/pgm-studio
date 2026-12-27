@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

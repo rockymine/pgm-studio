@@ -42,9 +42,6 @@ src/PgmStudio.Build/Place/Recipes/SignRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StageCopyRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StatedRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StructureRecipes.cs	-	1
-src/PgmStudio.Build/Place/Recipes/TreeRecipe.cs	-	1
-src/PgmStudio.Build/Place/Recipes/TreeSpecies.cs	-	1
-src/PgmStudio.Build/Place/Recipes/TreeTemplate.cs	-	1
 src/PgmStudio.Build/Place/Recipes/ZoneWaterRecipe.cs	-	1
 src/PgmStudio.Build/Place/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Place/SeedFolder.cs	-	1
@@ -52,5 +49,4 @@ src/PgmStudio.Build/Place/SiteLevel.cs	-	1
 src/PgmStudio.Build/Place/SiteReadings.cs	-	1
 src/PgmStudio.Build/Place/Stamp.cs	-	1
 src/PgmStudio.Build/Place/TeamColours.cs	-	1
-src/PgmStudio.Build/Place/TreeOutline.cs	-	1
 src/PgmStudio.Build/Place/WayThrough.cs	-	1

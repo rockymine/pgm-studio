@@ -1,7 +1,7 @@
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Trees;
 
 /// <summary>The shape a vanilla canopy takes. Each is a radius per course rather than a code path — see
 /// <see cref="CanopyProfiles"/> — which is what lets a species be a data row.</summary>

@@ -1,4 +1,4 @@
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Trees;
 
 /// <summary>What a tree is made of: its log block and its leaf block.</summary>
 public sealed record TreeWood(string Name, int LogId, int LogData, int LeafId, int LeafData);

@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Trees;
 
 /// <summary>Builds trees grown from a species.</summary>
 public static class TreeRecipe

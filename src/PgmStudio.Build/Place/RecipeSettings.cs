@@ -1,8 +1,8 @@
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -57,11 +57,6 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <param name="Lid">Whether the block over it is cleared.</param>
 /// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
 public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
-
-/// <summary>What a tree is built from.</summary>
-/// <param name="Style">Its species and size, or its copied blocks.</param>
-/// <param name="Seed">What its crown is drawn by.</param>
-public sealed record TreeSettings(TreeStyle Style, uint Seed);
 
 /// <summary>What a boulder is built from.</summary>
 /// <param name="Style">Its form, size and rock.</param>

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Tests;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;

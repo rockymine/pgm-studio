@@ -1,7 +1,7 @@
-using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
@@ -144,13 +144,6 @@ public static class SiteReadings
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)
         : new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
         : OnFoot(site, piece, settings, ChestRecipes.Build(settings));
-
-    /// <summary>A tree on the lowest ground under its foot.</summary>
-    public static SiteReading Tree(BuildSite site, Piece piece)
-    {
-        var tree = new TreeSettings(((TreeProp)piece.Settings!).Style, ((TreeProp)piece.Settings!).Seed);
-        return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
-    }
 
     /// <summary>A stated recipe at its course, or its height over the lowest ground or bed under its foot.</summary>
     public static SiteReading Stated(BuildSite site, Piece piece)

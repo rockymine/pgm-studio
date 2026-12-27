@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
