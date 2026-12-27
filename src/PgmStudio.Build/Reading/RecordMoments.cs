@@ -96,7 +96,6 @@ public static class RecordMoments
             }).Where(part => part.Columns.Count > 0)),
         ];
 
-        // A part's block is what its step set, which a later step may have covered.
         IEnumerable<StepPart> ByStanding(IEnumerable<StepPart> parts) => parts.SelectMany(part => part.Columns
             .SelectMany(column => column.Value.Courses().Select(y => (column.Key, Y: y, Read: BlockRead.Of(world, column.Key.X, y, column.Key.Z))))
             .GroupBy(place => (place.Read.Id, place.Read.Data))
