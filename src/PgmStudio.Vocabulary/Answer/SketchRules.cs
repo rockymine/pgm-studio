@@ -111,7 +111,7 @@ public static class SketchRules
     public const string ThemeHiddenUnderAnother = "SK15";
 
     /// <summary>An add overlaps a subtract in the courses both cover, where the add is drawn after the subtract or
-    /// on another layer.</summary>
+    /// on another layer. A subtract on another layer counts where its layer holds ground.</summary>
     /// <remarks>Either change the <c>floor</c> of the shape that fills the hole until it is at least the top of the
     /// subtract, or change the subtract until it no longer overlaps the shape.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "drawn over a subtract", Group = CriteriaGroups.Ground)]

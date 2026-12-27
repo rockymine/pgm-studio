@@ -483,7 +483,8 @@ public static class SketchLayoutCheck
         return found;
     }
 
-    /// <summary>Every add that shares a course with a subtract on another layer, or drawn before it on its own.</summary>
+    /// <summary>Every add that shares a course with a subtract on another layer, or drawn before it on its own.
+    /// Of a subtract on another layer only the courses where its own layer holds ground count.</summary>
     public static List<AddOverSubtract> AddsOverSubtracts(SketchLayout? state)
     {
         var subtracts = new List<Cut>();
@@ -520,6 +521,7 @@ public static class SketchLayoutCheck
                     if (!subtract.Spans.TryGetValue(cell, out var hole)) continue;
                     if (sameLayer && add.Override && span.Floor > hole.Floor) continue;
                     if (span.Top <= hole.Floor || span.Floor >= hole.Top) continue;
+                    if (!sameLayer && !CutsGround(subtract, cell, hole, span, adds)) continue;
                     contested.Add(cell);
                 }
                 if (contested.Count == 0) continue;
@@ -531,6 +533,14 @@ public static class SketchLayoutCheck
             }
         return found;
     }
+
+    /// <summary>Whether a course of <paramref name="span"/> lies where <paramref name="subtract"/> takes ground
+    /// its own layer had drawn before it.</summary>
+    private static bool CutsGround(Cut subtract, Column cell, (int Floor, int Top) hole, (int Floor, int Top) span,
+        List<Cut> adds) =>
+        adds.Any(ground => ground.Layer == subtract.Layer && ground.Index < subtract.Index
+            && ground.Spans.TryGetValue(cell, out var held)
+            && Math.Max(Math.Max(held.Floor, hole.Floor), span.Floor) < Math.Min(Math.Min(held.Top, hole.Top), span.Top));
 
     /// <summary>Every two layers that share more than one course.</summary>
     public static List<OverlappingLayers> OverlappingLayerSpans(SketchLayout? state)

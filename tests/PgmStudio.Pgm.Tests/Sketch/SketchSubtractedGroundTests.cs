@@ -177,6 +177,29 @@ public sealed class SketchSubtractedGroundTests
     }
 
     [Test]
+    public async Task A_floor_under_a_hole_in_the_lid_over_it_is_a_cave_and_says_nothing()
+    {
+        var board = Read(Board(
+            Layer("floor", Rect("cave", "add", 0, 0, 40, 40)),
+            Layer("lid", Rect("cap", "add", 0, 0, 40, 40, floor: 12, height: 16),
+                         Rect("skylight", "subtract", 10, 10, 20, 20, height: 16))));
+
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_same_hole_drawn_over_by_the_lids_own_layer_is_reported()
+    {
+        var board = Read(Board(
+            Layer("floor", Rect("cave", "add", 0, 0, 40, 40)),
+            Layer("lid", Rect("cap", "add", 0, 0, 40, 40, floor: 12, height: 16),
+                         Rect("skylight", "subtract", 10, 10, 20, 20, height: 16),
+                         Rect("plug", "add", 12, 12, 18, 18, floor: 12, height: 16))));
+
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board).Single().Add).IsEqualTo("plug");
+    }
+
+    [Test]
     public async Task An_add_clear_of_every_subtract_says_nothing()
     {
         var board = Read(Board(Layer("ground",
