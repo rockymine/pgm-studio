@@ -51,6 +51,15 @@ public static class BlockGroups
     /// <summary>Lava, still or flowing; for water and lava together ask BlockTag.Liquid.</summary>
     public const string Lava = "lava";
 
+    /// <summary>Every stair.</summary>
+    public const string Stairs = "stairs";
+
+    /// <summary>Every single slab.</summary>
+    public const string Slabs = "slabs";
+
+    /// <summary>The planks of every wood.</summary>
+    public const string Planks = "planks";
+
     /// <summary>The tones of stone that read as one grey beside each other.</summary>
     public const string Greys = "grey";
 
@@ -115,6 +124,9 @@ public static class BlockGroups
         new(Snow, [(Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),
         new(Water, [(Blocks.Water, null), (Blocks.StationaryWater, null)]),
         new(Lava, [(Blocks.Lava, null), (Blocks.StationaryLava, null)]),
+        new(Stairs, Every(BlockTag.Stair)),
+        new(Slabs, Every(BlockTag.Slab)),
+        new(Planks, [(Blocks.Planks, null)]),
         new(Greys, [.. Tones.Where(tone => GreyTones.Contains(tone.Name)).SelectMany(tone => tone.Blocks)]),
         .. Tones,
     ];

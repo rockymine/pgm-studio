@@ -16,17 +16,17 @@ public static class PorchBuilder
         if (house.Deck is not { } deck || house.Style.Porch is not { } porch) return;
         var canopy = Canopy(house, deck, porch);
         foreach (var at in canopy.Plan.Cells().Where(at => !house.Body.Cells.Contains(at)))
-            RoofBuilder.Lay(house, blocks, StampParts.Porch, house.Roof.CanopyColumn(canopy, at, porch.Canopy), deck);
+            RoofBuilder.Lay(house, blocks, house.Roof.CanopyColumn(canopy, at, porch.Canopy), deck);
 
         var ground = house.Storeys[0];
         var post = ground.Post ?? ground.Wall.At(ground.Wall.Extent - 1).Material;
         var posts = Posts(house, deck).ToHashSet();
         foreach (var at in posts)
-            for (var y = house.FloorY + 1; y < canopy.At(at).Underside; y++) blocks.Put(StampParts.Porch, at, y, post, deck);
+            for (var y = house.FloorY + 1; y < canopy.At(at).Underside; y++) blocks.Put(StampParts.PorchPost, at, y, post, deck);
 
         if (porch.RailBlock <= 0) return;
         foreach (var at in Rail(house, deck).Where(at => !posts.Contains(at)))
-            blocks.Set(StampParts.Porch, at, house.FloorY + 1, new BlockState(porch.RailBlock));
+            blocks.Set(StampParts.Rail, at, house.FloorY + 1, new BlockState(Blocks.OakFence));
     }
 
     private static RoofField Canopy(HouseDesign house, BuildingPlan deck, PorchStyle porch)

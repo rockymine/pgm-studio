@@ -57,6 +57,11 @@ public sealed record FloorSurface
         if (Inlay is not null && ring >= Math.Max(1, InlayInset)) return Inlay;
         return Field;
     }
+
+    /// <summary>The part of the house a cell <paramref name="ring"/> blocks in from the nearest wall is.</summary>
+    public string PartAt(int ring) =>
+        Border is not null && ring <= Math.Max(1, BorderWidth) ? StampParts.Border
+        : Inlay is not null && ring >= Math.Max(1, InlayInset) ? StampParts.Inlay : StampParts.Floor;
 }
 
 /// <summary>

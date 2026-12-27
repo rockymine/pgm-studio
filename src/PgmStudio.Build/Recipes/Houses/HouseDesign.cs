@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Paint;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Recipes.Houses;
 
@@ -21,9 +22,12 @@ public sealed record HouseStorey(
     /// <summary>The columns its bay posts stand in, between the corners.</summary>
     public IReadOnlySet<Column> Bays { get; } = BaysOf(Style, Plan, Style.Bays?.Post ?? Post);
 
+    /// <summary>Whether a column is a corner of the storey, an inner one included.</summary>
+    public bool IsCorner(Column at) => Plan.Corners.Contains(at) || Plan.InnerCorners.Contains(at);
+
     /// <summary>What the corner or bay post at a wall column is laid in, or null where it is wall.</summary>
     public TerrainMaterial? PostAt(Column at, int course) =>
-        Post is not null && (Plan.Corners.Contains(at) || Plan.InnerCorners.Contains(at)) ? Post
+        Post is not null && IsCorner(at) ? Post
         : !Style.IsHead(course) && Bays.Contains(at) ? BayPost : null;
 
     /// <summary>Whether a cell of a run is a bay post or the block of wall either side of one.</summary>
@@ -38,6 +42,8 @@ public sealed record HouseStorey(
 /// <summary>A house style settled on a plan: what the builders of its parts share.</summary>
 public sealed class HouseDesign
 {
+    private ILookup<Column, RoofColumn>? ridges;
+
     /// <summary>The least depth a porch leaves the walls: both walls and two blocks between them.</summary>
     public const int LeastBodyAcross = 4;
 
@@ -107,6 +113,36 @@ public sealed class HouseDesign
 
     /// <summary>The run of wall <paramref name="plan"/> has toward the front, nearest the middle of that side.</summary>
     public WallSegment? FrontWallOf(BuildingPlan plan) => plan.WallFacing(Front, HouseDoorways.TwiceMiddle(plan, Front) / 2);
+
+    /// <summary>Where a block of a part stands in the plan its part follows, a roof read along its ridge.</summary>
+    /// <param name="part">The part, a word of <see cref="StampParts.OfHouse"/>.</param>
+    /// <param name="at">The column, as the house is drawn.</param>
+    /// <param name="y">The course.</param>
+    public PlanPlace PlaceOf(string part, Column at, int y)
+    {
+        var plan = part switch
+        {
+            StampParts.Foundation or StampParts.Footing => Ground,
+            StampParts.Canopy or StampParts.CanopyVerge or StampParts.PorchPost or StampParts.Rail => Deck ?? Body,
+            StampParts.Floor or StampParts.Border or StampParts.Inlay => Storeys.LastOrDefault(storey => storey.FloorY <= y)?.Plan ?? Body,
+            StampParts.Wall or StampParts.Head or StampParts.Post or StampParts.Bay => Storeys.LastOrDefault(storey => storey.FloorY < y)?.Plan ?? Body,
+            _ => Body,
+        };
+        var place = plan.PlaceOf(at);
+        return place with
+        {
+            Arc = plan.HandedArc(place.Arc, Front),
+            Run = part switch
+            {
+                StampParts.Roof or StampParts.Verge => RidgeOver(at, y) ?? place.Run,
+                StampParts.Canopy or StampParts.CanopyVerge => plan.Wings[0].RidgeAlongX ? GridBoundary.RunAlongX : GridBoundary.RunAlongZ,
+                _ => place.Run,
+            },
+        };
+    }
+
+    private int? RidgeOver(Column at, int y) => (ridges ??= Roof.Columns.ToLookup(column => column.At))[at]
+        .Where(column => y <= column.Crown && y >= Math.Min(column.From, column.Crown - 1)).Select(column => (int?)column.Spot.Roof.RidgeRun).LastOrDefault();
 
     /// <summary>The wall a house fronts on where nothing says: one of its longer sides.</summary>
     public static Side DefaultFront(ColumnRect walls) => walls.Depth <= walls.Width ? Side.North : Side.West;

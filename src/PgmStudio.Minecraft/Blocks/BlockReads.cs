@@ -17,6 +17,7 @@ public static partial class Blocks
     private static readonly Dictionary<string, Block> ByMaterial = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Block> SlabByMaterial = [];
     private static readonly Dictionary<string, Block> StairByMaterial = [];
+    private static readonly Dictionary<string, Block> WholeByMaterial = [];
 
     static Blocks()
     {
@@ -39,6 +40,7 @@ public static partial class Blocks
             if (block.CutFrom is null) continue;
             if (block.Tags.HasFlag(BlockTag.Slab)) SlabByMaterial[block.CutFrom] = block;
             if (block.Tags.HasFlag(BlockTag.Stair)) StairByMaterial[block.CutFrom] = block;
+            if (block.Tags.HasFlag(BlockTag.Full) && !block.Tags.HasFlag(BlockTag.DoubleSlab)) WholeByMaterial.TryAdd(block.CutFrom, block);
         }
     }
 
@@ -109,6 +111,14 @@ public static partial class Blocks
 
     /// <summary>The stair cut from the material of a block, or null.</summary>
     public static int? StairOf(int id, int data) => StairByMaterial.GetValueOrDefault(CutFrom(id, data))?.Id;
+
+    /// <summary>The whole block a stair or a single slab is cut from, or null where cutting it gives another block.</summary>
+    public static (int Id, int Data)? WholeOf(int id, int data)
+    {
+        if (!WholeByMaterial.TryGetValue(CutFrom(id, data), out var whole)) return null;
+        var cut = Is(id, data, BlockTag.Stair) ? StairOf(whole.Id, whole.Data) == id : SlabOf(whole.Id, whole.Data) == (id, KindOf(id, data));
+        return cut ? (whole.Id, whole.Data) : null;
+    }
 
     /// <summary>The items a world of these ids can yield that build nothing, each once.</summary>
     public static List<string> NonBuildingDrops(IEnumerable<int> ids) =>

@@ -18,7 +18,7 @@ public static class GableBuilder
 
         var windows = house.Style.Roof.GableWindows;
         foreach (var roof in house.Roof.Wings)
-            foreach (var seat in Seats(house, roof, windows)) WindowBuilder.Cut(blocks, StampParts.Gable, seat, windows, roof.WallTop);
+            foreach (var seat in Seats(house, roof, windows)) WindowBuilder.Cut(blocks, StampParts.GableWindow, seat, windows, roof.WallTop);
     }
 
     private static IEnumerable<WindowSeat> Seats(HouseDesign house, WingRoof roof, WindowStyle windows)

@@ -14,6 +14,8 @@ namespace PgmStudio.Build.Paint;
 /// <summary>Lays a paint rule on the blocks of a placed piece, the same on every copy of it.</summary>
 public static class PiecePaint
 {
+    private const int LogLie = 12;
+
     /// <summary>Paints every piece <paramref name="target"/> names, on every copy that was placed.</summary>
     /// <returns>Whether a block was taken away, which changes what stands round it.</returns>
     public static bool Lay(BuildSite site, PaintRule rule, PaintTarget target)
@@ -53,7 +55,7 @@ public static class PiecePaint
     private static string Noun(IReadOnlyList<Piece> copies) =>
         copies.Count == 0 ? "piece" : copies[0].Id.Kind == PieceKinds.House ? "building" : copies[0].Id.Kind;
 
-    /// <summary>Lays the rules of its style on a house that stands.</summary>
+    /// <summary>Lays the materials of its style on a house that stands in oak, then the rules of the style.</summary>
     /// <param name="world">The world.</param>
     /// <param name="log">The log.</param>
     /// <param name="around">What the masks look at.</param>
@@ -62,7 +64,7 @@ public static class PiecePaint
     public static IReadOnlyList<LaidBlock> LayStyle(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
     {
         var floored = house with { FloorY = ((Height.Absolute)placed.Placement.Height).Y };
-        return [.. PaintRuleReader.OfStyle(house.Style.Paint, placed.Id.Unit)
+        return [.. PaintRuleReader.OfStyle([.. HousePaint.Of(house.Style), .. house.Style.Paint ?? []], placed.Id.Unit)
             .SelectMany(rule => Over(world, log, around, rule, placed.Id, placed, floored, floored.Middle.Inverse().Then(placed.Placement.Frame), (_, _) => house.Color))];
     }
 
@@ -70,21 +72,25 @@ public static class PiecePaint
         Frame carry, Func<int, int, int> teamAt)
     {
         List<Mask> masks = [.. rule.Masks.Select(mask => mask is HeightMask height && house is not null ? height.Over(house.FloorY) : mask.Read(around))];
-        var front = house is null ? default : new HouseDesign(house).Front;
+        var design = house is null ? null : new HouseDesign(house);
         var back = carry.Inverse();
         var blocks = new List<LaidBlock>();
         foreach (var (cell, courses) in PiecePlaces.OwnedBy(log, copy.Id, null))
         {
-            var (sample, local, team) = (around.SampleOf(cell.X, cell.Z), back.ToMap(cell), teamAt(cell.X, cell.Z));
-            var place = house?.Plan.PlaceOf(local);
+            var (local, team) = (back.ToMap(cell), teamAt(cell.X, cell.Z));
+            var sample = design is null ? around.SampleOf(cell.X, cell.Z) : local;
             foreach (var y in courses.Courses())
             {
                 var there = BlockRead.Of(world, cell.X, y, cell.Z).Block;
                 var position = new MaskPosition(cell, sample, courses.Highest, Around: around).At(y);
-                var context = house is null
-                    ? new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team) { Sample = sample }
-                    : new BucketContext(local.X, y - house.FloorY, local.Z, TerrainBucket.Fill, 0, team, house.Plan.HandedArc(place!.Value.Arc, front), y - house.FloorY, place.Value.Turn, place.Value.Run) { Sample = sample };
-                if (Painted(rule, masks, in position, there, context, carry.Turn) is { } block) blocks.Add(new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data));
+                if (there.Id == Blocks.Air || !Mask.AllHold(masks, in position)) continue;
+                var context = new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team) { Sample = sample };
+                if (design is not null)
+                {
+                    var place = design.PlaceOf(PartOf(log, cell, y), local, y);
+                    context = context with { PerimeterArc = place.Arc, PerimeterTurn = place.Turn, PerimeterRun = place.Run, HeightFromBottom = y - design.FloorY, Floor = design.FloorY };
+                }
+                if (Painted(rule.Material!, there, context, carry.Turn) is { } block) blocks.Add(new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data));
             }
         }
         if (blocks.Count > 0) Commit.Write(world, log, BuildOperations.Paint, by, [], [(rule.Part, blocks)]);
@@ -99,15 +105,20 @@ public static class PiecePaint
         return (x, z) => teamAt(layer, x, z);
     }
 
-    private static (int Id, int Data)? Painted(PaintRule rule, IReadOnlyList<Mask> masks, in MaskPosition position, (int Id, int Data) there,
-        BucketContext context, Turn turn)
+    private static string PartOf(WorldProvenance log, Column cell, int y) =>
+        log.BlockAt(cell.X, y, cell.Z)?.Part is { } part ? part[(part.LastIndexOf('/') + 1)..] : "";
+
+    private static (int Id, int Data)? Painted(TerrainMaterial material, (int Id, int Data) there, in BucketContext context, Turn turn)
     {
-        if (there.Id == Blocks.Air || !Mask.AllHold(masks, in position)) return null;
-        var (id, data) = rule.Material!.Resolve(context);
+        var (id, data) = material.Resolve(context);
         data = BlockGeometry.Turned(id, data, turn);
-        if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full)) return (id, data);
+        bool Both(BlockTag kind) => Blocks.Is(there.Id, there.Data, kind) && Blocks.Is(id, data, kind);
+        if (Both(BlockTag.Log)) return (id, (data & LogLie) == 0 ? data | (there.Data & LogLie) : data);
+        if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full) || Both(BlockTag.Pane) || Both(BlockTag.Fence)) return (id, data);
+        if (Both(BlockTag.Door) || Both(BlockTag.Stair)) return (id, there.Data);
+        if (Both(BlockTag.Slab)) return (id, Blocks.KindOf(id, data) | (there.Data & Blocks.SlabUpperHalf));
         if (Blocks.Is(there.Id, there.Data, BlockTag.Stair) && Blocks.StairOf(id, data) is { } stair) return (stair, there.Data);
-        if (Blocks.Is(there.Id, there.Data, BlockTag.Slab) && Blocks.SlabOf(id, data) is { } slab) return (slab.Id, slab.Data | (there.Data & 8));
+        if (Blocks.Is(there.Id, there.Data, BlockTag.Slab) && Blocks.SlabOf(id, data) is { } slab) return (slab.Id, slab.Data | (there.Data & Blocks.SlabUpperHalf));
         return null;
     }
 

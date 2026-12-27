@@ -661,7 +661,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 | `ChestRecipe.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `WoolSpawnRecipe.Build` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
-| `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the decoration |
+| `HouseRecipe.Build` | `foundation`, `footing`, `floor`, `border`, `inlay`, `wall`, `head`, `post`, `bay`, `beam`, `window`, `door`, `wayUp`, `roof`, `verge`, `gable`, `gableWindow`, `canopy`, `canopyVerge`, `porchPost`, `rail` | the house, of a spawn, a wool room or the decoration |
 | `MarkerRecipe.Build` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
@@ -703,8 +703,18 @@ column from the height of each wing's roof (`RoofField`, `RoofSpot`).
 **The part `house` answers for the whole house.** The record reads a part by its own name or by the name of the stamp it was set
 in under (`StampParts.Within`), so a criterion asks for the house or for one part of it.
 
-**A window in a gable belongs to the gable.** The head course of a storey belongs to the wall, and the log ends past the
-corners to the posts and beams. A porch keeps its canopy, posts and rail.
+**A house is built in oak and painted afterwards.** The builders lay planks, oak stairs, slabs, panes, fences, logs and
+doors, whatever the style states. `HousePaint.Of` reads the materials of the style as paint rules on the parts, and
+`PiecePaint.LayStyle` lays them on the standing house, then the style's own `paint` over them. Of a material the
+recipe reads one thing: a wall, a post or a floor is open where the material answers air.
+
+**A painted block keeps its kind and the way it lies.** A stair or a slab takes the cut of the material, or a stair or
+slab the rule names. A pane takes a pane, a fence a fence and a door a door. A log takes any whole block, and a log
+painted over it lies as it did, unless the material lays its logs itself.
+
+**A pattern runs along the part it is painted on.** `HouseDesign.PlaceOf` answers the outline a part follows and, for a
+roof, the way its ridge runs. The height a band stack counts starts at the floor of the house. A noise or a checker
+is read at the columns the house is drawn on and at the height in the world.
 
 **A room's house stands on the room's floor.** The stone that raises the footprint to its level is the part `foundation`
 of the room, beside the house's own `house/foundation`. Both belong to the room, block by block. A spawn lays no such

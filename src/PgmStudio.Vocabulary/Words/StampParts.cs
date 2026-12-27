@@ -39,7 +39,7 @@ public static class StampParts
     /// <summary>A house, whose own parts carry its name before theirs.</summary>
     public const string House = "house";
 
-    /// <summary>The stone a structure stands on, or a house's plate and footing.</summary>
+    /// <summary>The stone a structure stands on, or the plate a house stands on.</summary>
     public const string Foundation = "foundation";
 
     /// <summary>An entrance line.</summary>
@@ -135,8 +135,26 @@ public static class StampParts
     /// <summary>The blocks across an opening a player walks through, with the head over a house's.</summary>
     public const string Door = "door";
 
-    /// <summary>The corner and bay posts of a house, and its beam ends past the corners.</summary>
-    public const string PostAndBeam = "postAndBeam";
+    /// <summary>The course round a house's plate at the floor.</summary>
+    public const string Footing = "footing";
+
+    /// <summary>The rings of a house's floor along its walls.</summary>
+    public const string Border = "border";
+
+    /// <summary>The middle of a house's floor inside its border.</summary>
+    public const string Inlay = "inlay";
+
+    /// <summary>The course that closes the wall of a storey at its top.</summary>
+    public const string Head = "head";
+
+    /// <summary>The posts at the corners of a house.</summary>
+    public const string Post = "post";
+
+    /// <summary>The posts between the corners of a house.</summary>
+    public const string Bay = "bay";
+
+    /// <summary>The beam ends that run out past the corners of a house.</summary>
+    public const string Beam = "beam";
 
     /// <summary>The windows in the walls of a house.</summary>
     public const string Window = "window";
@@ -144,11 +162,26 @@ public static class StampParts
     /// <summary>The ladder between the storeys of a house.</summary>
     public const string WayUp = "wayUp";
 
-    /// <summary>The walls of a house over its wall top, with the windows in them.</summary>
+    /// <summary>The walls of a house over its wall top.</summary>
     public const string Gable = "gable";
 
-    /// <summary>The canopy, posts and rail of a house's porch.</summary>
-    public const string Porch = "porch";
+    /// <summary>The windows in the gables of a house.</summary>
+    public const string GableWindow = "gableWindow";
+
+    /// <summary>The edge of a house's roof, with its ridge where that is capped.</summary>
+    public const string Verge = "verge";
+
+    /// <summary>The roof over a porch.</summary>
+    public const string Canopy = "canopy";
+
+    /// <summary>The edge of the roof over a porch.</summary>
+    public const string CanopyVerge = "canopyVerge";
+
+    /// <summary>The posts that carry the roof over a porch.</summary>
+    public const string PorchPost = "porchPost";
+
+    /// <summary>The rail round a porch.</summary>
+    public const string Rail = "rail";
 
     /// <summary>The air inside a house, from its floor to its roof.</summary>
     public const string Inside = "inside";
@@ -178,7 +211,8 @@ public static class StampParts
     public const string Ore = "ore";
 
     /// <summary>The parts a house built from a style lays blocks under, each recorded under <see cref="House"/>.</summary>
-    public static readonly string[] OfHouse = [Foundation, Floor, Wall, Door, Window, PostAndBeam, Roof, Gable, Porch, WayUp];
+    public static readonly string[] OfHouse = [Foundation, Footing, Floor, Border, Inlay, Wall, Head, Post, Bay, Beam, Door, Window,
+        Roof, Verge, Gable, GableWindow, Canopy, CanopyVerge, PorchPost, Rail, WayUp];
 
     /// <summary>What a piece of <paramref name="kind"/> calls the part an author names <paramref name="word"/>.</summary>
     public static string Of(string kind, string word) => kind == PieceKinds.House && Array.IndexOf(OfHouse, word) >= 0 ? $"{House}/{word}" : word;
@@ -193,7 +227,7 @@ public static class StampParts
     public const string HouseDoor = $"{House}/{Door}";
 
     /// <summary>What closes a house at the ground: its walls and posts, with the openings in them.</summary>
-    public static readonly string[] HouseRing = [$"{House}/{Wall}", HouseDoor, $"{House}/{Window}", $"{House}/{PostAndBeam}"];
+    public static readonly string[] HouseRing = [$"{House}/{Wall}", $"{House}/{Head}", HouseDoor, $"{House}/{Window}", $"{House}/{Post}", $"{House}/{Bay}", $"{House}/{Beam}"];
 
     /// <summary>The parts whose cleared cells take no block of another piece.</summary>
     public static readonly string[] KeptClear = [Inside, Door];
