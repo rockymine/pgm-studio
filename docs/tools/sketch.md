@@ -2141,7 +2141,7 @@ the finish stamped where a room stands.
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
 (`SketchPaintRuleList`) holds the board's `paint[]`, a lower row over a higher one, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
-picked; under each name stands what the rule paints, *ground, houses left out* or *house mill: wall*, and for a rule on the
+picked; under each name stands what the rule paints, *ground, houses left out*, *house mill: wall* or *tree oak: crown*, and for a rule on the
 ground what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
 none* and *claims none: a later rule lies over it* where the rules under it in the list cover all it lays; hovering a row tints its
 columns on the canvas. *+* adds a rule at the end and opens it, and how the rules lie over each other is the section's help, behind
@@ -2162,7 +2162,7 @@ Example: [`scree-shore-and-adit-paint`](../examples/sketch/scree-shore-and-adit-
 "solid", "id": 4}` is a forest. Its columns take that biome, and the others keep the map's. A column takes it where the
 masks hold at a block the rule reaches, so under water, under a tree and on a shape with a `material` of its own too.
 A column without ground, such as one under a crown over the void, is asked at its lowest course, 0. A
-rule on a house or a hall takes none. The inspector offers the biomes of the library. A rule with neither `material` nor `biome` is refused, so the editor switches a new rule off until it has one. A rule whose biome no column takes raises a complaint.
+rule on a hall or on a thing painted by its id takes none. The inspector offers the biomes of the library. A rule with neither `material` nor `biome` is refused, so the editor switches a new rule off until it has one. A rule whose biome no column takes raises a complaint.
 
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
 line is curved through its points, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
@@ -2203,7 +2203,7 @@ and `lava` stand for still and flowing. `of` takes the id of a ground shape, a m
 dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
-is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id of a tree or a thing is refused, and so is one that two things have.
+is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. With a `side`, an id of a tree or a thing is refused, and so is one that two things have.
 
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
 ground kinds) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
@@ -2219,10 +2219,19 @@ gravel is `of` the house, `around`, `within` 3 and `depth` 1.
 
 Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
-**A rule on a house is laid after the houses, and so is every rule below it.** Houses stand after the paint because they
-read where the roads are, so a `label` of `path` has to stand above the first rule that names a house. Whole blocks take
-the material; a stair or a slab takes the same form of it and stays where there is none. A rule on a house states no
-`slope` and no `depth`, and the bans of a house style hold for its material.
+**`of` a tree, boulder, cloud or recipe, with no `side`, paints that thing on every copy of it.** `parts` takes the
+words of its own build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
+cloud, and what a recipe states. A `height` mask of such a rule is the height in the world.
+
+Example: [`paint-on-things`](../examples/sketch/paint-on-things.json).
+
+**A rule that names a placed thing is laid after everything stands, and so is every rule below it.** A `label` of `path`
+has to stand above the first such rule. Whole blocks take the material; a stair or a slab takes the same form of it
+and stays where there is none. Such a rule states no `slope` and no `depth`, and the bans of a house style hold for its
+material on a house. Goals, spawns, chests, defence walls and lines are no such thing.
+
+**`of` `ground` with `parts` paints those parts of the themed ground.** The words are `rim`, `surface`, `wall` and `fill`,
+as a theme lays them, and the rule reaches the whole column: `{"kind": "blocks", "of": "ground", "parts": ["wall"]}`.
 
 **`of` a hall with `parts` paints those parts of it.** The hall's floor is `{"kind": "blocks", "of": "<hall shape>",
 "parts": ["floor"]}`. A hall is ground, so such a rule is laid where it stands in the list. It takes `treads`,

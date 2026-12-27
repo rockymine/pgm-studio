@@ -1,0 +1,10 @@
+{
+  "summary": "Paint rules that reach a tree's crown, a boulder and the cliffs of the ground",
+  "shape": "PaintRuleJson[]",
+  "body": [{"id": "autumn", "material": {"kind": "solid", "id": 35, "data": 1},
+    "masks": [{"kind": "blocks", "of": "oak", "parts": ["crown"]}]},
+   {"id": "moss", "material": {"kind": "solid", "id": 48},
+    "masks": [{"kind": "blocks", "of": "rock", "parts": ["rock"]}]},
+   {"id": "cliffs", "material": {"kind": "solid", "id": 4},
+    "masks": [{"kind": "blocks", "of": "ground", "parts": ["wall"]}]}]
+}
