@@ -1,5 +1,5 @@
-using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Tests;
 
@@ -334,6 +334,45 @@ public sealed class SymmetryExpanderTests
         };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Build!.Areas.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    public async Task A_copied_spawner_between_a_block_and_an_edge_drops_at_the_image_of_the_drop(FoldMode mode)
+    {
+        var fold = new Fold(mode);
+        var intent = new MapIntent
+        {
+            Teams = TwoTeams(),
+            Symmetry = fold,
+            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }],
+            Spawners = [new SpawnerIntent { Id = "iron", At = new Pt(33.5, 12, 60) }],
+        };
+
+        var spawners = SymmetryExpander.Expand(intent).Spawners!;
+        var (x, z) = SpawnerGenerator.Drop(spawners[0].At);
+
+        for (var k = 1; k < spawners.Count; k++)
+        {
+            var image = new Pt(x, 12, z).Image(fold, k);
+            await Assert.That(SpawnerGenerator.Drop(spawners[k].At)).IsEqualTo((image.X, image.Z));
+        }
+        await Assert.That(spawners.Count).IsEqualTo(fold.Order);
+        await Assert.That(SymmetryExpander.FillSpawners(spawners, fold)!.Count).IsEqualTo(fold.Order);
+    }
+
+    [Test]
+    public async Task A_copied_spawner_takes_a_name_no_other_has()
+    {
+        var spawners = SymmetryExpander.FillSpawners(
+        [
+            new SpawnerIntent { Id = "iron", At = new Pt(20, 12, 6) },
+            new SpawnerIntent { Id = "iron-2", At = new Pt(30, 12, 8) },
+        ], new Fold(FoldMode.Rot180))!;
+
+        await Assert.That(spawners.Count).IsEqualTo(4);
+        await Assert.That(spawners.Select(spawner => spawner.Id).Distinct().Count()).IsEqualTo(4);
     }
 
     [Test]

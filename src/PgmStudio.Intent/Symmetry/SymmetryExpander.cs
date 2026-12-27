@@ -318,13 +318,16 @@ public static class SymmetryExpander
         if (authored is null || fold.Order == 1) return authored;
         var result = new List<SpawnerIntent>(authored);
         var placed = authored.Select(spawner => spawner.At).ToList();
+        var names = authored.Select(spawner => spawner.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var src in authored)
             for (var k = 1; k < fold.Order; k++)
             {
                 var at = src.At.Image(fold, k);
-                if (placed.Any(seen => ((Vec3)seen).Beside(at, 0.5))) continue;
-                placed.Add(at);
-                result.Add(src with { Id = $"{src.Id}-{k + 1}", At = at });
+                if (placed.Any(seen => ((Vec3)seen).Beside(at, 1))) continue;
+                var number = k + 1;
+                while (!names.Add($"{src.Id}-{number}")) number++;
+                result.Add(src with { Id = $"{src.Id}-{number}", At = at.PadMarker(fold, k) });
+                placed.Add(result[^1].At);
             }
         return result;
     }
