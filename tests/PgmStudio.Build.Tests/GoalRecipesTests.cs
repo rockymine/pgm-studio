@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Cores;
 using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft;
@@ -49,7 +50,7 @@ public sealed class GoalRecipesTests
     private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
-        Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreOver), surface);
+        Placed(CoreRecipe.Build(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreOver), surface);
 
     private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.CasingHeight, core.Shell, core.OpenTop);
 

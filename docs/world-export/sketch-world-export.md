@@ -667,7 +667,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 | `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
 | `PadRecipe.Build` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
 | `DestroyableRecipe.Build` | `body`, `core`, `plate` | the intent's monument stamp |
-| `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
+| `CoreRecipe.Build` | `casing`, `lava` | the intent's core stamp |
 | `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `FlagPostRecipe.Build` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
