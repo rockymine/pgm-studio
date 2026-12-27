@@ -58,12 +58,6 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
 public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
 
-/// <summary>What a cloud is built from.</summary>
-/// <param name="Form">How its lobes lie.</param>
-/// <param name="Span">How far its main lobe reaches, in blocks.</param>
-/// <param name="Seed">What its rim is drawn by.</param>
-public sealed record CloudSettings(CloudForm Form, double Span, uint Seed);
-
 /// <summary>What a flag's banner states.</summary>
 /// <param name="Color">Its colour.</param>
 /// <param name="Yaw">The way it faces, or null for south.</param>

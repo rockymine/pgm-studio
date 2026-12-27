@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Clouds;
 using PgmStudio.Build.Recipes.Boulders;
 using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Lay;
@@ -48,7 +49,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Tree, [typeof(TreeProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: TreeSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: SiteReadings.Stated, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: SiteReadings.Cloud, Asks: OfProps, Notes: PropOperations.Noted),
+        new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: CloudSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
         new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ObserverSettings>(ObserverRecipe.Build), Reads: SiteReadings.Observer),
         new(PieceKinds.Soil, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.BlockList),

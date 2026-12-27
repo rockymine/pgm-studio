@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Clouds;
 
 /// <summary>Builds clouds of glass.</summary>
 public static class CloudRecipe

@@ -1,7 +1,7 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Clouds;
 
 /// <summary>The lobes that make each <see cref="CloudForm"/>, domes centred on one flat base, the first the main lobe.</summary>
 public static class CloudShapes

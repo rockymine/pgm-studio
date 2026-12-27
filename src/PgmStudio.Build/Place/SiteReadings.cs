@@ -154,13 +154,6 @@ public static class SiteReadings
             : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
     }
 
-    /// <summary>A cloud at the course it states.</summary>
-    public static SiteReading Cloud(BuildSite site, Piece piece)
-    {
-        var cloud = (CloudProp)piece.Settings!;
-        return At(piece, cloud.Course ?? 0, new CloudSettings(cloud.Form, cloud.Reach, cloud.Seed));
-    }
-
     internal static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
