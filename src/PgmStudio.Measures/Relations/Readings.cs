@@ -2,8 +2,6 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Measures;
 
@@ -232,15 +230,11 @@ internal static class Readings
     {
         if (space is not { World: { } world, Record: var record }) return null;
         return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
-            .Where(group => !RestsOnLiquid(world, record, group.Blocks))
+            .Where(group => !Distance.RestsOnLiquid(world, record, group.Blocks))
             .Where(group => group.Touches == touching && !Joined.Beside(space, map.Apart, group.Blocks[0])).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }
-
-    private static bool RestsOnLiquid(VoxelWorld world, WorldProvenance record, IReadOnlyList<BlockPlace> blocks) =>
-        blocks.All(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece.Kind == PieceKinds.Object)
-        && blocks.Any(block => BlockRead.Of(world, block.X, block.Y - 1, block.Z).Is(BlockTag.Liquid));
 
     private static Subject? Most(IEnumerable<PieceId?> pieces) =>
         pieces.OfType<PieceId>().GroupBy(piece => piece).OrderByDescending(group => group.Count()).FirstOrDefault() is { } most ? most.Key : null;
