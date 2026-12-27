@@ -200,9 +200,9 @@ public class FindingsTests
     [Test]
     public async Task A_finding_takes_the_name_and_the_group_its_rule_states()
     {
-        var finding = new Finding(DressingRules.SiteNotLevel, "the ground rises under a house");
+        var finding = new Finding(DressingRules.NoSuchLayer, "a prop names a layer");
 
-        await Assert.That((finding.Name, finding.Group)).IsEqualTo(("site not level", (string?)CriteriaGroups.Pieces));
+        await Assert.That((finding.Name, finding.Group)).IsEqualTo(("no such layer", (string?)CriteriaGroups.Pieces));
         await Assert.That(new Finding("ZZ9", "no such rule").Name).IsEqualTo("ZZ9");
     }
 

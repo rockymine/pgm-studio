@@ -71,7 +71,7 @@ internal static class Readings
         select SharedOut(space, subject, lost) with { Subject = space.Whole(piece) };
 
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject) is { Count: > 0 } lost ? [SharedOut(space, subject, lost)] : [];
+        Losing(space, subject).Where(loss => against?.Names(space.Record, loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [SharedOut(space, subject, lost)] : [];
 
     private static Reading SharedOut(Space space, Subject subject, IReadOnlyList<Loss> lost) =>
         Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece);

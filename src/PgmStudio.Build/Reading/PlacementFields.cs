@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
@@ -27,9 +28,42 @@ internal static class PlacementFields
             Ids: layout => Named(layout)),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one mask, or the id of a studio row to exempt from it", _ => false),
-            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && PropCriteria.All.All(row => row.Name != entry.Line.Id))
+            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && PropCriteria.All.Concat(LossCriteria.OfProps).All(row => row.Name != entry.Line.Id))
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.masks", "none", entry.Named, entry.Subjects)), MustState: true),
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
+        Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.NamesNothing, Severity.Refusal,
+            new TextThat($"`{ThingWords.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
+            layout => Read(layout).SelectMany(entry => (entry.Line.Parts ?? []).Where(part => part is null || !Parts(layout).Contains(part))
+                .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part ?? "null", entry.Named, entry.Subjects)))),
+        Said("parts", "part", "left out: a plant or a water column has no parts",
+            line => line.Parts is not null && (line.For ?? []).Any(word => word is PieceKinds.Flora or PieceKinds.Fluid) ? ["parts"] : []),
+        Said("share", "share", "a share from 0 to 1", line => line.Share is < 0 or > 1 ? [Text(line.Share.Value)] : []),
+        Said("share", "share", "1 where a line has two masks: each asks all of the blocks", line => line is { Share: < 1, Masks.Count: > 1 } ? [Text(line.Share!.Value)] : []),
+        Said("share", "share", "left out: it is read on a line with `parts`", line => line is { Share: not null, Parts: null } ? [Text(line.Share.Value)] : []),
+        Said("verdict", "word", $"`{PlacementRules.Decline}` or `{PlacementRules.Complaint}`",
+            line => line.Verdict is { } said && said != PlacementRules.Decline && said != PlacementRules.Complaint ? [said] : []),
+        Said("verdict", "word", "left out: it is read on a line with `parts`", line => line is { Verdict: not null, Parts: null } ? [line.Verdict] : []),
+        Said("masks", "word", $"`{ThingWords.OtherPieces}` with `not`, at the place itself, on a line with `parts` whose masks all ask that nothing takes a block",
+            line => (line.Masks ?? []).Any(mask => mask?.Of == ThingWords.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [ThingWords.OtherPieces] : []),
+    ];
+
+    private static readonly string[] Built = [ThingWords.Whole, StampParts.Foot, StampParts.Trunk, StampParts.Crown, StampParts.Rock, StampParts.Lobe, StampParts.Chest, StampParts.Lid, StampParts.Body, StampParts.Bed, .. StampParts.OfHouse];
+
+    private static FieldRow<SketchLayout> Said(string field, string noun, string expected, Func<PlacementRuleJson, IEnumerable<string>> wrong) =>
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.{field}", noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(expected, _ => false),
+            layout => Read(layout).SelectMany(entry => wrong(entry.Line).Select(value => new FieldPlace<string?>($"{entry.Where}.{field}", value, entry.Named, entry.Subjects))));
+
+    private static string Text(double number) => number.ToString(CultureInfo.InvariantCulture);
+
+    private static HashSet<string> Parts(SketchLayout layout) =>
+    [
+        .. Built,
+        .. layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("styles", out var styles) && styles.ValueKind == JsonValueKind.Object
+            ? styles.EnumerateObject().Where(style => style.Value.ValueKind == JsonValueKind.Object && style.Value.TryGetProperty("parts", out var parts) && parts.ValueKind == JsonValueKind.Array)
+                .SelectMany(style => style.Value.GetProperty("parts").EnumerateArray())
+                .Select(part => part.ValueKind == JsonValueKind.Object && part.TryGetProperty("name", out var name) ? name.GetString() : null).OfType<string>()
+            : [],
     ];
 
     private static HashSet<string> Named(SketchLayout layout) =>

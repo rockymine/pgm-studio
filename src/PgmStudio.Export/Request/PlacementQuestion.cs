@@ -177,6 +177,7 @@ public static class PlacementQuestion
             PieceKinds.Boulder or PieceKinds.Object => [LossCriteria.PropKeepsItsBlocks.Name],
             _ => [],
         };
+        still = [.. still, .. counting.Lines.Where(line => line.Parts is not null && !still.Contains(line.Id)).Select(line => line.Id)];
         return still.Length == 0 ? blind
             : [.. blind, Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", still)}, and a thing placed there can push out one placed later", still)];
     }
@@ -297,10 +298,15 @@ public static class PlacementQuestion
             foreach (var cells in walls)
             {
                 var (low, high, bare) = SiteLevel.Read(Ground, cells);
-                if (bare is null && low != int.MaxValue && high - low >= SiteLevel.Limit(style)) return SlopeCriteria.HouseOnGentleGround.Name;
+                if (bare is null && low != int.MaxValue && Buried(plans[walls.IndexOf(cells)], style, high - low)) return SlopeCriteria.HouseNotBuried.Name;
             }
             return Masked(walls.SelectMany(cells => cells), lowest, lowest + rise - 1);
         }
+
+        private readonly Dictionary<int, bool> buried = [];
+
+        private bool Buried(BuildingPlan plan, HouseStyle style, int rise) => buried.TryGetValue(rise, out var known)
+            ? known : buried[rise] = HouseSite.Fails(SlopeCriteria.HouseNotBuried, plan, style, thing.Word, Ground) is not null;
 
         private readonly Dictionary<(int, int), Func<Column, int?, Criterion?>> houseStops = [];
 

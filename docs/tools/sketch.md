@@ -247,6 +247,16 @@ keeps off a thing placed later. Every other mask is asked at the top block of gr
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
 id or a style.
 
+**A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
+of it, and the masks are then asked at the place of each of those blocks. `share` is how many of them must pass, 1 if
+absent, and `verdict` is `decline` or `complaint`. A mask `of` `other pieces` or `ground` with `not` says how much of the
+part may be lost. Those masks make the same judgements as the studio's rules on a lost crown, trunk, foot or block, before
+the thing is laid and on the finished map, so a line with their `id` takes their place. Any other mask is counted when the
+thing is placed, and the finding says how many blocks passed.
+
+**The ground under a house is asked by two criteria.** `site not level` refuses a house whose ground rises as far as the
+house stands high, and `site dug` complains where it rises more than three blocks.
+
 **Plants and water are asked lines too, column by column.** Neither is laid on kept-clear ground or on what the match
 is played on, and no water in front of a door. Grass and flowers are walked through, so they grow everywhere else they
 can stand, up to the walls and in front of the doors. A column a line bars is left as it was.

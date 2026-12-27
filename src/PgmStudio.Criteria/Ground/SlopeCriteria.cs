@@ -24,6 +24,21 @@ public static class SlopeCriteria
         "The ground under a house is inclined at most 20 degrees.", Subject.Each(PieceKinds.House), GroundUnder, null,
         [Limit.Most(nameof(HouseMost), HouseMost, MeasureUnit.Degrees)]);
 
+    private static readonly MeasureAsked RiseUnder = new(MeasureName.HeightDifference, MeasureWay.Underneath, MeasureValue.Spread);
+
+    /// <summary>How far the ground rises under a house without a complaint, in blocks.</summary>
+    public const int SettleMost = 3;
+
+    /// <summary>The ground under a house rises less than the house is high.</summary>
+    public static readonly Criterion HouseNotBuried = new("site not level", CriteriaGroups.Pieces,
+        "The ground under a house rises less than the house is high.", Subject.Region(LayoutRoles.HousePlan), RiseUnder, Severity.Decline,
+        [Limit.Most("house height", 0.999, MeasureUnit.Times)], Alias: DressingRules.SiteNotLevel, Over: new Divisor(new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest)));
+
+    /// <summary>The ground under a house rises at most <see cref="SettleMost"/> blocks.</summary>
+    public static readonly Criterion HouseNotDugDeep = Criterion.Complaint("site dug", CriteriaGroups.Pieces,
+        "The ground under a house rises at most SettleMost blocks, which is how deep it digs.", Subject.Region(LayoutRoles.HousePlan), RiseUnder,
+        Limit.Most(nameof(SettleMost), SettleMost, MeasureUnit.Blocks)) with { Alias = DressingRules.SiteDug };
+
     /// <summary>Every slope criterion.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [BoulderOffSteepGround, HouseOnGentleGround];
+    public static readonly IReadOnlyList<Criterion> All = [BoulderOffSteepGround, HouseOnGentleGround, HouseNotBuried, HouseNotDugDeep];
 }

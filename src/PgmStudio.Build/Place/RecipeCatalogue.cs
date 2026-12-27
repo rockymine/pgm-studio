@@ -15,7 +15,7 @@ public static class RecipeCatalogue
 {
     private static readonly Question[] OfProps = [Questions.KeptOff, Questions.BlocksKept];
 
-    private static readonly Question[] OfHouses = [Questions.Statement, Questions.KeptOff, Questions.LevelSite, Questions.WayKept, Questions.DigDepth];
+    private static readonly Question[] OfHouses = [Questions.Statement, Questions.KeptOff, Questions.LevelSite, Questions.WayKept, Questions.BlocksKept, Questions.DigDepth];
 
     private static readonly IReadOnlyList<Recipe> Built =
     [

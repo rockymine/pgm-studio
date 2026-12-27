@@ -94,7 +94,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : asked.Kind != SubjectKind.Piece ? [asked]
         : Drawn ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
         : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(Record, piece, asked.Part)))
-            .Select(piece => Whole(piece) with { Part = asked.Part }).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+            .Select(piece => Whole(piece) with { Part = asked.Part }).Where(subject => (subject.BlocksIn(Record).Count > 0 || TakenWhole(subject)) && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+
+    private bool TakenWhole(Subject part) => part is { Part: { } name, Piece: { } piece } && Lost.GetValueOrDefault(piece)?.Any(loss => loss.Part == name) == true;
 
     /// <summary>One piece as a subject, a house with a use called by it.</summary>
     public Subject Whole(PieceId piece) => new Subject(piece) with { Word = Record.WordOf(piece) };
