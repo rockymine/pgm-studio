@@ -12,6 +12,9 @@ public static class StepBlocks
     /// <summary>It turned them to air.</summary>
     public const string Removed = "removed";
 
+    /// <summary>They are there at the end of the steps asked.</summary>
+    public const string Stands = "stands";
+
     /// <summary>Every word, in the order a step is read.</summary>
-    public static readonly string[] All = [Laid, Painted, Removed];
+    public static readonly string[] All = [Laid, Painted, Removed, Stands];
 }

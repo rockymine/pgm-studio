@@ -1,4 +1,10 @@
 using System.Globalization;
+using PgmStudio.Build.Paint;
+using PgmStudio.Build.Reading;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Render.Colour;
 using PgmStudio.Geom;
 using PgmStudio.Render.Isometric;
 using PgmStudio.Vocabulary;
@@ -32,6 +38,46 @@ public static class RecordPicture
         var (blocks, legend, unseen) = Coloured(steps, ask.Tone, ask.Copies);
         if (unseen > 0) caption = $"{caption} - {unseen.ToString(CultureInfo.InvariantCulture)} laid and taken away again are not drawn";
         return BoardIsometric.Cubes(blocks, legend, ask.Quarter, ask.Scale, ask.Upside, caption);
+    }
+
+    private const int Ground = 0xECE9E2, LegendRows = 20;
+
+    /// <summary>The standing blocks in colour on white ground, or null for none.</summary>
+    /// <param name="answer">The answer, cut to what stands.</param>
+    /// <param name="built">The finished world, for its biomes.</param>
+    /// <param name="ask">How to draw them.</param>
+    /// <param name="caption">What was asked.</param>
+    public static byte[]? DrawStanding(RecordAnswer answer, VoxelWorld built, PictureAsk ask, string caption)
+    {
+        var drawn = new Dictionary<BlockPlace, int>();
+        var counted = new Dictionary<string, (int Color, int Blocks)>(StringComparer.Ordinal);
+        foreach (var (cell, courses) in answer.Steps.SelectMany(step => step.Laid.Concat(step.Coloured)).SelectMany(part => part.Columns))
+            foreach (var y in courses.Courses())
+            {
+                var read = BlockRead.Of(answer.End, cell.X, y, cell.Z);
+                var (id, data) = (read.Id, read.Data);
+                var color = BiomeColours.PackedRgb(id, data, built.GetBiome(cell.X, cell.Z), cell.X, cell.Z);
+                drawn[new BlockPlace(cell.X, y, cell.Z)] = color;
+                var name = Blocks.Name(id, data);
+                counted[name] = (color, counted.GetValueOrDefault(name).Blocks + 1);
+            }
+        if (drawn.Count == 0) return null;
+
+        foreach (var cell in answer.Ended.Every.Select(held => held.Cell).Distinct())
+        {
+            var ground = RuledGround.GroundAt(answer.Ended, cell);
+            foreach (var y in answer.Ended.StackAt(cell.X, cell.Z).SelectMany(held => held.Courses.Courses()).Distinct())
+            {
+                var read = BlockRead.Of(answer.End, cell.X, y, cell.Z);
+                var (id, data) = (read.Id, read.Data);
+                if (read.Is(BlockTag.Liquid))
+                    drawn.TryAdd(new BlockPlace(cell.X, y, cell.Z), BiomeColours.PackedRgb(id, data, built.GetBiome(cell.X, cell.Z), cell.X, cell.Z));
+                else if (ground.Contains(y)) drawn.TryAdd(new BlockPlace(cell.X, y, cell.Z), Ground);
+            }
+        }
+        var legend = counted.OrderByDescending(row => row.Value.Blocks).ThenBy(row => row.Key, StringComparer.Ordinal).Take(LegendRows)
+            .Select(row => new BoardIsometric.LegendRow(row.Key, row.Value.Color, row.Value.Blocks)).ToList();
+        return BoardIsometric.Cubes(drawn, legend, ask.Quarter, ask.Scale, ask.Upside, caption);
     }
 
     /// <summary>The colour of every block the steps touched, and one row a colour, most blocks first.</summary>

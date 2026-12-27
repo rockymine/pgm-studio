@@ -38,19 +38,25 @@ public static class BuildRecordText
     /// <param name="name">The map's name.</param>
     /// <param name="asked">The question's words as they were stated.</param>
     /// <param name="steps">The steps cut to the question.</param>
-    public static string Asked(string name, string asked, IReadOnlyList<BuildStep> steps)
+    /// <param name="names">The blocks of each step by name, keyed by its index.</param>
+    /// <param name="standing">Whether the steps hold what stands.</param>
+    public static string Asked(string name, string asked, IReadOnlyList<BuildStep> steps,
+        IReadOnlyDictionary<int, IReadOnlyList<(string Block, int Blocks)>> names, bool standing = false)
     {
         var written = new System.Text.StringBuilder();
+        var (laid, painted, removed) = (steps.Sum(step => Blocks(step.Laid.SelectMany(part => part.Columns))),
+            steps.Sum(step => Blocks(step.Coloured.SelectMany(part => part.Columns))), steps.Sum(step => Blocks(step.Removed.SelectMany(part => part.Columns))));
         written.AppendLine($"=== build record of {name}, asked {asked}: {steps.Count} steps, "
-            + $"{steps.Sum(step => Blocks(step.Laid.SelectMany(part => part.Columns)))} laid, "
-            + $"{steps.Sum(step => Blocks(step.Coloured.SelectMany(part => part.Columns)))} painted, "
-            + $"{steps.Sum(step => Blocks(step.Removed.SelectMany(part => part.Columns)))} removed ===");
+            + (standing ? $"{laid + painted} standing ===" : $"{laid} laid, {painted} painted, {removed} removed ==="));
         if (steps.Count == 0) written.AppendLine("No step of the record answers it.");
-        else Table(written, steps);
+        else Table(written, steps, names);
         return written.ToString();
     }
 
-    private static void Table(System.Text.StringBuilder written, IEnumerable<BuildStep> steps)
+    private const int NamedBlocks = 3;
+
+    private static void Table(System.Text.StringBuilder written, IEnumerable<BuildStep> steps,
+        IReadOnlyDictionary<int, IReadOnlyList<(string Block, int Blocks)>>? names = null)
     {
         written.AppendLine($"{"#",3}  {"stage",-11}  {"does",-7}  {"piece",-40} {"laid",7} {"painted",7} {"removed",7}  {"courses",-9}  {"x",-11}  {"z",-11}");
         foreach (var step in steps)
@@ -65,6 +71,8 @@ public static class BuildRecordText
             written.AppendLine("  "
                 + $"{$"{all.Min(column => column.Value.Lowest)}..{all.Max(column => column.Value.Highest)}",-9}  "
                 + $"{$"{over.MinX}..{over.LastX}",-11}  {$"{over.MinZ}..{over.LastZ}",-11}");
+            if (names?.GetValueOrDefault(step.Index) is { Count: > 0 } blocks)
+                written.AppendLine("     " + string.Join(", ", blocks.Take(NamedBlocks).Select(one => $"{one.Block} {one.Blocks}")));
         }
     }
 
