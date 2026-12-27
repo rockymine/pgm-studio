@@ -408,6 +408,26 @@ public sealed class DecoratorTests
         await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropBackFromHouse.Name] : Array.Empty<string>());
     }
 
+    /// <summary>A line that names a part looks no deeper under a raised thing than the studio's own distances.</summary>
+    [Test]
+    public async Task A_line_naming_a_part_looks_three_courses_under_a_raised_thing()
+    {
+        var (world, top) = Plateau(size: 60);
+        var hut = new HouseProp { Id = "hut", Wings = [new AuthoredWing([[17, 18], [23, 22]])] };
+        Decorator.Decorate(world, Context(top, [hut]));
+        var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
+        PlacementRuleJson[] lines =
+        [
+            new() { Id = "off the roof", For = [PieceKinds.Object], Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = PieceKinds.House, Parts = [StampParts.Roof], Side = MaskSides.Across, Within = 3, Not = true }] },
+        ];
+
+        var (again, ground) = Plateau(size: 60);
+        var deck = new RecipeProp { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + 4), Style = Cart([0, 0, 0, 5, 0]) };
+        var placed = Decorator.Decorate(again, new DressingContext(ground, [hut, deck], Fold.None, Lines: lines));
+
+        await Assert.That(placed.Declines).IsEmpty();
+    }
+
     /// <summary>A prop off the ground with every column is declined, one whose foot would lie under the world too.</summary>
     [Test]
     public async Task A_prop_with_no_ground_under_any_column_is_declined()

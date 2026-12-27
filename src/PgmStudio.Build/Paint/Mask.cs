@@ -20,7 +20,7 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Around">What lies round it, or null where no mask looks there.</param>
 /// <param name="Thing">The courses of an asked thing, else null.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, (int From, int To)? Thing = null)
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, (int From, int To, int Lowest)? Thing = null)
 {
     /// <summary>The course of the position.</summary>
     public int Y => Top - Depth;
@@ -43,7 +43,7 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="Stands">Which columns hold what a word names, or null.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null,
     Func<string, IReadOnlyList<string>?, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null,
-    Func<string, IReadOnlyList<string>?, CourseSet, Func<Column, (bool Holds, PieceId? Piece)>>? Stands = null);
+    Func<string, IReadOnlyList<string>?, CourseSet, int, Func<Column, (bool Holds, PieceId? Piece)>>? Stands = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
@@ -142,14 +142,14 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         return false;
     }
 
-    private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,
-        Dictionary<(int From, int To), Func<Column, (bool Holds, PieceId? Piece)>> Seen) : Mask
+    private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, int, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,
+        Dictionary<(int From, int To, int Lowest), Func<Column, (bool Holds, PieceId? Piece)>> Seen) : Mask
     {
         public override bool Holds(in MaskPosition position)
         {
             if (Named is null || Stands is null) return Stated.Not;
-            var courses = position.Thing ?? (position.Y, position.Y + 1);
-            if (!Seen.TryGetValue(courses, out var holding)) Seen[courses] = holding = Stands(Named, Stated.Parts, CourseSet.Span(courses.Item1, courses.Item2));
+            var courses = position.Thing ?? (position.Y, position.Y + 1, 0);
+            if (!Seen.TryGetValue(courses, out var holding)) Seen[courses] = holding = Stands(Named, Stated.Parts, CourseSet.Span(courses.Item1, courses.Item2), courses.Item3);
             return Distance.Across([position.Cell], holding, (int)Stated.Within) is not null != Stated.Not;
         }
     }

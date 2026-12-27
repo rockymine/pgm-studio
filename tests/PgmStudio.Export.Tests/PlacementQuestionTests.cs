@@ -75,6 +75,16 @@ public sealed class PlacementQuestionTests
     }
 
     [Test]
+    public async Task A_raised_thing_with_blocks_hanging_under_it_is_answered_from_its_lowest_block()
+    {
+        var map = Map.Replace("\"rock\":{", "\"rope\":{\"kind\":\"recipe\",\"label\":\"object\",\"parts\":[{\"name\":\"body\",\"blocks\":[[0,0,0,5,0],[1,0,0,5,0],[0,-1,0,5,0],[0,-2,0,5,0],[0,-3,0,5,0],[0,-4,0,5,0],[0,-5,0,5,0]]}]},\n             \"rock\":{", StringComparison.Ordinal)
+            .Replace("{\"kind\":\"chest\"", "{\"kind\":\"recipe\",\"id\":\"deck\",\"x\":20,\"z\":5,\"style\":\"rope\",\"height\":{\"at\":16}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
+
+        await Agrees(thing, column => Moved("deck", column, map), "deck", map);
+    }
+
+    [Test]
     public async Task A_thing_that_stands_is_offered_its_own_place()
     {
         var built = Built(Map);

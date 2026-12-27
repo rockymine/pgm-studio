@@ -127,7 +127,7 @@ public static class RecordMoments
             (this.source, this.world, this.log) = (source, world, log);
             around = new MaskSurroundings(world, source.Fold.Canonical, null, log,
                 (id, parts) => PiecePlaces.Of(log, source.Halls, source.Stacked, id, parts),
-                (named, parts, seen) => PiecePlaces.Stands(log, world, source.Regions, source.Halls, source.Stacked, named, parts, seen));
+                (named, parts, seen, lowest) => PiecePlaces.Stands(log, world, source.Regions, source.Halls, source.Stacked, named, parts, seen, lowest));
             masks = [.. stated.Select(mask => mask.Read(around))];
         }
 

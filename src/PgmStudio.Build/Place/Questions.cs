@@ -115,8 +115,9 @@ public static class Questions
     private static Finding? Masked(AskedMasks masks, Piece piece, IEnumerable<Column> foot, IReadOnlyDictionary<Column, int> ground, IEnumerable<int> courses)
     {
         var columns = foot.ToList();
-        var from = columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
-        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max());
+        var raised = piece.Settings is IStatedHeight { Height.Raised: true };
+        var from = raised ? courses.DefaultIfEmpty(0).Min() : columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
+        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max(), raised);
     }
 
     private static bool KeepsItsBlocks(Placing asked)

@@ -221,9 +221,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?, int)"/> sees them.</summary>
     /// <param name="blocks">The blocks of each column.</param>
     /// <param name="seen">The courses asked.</param>
-    public Func<Column, (bool Holds, PieceId? Piece)> Holding(IReadOnlyDictionary<Column, CourseSet> blocks, CourseSet seen)
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(IReadOnlyDictionary<Column, CourseSet> blocks, CourseSet seen, int lowest = 0)
     {
-        var (before, under) = (Record.Before, CourseSet.Span(0, seen.Highest));
+        var (before, under) = (Record.Before, CourseSet.Span(Math.Max(lowest, 0), seen.Highest));
         return column => (blocks.TryGetValue(column, out var courses) && Uncovered(before.StackAndPathsAt(column.X, column.Z), courses, under, seen), null);
     }
 
