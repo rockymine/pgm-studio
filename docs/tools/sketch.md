@@ -239,13 +239,13 @@ degrees, asked at every column of the foot (`DR-STEEP`). A line of the map with 
 without masks lets the boulder stand. A boulder on a stated height is not asked.
 
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
-kind, a use, the id of a prop or the name of a style. A studio id takes the place of that row, a line without masks
-exempts, and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
+kind, a use, the id of a prop or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
+row, a line without masks exempts (`piece held` and `piece meets by face` among them, for what floats on purpose), and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
 the match is played on cannot be replaced. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
-id or a style.
+id, a drawn thing's id or a style.
 
 **A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
 of it, and the masks are then asked at the place of each of those blocks. `share` is how many of them must pass, 1 if
@@ -537,6 +537,9 @@ settles first, except one measured from the mesh (below), so the mesh reads a ro
 `shape:<id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:
 on a board of a road with two sides and the land round it, no column of the mesh stands more than 2 courses
 from a neighbour where 100 and more did before it.
+
+**Two meshes side by side meet.** A mesh reads no flat floor of a mesh that comes after it as ground, its own images
+included, so the two join without a groove.
 
 **A `raise`, `sink` or `drape` shape that lies over a mesh is laid after it.** It measures from the ground the mesh
 made, and the mesh runs on under it and does not ease down to it. The same holds where it lies over an image of the
@@ -1221,7 +1224,9 @@ only decides what is copied onto the symmetry orbit.
 **The thickness is measured from each column's own top, after the modifiers and the seats have settled it**, so
 terraform that raises a hill raises the rock under it with it. A column's floor is the lower of the flat floor its
 shapes state and the underside, which makes an underside only ever add rock: a slab already thicker than the rock
-under its rim keeps its own floor there and hangs only where the taper has gone deeper than the slab is thick.
+under its rim keeps its own floor there and hangs only where the taper has gone deeper than the slab is thick. A
+mesh is the exception: its column takes the underside alone, so a leaning mesh is as thick at its high end as at its
+low.
 The floor never rises above the course under the top and never falls below course 1.
 
 **With `undulation`, the noise is read at each cell's canonical member under the board's symmetry**

@@ -27,9 +27,13 @@ internal static class PlacementFields
             layout => Read(layout).SelectMany(entry => (entry.Line.For ?? []).Where(word => word is null || !Words.Contains(word))
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word ?? "null", entry.Named, entry.Subjects))),
             Ids: layout => Named(layout)),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
+            new TextThat("a thing that is placed: one drawn in layers takes only a line without masks", _ => false),
+            layout => Read(layout).Where(entry => entry.Line.Masks is { Count: > 0 }).SelectMany(entry => (entry.Line.For ?? []).Where(DrawnIds(layout).Contains)
+                .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word, entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one mask, or the id of a studio row to exempt from it", _ => false),
-            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && PropCriteria.All.Concat(LossCriteria.OfProps).All(row => row.Name != entry.Line.Id))
+            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && !PlacementRules.Named.Contains(entry.Line.Id))
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.masks", "none", entry.Named, entry.Subjects)), MustState: true),
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
         Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
@@ -69,7 +73,9 @@ internal static class PlacementFields
 
     private static HashSet<string> Named(SketchLayout layout) =>
         [.. LayoutFields.StyleNames(layout), .. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") is not PieceKinds.Path)
-            .Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
+            .Select(prop => LayoutFields.Text(prop, "id")).OfType<string>(), .. DrawnIds(layout)];
+
+    private static HashSet<string> DrawnIds(SketchLayout layout) => [.. (layout.DrawnPieces ?? []).Select(thing => thing.Id).OfType<string>()];
 
     private static IEnumerable<StatedMask> Masks(SketchLayout layout) =>
         Read(layout).SelectMany(entry => (entry.Line.Masks ?? []).Select((mask, at) => new StatedMask(mask, $"{entry.Where}.masks[{at}]", entry.Named, entry.Subjects)));
