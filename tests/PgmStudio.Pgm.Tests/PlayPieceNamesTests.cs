@@ -34,6 +34,21 @@ public sealed class PlayPieceNamesTests
     }
 
     [Test]
+    public async Task An_id_of_the_record_with_its_image_is_that_one_piece()
+    {
+        var called = PieceNames.Called(Intent, [PieceWord.Of("marker:woolRoom:wool-red#0")]);
+
+        await Assert.That(called).IsEquivalentTo(new[] { PieceWord.Of("marker:woolRoom:wool-red#0") });
+    }
+
+    [Test]
+    [Arguments("marker:woolRoom:wool-red#0")]
+    [Arguments("woolSpawn:wool-red#0")]
+    [Arguments("chest:woolRoom:wool-red#0")]
+    public async Task A_name_of_the_map_finds_everything_built_for_it(string built) =>
+        await Assert.That(PieceNames.Called(Intent, [PieceWord.Of("wool-red")]).Any(PieceWord.Of(built).Meets)).IsTrue();
+
+    [Test]
     public async Task A_name_no_play_piece_has_stands_for_itself() =>
         await Assert.That(PieceNames.Called(Intent, [PieceWord.Of("house:kiosk#0")])).IsEquivalentTo(new[] { PieceWord.Of("house:kiosk#0") });
 

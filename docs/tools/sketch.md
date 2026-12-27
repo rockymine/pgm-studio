@@ -2714,7 +2714,7 @@ deeper down keeps it no distance. A height difference other than 0 on anything e
 cloud with no course each refuse the document (`DR-DOC`).
 
 **The record finds a game piece by its id in the map.** `piece=spawn-red` answers the steps of its pad and of everything built
-for it, on its own side only, and the first line names the ids of the record that the name stands for. A thing that lies on its
+for it, on its own side only, and the first line names the ids of the record that the name stands for. An id with its `#`, as the record prints it, is that one piece. A thing that lies on its
 own image is whole: what the image laid is where it stands.
 
 **A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so

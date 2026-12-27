@@ -38,30 +38,32 @@ public static class PieceNames
     public static List<ControlPointIntent> Assign(List<ControlPointIntent> points) =>
         Named(points, PieceKinds.ControlPoint, point => point.Id, point => point.Stamp, (point, id) => point with { Stamp = id });
 
-    /// <summary>Every name the pieces <paramref name="asked"/> names go by, those names among them.</summary>
+    /// <summary>What <paramref name="asked"/> names: an id in the map for all built for that side.</summary>
     /// <param name="intent">The intent as stored.</param>
     /// <param name="asked">Ids as the author gave or the build log holds them.</param>
     public static IReadOnlyList<PieceWord> Called(MapIntent intent, IReadOnlyList<PieceWord> asked)
     {
         var pieces = Both(intent.Played()).Where(piece => piece.Id.Length > 0).ToList();
-        var words = asked.Select(word => OneSide(word, pieces)).ToList();
-        return
-        [
-            .. words,
-            .. pieces.Select(piece => Logged(piece.Log).Prepend(OneSide(new PieceWord(piece.Log.Kind, piece.Id, null), pieces)).ToList())
-                .Where(names => words.Any(word => names.Any(word.Meets))).SelectMany(names => names),
-        ];
+        return [.. asked.SelectMany(NamesOf).Distinct()];
+
+        IEnumerable<PieceWord> NamesOf(PieceWord word) =>
+            word.Image is null && pieces.Where(piece => InTheMap(piece).Meets(word)).ToList() is { Count: > 0 } own
+                ? own.SelectMany(piece => Logged(piece).Concat(BuiltFor(piece.Log)))
+                : pieces.Select(piece => Logged(piece).ToList()).Where(names => names.Any(word.Meets)).SelectMany(names => names).Prepend(word);
     }
 
-    private static PieceWord OneSide(PieceWord word, IReadOnlyList<(string Id, PieceId Log)> pieces) =>
-        word.Image is null && pieces.FirstOrDefault(piece => piece.Id == word.Unit && piece.Log.Unit == word.Unit
-            && (word.Kind is null || word.Kind == piece.Log.Kind)) is { Id: not null } own
-            ? word with { Image = own.Log.Image }
-            : word;
+    private static PieceWord InTheMap((string Id, PieceId Log) piece) =>
+        new(piece.Log.Kind, piece.Id, piece.Id == piece.Log.Unit ? piece.Log.Image : null);
 
-    private static IEnumerable<PieceWord> Logged(PieceId stated)
+    private static IEnumerable<PieceWord> Logged((string Id, PieceId Log) piece)
     {
-        yield return PieceWord.Of(stated.ToString());
+        yield return InTheMap(piece);
+        yield return PieceWord.Of(piece.Log.ToString());
+        if (PieceKinds.HouseUses.Contains(piece.Log.Kind)) yield return PieceWord.Of(piece.Log.For(PieceKinds.House).ToString());
+    }
+
+    private static IEnumerable<PieceWord> BuiltFor(PieceId stated)
+    {
         if (Pads.GetValueOrDefault(stated.Kind) is { } pad) yield return new PieceWord(pad, stated.Unit, stated.Image);
         yield return new PieceWord(null, $"{stated.Kind}:{stated.Unit}", stated.Image);
     }
