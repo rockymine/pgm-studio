@@ -50,6 +50,14 @@ public sealed class RefinementTests
     private static JsonArray Layers(Refined refined) => JsonNode.Parse(refined.LayoutJson)!["layers"]!.AsArray();
 
     [Test]
+    public async Task A_refinement_states_whether_a_fall_hurts()
+    {
+        var refined = Apply("""{"fallDamage":false}""");
+
+        await Assert.That(JsonNode.Parse(refined.IntentJson)!["fallDamage"]!.GetValue<bool>()).IsFalse();
+    }
+
+    [Test]
     public async Task A_theme_by_height_paints_the_compiled_ground_and_one_by_id_wins_even_on_a_room()
     {
         var refined = Apply("""

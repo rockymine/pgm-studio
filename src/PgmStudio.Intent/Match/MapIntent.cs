@@ -9,9 +9,15 @@ namespace PgmStudio.Intent;
 /// <summary>What the author wants a new map to be, from which it is generated.</summary>
 public sealed record MapIntent
 {
-    /// <summary>Teams to generate. Null leaves the doc's existing teams untouched (e.g. a map that was
-    /// pre-seeded with teams); a non-empty list replaces them.</summary>
+    /// <summary>The teams to generate, or null to leave the map's own.</summary>
     public List<TeamDef>? Teams { get; init; }
+
+    /// <summary>Where a player may start on a map without teams.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<StartIntent>? Starts { get; init; }
+
+    /// <summary>Whether every player plays alone.</summary>
+    [JsonIgnore] public bool IsFreeForAll => Starts is { Count: > 0 };
 
     /// <summary>Shared player cap for every generated team (symmetric map → one number).</summary>
     public int MaxPlayers { get; init; } = 12;
@@ -84,6 +90,10 @@ public sealed record MapIntent
     /// <summary>Whether the kit's sword and bow kill at once; null leaves the map's rage untouched.</summary>
     public bool? Rage { get; init; }
 
+    /// <summary>Whether a fall hurts a player; null leaves the map's fall damage untouched.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FallDamage { get; init; }
+
     /// <summary>The height a player falls into the void below, dying with what they carry, whatever ground is
     /// under them. Null states none.</summary>
     public int? KillHeight { get; init; }
@@ -110,9 +120,10 @@ public sealed record MapIntent
             // A team's flag is CTF, the tag PGM derives from any flag; one nobody owns is King of the Flag, which a
             // map states.
             hasFlags: Flags?.Any(flag => flag.Owned && flag.Posts.Count > 0) ?? false,
-            scoresKillsOrDeaths: KillPoints > 0,
+            scoresKillsOrDeaths: KillPoints > 0 && !IsFreeForAll,
             hasBlitz: Lives > 0,
             hasRage: Rage == true),
+        .. (IsFreeForAll ? [Vocabulary.Gamemodes.Ffa] : Array.Empty<string>()),
         .. (Flags?.Any(flag => !flag.Owned) ?? false ? [Vocabulary.Gamemodes.Kotf] : Array.Empty<string>()),
         // PGM tags a box auxiliary and derives no gamemode from it, so a score box board states its own.
         .. (ScoreBoxes is { Count: > 0 } ? [Vocabulary.Gamemodes.Scorebox] : Array.Empty<string>()),
@@ -1178,6 +1189,16 @@ public sealed record ShopkeeperIntent
 
     /// <summary>Whether this keeper names its own place rather than taking one per team spawn.</summary>
     [JsonIgnore] public bool Stands => At is not null || Region.Trim().Length > 0;
+}
+
+/// <summary>A point a player may start at on a map without teams.</summary>
+public sealed record StartIntent
+{
+    /// <summary>The point the feet of the player stand on.</summary>
+    public Pt Point { get; init; }
+
+    /// <summary>The direction the player looks in, in degrees as PGM counts them.</summary>
+    public double Yaw { get; init; }
 }
 
 /// <summary>One stack a <see cref="SpawnerIntent"/> drops, every time it fires.</summary>

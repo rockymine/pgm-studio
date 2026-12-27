@@ -15,6 +15,8 @@ public static class Gamemodes
     public const string Scorebox = "scorebox";
     public const string Blitz = "blitz";
     public const string Rage = "rage";
+    /// <summary>Every player plays alone.</summary>
+    public const string Ffa = "ffa";
 
     /// <summary>Every id PGM knows, whatever its letter case.</summary>
     public static readonly IReadOnlySet<string> KnownIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

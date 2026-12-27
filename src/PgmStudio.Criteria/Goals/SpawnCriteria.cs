@@ -24,6 +24,23 @@ public static class SpawnCriteria
         "The void ahead of every door of a spawn starts at least 8 blocks from it.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.VoidAhead),
         Limit.Least(nameof(DoorToVoid), DoorToVoid, MeasureUnit.Blocks)) with { Alias = LayoutRules.SpawnDoorGround };
 
+    /// <summary>A player stands at every starting point of a map without teams.</summary>
+    public static readonly Criterion StartStoodAt = Criterion.Complaint("start stood at", CriteriaGroups.Goals,
+        "A player stands on ground at every starting point, at the height it states.", Subject.Each(PieceKinds.Start), "stoodAt");
+
+    /// <summary>From every starting point a player walks to at least half of the others.</summary>
+    public static readonly Criterion StartLeadsToOthers = Criterion.Complaint("start leads to others", CriteriaGroups.Goals,
+        "From every starting point a player walks to at least half of the others, placing no block.", Subject.Each(PieceKinds.Start), "leadsToOthers");
+
+    /// <summary>Two starting points of a map without teams are at least <see cref="StartApart"/> blocks apart.</summary>
+    public static readonly Criterion StartApartFromStart = Criterion.Complaint("start apart from start", CriteriaGroups.Goals,
+        "Two starting points are at least 12 blocks apart in a straight line through space.", Subject.Each(PieceKinds.Start),
+        new MeasureAsked(MeasureName.Distance, MeasureWay.StraightLine, MeasureValue.Least, MeasuredPlaces.OtherStart),
+        Limit.Least(nameof(StartApart), StartApart, MeasureUnit.Blocks));
+
+    /// <summary>The fewest blocks between two starting points.</summary>
+    public const int StartApart = 12;
+
     /// <summary>The fewest blocks from a spawn's door to void ahead of it.</summary>
     public const int DoorToVoid = 8;
 
@@ -31,5 +48,5 @@ public static class SpawnCriteria
     public const double Facing = 45;
 
     /// <summary>Every spawn criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [SpawnWalksOut, SpawnPointClear, SpawnFacesWayOut, SpawnDoorOffVoid];
+    public static readonly IReadOnlyList<Criterion> All = [SpawnWalksOut, SpawnPointClear, SpawnFacesWayOut, SpawnDoorOffVoid, StartStoodAt, StartLeadsToOthers, StartApartFromStart];
 }

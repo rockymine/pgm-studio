@@ -24,7 +24,15 @@ public static class MatchGenerator
         if (intent.Respawn is { } respawn) doc["respawn"] = Respawn(respawn);
         if (intent.Lives is { } lives) doc.SetOrRemove("blitz", lives > 0 ? new Dict { ["lives"] = (long)lives } : null);
         if (intent.Rage is { } rage) doc.SetOrRemove("rage", rage ? true : null);
+        if (intent.FallDamage is { } falls) FallDamage(doc, falls);
         KillHeight(doc, intent.KillHeight);
+    }
+
+    private static void FallDamage(Dict doc, bool hurts)
+    {
+        var disabled = DocAccess.ListOf(doc, "disabled_damage").Where(entry => entry is not Dict damage || damage.GetValueOrDefault("cause") as string != "fall").ToList();
+        if (!hurts) disabled.Add(new Dict { ["cause"] = "fall" });
+        doc.SetOrRemove("disabled_damage", disabled.Count > 0 ? disabled : null);
     }
 
     private static Dict TimeLimit(TimeLimitIntent time)
