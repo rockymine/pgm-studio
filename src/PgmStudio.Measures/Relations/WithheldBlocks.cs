@@ -15,11 +15,11 @@ internal static class WithheldBlocks
         foreach (var stated in pieces)
         {
             var kept = space.Once($"{nameof(WithheldBlocks)} {stated.Piece}", () => Kept(space, stated))
-                .Where(block => keeper.Names(space.Record, block.Keeper, block.Part)).GroupBy(block => block.Keeper, block => block.At);
+                .Where(block => keeper.Names(space.Record, block.Keeper, block.Part)).GroupBy(block => block.Keeper);
             foreach (var by in kept)
             {
-                var ofWater = by.Any(at => Wet(BlockRead.Of(space.World!, at.X, at.Y, at.Z)));
-                var blocks = ofWater ? [.. by.Where(at => !Bridged(space, at))] : by.ToList();
+                var ofWater = by.Any(block => Wet(BlockRead.Of(space.World!, block.Held.X, block.Held.Y, block.Held.Z)));
+                var blocks = by.Where(block => !ofWater || !Bridged(space, block.Held)).Select(block => block.At).ToList();
                 if (blocks.Count > 0)
                     yield return new Reading(Value: blocks.Count, Where: blocks, Subject: stated.Piece, Against: new Subject(by.Key),
                         Says: $"{Wording.Count(blocks.Count, "block")} not laid where {by.Key.Stated} holds the place, first at ({blocks[0].X}, {blocks[0].Y}, {blocks[0].Z})"
@@ -28,16 +28,29 @@ internal static class WithheldBlocks
         }
     }
 
-    private static List<(BlockPlace At, PieceId Keeper, string? Part)> Kept(Space space, StatedPiece stated)
+    private static List<(BlockPlace At, BlockPlace Held, PieceId Keeper, string? Part)> Kept(Space space, StatedPiece stated)
     {
         var missing = Contents.Missing(space.World!, stated);
         if (missing.Count == 0) return [];
         var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid.Concat(step.Coloured)).ToList();
         return [.. from at in missing
                    where !laid.Any(part => part.Columns.TryGetValue((at.X, at.Z), out var courses) && courses.Contains(at.Y))
-                   let held = space.Record.BlockAt(at.X, at.Y, at.Z)
+                   let holder = space.Record.BlockAt(at.X, at.Y, at.Z) is not null ? at : FluidUnder(space, at)
+                   where holder is not null
+                   let held = space.Record.BlockAt(holder.Value.X, holder.Value.Y, holder.Value.Z)
                    where held is not null
-                   select (at, space.Record.WholePieceOf(held.Value.Piece), held.Value.Part)];
+                   select (at, holder.Value, space.Record.WholePieceOf(held.Value.Piece), held.Value.Part)];
+    }
+
+    private static BlockPlace? FluidUnder(Space space, BlockPlace place)
+    {
+        for (var y = place.Y; y >= 0; y--)
+        {
+            var block = BlockRead.Of(space.World!, place.X, y, place.Z);
+            if (Wet(block)) return place with { Y = y };
+            if (!block.IsAir) return null;
+        }
+        return null;
     }
 
     private static bool Wet(BlockRead block) => Blocks.Is(block.Id, BlockTag.Liquid);
