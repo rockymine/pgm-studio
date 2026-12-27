@@ -38,7 +38,7 @@ everything I posted survive*.
 | `stage` | the stage of the build that found it: `ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`. Absent for a fault of a document or of the finished map |
 | `blocks` | how many blocks (`count`), the box around them (`min` and `max`, both blocks of the box) and the first ten (`listed`), each x, y, z. Absent where it names none |
 | `blocks.places` | the three places holding most of the blocks, the largest first: `count`, the box, and `at`, the x and z where the place is widest. `placeCount` counts all of them |
-| `against` | what the subject was measured to, such as `house:spawn:0#0`. Absent where it is measured alone |
+| `against` | what the subject was measured to, such as `house:spawn:spawn-red#0`. Absent where it is measured alone |
 | `causes` | up to three pieces that caused it, the largest share first (next section). Absent where the build log names none |
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 

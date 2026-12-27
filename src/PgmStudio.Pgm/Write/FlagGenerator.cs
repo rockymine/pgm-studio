@@ -32,14 +32,9 @@ public static class FlagGenerator
 
         var flags = new List<object?>();
         var written = new List<(FlagIntent Flag, string Id)>();
-        var used = new HashSet<string>();
-        foreach (var flag in intent.Flags)
+        foreach (var (flag, id) in IntentNaming.Flags(intent))
         {
-            if (flag.Posts.Count == 0) continue;
             var name = flag.Called(intent.Teams);
-            var baseId = name.Length > 0 ? IntentNaming.Slug(name) : "flag";
-            var id = baseId;
-            for (var n = 2; !used.Add(id); n++) id = $"{baseId}-{n}";
 
             var entry = new Dict
             {

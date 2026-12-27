@@ -25,4 +25,20 @@ public static class IntentNaming
     /// Every reference the generators emit goes through here, and <see cref="Slug"/> strips the suffix again,
     /// so region and filter ids stay <c>red-spawn</c> / <c>only-red</c> whichever form the intent uses.</summary>
     public static string TeamId(string teamId) => $"{Slug(teamId)}-team";
+
+    /// <summary>Every flag with a post, under its id in the map.xml: its name's slug, numbered where two are alike.</summary>
+    public static IReadOnlyList<(FlagIntent Flag, string Id)> Flags(MapIntent intent)
+    {
+        var named = new List<(FlagIntent, string)>();
+        var used = new HashSet<string>();
+        foreach (var flag in (intent.Flags ?? []).Where(flag => flag.Posts.Count > 0))
+        {
+            var called = flag.Called(intent.Teams);
+            var baseId = called.Length > 0 ? Slug(called) : "flag";
+            var id = baseId;
+            for (var number = 2; !used.Add(id); number++) id = $"{baseId}-{number}";
+            named.Add((flag, id));
+        }
+        return named;
+    }
 }

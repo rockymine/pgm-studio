@@ -66,13 +66,12 @@ public sealed class WordSetSchemaTests
     }
 
     [Test]
-    public async Task A_paint_mask_publishes_the_parts_of_a_house()
+    public async Task A_paint_mask_publishes_no_closed_list_of_parts()
     {
         var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");
         var parts = schemas.GetProperty(nameof(PaintMaskJson)).GetProperty("properties").GetProperty("parts");
 
-        await Assert.That(parts.GetProperty("items").GetProperty("enum").EnumerateArray().Select(word => word.GetString()!))
-            .IsEquivalentTo(StampParts.OfHouse);
+        await Assert.That(parts.GetProperty("items").TryGetProperty("enum", out _)).IsFalse();
     }
 
     /// <summary>Every marked field publishes exactly the words its class declares, in that order — so a word

@@ -37,7 +37,7 @@ public static class HouseOperations
     {
         foreach (var built in ready)
             if (built.Settings is HouseSettings { House: { } stated })
-                HousePaint.Restate(site, built.Piece.Id, HousePaint.LayStyle(site.World, site.Log, site.Around, built.Piece, stated));
+                PiecePaint.Restate(site, built.Piece.Id, PiecePaint.LayStyle(site.World, site.Log, site.Around, built.Piece, stated));
     }
 
     private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>

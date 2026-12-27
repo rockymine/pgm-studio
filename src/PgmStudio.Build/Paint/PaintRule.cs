@@ -17,20 +17,18 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
-    /// <summary>The id of the house whose own blocks the rule paints, or null for a rule that paints the ground.</summary>
-    public string? House { get; init; }
-
-    /// <summary>The hall and parts the rule paints, or null where it names none.</summary>
-    public (string Id, IReadOnlyList<string> Parts)? Hall { get; init; }
+    /// <summary>What the rule paints by its id, a hall or a placed piece, or null for the ground.</summary>
+    public PaintTarget? Target { get; init; }
 
     /// <summary>What it paints, in words, as the read of the rules answers it.</summary>
     public string Paints { get; init; } = "ground";
 
-    /// <summary>Whether it is laid after the houses: it is, or comes after, a rule that names one.</summary>
+    /// <summary>Whether it is laid after everything stands: it is, or comes after, a rule that names a placed piece.</summary>
     public bool Late { get; init; }
 
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
-    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }) && !Masks.Any(mask => mask is DepthMask);
+    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }
+        or BlockMask { Not: false, Side: MaskSides.At, Of: PieceKinds.Ground, Parts: not null }) && !Masks.Any(mask => mask is DepthMask);
 
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();
@@ -68,6 +66,12 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
         return null;
     }
 }
+
+/// <summary>What a paint rule paints by its id.</summary>
+/// <param name="Id">The id of a hall or of a placed piece.</param>
+/// <param name="Parts">The parts it names, or null for all of a placed piece.</param>
+/// <param name="Placed">Whether it is painted block for block, or as ground.</param>
+public sealed record PaintTarget(string Id, IReadOnlyList<string>? Parts, bool Placed);
 
 /// <summary>The outline of a paint rule on one image.</summary>
 /// <param name="Ground">The columns it covers.</param>
