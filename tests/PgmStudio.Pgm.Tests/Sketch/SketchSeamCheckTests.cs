@@ -80,4 +80,20 @@ public sealed class SketchSeamCheckTests
         await Assert.That(Check(intent => Lane(intent, 35)).Select(finding => finding.Rule)).Contains(LayoutRules.WaterLaneOverGround);
         await Assert.That(Check(intent => Lane(intent, 65)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WaterLaneOverGround);
     }
+
+    [Test]
+    public async Task A_seam_finding_names_the_other_piece_by_its_id_or_not_at_all()
+    {
+        var found = Check(intent => intent with { WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(35, -5, 45, 5, "lane")] } });
+        var lane = found.First(finding => finding.Rule == LayoutRules.WaterLaneOverGround);
+        var spawn = Check(intent => WithArea(intent, PieceArea.Rectangle(10, -25, 20, -15, "against")))
+            .First(finding => finding.Rule == LayoutRules.ZoneTouchesSpawn);
+
+        await Assert.That(lane.Against).IsEqualTo(lane.Subjects!.Count > 1 ? lane.Subjects[1] : null);
+        await Assert.That(spawn.Against).IsEqualTo(spawn.Subjects!.Count == 2 ? spawn.Subjects[1] : null);
+        await Assert.That(found.Concat(Check(intent => WithArea(intent, PieceArea.Rectangle(10, -25, 20, -15, "against"))))
+            .Where(finding => finding.Against is not null).All(finding => finding.Subjects!.Contains(finding.Against!))).IsTrue();
+        await Assert.That(lane.Measured!.Value).IsGreaterThan(0);
+        await Assert.That(spawn.Measured!.Value).IsGreaterThan(0);
+    }
 }

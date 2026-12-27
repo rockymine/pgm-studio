@@ -28,12 +28,12 @@ public static class StatedPieces
     private static IEnumerable<Finding> PointsSharing(MapIntent intent)
     {
         var hills = Stated(intent);
-        return StatedCheck.Broken(PlayCriteria.PointsApart, [.. hills.Select(hill => Pad(LayoutRoles.StatedPad, hill))])
+        return StatedCheck.Broken(PlayCriteria.PointsApart, [.. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill))])
             .Select(broken => (broken.Judgement, One: hills[broken.At], Other: hills[broken.Against!.Value]))
             .Select(broken => broken.Judgement.Raised() with
             {
                 Message = $"{ScoringCheck.Name(broken.One)} and {ScoringCheck.Name(broken.Other)} overlap",
-                Subjects = [broken.One.Id, broken.Other.Id], Measured = null,
+                Subjects = [broken.One.Id, broken.Other.Id], Against = broken.Other.Id,
             });
     }
 
@@ -45,14 +45,14 @@ public static class StatedPieces
         List<StatedRect> rects =
         [
             .. boxes.Select(box => new StatedRect(LayoutRoles.ScoreBoxPlan, box.Box.Footprint)),
-            .. hills.Select(hill => Pad(LayoutRoles.BuiltPad, hill)),
+            .. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill)),
         ];
         return StatedCheck.Broken(PlayCriteria.ScoreBoxOffPoints, rects)
             .Select(broken => (broken.Judgement, Box: boxes[broken.At], Hill: hills[broken.Against!.Value - boxes.Count]))
             .Select(broken => broken.Judgement.Raised() with
             {
                 Message = $"{broken.Box.Name} stands on {ScoringCheck.Name(broken.Hill)}",
-                Subjects = [broken.Box.Name, broken.Hill.Id], Measured = null,
+                Subjects = [broken.Box.Name, broken.Hill.Id], Against = broken.Hill.Id,
             });
     }
 

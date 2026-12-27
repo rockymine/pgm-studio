@@ -113,7 +113,7 @@ public static class SketchLayoutCheck
                         + (headroom > 0 ? $"{Wording.Count(headroom, "block")} of headroom are left"
                             : headroom == 0 ? "it reaches the roof" : $"it stands {Wording.Count(-headroom, "block")} over the roof")
                         + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
-                    Subjects = [modifier, shape], Measured = null,
+                    Subjects = [modifier, shape], Against = null,
                 });
             }
 

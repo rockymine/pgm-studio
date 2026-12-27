@@ -13,13 +13,13 @@ public static class PlayCriteria
 
     /// <summary>Two control points share no column.</summary>
     public static readonly Criterion PointsApart = Criterion.Complaint("points share ground", CriteriaGroups.Goals,
-        "Two control points share no column.", Subject.Region(LayoutRoles.StatedPad), Shared, NoColumn)
-        with { Against = LayoutRoles.StatedPad, Alias = ObjectiveRules.PointsShareGround };
+        "Two control points share no column.", Subject.Region(LayoutRoles.ControlPad), Shared, NoColumn)
+        with { Against = LayoutRoles.ControlPad, Alias = ObjectiveRules.PointsShareGround };
 
     /// <summary>A score box stands on no control point.</summary>
     public static readonly Criterion ScoreBoxOffPoints = Criterion.Complaint("score box on a point", CriteriaGroups.Goals,
         "A score box stands on no control point.", Subject.Region(LayoutRoles.ScoreBoxPlan), Shared, NoColumn)
-        with { Against = LayoutRoles.BuiltPad, Alias = ObjectiveRules.ScoreBoxOnPoint };
+        with { Against = LayoutRoles.ControlPad, Alias = ObjectiveRules.ScoreBoxOnPoint };
 
     /// <summary>A water lane covers no drawn ground.</summary>
     public static readonly Criterion LaneOverVoid = Criterion.Complaint("water lane over ground", CriteriaGroups.Zones,

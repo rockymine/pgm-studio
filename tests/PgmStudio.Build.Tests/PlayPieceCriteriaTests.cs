@@ -41,6 +41,16 @@ public sealed class PlayPieceCriteriaTests
         await Assert.That(Found(Clean() with { ScoreBoxes = [Box with { Box = BlockCuboid.FromLast(4, 10, 30, 6, 12, 32) }] })).IsEmpty();
 
     [Test]
+    public async Task A_finding_between_two_pieces_names_the_other_by_its_id_and_keeps_its_measurement()
+    {
+        var boxed = StatedPieces.Check(Clean() with { ScoreBoxes = [Box with { Box = BlockCuboid.FromLast(3, 10, 30, 5, 12, 32) }] }).Single();
+        var near = StatedPieces.Check(Clean() with { ControlPoints = [Hill, Hill with { Id = "near", Anchor = new Pt(6, 0, 30) }] }).Single();
+
+        await Assert.That((boxed.Against, boxed.Measured!.Value)).IsEqualTo(("hill", 3.0));
+        await Assert.That((near.Against, near.Measured!.Value)).IsEqualTo(("near", 7.0));
+    }
+
+    [Test]
     public async Task Two_hills_that_overlap_are_complained_of_once()
     {
         var near = Clean() with { ControlPoints = [Hill, Hill with { Id = "near", Anchor = new Pt(6, 0, 30) }] };

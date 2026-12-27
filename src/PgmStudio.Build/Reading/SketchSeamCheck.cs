@@ -37,10 +37,12 @@ public static class SketchSeamCheck
         {
             var zone = zones[broken.Key];
             var met = broken.Select(one => spawns[one.Against!.Value - zones.Count].Id).ToList();
-            return broken.First().Judgement.Raised() with
+            var raised = broken.First().Judgement.Raised();
+            return raised with
             {
                 Message = $"{zone.What} '{zone.Id}' touches the region of {(met.Count == 1 ? "spawn" : "spawns")} {Wording.Ids(met)}",
-                Subjects = [zone.Id, .. met], Measured = null,
+                Subjects = [zone.Id, .. met], Against = met is [var only] ? only : null,
+                Measured = raised.Measured! with { Value = broken.Sum(one => one.Judgement.Measured!.Value) },
             };
         });
     }
@@ -58,7 +60,8 @@ public static class SketchSeamCheck
             var (lane, owner) = (lanes[broken.At], owners[broken.Against!.Value - lanes.Count].Name);
             return broken.Judgement.Raised() with
             {
-                Message = $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects = Subjects(lane.Id, owner), Measured = null,
+                Message = $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects = Subjects(lane.Id, owner),
+                Against = owner == SketchGround.GroundOwner ? null : owner,
             };
         });
     }

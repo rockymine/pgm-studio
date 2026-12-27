@@ -72,11 +72,8 @@ public static class LayoutRoles
     /// <summary>The cells of a form along the side its hub lies at.</summary>
     public const string DockedSide = "docked side";
 
-    /// <summary>The pad of a control point as its author stated it.</summary>
-    public const string StatedPad = "stated control pad";
-
-    /// <summary>The pad of a control point, or of one of its images.</summary>
-    public const string BuiltPad = "built control pad";
+    /// <summary>The pad of a control point.</summary>
+    public const string ControlPad = "control pad";
 
     /// <summary>The square a control point states, however wide it is built.</summary>
     public const string StatedPointSize = "stated point size";
@@ -104,6 +101,6 @@ public static class LayoutRoles
     [
         Wing, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
         SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, FormRoom, DockedSide, HousePlan, BoulderSite, BuildCeiling,
-        StatedPad, BuiltPad, StatedPointSize, ScoreBoxPlan, LaneArea, ZoneArea, SpawnReach, DrawnGround, RaisedHall,
+        ControlPad, StatedPointSize, ScoreBoxPlan, LaneArea, ZoneArea, SpawnReach, DrawnGround, RaisedHall,
     ];
 }
