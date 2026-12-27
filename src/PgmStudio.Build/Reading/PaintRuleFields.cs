@@ -62,6 +62,10 @@ public static class PaintRuleFields
         Said("label", RequestRules.Unreadable, Severity.Refusal, new WordOf(PaintLabels.All), rule => rule.Label),
         Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
             rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
+        Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a house or a hall takes no biome of its own, so name its ground with an `outline`", _ => false),
+            rule => rule.Biome is null ? null : "biome", layout => Houses(layout).Union(Halls(layout)).ToHashSet()),
+        Said("label", RequestRules.Unread, Severity.Complaint, new TextThat("a rule with a `material`: a rule that only states a biome lays no ground to use", _ => false),
+            rule => rule is { Material: null, Biome: not null } ? rule.Label : null),
         .. MaskRows(Masks, Of, standing: false),
         .. OfHouseRules(),
     ];
@@ -159,9 +163,15 @@ public static class PaintRuleFields
     private static IEnumerable<StatedMask> Of(SketchLayout layout) =>
         Rules(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) => (mask, at)).Select(stated => new StatedMask(stated.mask!, $"paint[{entry.At}].masks[{stated.at}]", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
 
-    private static FieldRow<SketchLayout> Said(string field, string rule, Severity verdict, FieldTakes<string?> takes, Func<PaintRuleJson, string?> read) =>
+    private static FieldRow<SketchLayout> Said(string field, string rule, Severity verdict, FieldTakes<string?> takes, Func<PaintRuleJson, string?> read,
+        Func<SketchLayout, IReadOnlySet<string>>? named = null) =>
         new FieldRow<SketchLayout, string?>(Layout, $"paint[].{field}", field.Split('.')[^1], rule, verdict, takes,
-            layout => Rules(layout).Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
+            layout =>
+            {
+                var things = named?.Invoke(layout);
+                return Rules(layout).Where(entry => things is null || PaintedHouse(entry.Rule, things) is not null || PaintedHall(entry.Rule, things) is not null)
+                    .Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]));
+            });
 
     private static FieldRow<SketchLayout> WordAt(string path, Func<SketchLayout, IEnumerable<StatedMask>> of, string field, string noun, string[] words, Func<PaintMaskJson, string?> read, bool mustState = false) =>
         new FieldRow<SketchLayout, string?>(Layout, $"{path}.{field}", noun, RequestRules.Unreadable, Severity.Refusal, new WordOf(words),

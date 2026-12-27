@@ -43,6 +43,15 @@ public sealed class BuildSite
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> NoLayers = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
 
+    /// <summary>The biome the paint rules give each column that has one of its own.</summary>
+    public Dictionary<Column, byte> RuledBiomes { get; } = [];
+
+    /// <summary>The paint rules that state a biome, in the order they ran.</summary>
+    public List<PaintRule> BiomeRules { get; } = [];
+
+    /// <summary>The columns those rules found ground in.</summary>
+    public HashSet<Column> BiomeGround { get; } = [];
+
     /// <summary>Where the pieces of the intent stand.</summary>
     public Standing Standing { get; }
 

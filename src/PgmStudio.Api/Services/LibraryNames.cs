@@ -177,7 +177,7 @@ public sealed partial class LibraryNames(
         if (path.StartsWith("themes.", StringComparison.Ordinal) && depth == 1) return Theme;
         if (path.StartsWith("roomStyles.", StringComparison.Ordinal) && depth == 1) return RoomStyle;
         if (HouseOwnStyle().IsMatch(path)) return RoomStyle;
-        if (path == "biome") return Biome;
+        if (path == "biome" || RuleBiome().IsMatch(path)) return Biome;
         if (path.StartsWith("loadouts.", StringComparison.Ordinal) && depth == 1) return Loadout;
         if (path.StartsWith("dressing.styles.", StringComparison.Ordinal) && depth == 2)
             return stated["kind"]?.GetValue<string>() switch
@@ -263,6 +263,9 @@ public sealed partial class LibraryNames(
     // A house prop states its style in place, as the shell a room style composes to.
     [GeneratedRegex(@"^dressing\.props\[\d+\]\.style$")]
     private static partial Regex HouseOwnStyle();
+
+    [GeneratedRegex(@"^paint\[\d+\]\.biome$")]
+    private static partial Regex RuleBiome();
 
     private static string Hashed(string json) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)))[..16];

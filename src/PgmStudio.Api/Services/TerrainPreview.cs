@@ -79,15 +79,26 @@ public static class TerrainPreview
 
         var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical), paint.Images);
         var laid = new List<(string Rule, Columns? Columns)>();
+        var taken = new List<(string Rule, Columns? Columns)>();
+        var biomes = new Dictionary<Column, byte>();
         foreach (var rule in paint.Rules)
         {
-            if (rule.OnDryGround is not { } dry) { laid.Add((rule.Id, null)); continue; }
+            var states = rule.Material is null ? taken : laid;
+            if (rule.OnDryGround is not { } dry) { states.Add((rule.Id, null)); continue; }
+            if (dry.Biome is { } field)
+            {
+                var columns = ruled.Taking(dry);
+                foreach (var cell in columns) biomes[cell] = field.At(fold.Canonical(cell.X, cell.Z));
+                if (dry.Material is null) taken.Add((rule.Id, Columns.Of(columns)));
+            }
+            if (dry.Material is null) continue;
             var blocks = ruled.Laid(dry).SelectMany(image => image).ToList();
             foreach (var block in blocks) painted[(block.X, block.Z)] = (block.Id, block.Data);
             laid.Add((rule.Id, Columns.Of(blocks.Select(block => new Column(block.X, block.Z)))));
         }
+        var claims = PaintRuleClaims.Of(laid).Concat(PaintRuleClaims.Of(taken)).ToDictionary(claim => claim.Rule);
         return new SketchPaint([.. surface.Keys.Where(painted.ContainsKey).Select(cell => new SurfaceCell(cell.X, cell.Z, painted[cell].Id, painted[cell].Data))],
-            (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains,
-            [.. PaintRuleClaims.Of(laid).Select(claim => claim with { Paints = paint.Rules.First(rule => rule.Id == claim.Rule).Paints })]);
+            (x, z) => biomes.TryGetValue((x, z), out var ruledBiome) ? ruledBiome : biome?.At(fold.Canonical(x, z)) ?? Biome.Plains,
+            [.. paint.Rules.Where(rule => claims.ContainsKey(rule.Id)).Select(rule => claims[rule.Id] with { Paints = rule.Paints })]);
     }
 }

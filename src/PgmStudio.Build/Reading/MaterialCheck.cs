@@ -82,7 +82,10 @@ public static class MaterialCheck
                         .Check(TerrainTheme.OfMaterial(material, TerrainTheme.Default)).Under(path));
             }
         for (var at = 0; at < (layout.Paint?.Count ?? 0); at++)
+        {
             if (Unreadable(layout.Paint![at].Material, $"paint[{at}].material") is { } fault) findings.Add(fault);
+            if (Unreadable(layout.Paint![at].Biome, $"paint[{at}].biome", json => TerrainThemeJson.DeserializeBiome(json)) is { } unread) findings.Add(unread);
+        }
         return findings;
     }
 
