@@ -20,7 +20,7 @@ public sealed class PlacementRuleJson
 
 /// <summary>The lines that count for one thing.</summary>
 /// <param name="Rows">The distance criteria asked, in order.</param>
-/// <param name="Masked">The map's lines asked by their masks.</param>
+/// <param name="Masked">The lines asked by their masks, the map's first.</param>
 public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<PlacementRuleJson> Masked)
 {
     /// <summary>The studio rows a line of the map takes the place of, by name.</summary>
@@ -38,6 +38,9 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     /// <summary>The rows asked of walls and eaves.</summary>
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
 
+    /// <summary>The masked lines of a thing laid on a stated course: none of the ground under it.</summary>
+    public IReadOnlyList<PlacementRuleJson> Aloft => [.. Masked.Where(line => line.Id != PlacementRules.SteepGround.Id)];
+
     /// <summary>Whether any line keeps the thing, of <paramref name="kind"/>, off a fluid.</summary>
     public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name)
         || Rows.Any(row => row.Name == PropCriteria.PropOffFluid.Name && row.Subject.Only!.Contains(kind));
@@ -49,6 +52,13 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
 public static class PlacementRules
 {
     private static readonly Criterion[] Rows = [.. PropCriteria.All.Where(row => row.Against is not null && row.Limits.Count > 0 && row.Reads?.Measure == MeasureName.Distance)];
+
+    /// <summary>The studio's line that keeps a boulder off steep ground, asked column by column.</summary>
+    public static PlacementRuleJson SteepGround { get; } = new()
+    {
+        Id = SlopeCriteria.BoulderOffSteepGround.Name, For = [PieceKinds.Boulder],
+        Masks = [new PaintMaskJson { Kind = MaskKinds.Slope, To = SlopeCriteria.BoulderMost }],
+    };
 
     /// <summary>Whether <paramref name="row"/> is one the lines say.</summary>
     public static bool Holds(Criterion row) => Array.IndexOf(Rows, row) >= 0;
@@ -79,7 +89,7 @@ public static class PlacementRules
     private static PaintMaskJson Across(string of, double within) => new() { Kind = MaskKinds.Blocks, Of = of, Side = MaskSides.Across, Within = within, Not = true };
 
     /// <summary>Every studio line, in the order asked.</summary>
-    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf), .. Cover];
+    public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf), SteepGround, .. Cover];
 
     /// <summary>The lines a plant or water column is asked, the map's laid over the studio's.</summary>
     /// <param name="kind">Flora or fluid.</param>
@@ -125,6 +135,7 @@ public static class PlacementRules
         foreach (var line in map ?? [])
             if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
         var (made, masked) = Split(own.Values, kind);
+        if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
         return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
             Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Lines = [.. own.Values],

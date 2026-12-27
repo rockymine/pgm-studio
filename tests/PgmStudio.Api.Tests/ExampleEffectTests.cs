@@ -101,7 +101,7 @@ public sealed class ExampleEffectTests
     }
 
     public static IEnumerable<WorkedExamples.Example> PaintRules() =>
-        WorkedExamples.All.Where(example => example.Group is "mask" or "outline" && example.Shape == "PaintRuleJson");
+        WorkedExamples.All.Where(example => example.Group is "mask" or "outline" or "look" && example.Shape == "PaintRuleJson");
 
     private static WorkedExamples.Example Named(string name) => WorkedExamples.All.Single(example => example.Name == name);
 

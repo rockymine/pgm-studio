@@ -1,0 +1,11 @@
+{
+  "summary": "Paint every other square of 4 blocks",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "squares",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "masks": [
+      { "kind": "checker", "cellSize": 4, "to": 0 }
+    ]
+  }
+}

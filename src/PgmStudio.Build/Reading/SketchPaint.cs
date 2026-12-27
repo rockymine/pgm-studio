@@ -99,6 +99,9 @@ public sealed class PaintMaskJson
     /// <summary>How many blocks the edge of a <c>cell</c> wanders; absent, 0.</summary>
     [JsonPropertyName("warp"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Warp { get; set; }
 
+    /// <summary>How far the stripes of a <c>stripes</c> mask are turned in degrees; absent, 0.</summary>
+    [JsonPropertyName("angle"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Angle { get; set; }
+
     /// <summary>The width of a noise in blocks.</summary>
     [JsonPropertyName("scale"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Scale { get; set; }
 

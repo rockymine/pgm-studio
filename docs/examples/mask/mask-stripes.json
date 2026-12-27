@@ -1,0 +1,11 @@
+{
+  "summary": "Paint slanted stripes 3 blocks wide with 3 between",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "furrows",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "masks": [
+      { "kind": "stripes", "cellSize": 6, "angle": 30, "to": 0.49 }
+    ]
+  }
+}

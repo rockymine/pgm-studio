@@ -35,6 +35,8 @@ public static class PaintRuleFields
         [MaskKinds.Noise] = [.. Span, "seed", "scale", "octaves", "rise"],
         [MaskKinds.Turbulence] = [.. Span, "seed", "scale", "octaves", "rise"],
         [MaskKinds.Electric] = [.. Span, "seed", "scale", "octaves", "rise"],
+        [MaskKinds.Checker] = [.. Span, "cellSize"],
+        [MaskKinds.Stripes] = [.. Span, "cellSize", "angle"],
     };
 
     private static readonly IReadOnlyDictionary<string, PropertyInfo> OfOutline = typeof(StatedOutline).GetProperties()
@@ -60,6 +62,8 @@ public static class PaintRuleFields
             layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of.Length: > 0 }).SelectMany(entry => Drawn(entry.Rule.Outline!)
                 .Select(field => new FieldPlace<string?>($"paint[{entry.At}].outline.{field}", field, $"the outline of paint rule '{entry.Rule.Id}'", [entry.Rule.Id])))),
         Said("label", RequestRules.Unreadable, Severity.Refusal, new WordOf(PaintLabels.All), rule => rule.Label),
+        Said("material", RequestRules.Unreadable, Severity.Refusal, new TextThat("a `material` or a `biome`: a rule that states neither does nothing", _ => false),
+            rule => rule is { Off: false, Material: null, Biome: null } ? "none" : null),
         Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
             rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
         Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a house or a hall takes no biome of its own, so name its ground with an `outline`", _ => false),
@@ -127,10 +131,10 @@ public static class PaintRuleFields
         .. new (string Field, Func<PaintMaskJson, double?> Read)[] { ("from", mask => mask.From), ("to", mask => mask.To) }.SelectMany(bound => new[]
         {
             NumberAt(path, of, bound.Field, "course", new NumberIn("", Least: 1), mask => mask.Kind == MaskKinds.Depth ? bound.Read(mask) : null, "a depth counts from the top block, which is 1"),
-            NumberAt(path, of, bound.Field, "value", new NumberIn("", Least: 0, Most: 1), mask => mask.Kind == MaskKinds.Cell || MaskKinds.Noises.Contains(mask.Kind) ? bound.Read(mask) : null),
+            NumberAt(path, of, bound.Field, "value", new NumberIn("", Least: 0, Most: 1), mask => mask.Kind == MaskKinds.Cell || MaskKinds.Noises.Contains(mask.Kind) || MaskKinds.Grids.Contains(mask.Kind) ? bound.Read(mask) : null),
         }),
         NumberAt(path, of, "to", "span", new NumberIn("", Least: 0), mask => mask.To - mask.From, "`to` is not less than `from`"),
-        NumberAt(path, of, "cellSize", "cell size", new NumberIn("blocks", Least: 1), mask => MaskKinds.Cells.Contains(mask.Kind) ? mask.CellSize ?? 0 : null),
+        NumberAt(path, of, "cellSize", "cell size", new NumberIn("blocks", Least: 1), mask => MaskKinds.Cells.Contains(mask.Kind) || MaskKinds.Grids.Contains(mask.Kind) ? mask.CellSize ?? 0 : null),
         NumberAt(path, of, "scale", "scale", new NumberIn("blocks", Least: TerrainThemeRules.BrushFloor), mask => MaskKinds.Noises.Contains(mask.Kind) ? mask.Scale ?? 0 : null),
         NumberAt(path, of, "octaves", "octaves", new NumberIn("octaves", Least: 1, Most: 8), mask => mask.Octaves),
         NumberAt(path, of, "jitter", "jitter", new NumberIn("", Least: 0, Most: 100), mask => mask.Jitter),

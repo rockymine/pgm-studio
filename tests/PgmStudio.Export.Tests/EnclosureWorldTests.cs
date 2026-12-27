@@ -323,6 +323,7 @@ public sealed class EnclosureWorldTests
     }
 
     // Boulders of four forms bedded in the cover over the hall, which is one block deep over the slab: each beds one course.
+    // Their feet reach the lip of the ground, so the line that keeps a boulder off a face is lifted.
     private static readonly string Bedded = Board
         .Replace("\"height\": 12,", "\"height\": 8,")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
@@ -331,7 +332,8 @@ public sealed class EnclosureWorldTests
           { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
           { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
           { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
-          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "angular", "size": 6, "seed": 6 }] },
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "angular", "size": 6, "seed": 6 }],
+          "placement": [{ "id": "boulder off steep ground", "for": ["boulder"] }] },
         "layers"
         """);
 

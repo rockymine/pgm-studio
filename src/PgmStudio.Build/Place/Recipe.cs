@@ -57,8 +57,10 @@ public sealed record SiteReading(object Settings, Placement? At = null, WorldPro
 /// <param name="Seeded">Whether a seed changes it.</param>
 /// <param name="Build">What makes its blocks, or null where an operation still does.</param>
 /// <param name="Reads">What it takes from the site, or null for nothing.</param>
-/// <param name="Asks">Whether its copies may stand, or null where nothing keeps them out.</param>
+/// <param name="Asks">What its copies are asked in order, or null.</param>
 /// <param name="Notes">What is noted once the copies are laid, or null.</param>
+/// <param name="SaysOfTheRefused">Whether complaints are told of a refused thing too.</param>
 public sealed record Recipe(string Word, IReadOnlyList<Type> Settings, RecipeSize Size, RecipeForm Built, bool Seeded = false,
     RecipeBuild? Build = null, Func<BuildSite, Piece, SiteReading?>? Reads = null,
-    Func<BuildSite, IReadOnlyList<Piece>, IReadOnlyList<ReadyPiece>, bool>? Asks = null, Action<BuildSite, IReadOnlyList<Piece>, IReadOnlyList<ReadyPiece>>? Notes = null);
+    IReadOnlyList<Question>? Asks = null, Action<BuildSite, IReadOnlyList<Piece>, IReadOnlyList<ReadyPiece>>? Notes = null,
+    bool SaysOfTheRefused = false);

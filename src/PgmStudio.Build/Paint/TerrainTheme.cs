@@ -165,40 +165,6 @@ public static class Materials
     public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) =>
         material is null ? [] : material.Block() is { } block ? [block] : material.Entries().SelectMany(entry => Laid(entry.Material));
 
-    /// <summary>The angle from level where this ground starts to count as steep.</summary>
-    public static int SteepAngle(TerrainMaterial? material)
-    {
-        if (Graded(material) is not { } graded) return DefaultSteepAngle;
-
-        var bands = graded.Stack?.Bands ?? [];
-        var ending = graded.Stack?.Ending ?? BandEnding.Hold;
-        var span = bands.Sum(band => Math.Max(1, band.Thickness));
-
-        // One region is no grading: a single band that is held paints every angle alike, and so does one that
-        // hands over past ground no gradient reaches. Such a stack states nothing about where a face begins.
-        var handsOver = ending == BandEnding.HandOver && span <= SurfaceGradient.Steepest;
-        if (bands.Count + (handsOver ? 1 : 0) < 2) return DefaultSteepAngle;
-
-        // A stack that cycles bands every span of degrees and has no steepest band, so it names no face either.
-        if (ending == BandEnding.Cycle) return DefaultSteepAngle;
-
-        int at = 0, start = 0;
-        foreach (var band in bands)
-        {
-            start = at;
-            at += Math.Max(1, band.Thickness);
-            if (at > SurfaceGradient.Steepest) return start;
-        }
-        // Nothing spans the steepest ground: under Hold the last band carries on into it, under HandOver
-        // whatever the stack sits over takes it from where the bands run out.
-        return ending == BandEnding.Hold ? start : at;
-    }
-
-    private static BandedMaterial? Graded(TerrainMaterial? material) =>
-        material is null || material.Draws() ? null
-        : material is BandedMaterial { Axis: BandAxis.Slope } graded ? graded
-        : material.Entries().Select(entry => Graded(entry.Material)).FirstOrDefault(found => found is not null);
-
     /// <summary>The material a column's ground conditions pick out of <paramref name="material"/> at
     /// <paramref name="ctx"/>: every stack read along the slope or the height followed to the band it lands in,
     /// and the first material that is not such a stack answered. Two columns answering the same material show the
@@ -210,9 +176,6 @@ public static class Materials
             material = chosen;
         return material;
     }
-
-    /// <summary>The angle a theme that states none paints as a cliff from, in degrees.</summary>
-    public const int DefaultSteepAngle = Criteria.SlopeCriteria.ThemeMost + 1;
 }
 
 /// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser,

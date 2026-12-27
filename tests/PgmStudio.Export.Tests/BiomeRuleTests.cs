@@ -127,4 +127,40 @@ public sealed class BiomeRuleTests
 
         await Assert.That(findings.Any(finding => finding.Field == "paint[0].biome")).IsTrue();
     }
+
+    [Test]
+    public async Task A_rule_with_a_biome_that_takes_no_column_says_so()
+    {
+        var high = Build(Layout(Forest("""  "masks":[{"kind":"height","from":200}]  """.Trim())));
+        var low = Build(Layout(Forest(West)));
+
+        await Assert.That(high.Declined!.Any(finding => finding.Rule == SketchRules.DrawsNothing && finding.Message.Contains("forest"))).IsTrue();
+        await Assert.That(low.Declined?.Any(finding => finding.Message.Contains("forest")) ?? false).IsFalse();
+    }
+
+    [Test]
+    public async Task A_rule_that_states_neither_a_material_nor_a_biome_is_refused_unless_it_is_off()
+    {
+        var bare = SketchLayoutCheck.Check("""{"paint":[{"id":"bare"}]}""");
+        var off = SketchLayoutCheck.Check("""{"paint":[{"id":"bare","off":true}]}""");
+
+        await Assert.That(bare.Any(finding => finding.Field == "paint[0].material" && finding.Refuses)).IsTrue();
+        await Assert.That(off.Any(finding => finding.Field == "paint[0].material")).IsFalse();
+    }
+
+    [Test]
+    [Arguments("""{"kind":"checker","cellSize":4,"to":0}""", 4, 0, 4, 4)]
+    [Arguments("""{"kind":"stripes","cellSize":8,"to":0.45}""", 4, 0, 0, 1)]
+    [Arguments("""{"kind":"stripes","cellSize":8,"angle":90,"to":0.45}""", 0, 4, 1, 0)]
+    public async Task A_grid_mask_takes_one_part_of_its_period_and_leaves_the_other(
+        string mask, int oppositeX, int oppositeZ, int alikeX, int alikeZ)
+    {
+        var rule = $$$"""{"id":"grid","material":{"kind":"solid","id":{{{Sandstone}}}},"masks":[{{{mask}}}]}""";
+        var world = Build(Layout(rule)).World;
+        bool Painted(int x, int z) => world.GetBlock(x, 7, z).Id == Sandstone;
+        var columns = Enumerable.Range(4, 4).SelectMany(x => Enumerable.Range(4, 8).Select(z => (X: x, Z: z))).ToList();
+
+        await Assert.That(columns.All(at => Painted(at.X, at.Z) != Painted(at.X + oppositeX, at.Z + oppositeZ))).IsTrue();
+        await Assert.That(columns.All(at => Painted(at.X, at.Z) == Painted(at.X + alikeX, at.Z + alikeZ))).IsTrue();
+    }
 }
