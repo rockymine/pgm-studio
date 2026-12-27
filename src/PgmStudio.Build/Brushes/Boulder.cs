@@ -77,7 +77,6 @@ public static class Boulder
             .OrderBy(block => block.Y).ThenBy(block => block.Z).ThenBy(block => block.X)];
     }
 
-    /// <summary>The rock without the blocks that touch it at one side only.</summary>
     private static HashSet<BlockPlace> WithoutSingles(IEnumerable<BlockPlace> rock)
     {
         var kept = rock.ToHashSet();

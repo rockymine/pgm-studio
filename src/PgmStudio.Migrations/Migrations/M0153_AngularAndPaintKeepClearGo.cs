@@ -79,7 +79,6 @@ public sealed class M0153_AngularAndPaintKeepClearGo : Migration
         return true;
     }
 
-    // A refinement without dressing replaces none, so it is given none.
     private static JsonArray? Lines(JsonObject document)
     {
         if (document["dressing"] is null && document.ContainsKey("layers")) document["dressing"] = new JsonObject();
