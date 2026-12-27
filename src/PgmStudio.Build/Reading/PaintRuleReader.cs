@@ -26,7 +26,7 @@ public static class PaintRuleReader
         foreach (var rule in layout?.Paint ?? [])
         {
             if (rule.Off) continue;
-            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && houses.Contains(named));
+            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || houses.Contains(named)));
             if (rule.Material is not { } json) continue;
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }

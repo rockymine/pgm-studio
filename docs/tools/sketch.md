@@ -2153,6 +2153,11 @@ dug as well as what it laid. So `of` a cave finds its air, and `of` a river its 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
 is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id of a tree or a thing is refused, and so is one that two things have.
 
+**`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
+ground kinds) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
+`goal marker`, `kept clear`) is read with `side` `across` alone. A kind that stands after the ground is painted, such as
+`tree`, is refused. An id that is also such a word is answered with a complaint to rename it.
+
 **`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
 record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, `gable`, `porch` and `wayUp`. A rule that
 names no house leaves every house out by itself. With a `side` the mask looks at the house from outside, so a yard of
@@ -2173,6 +2178,10 @@ too. `roof` is the ground over the slab. Without `parts` the rule takes all five
 **The `side` is where that block stands, seen from the painted one.** `at` is the place itself and the default. `above`
 finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in
 blocks, from middle to middle, 1 where it is left out: at most 8 across and 16 up or down.
+
+**`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
+itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
+asked block and no ground covers them.
 
 **Every mask is asked before the rule lays its first block.** A rule that lays gravel around gravel therefore adds one ring.
 

@@ -18,12 +18,15 @@ public static class MaskSides
     /// <summary>The blocks on every side, over and under it too.</summary>
     public const string Around = "around";
 
+    /// <summary>A thing named in the mask, by blocks across the ground, whatever its height.</summary>
+    public const string Across = "across";
+
     /// <summary>The sides along one column.</summary>
     public static readonly string[] Upright = [Above, Below];
 
     /// <summary>The sides that reach into other columns.</summary>
-    public static readonly string[] Across = [Beside, Around];
+    public static readonly string[] Reaching = [Beside, Around, Across];
 
     /// <summary>Every side.</summary>
-    public static readonly string[] All = [At, .. Upright, .. Across];
+    public static readonly string[] All = [At, .. Upright, .. Reaching];
 }

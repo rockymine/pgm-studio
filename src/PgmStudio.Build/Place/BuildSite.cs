@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
@@ -85,10 +86,24 @@ public sealed class BuildSite
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
     /// <summary>What the masks of a piece look at here.</summary>
-    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf, Stands);
 
-    /// <summary>The blocks of an id, on every image.</summary>
-    /// <param name="id">The id of a shape, a modifier, a fluid or a house.</param>
+    /// <summary>Which columns hold what <paramref name="named"/> names, seen from <paramref name="seen"/>.</summary>
+    /// <param name="named">A word of <see cref="ThingWords"/>, an id or a recipe.</param>
+    /// <param name="parts">Parts of a house or hall, or null for all.</param>
+    /// <param name="seen">The courses asked.</param>
+    public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen)
+    {
+        var regions = Array.IndexOf(PlayRegions.All, named) >= 0
+            ? DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures, Terrain.SurfaceTop.Keys, Ground,
+                DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object))
+            : null;
+        var space = new Space(Log, World, Regions: regions);
+        return parts is null ? space.Holding(Other.Called(named), seen) : space.Holding(PlacesOf(named, parts), seen);
+    }
+
+    /// <summary>The blocks of an id or a word, on every image.</summary>
+    /// <param name="id">An id, or a kind or use.</param>
     /// <param name="parts">Parts of a house or hall, or null for all.</param>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)
     {
@@ -105,7 +120,8 @@ public sealed class BuildSite
             foreach (var (cell, courses) in halls.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
                 Add(cell, courses.Intersect(RuledGround.HallGroundAt(this, cell)));
         if (halls.Count > 0 && parts is not null) return places;
-        foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
+        var listed = Array.IndexOf(ThingWords.Whole, id) >= 0;
+        foreach (var step in Log.Steps.Where(step => listed ? Log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
             foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
         foreach (var step in Log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
@@ -116,8 +132,9 @@ public sealed class BuildSite
         return places;
     }
 
-    /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included.</summary>
-    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp && piece.Id.Unit == id);
+    /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included, or every house for the kind.</summary>
+    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp
+        && (id == PieceKinds.House || piece.Id.Unit == id && Array.IndexOf(ThingWords.Whole, id) < 0));
 
     /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>
     public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts)

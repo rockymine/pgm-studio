@@ -177,6 +177,13 @@ public static class StampParts
     /// <summary>The ore in the walls and the roof of a cave.</summary>
     public const string Ore = "ore";
 
+    /// <summary>Every part name.</summary>
+    public static readonly string[] All =
+        [Paving, Foot, Trunk, Crown, Bed, Rock, Lobe, Chest, Lid, Lower, Upper, House, Foundation, Line, Cube, Plate,
+         Wall, Banner, Marker, Body, Core, Casing, Lava, Pedestal, Cap, Sign, Outline, Water, Pad, Air, Skirt, Treads,
+         Plates, Floor, Void, Surround, Rim, Roof, Flights, Cheeks, Platform, Holders, Signs, Door, PostAndBeam, Window,
+         WayUp, Gable, Porch, Inside, Opened, Fluid, Fall, Ladder, Loose, Mushrooms, Stalactites, Ore];
+
     /// <summary>The parts a house built from a style lays blocks under, each recorded under <see cref="House"/>.</summary>
     public static readonly string[] OfHouse = [Foundation, Floor, Wall, Door, Window, PostAndBeam, Roof, Gable, Porch, WayUp];
 

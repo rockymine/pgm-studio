@@ -110,6 +110,62 @@ public sealed class MaskTests
         await Assert.That(new OwnerMask([null]).Holds(over.At(19))).IsFalse();
     }
 
+    private static readonly PieceId Oak = new(PieceKinds.Tree, "oak", 0);
+
+    private static MaskPosition Over(WorldProvenance record, int x, int y, int z) =>
+        new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(new VoxelWorld(), (atX, atZ) => (atX, atZ), Record: record,
+            Stands: (named, _, seen) => new Space(record).Holding(Other.Called(named), seen))).At(y);
+
+    private static bool Reaches(WorldProvenance record, string named, double within, int x, int y, int z)
+    {
+        var around = Over(record, x, y, z);
+        return new BlockMask([], named, MaskSides.Across, within).Read(around.Around!).Holds(around);
+    }
+
+    [Test]
+    public async Task Across_counts_blocks_over_the_ground_whatever_the_height_and_a_diagonal_as_one()
+    {
+        var record = new WorldProvenance();
+        for (var y = 20; y <= 22; y++) record.Lay(10, 10, y, y, Oak);
+        for (var x = 8; x <= 12; x++) record.Lay(x, 10, 23, 23, Oak);
+
+        await Assert.That(new[] { 10, 11, 12 }.Select(x => Reaches(record, PieceKinds.Tree, 0, x, 19, 10))).IsEquivalentTo([true, false, false], CollectionOrdering.Matching);
+        await Assert.That(new[] { 11, 12 }.Select(x => Reaches(record, PieceKinds.Tree, 1, x, 19, 11))).IsEquivalentTo([true, false], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Across_finds_what_lies_lower_and_not_what_ground_covers()
+    {
+        var record = new WorldProvenance();
+        var path = new PieceId(PieceKinds.Path, "lane", 0);
+        record.Lay(11, 10, 0, 9, path);
+        record.Lay(20, 10, 0, 9, path);
+        record.Lay(20, 10, 10, 15, new PieceId(PieceKinds.Shape, "hill", 0));
+
+        await Assert.That(Reaches(record, PieceKinds.Path, 1, 10, 30, 10)).IsTrue();
+        await Assert.That(Reaches(record, PieceKinds.Path, 1, 19, 30, 10)).IsFalse();
+        await Assert.That(new BlockMask([], PieceKinds.Path, MaskSides.Across, 1, Not: true).Read(Over(record, 10, 30, 10).Around!).Holds(Over(record, 10, 30, 10))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_word_of_the_lists_never_names_an_id_or_a_recipe()
+    {
+        var record = new WorldProvenance();
+        var tree = new Piece(new PieceId(PieceKinds.Tree, "paving", 0), new Placement(default, Height.OnGround), Recipe: PieceKinds.Boulder);
+        var lantern = new Piece(new PieceId(PieceKinds.Object, "lamp", 0), new Placement(default, Height.OnGround), Recipe: "lantern");
+        record.List(tree);
+        record.List(lantern);
+        record.Lay(10, 10, 20, 22, tree.Id);
+        record.Lay(30, 10, 20, 22, lantern.Id);
+
+        await Assert.That(Reaches(record, PieceKinds.Boulder, 0, 10, 19, 10)).IsFalse();
+        await Assert.That(Reaches(record, StampParts.Paving, 0, 10, 19, 10)).IsFalse();
+        await Assert.That(Reaches(record, PieceKinds.Tree, 0, 10, 19, 10)).IsTrue();
+        await Assert.That(Reaches(record, "lantern", 0, 30, 19, 10)).IsTrue();
+        await Assert.That(Reaches(record, "lamp", 0, 30, 19, 10)).IsTrue();
+        await Assert.That(Reaches(record, "lamp", 0, 10, 19, 10)).IsFalse();
+    }
+
     private static MaskPosition In(VoxelWorld world, int x, int y, int z, IReadOnlyDictionary<Column, CourseSet>? cave = null) =>
         new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(world, (atX, atZ) => (atX, atZ), PlacesOf: (id, _) => id == "adit" ? cave! : new Dictionary<Column, CourseSet>())).At(y);
 

@@ -38,6 +38,24 @@ public sealed class WaterPaintWorldTests
     }
 
     [Test]
+    [Arguments(0, "mere")]
+    [Arguments(2, "mere")]
+    [Arguments(2, "fluid")]
+    public async Task A_rule_across_a_fluid_counts_blocks_over_the_ground_and_not_the_height(int width, string of)
+    {
+        var mask = $$"""{"kind":"depth","to":1},{"kind":"blocks","of":"{{of}}","side":"across","within":{{width}}}""";
+        var built = BuiltWorlds.Of(Layout.Replace("MASKS", mask), new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var water = ground.Keys.Where(cell => Enumerable.Range(1, 12).Any(y => built.World.GetBlock(cell.X, y, cell.Z).Id == Water)).ToHashSet();
+        var wanted = ground.Keys.Where(cell => water.Any(at => at.StepsTo(cell) <= width)).ToHashSet();
+        var painted = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id == Cobble).ToHashSet();
+
+        await Assert.That(water).IsNotEmpty();
+        await Assert.That(painted).IsEquivalentTo(wanted);
+    }
+
+    [Test]
     [Arguments("""{"id":"lay","material":{"kind":"solid","id":4},"masks":[{"kind":"depth","to":2},{"kind":"blocks","blocks":["glass"],"side":"above"}]}""")]
     [Arguments("""{"id":"lay","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","of":"mere","side":"around","within":2}]}""")]
     public async Task No_grass_lies_under_water_and_the_ground_beside_it_is_left_as_painted(string rule)

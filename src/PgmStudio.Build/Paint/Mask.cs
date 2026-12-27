@@ -40,8 +40,10 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="Held">Whether a block stays as it is, or null for none.</param>
 /// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
 /// <param name="PlacesOf">Blocks of an id and its named parts, or null.</param>
+/// <param name="Stands">Which columns hold what a word names, or null.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null,
-    Func<string, IReadOnlyList<string>?, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null);
+    Func<string, IReadOnlyList<string>?, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null,
+    Func<string, IReadOnlyList<string>?, CourseSet, Func<Column, (bool Holds, PieceId? Piece)>>? Stands = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
@@ -123,6 +125,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public override Mask Read(MaskSurroundings around)
     {
         if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
+        if (Side == MaskSides.Across) return new Reached(this, Of, around.Stands, []);
         var places = Of is { } id ? around.PlacesOf?.Invoke(id, Parts) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
             && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
@@ -134,6 +137,17 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         for (var index = 0; index < Blocks.Count; index++)
             if (Blocks[index].Id == id && (Blocks[index].Data is not { } kind || kind == (Palette.HasKinds(id) ? Palette.KindOf(id, data) : data))) return true;
         return false;
+    }
+
+    private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,
+        Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>> Seen) : Mask
+    {
+        public override bool Holds(in MaskPosition position)
+        {
+            if (Named is null || Stands is null) return Stated.Not;
+            if (!Seen.TryGetValue(position.Y, out var holding)) Seen[position.Y] = holding = Stands(Named, Stated.Parts, CourseSet.Span(position.Y, position.Y + 1));
+            return Distance.Across([position.Cell], holding, (int)Stated.Within) is not null != Stated.Not;
+        }
     }
 
     private sealed record Looked(BlockMask Stated, Func<BlockRead, bool> Found, IReadOnlyDictionary<Column, CourseSet>? Places, Dictionary<Column, (CourseSet Found, CourseSet? Near)> Seen) : Mask

@@ -203,13 +203,27 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             {
                 if (OfOwn(Record.WholePieceOf(held.Piece)) || (own != but && OfOwn(Record.Listed(held.Piece)?.Parent))) continue;
                 if (!against.Names(Record, Record.WholePieceOf(held.Piece)) && !StampParts.Within(held.Part, against.Word) && !staged.Contains(held.Piece)) continue;
-                if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
-                var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Courses.Highest + 1, held.Courses.Highest + 1));
-                if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.WholePieceOf(held.Piece));
+                if (Uncovered(stack, held.Courses, under, seen)) return (true, Record.WholePieceOf(held.Piece));
             }
             return default;
         };
 
         bool OfOwn(PieceId? other) => own is not null && other is not null && (other.Value.Kind, other.Value.Unit) == (own.Value.Kind, own.Value.Unit);
+    }
+
+    /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?)"/> sees them.</summary>
+    /// <param name="blocks">The blocks of each column.</param>
+    /// <param name="seen">The courses asked.</param>
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(IReadOnlyDictionary<Column, CourseSet> blocks, CourseSet seen)
+    {
+        var (before, under) = (Record.Before, CourseSet.Span(0, seen.Highest));
+        return column => (blocks.TryGetValue(column, out var courses) && Uncovered(before.StackAndPathsAt(column.X, column.Z), courses, under, seen), null);
+    }
+
+    private static bool Uncovered(IReadOnlyList<ColumnPiece> stack, CourseSet held, CourseSet under, CourseSet seen)
+    {
+        if (held.Intersect(under) is not { IsEmpty: false } courses) return false;
+        var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Highest + 1, held.Highest + 1));
+        return !stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty);
     }
 }
