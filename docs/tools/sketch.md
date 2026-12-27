@@ -300,9 +300,10 @@ floor is a lid and is silent; **at or below** it is a fill and is named. So a ch
 stated as the ground it is not rather than built as walls and a ceiling around a gap — the negative space
 first, then what roofs it.
 
-**A hollow ring is one polygon and not two shapes.** A subtract is named wherever an add sits over or
-under it (`SK13`, below), so a ring wall cannot be a disc with a smaller disc taken out of it on any layer
-that also carries a floor or a roof. What it is instead is one polygon that traces its outer ring, slits
+**A hollow ring is one polygon and not two shapes.** A subtract is named where an add of another layer, or a later add
+of its own, shares a course the subtract takes (`SK13`, below). Of a subtract on another layer only the courses where its
+own layer holds ground count, so a ring wall is a disc with a smaller disc taken out of it only where no floor or roof
+reaches its courses. Under a floor or a roof it is instead one polygon that traces its outer ring, slits
 inward along a radius, traces its inner ring the other way round and returns along the slit: the fill rule is
 **even-odd**, so the doubly-wound interior is outside the shape and the annulus stands. Nothing special reads
 it — it is a vertex list like any other, draggable in Draw, and the same construction makes an elliptical
