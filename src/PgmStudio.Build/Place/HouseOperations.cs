@@ -11,28 +11,9 @@ using static PgmStudio.Build.PropAnswers;
 
 namespace PgmStudio.Build;
 
-/// <summary>Asks and notes buildings.</summary>
+/// <summary>Notes buildings.</summary>
 public static class HouseOperations
 {
-    /// <summary>Whether a building and its copies may stand.</summary>
-    public static bool Stands(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
-    {
-        if (copies[0].Settings is not HouseProp house) return true;
-        var dressing = site.Dressing;
-        if (!Builds(dressing, house)) return false;
-        dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
-        var seats = copies.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
-        if ((PropChecks.Declines(site, seats, ready, dressing.Answers)
-            ?? seats.Select(seat => seat.Declines(dressing.Answers)).FirstOrDefault(decline => decline is not null)
-            ?? Closes(dressing, house, seats)) is { } declined)
-        {
-            dressing.Answers.Add(declined);
-            return false;
-        }
-        if (seats.Select(seat => seat.Digs(site.World)).MaxBy(digging => digging.Deepest) is { Complaint: { } deep }) dressing.Answers.Add(deep);
-        return true;
-    }
-
     /// <summary>Counts a building and its copies.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
@@ -48,33 +29,4 @@ public static class HouseOperations
 
     private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>
         [.. copy.Wanted.Select(at => at.Block).GroupBy(block => (block.X, block.Y, block.Z)).Select(same => same.Last()).Where(block => block.Id != Blocks.Air)];
-
-    private static bool Builds(DressingSite site, HouseProp house)
-    {
-        if (house.Plan() is not { } plan)
-        {
-            site.Answers.AddRange(house.Check().Refusals.Select(refusal =>
-                refusal with
-                {
-                    Message = $"{HouseSite.Word} '{house.Id}' makes no building: {refusal.Message}", Severity = Severity.Decline, Field = null, Subjects = [house.Id],
-                }));
-            return false;
-        }
-        if (StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id)) is not { } narrow) return true;
-        site.Answers.Add(narrow);
-        return false;
-    }
-
-    private static Finding? Closes(DressingSite site, HouseProp house, List<HouseSite> seats)
-    {
-        foreach (var footprint in seats.Select(seat => seat.Covered.ToHashSet()))
-            foreach (var (road, paving) in site.Roads)
-                if (RouteCrossing.Crosses(paving, footprint)
-                    && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, HouseSite.Word,
-                        $"overlaps road '{road}' and leaves it in more separate runs than before"), site.Answers, out var crossed))
-                    return crossed;
-        return site.Ways is { HasRoutes: true } ways
-            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()]) is { } closed
-            && TurnsAway(closed, site.Answers, out _) ? closed : null;
-    }
 }

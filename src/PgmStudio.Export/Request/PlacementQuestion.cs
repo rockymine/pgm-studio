@@ -193,7 +193,7 @@ public static class PlacementQuestion
         var regions = built.Regions ?? DressingScope.Regions(built.Standing, built.Shells);
         if (thing.Prop is not RecipeProp { Room: { } room }) return regions;
         var rooms = built.Provenance.Pieces.Where(piece => piece.Id.Unit == thing.Id).Select(piece => piece.Parent).OfType<PieceId>().ToHashSet();
-        return rooms.Count == 0 ? regions : PropChecks.BesideItsRooms(record, built.Standing, regions, rooms);
+        return rooms.Count == 0 ? regions : Questions.BesideItsRooms(record, built.Standing, regions, rooms);
     }
 
     private static string? KindOfStyle(PropStyle style) => style switch
@@ -375,7 +375,7 @@ public static class PlacementQuestion
             var blocks = seat.Wanted.Where(at => at.Block.Id != Blocks.Air).GroupBy(at => new Column(at.Block.X, at.Block.Z))
                 .ToDictionary(at => at.Key, at => at.Aggregate(default(CourseSet), (all, block) => all.With(block.Block.Y)));
             var top = seat.Wanted.Count == 0 ? 0 : seat.Wanted.Max(at => at.Block.Y) - Canonical;
-            return new Form(PropChecks.FootOf(seat), top, (prop as RecipeProp)?.Height is Height.Area area ? area.Difference : 0, blocks);
+            return new Form(Questions.FootOf(seat), top, (prop as RecipeProp)?.Height is Height.Area area ? area.Difference : 0, blocks);
         }
 
         private bool OnSoil(IReadOnlyList<Column> foot)

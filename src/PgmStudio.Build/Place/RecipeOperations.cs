@@ -16,7 +16,7 @@ public static class RecipeOperations
         List<ReadyPiece> ready = [.. copies.Where(site.HoldsItsParent).Select(site.Read).OfType<ReadyPiece>()];
         if (copies[0].Id.Kind == PieceKinds.Tree)
             ready = [.. ready.Select(tree => tree with { Piece = tree.Piece with { Id = copies.First(first => first.Placement.Frame.Origin == tree.Piece.Placement.Frame.Origin).Id } })];
-        if (recipe.Asks is { } asks && !asks(site, copies, ready)) return;
+        if (!new Placing(site, copies, ready).Passes(recipe)) return;
         foreach (var piece in ready) site.Place(piece, operation);
         recipe.Notes?.Invoke(site, copies, ready);
     }
