@@ -86,16 +86,13 @@ public static class DressingRules
     /// <remarks>Either move the building in <c>dressing.props</c> onto ground that rises less than the building's
     /// height, or add a Level modifier under the footprint to <c>modifiers</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "site not level", Group = CriteriaGroups.Pieces,
-        Verdict = Verdicts.Decline,
         Question = RuleQuestions.Reach, Asks = "One building: is its footprint level enough?")]
     public const string SiteNotLevel = "DR-SLOPE";
 
     /// <summary>The ground dug out of a building's footprint is more than 3 blocks deep at one column.</summary>
     /// <remarks>Either move the building in <c>dressing.props</c> onto ground beside the lowest column of its
     /// footprint, or add a Level modifier under the footprint to <c>modifiers</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "site dug", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string SiteDug = "DR-DIG";
 
     /// <summary>A prop names a layer that does not have any ground.</summary>
