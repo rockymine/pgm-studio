@@ -43,7 +43,8 @@ default, tells the match how many lives a dying player has left; `filter` limits
 allows, `join-filter` lets a player join once the match has started, and `scoreboard-filter` decides which
 teams the sidebar counts. PGM reads every `<blitz>` element and keeps the last one whole.
 
-`<rage/>` makes every hit with a weapon kill. Neither changes what a map is played for, so PGM tags each as an
+`<rage/>` makes a hit kill where it comes from an item enchanted with sharpness or an arrow from a bow enchanted with
+power (`RageMatchModule.isRage`). Neither changes what a map is played for, so PGM tags each as an
 **auxiliary** gamemode, sorted after every other: a blitz CTW map is CTW and blitz. `Vocabulary.Gamemodes.From`
 follows it. 164 corpus maps carry a blitz and 127 rage.
 
@@ -92,7 +93,7 @@ through the XML and the JSON codec.
 | `timeLimit` | `duration` (`10m`) and `result`, one of `TimeResults` | `<time result>`; an empty duration removes it |
 | `respawn` | `delay`, `auto`, `spectate` | the root `<respawn>` |
 | `lives` | the lives each player has | `<blitz><lives>`; zero removes it |
-| `rage` | every hit kills | `<rage/>` |
+| `rage` | a sharp sword or a powered bow kills at once | `<rage/>` |
 | `killHeight` | the height a player falls into the void below | a `kill-height` region below it and a portal on it to `@-64` |
 
 `KillPoints` beside them states what a kill pays, and `ScoreGenerator` writes it as the score's `<kills>`: a
@@ -111,6 +112,9 @@ Every match ends. `MatchEnd` answers how: the limits the intent states, else the
 
 A map with a wool, a monument, a core or `lives` ends by those, and takes the clock only where its kills pay. A map
 that states an empty `duration` and has nothing else to end it is refused (`OB52`).
+
+Under `rage` the studio's kit has `sharpness:1` on the sword, `power:1` in place of `infinity:1` on the bow and no
+golden apple. A player starts each life with one arrow and a kill pays one more.
 
 A member the intent leaves null is left as the map has it, so a board built from an imported map keeps the
 rules it came with; the kill height is the generator's own, rebuilt on every write and removed when the intent

@@ -63,24 +63,24 @@ public static class TeamsGenerator
         var kits = DocAccess.EnsureList(doc, "kits");
         kits.Clear();
         if (intent.Spawns.Count > 0)
-            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build)));
+            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage == true));
     }
 
-    private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf) => new()
+    private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf, bool rage) => new()
     {
         ["id"] = id,
         // Empty what the last life left behind before handing out the kit.
         ["clear"] = true,
-        ["items"] = new List<object?>
+        ["items"] = new List<Dict?>
         {
             // Slot layout follows docs/pgm/template.xml: hotbar 0–3 = tools/weapons, 4–5 = build blocks,
             // 7–8 = water bucket + golden apple; the utility items sit in the inventory row (28–30).
-            Item(0, "iron sword", unbreakable: true),
-            Item(1, "bow", unbreakable: true, enchantments: "infinity:1"),
-            Item(8, "golden apple"),
+            Item(0, "iron sword", unbreakable: true, enchantments: rage ? "sharpness:1" : null),
+            Item(1, "bow", unbreakable: true, enchantments: rage ? "power:1" : "infinity:1"),
+            rage ? null : Item(8, "golden apple"),
             // one arrow: the infinity bow makes it endless
             Item(28, "arrow"),
-        }.Concat(buildHalf).OrderBy(item => (int)((Dict)item!)["slot"]!).ToList(),
+        }.OfType<Dict>().Concat(buildHalf).OrderBy(item => (int)item["slot"]!).ToList<object?>(),
         ["armor"] = new List<object?>
         {
             Armor("helmet", "leather helmet", teamColor: true, enchantments: "projectile_protection:1"),
