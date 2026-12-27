@@ -17,7 +17,6 @@ await api(`/map/${seed.mapSlug}/intent`, {
     ...intent,
     meta: { ...intent.meta, authors: [{ name: "Notch" }] },
     symmetry: { mode: "rot_180", centerX: 0, centerZ: 0 },
-    wools: [],
   },
 });
 
@@ -33,7 +32,18 @@ const stored = async (holds) => {
 clearFaults(page);
 await page.goto(`${BASE}/maps/${seed.mapSlug}/configure`, { waitUntil: "networkidle", timeout: 30000 });
 await page.click('.nav-btn:has(.nav-btn-caption:text-is("Teams"))');
-await page.click('.filter-chip:text-is("Everyone alone")');
+checks.section("a map with wools keeps its teams");
+const alone = page.locator('.filter-chip:text-is("Everyone alone")');
+checks.add("everyone alone is off", await alone.isDisabled());
+checks.add("and the step says why", (await page.textContent(".workspace")).includes("Delete the wools first"));
+
+await api(`/map/${seed.mapSlug}/intent`, {
+  method: "PUT",
+  body: { ...(await api(`/map/${seed.mapSlug}/intent`)), wools: [] },
+});
+await page.reload({ waitUntil: "networkidle", timeout: 30000 });
+await page.click('.nav-btn:has(.nav-btn-caption:text-is("Teams"))');
+await alone.click();
 
 checks.section("everyone alone takes the teams away");
 let now = await stored((i) => Array.isArray(i.starts));

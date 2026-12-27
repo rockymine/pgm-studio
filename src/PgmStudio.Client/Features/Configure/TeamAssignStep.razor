@@ -23,10 +23,10 @@
         </SmartSuggestion>
       }
 
-      <Section Title="Who plays" Description="@(Alone ? "Every player is on their own. The next step sets the starting points." : "Choosing everyone alone takes the teams and their spawns away.")">
+      <Section Title="Who plays" Description="@(Alone ? "Every player is on their own. The next step sets the starting points." : TeamGoals.Count > 0 ? $"Delete the {string.Join(" and ", TeamGoals)} first to choose everyone alone. They belong to teams." : "Choosing everyone alone takes the teams and their spawns away.")">
         <div class="filter-group-options">
           <Chip Active="!Alone" Disabled="WriteReason is not null" OnClick="() => SetAlone(false)">Teams</Chip>
-          <Chip Active="Alone" Disabled="WriteReason is not null" OnClick="() => SetAlone(true)">Everyone alone</Chip>
+          <Chip Active="Alone" Disabled="WriteReason is not null || (!Alone && TeamGoals.Count > 0)" OnClick="() => SetAlone(true)">Everyone alone</Chip>
         </div>
       </Section>
 
@@ -91,7 +91,7 @@
 
       <Section Title="Size and kit" Writes>
         <div class="section-body">
-          <Field Label="@(Alone ? "Players" : "Team size")" Unit="players">
+          <Field Label="@(Alone ? "Players" : "Team size")" Unit="@(Alone ? null : "players")">
             <NumberField Value="maxPlayers" ValueChanged="SetMaxPlayers" Min="1" />
           </Field>
           <Field Label="Spawn kit" Note="The studio sets it.">

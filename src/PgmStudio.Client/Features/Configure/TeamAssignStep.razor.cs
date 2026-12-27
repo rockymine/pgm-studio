@@ -39,6 +39,10 @@ public partial class TeamAssignStep
     // Teams the symmetry suggests = its orbit order (rot_90 → 4, mirror/rot_180 → 2); no symmetry → no suggestion.
     private int SuggestedCount => FoldModes.OfWord(symMode)?.Order() is > 1 and var order ? order : 0;
     private bool Alone => Wizard.Intent["starts"] is JsonArray;
+    // The goals a team owns, by the names the rail gives their phases; a map with any cannot be played alone.
+    private IReadOnlyList<string> TeamGoals => [.. ConfigurePhases.ObjectiveSlices
+        .Where(slice => Wizard.Intent[slice] is JsonArray { Count: > 0 })
+        .Select(slice => slice switch { "destroyables" => "monuments", "scoreBoxes" => "score boxes", _ => slice })];
     private bool ShowSuggestion => !Alone && !dismissedSuggestion && teams.Count == 0 && SuggestedCount > 0;
     private IReadOnlyList<GameColors.Color> SuggestedColors => GameColors.FirstTeamColors(SuggestedCount);
     private int IslandsFor(string teamId) => islandTeams.Count(kv => kv.Value == teamId);
@@ -79,7 +83,7 @@ public partial class TeamAssignStep
 
     private async Task SetAlone(bool alone)
     {
-        if (alone == Alone || WriteReason is not null) return;
+        if (alone == Alone || WriteReason is not null || (alone && TeamGoals.Count > 0)) return;
         if (alone)
         {
             foreach (var key in (string[])["teams", "spawns", "islandTeams"]) Wizard.Intent.Remove(key);
