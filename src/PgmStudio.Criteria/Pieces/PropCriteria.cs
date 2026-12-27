@@ -104,6 +104,19 @@ public static class PropCriteria
     /// <summary>Those a house is asked by the columns of its walls and eaves before it is laid.</summary>
     public static readonly IReadOnlyList<Criterion> OfHouseEaves = [PropOffFluid, PropOffChest, PropBackFromHouse];
 
+    /// <summary>The row a map's own line of one distance makes.</summary>
+    /// <param name="name">The line's id.</param>
+    /// <param name="kind">The kind it is asked of.</param>
+    /// <param name="against">What it is measured to.</param>
+    /// <param name="least">The fewest blocks.</param>
+    public static Criterion OfLine(string name, string kind, Other against, int least)
+    {
+        var studio = All.FirstOrDefault(row => row.Name == name);
+        return new Criterion(name, CriteriaGroups.Pieces, studio?.Asks ?? "A prop's foot keeps the limit of a line of the map.", Subject.EachOf([kind], StampParts.Foot),
+            new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
+            [Limit.Least("within", least, MeasureUnit.Blocks)], Against: against, Alias: studio?.Alias ?? DressingRules.PlacementLine);
+    }
+
     private static Criterion NotOfABridge(this Criterion criterion) => criterion with { Subject = criterion.Subject with { Without = [StatedRecipes.Bridge] } };
 
     private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, Other against, string limit, int least, string alias) =>

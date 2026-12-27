@@ -47,14 +47,25 @@ public sealed record StatedEnclosure(string Id, CourseSet Hall, IReadOnlyCollect
 /// <param name="Blocks">Every block, landed or not.</param>
 public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks);
 
+/// <summary>A distance a map's own line keeps a piece at.</summary>
+/// <param name="Piece">The piece.</param>
+/// <param name="Name">The line's id.</param>
+/// <param name="Against">What it is measured to.</param>
+/// <param name="Least">The fewest blocks.</param>
+public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least);
+
 /// <summary>What a map states before a block is laid: rectangles laid against each other, the ground with its underground sections, and pieces block by block.</summary>
 /// <param name="Rects">The rectangles, numbered in this order.</param>
 /// <param name="Layers">The ground, layer by layer, or null where it is not known.</param>
 /// <param name="Enclosures">The underground sections, or null where they are not known.</param>
 /// <param name="Pieces">The pieces known block by block, or null where none is.</param>
 /// <param name="Dressed">The ground the placed pieces use, or null.</param>
+/// <param name="Lifted">Criteria lifted from a piece, or null.</param>
+/// <param name="Distances">The distances of the map's own lines, or null.</param>
 public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null,
-    IReadOnlyList<StatedPiece>? Pieces = null, Columns? Dressed = null)
+    IReadOnlyList<StatedPiece>? Pieces = null, Columns? Dressed = null,
+    IReadOnlySet<(PieceId Piece, string Criterion)>? Lifted = null,
+    IReadOnlyList<StatedDistance>? Distances = null)
 {
     /// <summary>The rectangles stated as <paramref name="role"/>, as subjects.</summary>
     public IEnumerable<Subject> Named(string role) => Every.Where(subject => At(subject).Role == role);

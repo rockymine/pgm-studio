@@ -52,6 +52,22 @@ public sealed class DressingSite
     /// <summary>Who built the other stated recipes that stand.</summary>
     public List<string> ObjectBuilders { get; } = [];
 
+    /// <summary>The studio rows a line of the map takes off a piece.</summary>
+    public HashSet<(PieceId Piece, string Row)> Lifted { get; } = [];
+
+    /// <summary>The distances the map's own lines keep a piece at.</summary>
+    public List<StatedDistance> Distances { get; } = [];
+
+    /// <summary>Records how the finished map judges each of <paramref name="pieces"/>.</summary>
+    public void Judged(IEnumerable<Piece> pieces, CountingLines counting)
+    {
+        foreach (var piece in pieces)
+        {
+            foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
+            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value)));
+        }
+    }
+
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
 
@@ -82,7 +98,8 @@ public sealed class DressingSite
         FluidCells: Of(PieceKinds.Fluid), Houses: Of(PieceKinds.House), Chests: Of(PieceKinds.Chest), Clouds: Of(PieceKinds.Cloud),
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
-        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips));
+        Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips),
+        Lifted: Lifted.Count > 0 ? Lifted : null, Distances: Held(Distances));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 

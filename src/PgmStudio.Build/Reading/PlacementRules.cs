@@ -18,6 +18,33 @@ public sealed class PlacementRuleJson
     [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<PaintMaskJson>? Masks { get; set; }
 }
 
+/// <summary>The lines that count for one thing.</summary>
+/// <param name="Rows">The distance criteria asked, in order.</param>
+/// <param name="Masked">The map's lines asked by their masks.</param>
+public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<PlacementRuleJson> Masked)
+{
+    /// <summary>The studio rows a line of the map takes the place of, by name.</summary>
+    public IReadOnlyList<string> Replaced { get; init; } = [];
+
+    /// <summary>The distance rows the map's lines make.</summary>
+    public IReadOnlyList<Criterion> Own { get; init; } = [];
+
+    /// <summary>The map's lines that count.</summary>
+    public IReadOnlyList<PlacementRuleJson> Lines { get; init; } = [];
+
+    /// <summary>The rows asked of a house's wall columns.</summary>
+    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PropCriteria.OfHouseWalls.Contains(row) || Own.Contains(row)))];
+
+    /// <summary>The rows asked of walls and eaves.</summary>
+    public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
+
+    /// <summary>Whether any line keeps the thing, of <paramref name="kind"/>, off a fluid.</summary>
+    public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name)
+        || Rows.Any(row => row.Name == PropCriteria.PropOffFluid.Name && row.Subject.Only!.Contains(kind));
+
+    private static bool OfEaves(Criterion row) => PropCriteria.OfHouseEaves.Any(eaves => eaves.Name == row.Name);
+}
+
 /// <summary>The studio's own lines, written from the distance rows of <see cref="PropCriteria"/> and read back into them.</summary>
 public static class PlacementRules
 {
@@ -43,6 +70,47 @@ public static class PlacementRules
 
     /// <summary>Every studio line, in the order asked.</summary>
     public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf)];
+
+    /// <summary>The studio's lines a map may not replace, by name.</summary>
+    public static readonly IReadOnlyList<string> Fixed = [.. new[]
+    {
+        PropCriteria.PropOffGoal, PropCriteria.PropOffGoalMarker, PropCriteria.PropKeepsClear, PropCriteria.PropOffDoorApproach, PropCriteria.PropOffKeptClear,
+    }.Select(row => row.Name)];
+
+    /// <summary>The lines that count for one thing, the map's laid over the studio's.</summary>
+    /// <param name="kind">The thing's kind.</param>
+    /// <param name="use">What it is used as, or null.</param>
+    /// <param name="id">Its id, or null.</param>
+    /// <param name="recipe">The name of its recipe, or null.</param>
+    /// <param name="map">The map's lines, a later one of an id over an earlier.</param>
+    public static CountingLines For(string kind, string? use, string? id, string? recipe, IReadOnlyList<PlacementRuleJson>? map)
+    {
+        var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
+        foreach (var line in map ?? [])
+            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
+        var (made, masked) = (new List<Criterion>(), new List<PlacementRuleJson>());
+        foreach (var line in own.Values)
+        {
+            var distances = (line.Masks ?? []).Where(IsDistance).ToList();
+            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
+            var rest = (line.Masks ?? []).Except(distances).ToList();
+            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
+        }
+        return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
+        {
+            Replaced = [.. PropCriteria.All.Select(row => row.Name).Where(own.ContainsKey)], Own = made, Lines = [.. own.Values],
+        };
+    }
+
+    private static bool IsDistance(PaintMaskJson mask) =>
+        mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
+        && mask.Within == Math.Floor(mask.Within.Value);
+
+    private static Criterion RowOf(string name, string kind, IReadOnlyList<PaintMaskJson> masks, int within)
+    {
+        var against = masks.SelectMany(mask => Other.Called(mask.Of!).Subjects).ToList();
+        return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1);
+    }
 
     /// <summary>The row the lines of one name make: the first asks, a later one exempts.</summary>
     /// <param name="lines">The lines of one studio name, in order.</param>

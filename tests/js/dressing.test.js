@@ -69,6 +69,12 @@ test("a cloud round-trips with the height, form and size it states, and moves as
   const doc = DressingDoc.from({ props: [cloud] });
   assert.deepEqual(doc.toJSON().props[0], cloud);
   assert.ok(isMarker(cloud));
+
+test("a map's placement lines survive an editor load and save", () => {
+  const placement = [{ id: "wider goal ring", for: ["tree"], masks: [{ kind: "blocks", of: "goal", side: "across", within: 12, not: true }] }];
+  assert.deepEqual(DressingDoc.from({ props: [], placement }).toJSON().placement, placement);
+  assert.equal("placement" in DressingDoc.from({ props: [] }).toJSON(), false);
+});
   assert.deepEqual(translateProp(cloud, 2, 1), { ...cloud, x: 6, z: -5 });
 });
 

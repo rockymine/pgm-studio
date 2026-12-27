@@ -1,0 +1,174 @@
+using System.Text.Json.Nodes;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>A map's own placement lines, asked by the build and the placement question alike.</summary>
+public sealed class MapPlacementLineTests
+{
+    private const string Map = """
+        {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+          {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"max_x":24,"min_z":-24,"max_z":24,"height":10}],"groups":[]}}],
+         "paint":[{"id":"g","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":2}},{"id":"way","label":"path","outline":{"type":"polyline","vertices":[[-24,12],[24,12]],"radius":1},"material":{"kind":"solid","id":13}}],
+         "dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":8},"elm":{"kind":"tree","species":"oak","height":9}},
+           "props":[{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-20,"min_z":-20,"max_x":-6,"max_z":-6},"shallows":1,"depth":3,"level":10}],
+           "placement":[]}}
+        """;
+
+    private const string Wet = """{"id":"prop off fluid","for":["oak"]}""";
+    private const string OffPath = """{"id":"wide of the path","for":["elm"],"masks":[{"kind":"blocks","of":"path","side":"across","within":3,"not":true}]}""";
+    private const string Low = """{"id":"low ground only","for":["oak"],"masks":[{"kind":"height","to":5}]}""";
+
+    [Test]
+    public async Task A_tree_a_line_lets_into_water_stands_on_the_bed()
+    {
+        var wet = Built(With(Tree("oak", -13, -13), Wet));
+        var dry = Built(With(Tree("oak", -13, -13)));
+
+        await Assert.That(Refusal(dry)).IsNotNull();
+        await Assert.That(Refusal(wet)).IsNull();
+        var trunk = wet.Provenance.BlocksOf(wet.Provenance.Pieces.First(piece => piece.Id.Kind == PieceKinds.Tree).Id);
+        await Assert.That(trunk.Values.Min(courses => courses.Lowest)).IsLessThan(10);
+    }
+
+    [Test]
+    public async Task What_a_line_allows_is_not_complained_of_on_the_built_map()
+    {
+        var map = With(Tree("oak", 6, 10), """{"id":"prop back from road","for":["oak"]}""");
+        var built = Built(map);
+        var space = MapWalk.Built(built, null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
+
+        await Assert.That(Refusal(built)).IsNull();
+        await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met).Select(one => one.Criterion.Name)).DoesNotContain("prop back from road");
+    }
+
+    [Test]
+    public async Task A_house_without_lines_of_the_map_is_asked_the_house_rows()
+    {
+        var counting = PlacementRules.For(PieceKinds.House, null, "h", "cottage", null);
+
+        await Assert.That(counting.Walls.Select(row => row.Name)).IsEquivalentTo(PropCriteria.OfHouseWalls.Select(row => row.Name));
+        await Assert.That(counting.Eaves.Select(row => row.Name)).IsEquivalentTo(PropCriteria.OfHouseEaves.Select(row => row.Name));
+    }
+
+    [Test]
+    public async Task One_tree_style_stands_nearer_a_path_than_another_and_the_line_names_its_complaint()
+    {
+        var oak = Built(With(Tree("oak", 6, 8), OffPath));
+        var elm = Built(With(Tree("elm", 6, 8), OffPath));
+
+        await Assert.That(Refusal(oak)).IsNull();
+        await Assert.That(Refusal(elm)).IsEqualTo("wide of the path");
+    }
+
+    [Test]
+    public async Task A_mask_that_is_no_distance_is_asked_at_the_ground_under_the_foot()
+    {
+        var built = Built(With(Tree("oak", 6, 0), Low));
+
+        await Assert.That(Refusal(built)).IsEqualTo("low ground only");
+    }
+
+    [Test]
+    public async Task A_line_a_map_may_not_replace_leaves_the_studio_line_counting()
+    {
+        var counting = PlacementRules.For(PieceKinds.Tree, null, "t", "oak",
+            [new PlacementRuleJson { Id = "prop off goal", For = ["tree"] }]);
+
+        await Assert.That(counting.Rows.Any(row => row.Name == "prop off goal")).IsTrue();
+    }
+
+    [Test]
+    [Arguments("""{"id":"prop off goal","for":["tree"]}""", "dressing.placement[0].id")]
+    [Arguments("""{"id":"mine","for":["willow"]}""", "dressing.placement[0].for")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"willow","side":"across","within":1,"not":true}]}""", "dressing.placement[0].masks[0].of")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"path","side":"across","within":40,"not":true}]}""", "dressing.placement[0].masks[0].within")]
+    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"shape"}]}""", "dressing.placement[0].masks[0].kind")]
+    [Arguments("""{"id":"mine","for":["path"],"masks":[{"kind":"slope","to":10}]}""", "dressing.placement[0].for")]
+    [Arguments("""{"id":"prop back from roads","for":["tree"]}""", "dressing.placement[0].masks")]
+    public async Task A_line_that_states_what_no_field_takes_is_refused_by_name(string line, string field)
+    {
+        var findings = SketchLayoutCheck.Check(With(Tree("oak", 0, 0), line));
+
+        await Assert.That(findings.Where(finding => finding.Refuses).Select(finding => finding.Field)).Contains(field);
+    }
+
+    [Test]
+    public async Task The_question_and_the_build_say_the_same_of_a_maps_lines_at_every_third_column()
+    {
+        var map = With(Tree("elm", 0, 0), OffPath, Low, Wet);
+        var projected = ProjectedLayout.Of(Without(map), new MapIntent());
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "elm", null, null, null)!;
+        var answer = PlacementQuestion.Ask(BuiltWorlds.Of(projected, new MapIntent(), pastRefusals: true), projected, thing);
+        var named = answer.Lines.ToDictionary(line => line.Letter, line => line.Rule);
+        var disagreed = new List<string>();
+        foreach (var column in answer.Board.Cells().Select(cell => (Column)cell).Where(cell => (cell.X + cell.Z) % 3 == 0))
+        {
+            var mark = answer.Rows[column.Z - answer.Board.MinZ][column.X - answer.Board.MinX];
+            if (mark == ' ') continue;
+            var said = mark == '.' ? null : named[mark];
+            var built = Refusal(Built(With(Tree("elm", column.X, column.Z), OffPath, Low, Wet)));
+            if (said != built) disagreed.Add($"({column.X},{column.Z}) asked {said ?? "may"}, built {built ?? "may"}");
+        }
+        await Assert.That($"{disagreed.Count}: {string.Join("; ", disagreed.Take(10))}").IsEqualTo("0: ");
+        await Assert.That(answer.Lines.Select(line => line.Rule)).Contains("wide of the path");
+    }
+
+    [Test]
+    public async Task A_distance_mask_that_requires_sees_the_whole_height_of_the_thing()
+    {
+        const string line = """{"id":"under a crown","for":["oak"],"masks":[{"kind":"blocks","of":"big","side":"across","within":6}]}""";
+        const string big = """{"kind":"tree","id":"big","style":"elm","x":8,"z":0}""";
+
+        await Assert.That(Refusal(Built(With(Tree("oak", 0, 0), line)))).IsEqualTo("under a crown");
+        await Assert.That(Refusal(Built(With(Tree("oak", 0, 0), line, big)))).IsNull();
+    }
+
+    [Test]
+    public async Task A_line_about_a_thing_placed_later_is_judged_on_the_finished_map_and_named_unasked()
+    {
+        const string line = """{"id":"apart from oaks","for":["boulder"],"masks":[{"kind":"blocks","of":"tree","side":"across","within":16,"not":true}]}""";
+        var map = With(Tree("oak", 12, 0), line, """{"kind":"boulder","id":"rock","x":0,"z":0}""");
+        var built = Built(map);
+        var space = MapWalk.Built(built, null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "rock", null, null, null)!;
+        var answer = PlacementQuestion.Ask(built, ProjectedLayout.Of(map, new MapIntent()), thing);
+
+        await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met).Select(one => one.Criterion.Name)).Contains("apart from oaks");
+        await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("apart from oaks");
+    }
+
+    private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
+
+    private static string With(string prop, params string[] lines)
+    {
+        var layout = JsonNode.Parse(Map)!;
+        layout["dressing"]!["props"]!.AsArray().Add(JsonNode.Parse(prop));
+        foreach (var line in lines)
+        {
+            var stated = JsonNode.Parse(line)!;
+            var list = layout["dressing"]![stated["kind"] is null ? "placement" : "props"]!.AsArray();
+            list.Insert(stated["kind"] is null ? list.Count : 0, stated);
+        }
+        return layout.ToJsonString();
+    }
+
+    private static string Without(string map)
+    {
+        var layout = JsonNode.Parse(map)!;
+        var props = layout["dressing"]!["props"]!.AsArray();
+        props.RemoveAt(props.Count - 1);
+        return layout.ToJsonString();
+    }
+
+    private static BuiltWorld Built(string map) => BuiltWorlds.Of(ProjectedLayout.Of(map, new MapIntent()), new MapIntent(), pastRefusals: true);
+
+    private static string? Refusal(BuiltWorld built) =>
+        built.Dressing.Declines.Where(finding => finding.SubjectIds.Any(subject => subject == "asked" || subject.Contains(":asked", StringComparison.Ordinal)))
+            .FirstOrDefault(finding => finding.Declines)?.Name;
+}

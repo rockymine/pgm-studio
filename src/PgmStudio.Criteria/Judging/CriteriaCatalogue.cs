@@ -18,6 +18,10 @@ public static class CriteriaCatalogue
         .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All,
     ];
 
+    /// <summary>Every criterion, with <paramref name="rows"/> standing where the prop criteria stand.</summary>
+    public static IReadOnlyList<Criterion> With(IReadOnlyList<Criterion> rows) =>
+        [.. All.Where(criterion => !PropCriteria.All.Contains(criterion) || rows.Contains(criterion)), .. rows.Where(row => !PropCriteria.All.Contains(row))];
+
     /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>
     public static IReadOnlyList<Judgement> Judge(Space space) => Judge(space, All);
 
@@ -25,17 +29,26 @@ public static class CriteriaCatalogue
     public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
         var asked = criteria.ToHashSet();
-        return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion)))];
+        var own = asked.Contains(PropCriteria.PropOverGround) ? space.Layout?.Distances ?? [] : [];
+        return
+        [
+            .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement)))),
+            .. own.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
+                Criteria.Judge.Ask(space, PropCriteria.OfLine(line.Name, line.Piece.Kind, line.Against, line.Least), line.Piece)))),
+        ];
     }
 
-    /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in order.</summary>
+    /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in their order.</summary>
     public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece, IReadOnlyList<Criterion>? among = null) =>
-        OfPlacement(space, piece).Where(criterion => among?.Contains(criterion) != false)
+        OfPlacement(space, piece, among)
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     /// <summary>The criteria asked of <paramref name="piece"/> when it is placed.</summary>
-    internal static IEnumerable<Criterion> OfPlacement(Space space, Piece piece) =>
-        All.Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(space.Record, piece.Id, asked.Part));
+    internal static IEnumerable<Criterion> OfPlacement(Space space, Piece piece, IReadOnlyList<Criterion>? among = null) =>
+        (among ?? All).Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(space.Record, piece.Id, asked.Part));
+
+    private static bool Lifted(Space space, Judgement judgement) =>
+        judgement.Subject.Piece is { } piece && space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) == true;
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
         judgements.GroupBy(judgement => judgement.Prop)

@@ -27,7 +27,12 @@ public static class PropChecks
         var whole = LaidWhole.Contains(kind);
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
         if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Dressing.Context.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
-        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks)
+        var first = seats[0].Ready.Piece;
+        var counting = PlacementRules.For(first.Id.Kind, first.Use, first.Id.Unit, first.Recipe, dressing.Context.Lines);
+        dressing.Judged(seats.Select(seat => seat.Ready.Piece), counting);
+        var masks = new AskedMasks(counting.Masked, dressing.Context.GroundFor(prop), around);
+        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks, CriteriaCatalogue.With(counting.Rows))
+            ?? seats.Select(seat => Declined(masks, seat, dressing.Context.GroundFor(prop))).FirstOrDefault(found => found is not null)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
         return stopped;
@@ -41,8 +46,23 @@ public static class PropChecks
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
         var built = seats.Select(seat => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, site.Read(seat.Piece)!))).ToList();
         List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
-        return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, PropCriteria.OfHouseWalls)
-            ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, PropCriteria.OfHouseEaves);
+        var house = seats[0].Piece;
+        var counting = PlacementRules.For(house.Id.Kind, house.Use, house.Id.Unit, house.Recipe, site.Dressing.Context.Lines);
+        site.Dressing.Judged(seats.Select(seat => seat.Piece), counting);
+        return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, counting.Walls)
+            ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, counting.Eaves)
+            ?? Declined(new AskedMasks(counting.Masked, seats[0].Ground, site.Around), house, seats.SelectMany(seat => seat.Plan.Cells).Select(cell => (Column)cell),
+                seats[0].Ground, built.SelectMany(at => at.Ready.Wanted).Select(at => at.Block.Y));
+    }
+
+    private static Finding? Declined(AskedMasks masks, PropSite seat, IReadOnlyDictionary<Column, int> ground) =>
+        Declined(masks, seat.Ready.Piece, FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y));
+
+    private static Finding? Declined(AskedMasks masks, Piece piece, IEnumerable<Column> foot, IReadOnlyDictionary<Column, int> ground, IEnumerable<int> courses)
+    {
+        var columns = foot.ToList();
+        var from = columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
+        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max());
     }
 
     /// <summary>The regions without the ground of the rooms a prop stands for the house of.</summary>
@@ -91,7 +111,8 @@ public static class PropChecks
     }
 
     private static List<BuildStep> Kept(BuildSite site, IEnumerable<PropSite> seats) =>
-        [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
+        [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World)).Where(at => !(seat.Ready.Piece.Placement.Writes == Writes.Wade && at.Second.Is(BlockTag.Liquid))))
+            .Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
             .GroupBy(block => site.Log.BlockAt(block.X, block.Y, block.Z)?.Piece ?? GroundPieces.Rest)
             .Select(owner => Commit.Step(site.Log, BuildOperations.Place, owner.Key, [(null, [.. owner])]))];
 }

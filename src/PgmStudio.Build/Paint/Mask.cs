@@ -19,8 +19,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Below">The block under the position.</param>
 /// <param name="Around">What lies round it, or null where no mask looks there.</param>
 /// <param name="Part">The part of a house the block belongs to, or null.</param>
+/// <param name="Thing">The courses of an asked thing, else null.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, string? Part = null)
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, string? Part = null, (int From, int To)? Thing = null)
 {
     /// <summary>The course of the position.</summary>
     public int Y => Top - Depth;
@@ -140,12 +141,13 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     }
 
     private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,
-        Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>> Seen) : Mask
+        Dictionary<(int From, int To), Func<Column, (bool Holds, PieceId? Piece)>> Seen) : Mask
     {
         public override bool Holds(in MaskPosition position)
         {
             if (Named is null || Stands is null) return Stated.Not;
-            if (!Seen.TryGetValue(position.Y, out var holding)) Seen[position.Y] = holding = Stands(Named, Stated.Parts, CourseSet.Span(position.Y, position.Y + 1));
+            var courses = position.Thing ?? (position.Y, position.Y + 1);
+            if (!Seen.TryGetValue(courses, out var holding)) Seen[courses] = holding = Stands(Named, Stated.Parts, CourseSet.Span(courses.Item1, courses.Item2));
             return Distance.Across([position.Cell], holding, (int)Stated.Within) is not null != Stated.Not;
         }
     }
