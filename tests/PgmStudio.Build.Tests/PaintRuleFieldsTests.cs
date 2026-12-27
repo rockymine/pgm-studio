@@ -295,6 +295,28 @@ public sealed class PaintRuleFieldsTests
     }
 
     [Test]
+    public async Task A_rule_into_the_air_is_told_which_rules_it_may_name()
+    {
+        static string On(string id) => Growing("second", $$"""{"kind":"blocks","of":"{{id}}","side":"below"}""");
+        var misspelt = FoundIn($"{Growing("first", OnGrass)},{On("frist")}").Single();
+        var later = FoundIn($"{On("first")},{Growing("first", OnGrass)}").Single();
+
+        await Assert.That(misspelt.Fault!.Takes).Contains("first");
+        await Assert.That(later.Message).Contains("a rule above it in the list");
+    }
+
+    [Test]
+    [Arguments("null,")]
+    [Arguments("")]
+    public async Task A_null_among_the_masks_or_for_the_id_is_read_and_not_thrown(string mask)
+    {
+        var rule = Growing("a", mask + OnGrass);
+
+        await Assert.That(FoundIn(rule).Select(finding => finding.Field ?? "")).IsEquivalentTo(mask.Length > 0 ? ["paint[0].masks[1]"] : Array.Empty<string>());
+        await Assert.That(() => FoundIn(rule.Replace("\"id\":\"a\"", "\"id\":null"))).ThrowsNothing();
+    }
+
+    [Test]
     public async Task A_path_may_follow_a_rule_into_the_air_that_names_a_tree()
     {
         const string road = """{"id":"road","label":"path","material":{"kind":"solid","id":13},"outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":9}}""";

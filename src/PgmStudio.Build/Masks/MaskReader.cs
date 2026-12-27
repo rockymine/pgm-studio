@@ -18,8 +18,8 @@ public static class MaskReader
         : name is not null && Blocks.Named(name) is { } block ? [(block.Id, Blocks.HasKinds(block.Id) && block.Data >= 0 ? block.Data : null)] : [];
 
     /// <summary>The masks of the rule or line <paramref name="owner"/>, those of an unknown kind left out.</summary>
-    public static IEnumerable<Mask> MasksOf(IReadOnlyList<MaskJson>? masks, string owner) =>
-        (masks ?? []).Select((mask, index) => MaskOf(mask, owner, index)).OfType<Mask>();
+    public static IEnumerable<Mask> MasksOf(IReadOnlyList<MaskJson?>? masks, string? owner) =>
+        (masks ?? []).Select((mask, index) => mask is null ? null : MaskOf(mask, owner ?? "", index)).OfType<Mask>();
 
     /// <summary>One mask as stated, or null for a kind there is none of.</summary>
     /// <param name="mask">The stated mask.</param>

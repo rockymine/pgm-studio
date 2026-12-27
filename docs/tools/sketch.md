@@ -2248,7 +2248,7 @@ material on a house. Goals, spawns, chests, defence walls and lines are no such 
 
 **A rule lays into the air where a mask of it takes `air` at the block itself.** That is how plants are stated: grass,
 flowers, crops, cacti and mushrooms. Such a rule is laid last, after houses, trees and objects, wherever it stands in the
-list. It lays only at blocks of air that touch another block, in a cave and on a roof too.
+list. It lays only at blocks of air that touch another block, in a cave and on a roof too. Inside a house it lays nothing.
 
 Example: [`plants-in-the-air`](../examples/sketch/plants-in-the-air.json).
 
@@ -2261,6 +2261,9 @@ each standing on the one before.
 and clay, a lily pad still water, a crop farmland, and a cactus sand with four free sides. A mushroom stands on podzol, on
 mycelium and under a cover that is no leaf. The finding `plant stands` counts what was left out, and it is a complaint
 above a tenth of what the rule wants.
+
+**A vine, a ladder or a torch is not checked.** Its `data` has to name the side it hangs on, and one that names a side without
+a block drops as soon as a block beside it changes.
 
 **A rule names the lower half of a double plant.** The upper half comes with it, or neither is laid.
 

@@ -68,6 +68,27 @@ public sealed class GrowingRuleTests
     }
 
     [Test]
+    public async Task A_rule_on_a_map_without_ground_is_reported()
+    {
+        var map = BuiltWorlds.Of("""{"layers":[{"id":"ground","layout":{"shapes":[],"groups":[]}}],"paint":[RULE]}""".Replace("RULE", Rule("ferns", Solid(Plant, 2), InAir, OnGrass)), new MapIntent(), pastRefusals: true);
+
+        await Assert.That(map.Dressing.Declines.Select(finding => finding.Rule)).Contains(SketchRules.DrawsNothing);
+    }
+
+    [Test]
+    public async Task Inside_a_house_nothing_is_laid_and_nothing_counted()
+    {
+        const string house = """{"kind":"house","id":"mill","wings":[{"points":[[-16,-10],[-6,0]]}]}""";
+        const string onFloor = """{"kind":"blocks","of":"mill","parts":["floor"],"side":"below"}""";
+        var map = Built(Rule("rug", Solid(171), InAir, onFloor), props: house);
+        var said = map.Dressing.Declines.Where(finding => finding.Subjects?.Contains("rug") == true).Select(finding => finding.Rule ?? "");
+
+        await Assert.That(map.World.GetBlock(-11, 9, -5).Id).IsNotEqualTo(0);
+        await Assert.That(Blocks(map, 171)).IsEmpty();
+        await Assert.That(said).IsEquivalentTo([SketchRules.DrawsNothing]);
+    }
+
+    [Test]
     [Arguments(2, null)]
     [Arguments(5, Severity.Complaint)]
     public async Task A_few_blocks_left_out_are_a_report_and_more_than_a_tenth_a_complaint(int sandy, Severity? verdict)

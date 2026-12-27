@@ -19,6 +19,9 @@ internal sealed record StatedMask(MaskJson Mask, string Where, string Named, IRe
 {
     /// <summary>The ids of the rules before its own that lay into the air, none where its own does not.</summary>
     public IReadOnlyCollection<string> Grown { get; init; } = [];
+
+    /// <summary>Whether its own rule lays into the air.</summary>
+    public bool Grows { get; init; }
 }
 
 /// <summary>What a paint rule may paint by a name: one placed piece by its id, or every one of a kind.</summary>
@@ -138,8 +141,10 @@ public static class PaintRuleFields
                         (_, mask) => IsWord(mask) && !ThingWords.PaintedPlace(mask.Of!) ? [mask.Of] : []),
                     NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("one hall by its id: a rule with no `side` paints the hall it names", _ => false),
                         (_, mask) => mask is { Of: PieceKinds.Enclosure, Side: null or MaskSides.At } ? [mask.Of] : []),
-                    NamesAt(path, OfTheGround, "of", "id", SketchRules.NamesNothing, new StatedId(),
+                    NamesAt(path, layout => OfTheGround(layout).Where(entry => !entry.Grows), "of", "id", SketchRules.NamesNothing, new StatedId(),
                         (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => Sought(layout).ToHashSet(StringComparer.Ordinal)),
+                    NamesAt(path, layout => OfTheGround(layout).Where(entry => entry.Grows), "of", "id", SketchRules.NamesNothing, new StatedId(),
+                        (layout, mask) => mask.Of is { } id && !IsWord(mask) && !Later(layout).Contains(id) ? [id] : [], layout => [.. Sought(layout), .. Growing(layout).Select(rule => rule.Rule.Id)]),
                     NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new OwnId(), (_, mask) => [IsWord(mask) ? null : mask.Of], layout => [.. Sought(layout), .. Paintable(layout).Where(thing => thing.Thing.Kind != PieceKinds.House).Select(thing => thing.Id)]),
                     new FieldRow<SketchLayout, string?>(Layout, $"{path}.of", "id", SketchRules.NamesNothing, Severity.Complaint, new TextThat("renamed: `of` reads this word as the kind or the place, never as the id", _ => false),
                         layout => Stated(of(layout)).Where(entry => IsWord(entry.Mask) && Sought(layout).Contains(entry.Mask.Of!))
@@ -198,9 +203,10 @@ public static class PaintRuleFields
         var growing = Growing(layout);
         return Rules(layout).SelectMany(entry =>
         {
-            string[] grown = growing.Any(rule => rule.At == entry.At) ? [.. growing.Where(rule => rule.At < entry.At).Select(rule => rule.Rule.Id)] : [];
+            var grows = growing.Any(rule => rule.At == entry.At);
+            string[] grown = grows ? [.. growing.Where(rule => rule.At < entry.At).Select(rule => rule.Rule.Id)] : [];
             return (entry.Rule.Masks ?? []).Select((mask, at) =>
-                new StatedMask(mask!, $"paint[{entry.At}].masks[{at}]", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]) { Grown = grown });
+                new StatedMask(mask!, $"paint[{entry.At}].masks[{at}]", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]) { Grown = grown, Grows = grows });
         });
     }
 
@@ -376,7 +382,17 @@ public static class PaintRuleFields
                 (_, rule) => rule.Biome is null ? [] : [("biome", "biome")]),
             Row("masks[].of", "id", SketchRules.NamesNothing, Severity.Refusal, "an id of its own: an earlier paint rule and another thing both have this one",
                 (layout, rule) => Twice(layout, rule)),
+            Row("masks[].of", "id", SketchRules.NamesNothing, Severity.Refusal, "a rule above it in the list: this one is not laid before it",
+                (layout, rule) => NotYet(layout, rule)),
         ];
+
+        static IEnumerable<(string Field, string Value)> NotYet(SketchLayout layout, PaintRuleJson rule)
+        {
+            var growing = Growing(layout);
+            var after = growing.SkipWhile(entry => entry.Rule != rule).Select(entry => entry.Rule.Id).ToHashSet();
+            after.ExceptWith([.. growing.TakeWhile(entry => entry.Rule != rule).Select(entry => entry.Rule.Id), .. Sought(layout), .. Later(layout)]);
+            return (rule.Masks ?? []).Index().Where(mask => mask.Item is { Of: { } id } named && !IsWord(named) && after.Contains(id)).Select(mask => ($"masks[{mask.Index}].of", mask.Item!.Of!));
+        }
 
         static IEnumerable<(string Field, string Value)> Twice(SketchLayout layout, PaintRuleJson rule)
         {

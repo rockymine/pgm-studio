@@ -26,7 +26,9 @@ public static class Growing
 
     private static HashSet<Column> Lay(BuildSite site, PaintRule rule, ILookup<int, LaidBlock> wanted, IReadOnlyList<Piece> pieces)
     {
-        var lines = site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
+        var lines = site.Terrain.SurfaceTop.Count == 0 ? (_, _) => null : site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
+        wanted = wanted.SelectMany(image => image.Where(block => !site.Log.HeldInside(rule.PieceOn(image.Key), null, block.X, block.Y, block.Z)).Select(block => (image.Key, block)))
+            .ToLookup(entry => entry.Key, entry => entry.block);
         var all = wanted.SelectMany(image => image).ToDictionary(block => new BlockPlace(block.X, block.Y, block.Z));
         var barred = new List<(string Line, BlockPlace At)>();
         var dropped = new List<BlockPlace>();
@@ -50,7 +52,7 @@ public static class Growing
         }
         laying.Lay(site.Log, BuildOperations.Overlay);
         if (all.Count == 0)
-            site.Placed.Answers.Add(new Finding(SketchRules.DrawsNothing, $"paint rule '{rule.Id}' lays nothing: its masks hold at no block of air beside another block", Severity: null, Subjects: [rule.Id]));
+            site.Placed.Answers.Add(new Finding(SketchRules.DrawsNothing, $"paint rule '{rule.Id}' lays nothing: its masks hold at no block of air beside another block and outside a house", Severity: null, Subjects: [rule.Id]));
         if (changed.Count == 0 && barred.Count > 0) site.Placed.Answers.Add(Kept(rule.Id, barred));
         if (dropped.Count > 0) site.Placed.Answers.Add(Dropped(rule.Id, dropped, all.Count - barred.Count));
         return changed;
