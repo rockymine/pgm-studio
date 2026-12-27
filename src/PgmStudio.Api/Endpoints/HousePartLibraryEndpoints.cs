@@ -137,13 +137,13 @@ public sealed class RoofStyleUpdateEndpoint(HousePartStore store, HousePartLibra
 /// <summary>POST /api/roof-styles/preview — the building a draft roof tops, previewed without saving it.</summary>
 [Operation(Area.Library, "Preview a draft roof style without saving it")]
 public sealed class RoofStyleDraftPreviewEndpoint(HousePartLibrary library)
-    : Endpoint<RoofStyleSaveRequest, RoomStylePreviewDto>
+    : Endpoint<RoofStyleSaveRequest, TurnablePreviewDto>
 {
     public override void Configure() { Post("/roof-styles/preview"); }
 
     public override async Task HandleAsync(RoofStyleSaveRequest req, CancellationToken ct)
         => await Send.OkAsync(
-            RoomStylePreview.Views(await library.ComposeRoofDraftAsync(req, ct),
+            RoomStylePreview.Turnable(await library.ComposeRoofDraftAsync(req, ct),
                                    footprint: HttpContext.Footprint(), part: RoomParts.Roof), ct);
 }
 
@@ -255,13 +255,13 @@ public sealed class StoreyStyleUpdateEndpoint(HousePartStore store)
 
 [Operation(Area.Library, "Preview a draft storey style without saving it")]
 public sealed class StoreyStyleDraftPreviewEndpoint(HousePartLibrary library)
-    : Endpoint<StoreyStyleSaveRequest, RoomStylePreviewDto>
+    : Endpoint<StoreyStyleSaveRequest, TurnablePreviewDto>
 {
     public override void Configure() { Post("/storey-styles/preview"); }
 
     public override async Task HandleAsync(StoreyStyleSaveRequest req, CancellationToken ct)
         => await Send.OkAsync(
-            RoomStylePreview.Views(await library.ComposeStoreyDraftAsync(req, ct),
+            RoomStylePreview.Turnable(await library.ComposeStoreyDraftAsync(req, ct),
                                    footprint: HttpContext.Footprint(), part: RoomParts.Wall), ct);
 }
 
@@ -360,13 +360,13 @@ public sealed class PorchStyleUpdateEndpoint(HousePartStore store) : Endpoint<Po
 }
 
 [Operation(Area.Library, "Preview a draft porch style without saving it")]
-public sealed class PorchStyleDraftPreviewEndpoint : Endpoint<PorchStyleSaveRequest, RoomStylePreviewDto>
+public sealed class PorchStyleDraftPreviewEndpoint : Endpoint<PorchStyleSaveRequest, TurnablePreviewDto>
 {
     public override void Configure() { Post("/porch-styles/preview"); }
 
     public override async Task HandleAsync(PorchStyleSaveRequest req, CancellationToken ct)
         => await Send.OkAsync(
-            RoomStylePreview.Views(HousePartLibrary.ComposePorchDraft(req), footprint: HttpContext.Footprint()), ct);
+            RoomStylePreview.Turnable(HousePartLibrary.ComposePorchDraft(req), footprint: HttpContext.Footprint()), ct);
 }
 
 [OwnedRow]

@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Render;
+using PgmStudio.Render.Isometric;
 using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
@@ -20,38 +21,28 @@ public static class StructureCard
     /// <summary>The pixels a library card's picture takes, and the multiple an editor's stage takes.</summary>
     public const int CardWide = 160, CardHigh = 120, StageScale = 2;
 
-    /// <summary>An editor's stage, as markup: <paramref name="volume"/> drawn with <paramref name="sprites"/> at
-    /// <see cref="StageScale"/>, or <paramref name="flat"/> where there are none. Both are called only when the
-    /// picture is not already kept.</summary>
+    /// <summary><paramref name="volume"/> as markup, at <paramref name="scale"/> times a card's size.</summary>
     public static string Stage(string drawer, string input, PictureSprites sprites,
-        Func<string> flat, Func<(VoxelWorld World, BlockCuboid Box)> volume)
-    {
-        if (sprites.Set is not { } textures) return Drawings.Svg(drawer, input, flat);
+        Func<(VoxelWorld World, BlockCuboid Box)> volume, int scale = StageScale)
+        => Drawings.Svg($"{drawer}/{scale}/{sprites.Identity}", input,
+            () => Markup(Drawn(sprites, volume(), scale), scale));
 
-        return Drawings.Svg($"{drawer}/render/{StageScale}/{sprites.Identity}", input, () =>
-        {
-            var (world, box) = volume();
-            return Markup(StructurePicture.Png(world, box, textures, CardWide * StageScale, CardHigh * StageScale),
-                StageScale);
-        });
-    }
-
-    /// <summary>A library row's card: <paramref name="volume"/> drawn with <paramref name="sprites"/> as a PNG, or
-    /// <paramref name="flat"/>'s SVG where there are none, named before either is drawn.</summary>
+    /// <summary>A library row's card: <paramref name="volume"/> as a PNG, named before it is drawn.</summary>
     public static LibraryCard Card(string drawer, string input, PictureSprites sprites,
-        Func<string> flat, Func<(VoxelWorld World, BlockCuboid Box)> volume)
-    {
-        if (sprites.Set is not { } textures)
-            return new(Drawings.Name($"card/{drawer}/flat", input), LibraryCard.Rendered, () => LibraryCards.Svg(flat()));
-        return new(Drawings.Name($"card/{drawer}/render/{sprites.Identity}", input), LibraryCard.Rendered, () =>
-        {
-            var (world, box) = volume();
-            return StructurePicture.Png(world, box, textures, CardWide, CardHigh);
-        });
-    }
+        Func<(VoxelWorld World, BlockCuboid Box)> volume)
+        => new(Drawings.Name($"card/{drawer}/{sprites.Identity}", input), LibraryCard.Rendered,
+            () => Drawn(sprites, volume(), 1));
+
+    private static byte[] Drawn(PictureSprites sprites, (VoxelWorld World, BlockCuboid Box) volume, int scale)
+        => sprites.Set is { } textures
+            ? StructurePicture.Png(volume.World, volume.Box, textures, CardWide * scale, CardHigh * scale)
+            : BoardIsometric.Isometric(volume.World, 0, IsometricPixels * scale, "", volume.Box)
+              ?? throw new InvalidOperationException("the sample holds no block to draw");
+
+    private const int IsometricPixels = 3;
 
     /// <summary>A rendered card as the markup the client shows, sized to the card it fills.</summary>
     public static string Markup(byte[] png, int scale = 1)
-        => $"<img class=\"block-render\" alt=\"\" width=\"{CardWide * scale}\" height=\"{CardHigh * scale}\" "
+        => $"<img class=\"block-render\" alt=\"\" style=\"object-fit:contain\" width=\"{CardWide * scale}\" height=\"{CardHigh * scale}\" "
            + $"src=\"data:image/png;base64,{Convert.ToBase64String(png)}\">";
 }

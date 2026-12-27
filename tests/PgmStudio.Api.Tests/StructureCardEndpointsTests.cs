@@ -14,39 +14,20 @@ public sealed class StructureCardEndpointsTests
 {
     private const string Stone = """{"kind":"solid","id":1,"data":0}""";
 
-    private static async Task<string> CardAsync(HttpClient client, string route, object draft)
-    {
-        var response = await client.PostAsJsonAsync(route, draft);
-        await Assert.That(response.IsSuccessStatusCode).IsTrue();
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("card").GetString()!;
-    }
-
     [Test]
-    public async Task With_a_jar_named_a_tree_and_a_boulder_draw_as_pictures()
-    {
-        using var client = TexturedFactory.Shared.CreateClient();
-
-        var tree = await CardAsync(client, "/api/tree-styles/preview",
-            new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10));
-        var boulder = await CardAsync(client, "/api/boulder-styles/preview",
-            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, Stone));
-
-        await Assert.That(tree).StartsWith("<img class=\"block-render\"");
-        await Assert.That(boulder).StartsWith("<img class=\"block-render\"");
-    }
-
-    [Test]
-    public async Task Without_textures_a_tree_and_a_boulder_draw_as_flat_cards()
+    public async Task A_draft_tree_and_boulder_answer_the_blocks_to_turn()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var tree = await CardAsync(client, "/api/tree-styles/preview",
-            new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10));
-        var boulder = await CardAsync(client, "/api/boulder-styles/preview",
-            new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, Stone));
-
-        await Assert.That(tree).StartsWith("<svg");
-        await Assert.That(boulder).StartsWith("<svg");
+        foreach (var (route, draft) in new (string, object)[]
+                 {
+                     ("/api/tree-styles/preview", new TreeStyleSaveRequest("oak", TreeForms.Template, "oak", Height: 10)),
+                     ("/api/boulder-styles/preview", new BoulderStyleSaveRequest("rock", BoulderForms.Round, 5, Stone)),
+                 })
+        {
+            var answered = await (await client.PostAsJsonAsync(route, draft)).Content.ReadFromJsonAsync<TurnablePreviewDto>();
+            await Assert.That(answered!.Columns.Cols).IsNotEmpty().Because(route);
+        }
     }
 
     [Test]

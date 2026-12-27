@@ -1,5 +1,6 @@
 using System.Globalization;
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Api.Services;
 using PgmStudio.Geom;
@@ -18,9 +19,10 @@ namespace PgmStudio.Api.Endpoints;
 /// <param name="After">The position <c>from=</c> states.</param>
 /// <param name="Through">The position <c>to=</c> states, or null.</param>
 /// <param name="Json">Whether the answer is asked as JSON.</param>
+/// <param name="Masks">The masks of <c>masks=</c>, empty where none.</param>
 /// <param name="Picture">How the picture is drawn, or null where none is asked.</param>
 internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, IReadOnlySet<string>? Did, BlockCuboid? Box,
-    int After, int? Through, bool Json, PictureAsk? Picture)
+    int After, int? Through, bool Json, PictureAsk? Picture, IReadOnlyList<Mask> Masks)
 {
     private const int ListedPieces = 40;
 
@@ -30,7 +32,10 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
         new("piece", "List only the steps of these pieces, several with a comma: a piece with its copies as `carve:adit`, one copy as "
             + "`carve:adit#1`, one run of a fix as `fix:corners #2`, a whole kind as `fix` or `house,tree`, or the use of a house as `spawn`."),
         new("did", "List only what a step did to blocks, several with a comma: " + string.Join(", ", StepBlocks.All.Select(word => $"`{word}`"))
-            + ". A removed block counts only where one stood."),
+            + ". A removed block counts only where one stood. `stands`, asked alone, is what the steps asked still hold after `to`."),
+        new("masks", "Keep only the blocks every mask holds for, stated as the `masks` of a paint rule, a JSON list: "
+            + "`[{\"kind\":\"slope\",\"from\":50},{\"kind\":\"depth\",\"to\":1}]`. A mask looks at the world right after a step that laid "
+            + "or painted, right before one that removed, and after `to` for `stands`."),
         new("from", "Leave out every step up to and with this one: a name `?stage=` takes, or a number from the first column."),
         new("to", "List the steps up to and with this one, named as `from` is."),
         new("box", "List only the blocks in a volume, as `x0,y0,z0,x1,y1,z1` with the far corner one past the last block."),
@@ -44,7 +49,10 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
     ];
 
     /// <summary>Whether any word narrows the record.</summary>
-    public bool Narrows => Keeps is not null || Did is not null || Box is not null || After > 0 || Through is not null;
+    public bool Narrows => Keeps is not null || Did is not null || Box is not null || After > 0 || Through is not null || Masks.Count > 0;
+
+    /// <summary>Whether the question asks what stands.</summary>
+    public bool Stands => Did?.Contains(StepBlocks.Stands) == true;
 
     /// <summary>The words of the request, or null where it was refused and answered.</summary>
     /// <param name="http">The request.</param>
@@ -52,9 +60,10 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
     /// <param name="record">The build record asked.</param>
     /// <param name="stages">The names of the steps, built when named.</param>
     /// <param name="stageNames">The names <c>stage=</c> takes here.</param>
+    /// <param name="layoutJson">The layout whose ids a mask names.</param>
     /// <param name="ct">Cancels the answer.</param>
     public static async Task<RecordQuery?> ReadAsync(HttpContext http, MapIntent intent, WorldProvenance record,
-        Lazy<IReadOnlyDictionary<string, int>> stages, IReadOnlyList<string> stageNames, CancellationToken ct)
+        Lazy<IReadOnlyDictionary<string, int>> stages, IReadOnlyList<string> stageNames, string layoutJson, CancellationToken ct)
     {
         var (piece, did, from, to, box, format) = (FindingQuery.Stated(http, "piece"), FindingQuery.Stated(http, "did"), FindingQuery.Stated(http, "from"), FindingQuery.Stated(http, "to"),
             FindingQuery.Stated(http, "box"), FindingQuery.Stated(http, "format"));
@@ -115,6 +124,17 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
                 return await Refuse("no such deed", $"'{other}' is not one of {string.Join(", ", StepBlocks.All)}", "did");
         }
 
+        if (done is { Count: > 1 } && done.Contains(StepBlocks.Stands))
+            return await Refuse("stands stands alone", $"`did={did}` asks what stands and what a step did at once: ask `stands` alone", "did");
+
+        IReadOnlyList<Mask> masks = [];
+        if (FindingQuery.Stated(http, "masks") is { } list)
+        {
+            var (read, wrong) = PaintRuleReader.Asked(list, layoutJson);
+            if (wrong.Count > 0) return await Refuse("unreadable masks", string.Join("; ", wrong), "masks");
+            masks = read;
+        }
+
         var after = 0;
         int? through = null;
         foreach (var (word, stated) in (ReadOnlySpan<(string, string?)>)[("from", from), ("to", to)])
@@ -144,10 +164,10 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             within = parsed;
         }
 
-        var said = string.Join(", ", new[] { ("piece", piece), ("did", did), ("from", from), ("to", to), ("box", box) }
+        var said = string.Join(", ", new[] { ("piece", piece), ("did", did), ("from", from), ("to", to), ("box", box), ("masks", FindingQuery.Stated(http, "masks")) }
             .Where(word => word.Item2 is not null).Select(word => $"{word.Item1}={word.Item2}"));
         var picture = format == "png" ? new PictureAsk(tone, quarter, Math.Clamp(cube, 1, 8), turned, copies) : null;
-        return new RecordQuery(said, asked, done, within, after, through, format == "json", picture);
+        return new RecordQuery(said, asked, done, within, after, through, format == "json", picture, masks);
 
         async Task<RecordQuery?> Refuse(string title, string message, string field)
         {

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
@@ -45,6 +46,25 @@ public static class PaintRuleReader
         return rules;
     }
 
+    /// <summary>A list of masks asked on its own, checked as the masks of a paint rule are.</summary>
+    /// <param name="masksJson">The list, as a rule states it.</param>
+    /// <param name="layoutJson">The layout whose ids <c>of</c> names.</param>
+    /// <returns>The masks, or what is wrong with them.</returns>
+    public static (IReadOnlyList<Mask> Masks, IReadOnlyList<string> Wrong) Asked(string masksJson, string layoutJson)
+    {
+        SketchLayout? layout;
+        try
+        {
+            if (JsonNode.Parse(masksJson) is not JsonArray list) return ([], ["`masks` is not a JSON list of masks"]);
+            var root = JsonNode.Parse(layoutJson)!.AsObject();
+            root["paint"] = new JsonArray(new JsonObject { ["id"] = "masks", ["masks"] = list });
+            layout = SketchLayout.Parse(root.ToJsonString());
+        }
+        catch (System.Text.Json.JsonException exception) { return ([], [$"`masks` will not read: {exception.Message}"]); }
+        var wrong = FieldCheck.Of(PaintRuleFields.Rows, layout!).Select(finding => finding.Message).ToList();
+        return wrong.Count > 0 ? ([], wrong) : ([.. layout!.Paint![0].Masks!.Select(MaskOf).OfType<Mask>()], []);
+    }
+
     /// <summary>The rules a house style states that are switched on, in order.</summary>
     /// <param name="paint">The style's rules, or null.</param>
     public static IReadOnlyList<PaintRule> OfStyle(IReadOnlyList<PaintRuleJson>? paint)
@@ -83,7 +103,8 @@ public static class PaintRuleReader
         return ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask)) is { } spec ? [.. spec.Areas.Select(area => Modifiers.Followed(spec.Op, area))] : [];
     }
 
-    private static Mask? MaskOf(PaintMaskJson mask)
+    /// <summary>One mask as stated, or null for a kind there is none of.</summary>
+    public static Mask? MaskOf(PaintMaskJson mask)
     {
         var (seed, cellSize, scale, octaves, rise) = (mask.Seed ?? 1, Math.Max(1, mask.CellSize ?? 1), Math.Max(1, mask.Scale ?? 1), mask.Octaves ?? 2, mask.Rise ?? 0);
         FieldMask Noise(PatternNoise.NoiseShape shape) => new(new NoiseField(seed, scale, octaves, shape, rise).At, mask.From, mask.To);

@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using PgmStudio.Export;
+using PgmStudio.Intent;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Tests;
 
@@ -28,6 +31,15 @@ public sealed class RecordQuestionEndpointTests
          "modifiers": [ {"id":"roll","op":"noise","seed":1,"sizes":[{"cell":8,"octaves":2,"rise":4}],"mask":{"areas":[{"type":"board"}]}} ]}
         """;
 
+    // A plate with a basin of water in one half and a shape marked as kept clear in the other.
+    private const string Pooled = """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-20,"max_x":30,"max_z":20,"height":10},
+          {"id":"yard","type":"rectangle","operation":"add","min_x":10,"min_z":-5,"max_x":20,"max_z":5,"height":10,"keepClear":true}],"groups":[]} }],
+         "modifiers": [ {"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-15,"center_z":0,"radius":7}],"mirror":false}} ],
+         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[-26,-12],[-4,-12],[-4,12],[-26,12]]}}]}}
+        """;
+
     private static async Task<string> FinishedAsync(HttpClient client, string board = Board)
     {
         var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"RQ {Guid.NewGuid():N}", mode = "none" });
@@ -40,7 +52,7 @@ public sealed class RecordQuestionEndpointTests
     }
 
     private static List<string> Rows(string text) =>
-        [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(2).TakeWhile(line => !line.StartsWith("==="))];
+        [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(2).TakeWhile(line => !line.StartsWith("===")).Where(line => !line.StartsWith("     "))];
 
     [Test]
     public async Task Each_word_narrows_the_steps_and_the_first_line_says_what_was_asked()
@@ -124,6 +136,10 @@ public sealed class RecordQuestionEndpointTests
     [Arguments("format=png&corner=overhead", "corner", "south-west")]
     [Arguments("format=png&scale=big", "scale", "whole number")]
     [Arguments("format=png&upside=perhaps", "upside", "true or false")]
+    [Arguments("did=stands,laid", "did", "alone")]
+    [Arguments("masks=slope", "masks", "will not read")]
+    [Arguments("masks=%7B%22kind%22%3A%22slope%22%7D", "masks", "not a JSON list")]
+    [Arguments("masks=%5B%7B%22kind%22%3A%22steep%22%7D%5D", "masks", "steep")]
     public async Task A_word_that_cannot_be_read_is_refused_with_what_it_takes(string query, string field, string says)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -135,6 +151,111 @@ public sealed class RecordQuestionEndpointTests
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(body);
         await Assert.That(body).Contains($"\"{field}\"");
         await Assert.That(body).Contains(says);
+    }
+
+    private static string Masked(string slug, string masks, string words = "") =>
+        $"/api/map/{slug}/record?masks={Uri.EscapeDataString(masks)}{words}";
+
+    private static int Count(string text, string word) =>
+        int.Parse(System.Text.RegularExpressions.Regex.Match(text.Split('\n')[0], $"([0-9]+) {word}").Groups[1].Value);
+
+    [Test]
+    public async Task A_mask_keeps_only_the_blocks_it_holds_for_and_the_row_names_them()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var all = await client.GetStringAsync($"/api/map/{slug}/record?piece=carve&did=removed");
+        var high = await client.GetStringAsync(Masked(slug, """[{"kind":"height","from":12}]""", "&piece=carve&did=removed"));
+        var rest = await client.GetStringAsync(Masked(slug, """[{"kind":"height","to":11}]""", "&piece=carve&did=removed"));
+
+        await Assert.That(Count(high, "removed")).IsGreaterThan(0);
+        await Assert.That(Count(rest, "removed")).IsGreaterThan(0);
+        await Assert.That(Count(high, "removed") + Count(rest, "removed")).IsEqualTo(Count(all, "removed"));
+        await Assert.That(high).Contains("Stone ");
+    }
+
+    [Test]
+    [Arguments("mere")]
+    [Arguments("fluid")]
+    [Arguments("kept clear")]
+    public async Task A_mask_across_finds_a_thing_and_a_place_at_the_moment_asked(string of)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client, Pooled);
+        var mask = $$"""[{"kind":"blocks","of":"{{of}}","side":"across","within":2}]""";
+
+        var near = await client.GetStringAsync(Masked(slug, mask, "&piece=shape:a&did=stands"));
+        var all = await client.GetStringAsync($"/api/map/{slug}/record?piece=shape:a&did=stands");
+
+        await Assert.That(Count(near, "standing")).IsGreaterThan(0);
+        await Assert.That(Count(near, "standing")).IsLessThan(Count(all, "standing"));
+    }
+
+    [Test]
+    public async Task A_depth_mask_looks_at_the_ground_right_before_a_removal()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var buried = await client.GetStringAsync(Masked(slug, """[{"kind":"depth","from":2}]""", "&piece=carve&did=removed"));
+        var top = await client.GetStringAsync(Masked(slug, """[{"kind":"depth","to":1}]""", "&piece=carve&did=removed"));
+        var all = await client.GetStringAsync($"/api/map/{slug}/record?piece=carve&did=removed");
+
+        await Assert.That(Count(buried, "removed") + Count(top, "removed")).IsEqualTo(Count(all, "removed"));
+        await Assert.That(Count(buried, "removed")).IsGreaterThan(Count(top, "removed"));
+    }
+
+    [Test]
+    public async Task Stands_counts_what_is_there_at_the_end_and_to_moves_that_moment()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var laid = await client.GetStringAsync($"/api/map/{slug}/record?piece=modifier:hill&did=laid");
+        var before = await client.GetStringAsync($"/api/map/{slug}/record?piece=modifier:hill&did=stands&to=modifier:hill");
+        var end = await client.GetStringAsync($"/api/map/{slug}/record?piece=modifier:hill&did=stands");
+
+        await Assert.That(Count(before, "standing")).IsEqualTo(Count(laid, "laid"));
+        await Assert.That(Count(end, "standing")).IsLessThan(Count(before, "standing"));
+        await Assert.That(Count(end, "standing")).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task Stands_names_the_block_that_stands_where_a_paint_covered_the_laid_one()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var painted = Board.TrimEnd().TrimEnd('}') + """
+            , "paint": [{ "id": "crown", "material": { "kind": "solid", "id": 172, "data": 0 }, "masks": [{ "kind": "height", "from": 20 }] }] }
+            """;
+        var slug = await FinishedAsync(client, painted);
+        var world = BuiltWorlds.Of(painted, new MapIntent(), pastRefusals: true).World;
+
+        var text = await client.GetStringAsync($"/api/map/{slug}/record?did=stands&piece=modifier:hill");
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/record?did=stands&piece=modifier:hill&format=json");
+
+        var named = json.GetProperty("steps").EnumerateArray().SelectMany(step => step.GetProperty("laid").EnumerateArray()).ToList();
+        await Assert.That(text).Contains("Hardened Clay ");
+        await Assert.That(named.Any(part => part.GetProperty("block")[0].GetInt32() == 172)).IsTrue();
+        var folder = Directory.CreateTempSubdirectory("record-stands-");
+        File.WriteAllText(Path.Combine(folder.FullName, "provenance.json"), json.GetRawText());
+        var read = WorldProvenanceFile.TryRead(folder.FullName)!;
+        folder.Delete(recursive: true);
+        var wrong = read.Steps.SelectMany(step => step.Laid).SelectMany(part => part.Columns.SelectMany(column => column.Value.Courses()
+            .Where(y => world.GetBlock(column.Key.X, y, column.Key.Z) != part.Block)));
+        await Assert.That(wrong.Count()).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task A_picture_of_what_stands_is_drawn()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var answer = await client.GetAsync($"/api/map/{slug}/record?format=png&piece=modifier:hill&did=stands");
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await answer.Content.ReadAsByteArrayAsync()).Take(4)).IsEquivalentTo(new byte[] { 137, 80, 78, 71 });
     }
 
     [Test]

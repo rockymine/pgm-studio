@@ -325,6 +325,13 @@ public sealed class WorldProvenance
     /// <summary>The record as it stood once <paramref name="step"/> was committed.</summary>
     public WorldProvenance After(BuildStep step) => Of(_steps.Take(step.Index + 1), step.Stage);
 
+    /// <summary>Appends a step of <paramref name="of"/> to this record and lists its piece.</summary>
+    public void Append(BuildStep step, WorldProvenance of)
+    {
+        AddStep(step);
+        if (of.Listed(step.Piece) is { } piece) List(piece);
+    }
+
     /// <summary>The record of the steps <paramref name="keeps"/> alone, in the order they were committed.</summary>
     public WorldProvenance Only(Func<BuildStep, bool> keeps) => Of(_steps.Where(keeps), Stage);
 

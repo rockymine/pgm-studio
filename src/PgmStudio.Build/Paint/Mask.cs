@@ -93,7 +93,7 @@ public sealed record DepthMask(int? From = null, int? To = null) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
-        (From is null || position.Depth + 1 >= From) && (To is null || position.Depth + 1 <= To);
+        position.Depth >= 0 && (From is null || position.Depth + 1 >= From) && (To is null || position.Depth + 1 <= To);
 }
 
 /// <summary>A set of columns.</summary>

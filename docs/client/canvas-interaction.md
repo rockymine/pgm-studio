@@ -123,7 +123,7 @@ canvas layer can then reuse or test it.
 | `bridge/live-feed.js` | the one debounced, sequence-guarded POST of a bridge's document to a route, answering only the latest request, and the one `refusalText` that reads the sentence out of a refusal envelope |
 | `bridge/sketch-undo.js` | what a step back in one sketch phase takes back: the layout cut into parts by the phase that owns each, the step between two readings, and the step back that restores its own phase's parts and another's only where nothing has changed it since |
 | `bridge/iso-preview.js` | the 3-D preview the sketch bridge drives: enter, the mesh kept against the document it came from, rebuild on demand, rotate, layer hiding, and the two reasons it cannot run |
-| `bridge/house-iso-bridge.js` | the library's 3-D building: an `IsoScene` on a wrap with no canvas under it (§6) |
+| `bridge/turnable-view-bridge.js` | the library editors' 3-D view of a building, tree or boulder: an `IsoScene` on a wrap with no canvas under it (§6) |
 | `canvas/canvas-base.js` | the shared pan/zoom/drag machinery (§3) |
 | `canvas/world-canvas.js` | the world engine every Configure canvas step mounts (§1) |
 | `canvas/sketch-canvas.js`, `sideview-canvas.js` | the sketch surface, the depth cross-section (both painted; the first hybrid, the second painted throughout) |
@@ -320,7 +320,7 @@ label elements per mousemove — and only decisions cross to C# (`OnCanvasSelect
 `OnGroupSelected`, …).
 
 `world-bridge` mounts `WorldCanvas`, `sketch-bridge` `SketchCanvas`, `sideview-bridge` `SideviewCanvas`,
-`scan-bridge` the non-interactive `ConfigureRenderer`, and `house-iso-bridge` an `IsoScene` with no canvas
+`scan-bridge` the non-interactive `ConfigureRenderer`, and `turnable-view-bridge` an `IsoScene` with no canvas
 under it (below). `fetch-json.js` is the shared no-store fetch `world-bridge` and `scan-bridge` import. The
 bridges look repetitive but are not: each owns different document semantics. `sketch-bridge` is the one that
 imports the invoke wrapper `fire.js`, `live-feed.js` and `iso-preview.js`; each is a module of its own, so each
@@ -353,12 +353,12 @@ that changes the document, and one wrapper makes each an undo step of the phase 
 verb that only reads the document stays out of it, and so does `load`, which opens a document rather than editing
 one. A new verb that writes the document is added to the list, or it is neither undoable nor refused read-only.
 
-**`house-iso-bridge` is the one with no canvas under it.** The library's editors draw a building in 3-D, and
+**`turnable-view-bridge` is the one with no canvas under it.** The library's editors draw a draft in 3-D, and
 nothing is drawn in 2-D on that surface, so it takes neither a `CanvasBase` nor a document: `mount(wrapEl)`
 gives an `IsoScene` the wrap outright and answers a handle of `draw`/`show`/`hide`/`rotate`/`dispose`, or
 **null** where WebGL cannot run — which is what lets the editor say so instead of showing an empty box. It
-does not fetch either. A house is small enough that the world rides on the preview response the editor
-already asks for, so `draw` takes the payload rather than a route, and the mesh is kept against it so
+does not fetch either. A draft is small enough that its blocks ride on the preview response the editor
+already asks for, so `draw` takes the payload rather than a route, counts its courses from the lowest one drawn so the thing rests on its shadow, and the mesh is kept against it so
 turning and resizing re-render rather than re-mesh.
 
 **A layer switch seeds group identity from the layer it is switching to.** `sketch-bridge` keeps one live
@@ -427,7 +427,7 @@ canvas are mounted whole by the harness below, and `canvas-dispose.test.js` moun
 `canvas-base` under a stub. The studio modules the tests never import at all are the world canvas and its
 `world-draw`, `world-edit` and `select` controllers, `static-renderer` and `configure-renderer`, every bridge but
 the sketch's and the three modules it imports (`world-bridge`, `sideview-bridge`, `scan-bridge`,
-`house-iso-bridge`, `fetch-json`), `iso-webgl`, `keys-overlay`, `panel-resize` and `studio.js`. Note that
+`turnable-view-bridge`, `fetch-json`), `iso-webgl`, `keys-overlay`, `panel-resize` and `studio.js`. Note that
 `node --test --experimental-test-coverage` reports such files as *absent*, not as zero, so the report reads healthier than the tree is.
 
 This is a coherent split rather than neglect: pure logic is tested, DOM-bound code is not. The painted

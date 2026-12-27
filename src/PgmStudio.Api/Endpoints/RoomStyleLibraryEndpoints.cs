@@ -12,25 +12,6 @@ using PgmStudio.Build.Houses;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>The <c>?format=png&amp;view=…</c> half the two room-style previews share, over
-/// <see cref="PngAnswer"/> — written once because both endpoints answer the same picture from a style they
-/// reached two different ways.</summary>
-internal static class StylePngAnswer
-{
-    /// <summary>Answer the request as a PNG if one was asked for, and say whether it did. A view name the
-    /// preview cannot raster is a 400 naming the ones it can, the same contract the terrain previews keep.
-    /// </summary>
-    public static async Task<bool> SendStylePngAsync<TEndpoint>(
-        this TEndpoint endpoint, HouseStyle style, CancellationToken ct)
-        where TEndpoint : IEndpoint
-    {
-        var footprint = endpoint.HttpContext.Footprint();
-        var part = endpoint.HttpContext.Part();
-        return await PngAnswer.AnsweredAsync(endpoint.HttpContext, RoomStylePreview.PngViews,
-            (view, scale) => RoomStylePreview.Png(style, view, scale, footprint, part), ct);
-    }
-}
-
 /// <summary>The sample footprint a house preview is drawn on, off the request. A style states nothing about
 /// the rectangle it is stamped over and a ridge follows that rectangle, so the proportion is the caller's to
 /// pick; a word outside the set folds onto the default rather than refusing, since a picture is how a style
@@ -244,12 +225,11 @@ public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibra
 /// any of it. What the editor re-renders as bands are bound and knobs are turned.</summary>
 [Operation(Area.Library, "Preview a draft room style without saving it")]
 public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
-    : Endpoint<RoomStyleSaveRequest, RoomStylePreviewDto>
+    : Endpoint<RoomStyleSaveRequest, TurnablePreviewDto>
 {
     public override void Configure()
     {
         Post("/room-styles/preview");
-        Description(b => b.AlsoPng(RoomStylePreview.PngViews));
     }
 
     public override async Task HandleAsync(RoomStyleSaveRequest req, CancellationToken ct)
@@ -258,8 +238,7 @@ public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
         var findings = RoomStyleLibrary.PaintFaults(req.Paint, out var unread).And(StylePaintFields.Check(style));
         Complaints.Unread(HttpContext, unread);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
-        if (await this.SendStylePngAsync(style, ct)) return;
-        await Send.OkAsync(RoomStylePreview.Views(style, footprint: HttpContext.Footprint(), part: HttpContext.Part()), ct);
+        await Send.OkAsync(RoomStylePreview.Turnable(style, footprint: HttpContext.Footprint(), part: HttpContext.Part()), ct);
     }
 }
 
@@ -275,33 +254,6 @@ public sealed class RoomStyleJsonEndpoint(RoomStyleLibrary library) : EndpointWi
         var style = await library.ComposeAsync(Route<long>("id"), ct);
         if (style is null) { await Refusals.NotFoundAsync(HttpContext, "house", ct); return; }
         await Send.OkAsync(new StyleJsonDto(HouseStyleJson.Serialize(style)), ct);
-    }
-}
-
-/// <summary>POST /api/room-styles/preview-snapshot — body is a serialized <c>HouseStyle</c>; returns the shell
-/// it stamps. What a map's <b>bound</b> style is previewed through: the binding is a snapshot rather than a
-/// library id, so the picture has to come from the snapshot too — reading the library row
-/// would show what that row looks like now, which is exactly the drift the snapshot exists to prevent.</summary>
-[Operation(Area.Library, "Preview a house style snapshot")]
-public sealed class RoomStyleSnapshotPreviewEndpoint : EndpointWithoutRequest<RoomStylePreviewDto>
-{
-    public override void Configure()
-    {
-        Post("/room-styles/preview-snapshot");
-        Description(b => b.Accepts<HouseStyle>("application/json").AlsoPng(RoomStylePreview.PngViews));
-    }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var json = await RawBody.ReadAsync(HttpContext, ct);
-        try
-        {
-            var style = HouseStyleJson.Deserialize(json, out var unread);
-            Complaints.Unread(HttpContext, unread);
-            if (await this.SendStylePngAsync(style, ct)) return;
-            await Send.OkAsync(RoomStylePreview.Views(style, footprint: HttpContext.Footprint(), part: HttpContext.Part()), ct);
-        }
-        catch (JsonException ex) { await Refusals.UnreadableAsync(HttpContext, "invalid room style JSON", ex, ct); }
     }
 }
 

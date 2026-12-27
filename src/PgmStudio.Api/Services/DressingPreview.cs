@@ -14,7 +14,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 
@@ -25,10 +24,7 @@ public static class DressingPreview
     private const int GroundTop = 8;      // the sample's first air course
     private const int SkyCourses = 40;    // how far above the ground anything could reach
     private const int GroundShown = 3;    // courses of ground under the props, so they read as seated on it
-    private const int SkyMargin = 2;      // courses of clear air above the tallest thing, so it is not cropped
 
-    /// <summary>The lowest course a side view draws — a little ground under the props, so they read as seated
-    /// on it rather than floating. Shared by every view, which is what puts every card's floor on one line.</summary>
     private const int GroundFrom = GroundTop - GroundShown;
 
     /// <summary>How far in from the sample's border the ground begins. The painter reads a footprint's
@@ -37,15 +33,6 @@ public static class DressingPreview
     /// from above it framed every picture in rim, and from the side it was the entire front face, walling off
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
-
-    /// <summary>A placed prop from the side on a sample patch, as the SVG of a card without textures.</summary>
-    public static string Section(PlacedProp prop, TerrainTheme theme, int cell)
-    {
-        var span = SpanFor(prop);
-        var (world, _, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
-        var view = FromTheSide(world, ground);
-        return SectionSvg(view, TopCourse(view), cell);
-    }
 
     /// <summary>A placed prop as the volume it stands as, for a picture that looks at it from outside: the
     /// dressed sample patch and the box round whatever the pass put above the ground — the prop with a
@@ -81,27 +68,28 @@ public static class DressingPreview
     /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
 
-    /// <summary>The boulder forms at card size, each an actual rock, under the names the library's seeded
+    /// <summary>The boulder forms as picker cards, each an actual rock, under the names the library's seeded
     /// boulders carry.</summary>
-    public static IReadOnlyList<PropOptionDto> BoulderFormCards(BoulderProp template, TerrainTheme theme, int cell = 3)
-        => SectionCards(theme, cell, [.. Enum.GetValues<BoulderForm>().Select(form => (
-            Key: form.ToString().ToLowerInvariant(),
-            Label: BoulderFormLabels[form],
-            Prop: (PlacedProp)(template with { Style = template.Style with { Form = form } }),
-            Defaults: (string?)null))]);
+    public static IReadOnlyList<PropOptionDto> BoulderFormCards(BoulderProp template, PictureSprites sprites)
+        => [.. Enum.GetValues<BoulderForm>().Select(form => Card(form.ToString().ToLowerInvariant(), BoulderFormLabels[form],
+            template with { Style = template.Style with { Form = form } }, sprites, null))];
 
-    /// <summary>Every vanilla species, built at card size — so a picker cannot name a tree the pass could not
-    /// build. The card carries the proportions it drew, so picking a species takes its natural height and the
-    /// client never has to keep a second copy of the species table.</summary>
-    public static IReadOnlyList<PropOptionDto> SpeciesCards(TerrainTheme theme, int cell = 2)
-        => SectionCards(theme, cell, [.. DressingPalette.Species.Select(species => (
-            Key: species.Name,
-            Label: species.Name,
-            Prop: (PlacedProp)new TreeProp { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } },
-            Defaults: (string?)new JsonObject
-            {
-                ["species"] = species.Name, ["height"] = species.Height,
-            }.ToJsonString()))]);
+    /// <summary>Every vanilla species as a picker card, with the proportions it was drawn at.</summary>
+    public static IReadOnlyList<PropOptionDto> SpeciesCards(PictureSprites sprites)
+        => [.. DressingPalette.Species.Select(species => Card(species.Name, species.Name,
+            new TreeProp { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } }, sprites,
+            new JsonObject { ["species"] = species.Name, ["height"] = species.Height }.ToJsonString()))];
+
+    private static PropOptionDto Card(string key, string label, PlacedProp prop, PictureSprites sprites, string? defaults)
+        => new(key, label, StructureCard.Stage("prop-option", $"{key}\n{defaults}\n{DressingJson.SerializeProp(prop)}\n{Told(prop)}", sprites,
+            () => Standing(prop, GrassGround), scale: 1), defaults);
+
+    private static string? Told(PlacedProp prop) => prop switch
+    {
+        TreeProp tree => DressingJson.SerializeStyle(tree.Style),
+        BoulderProp boulder => DressingJson.SerializeStyle(boulder.Style),
+        _ => null,
+    };
 
     private static readonly IReadOnlyDictionary<BoulderForm, string> BoulderFormLabels = new Dictionary<BoulderForm, string>
     {
@@ -124,51 +112,6 @@ public static class DressingPreview
         BoulderProp boulder => Math.Max(16, (int)(boulder.Style.Reach * 5)),
         _ => Span,
     };
-
-    private static SideViewProjection FromTheSide(VoxelWorld world, ColumnRect ground) =>
-        BlockSideView.Project(world, ground.MinX, ground.LastX, ground.MinZ, ground.LastZ, GroundFrom, GroundTop + SkyCourses);
-
-    private static CellRaster Above(VoxelWorld world, ColumnRect shown, int cell) => new(shown.Width, shown.Depth, cell, (across, down) =>
-    {
-        var (x, z) = new Column(across, down).Shifted(shown.MinX, shown.MinZ);
-        return BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
-    });
-
-    /// <summary>A set of options drawn from the side — the view a rock's burial and a tree's silhouette need.
-    ///
-    /// <para>Every card in a set is drawn on <b>one</b> patch, cropped to the <b>same</b> courses: the widest
-    /// option sizes the sample, the tallest decides the top and the ground decides the bottom, so the cards sit
-    /// in one grid with their floors on one line and their heights honestly compared. Cropping each to its own
-    /// content is what made a spruce and an acacia look the same size on two cards whose floors were nowhere
-    /// near each other. Sizing the patch to the set is what keeps a two-block rock from being four pixels in a
-    /// sample cut for a tree.</para></summary>
-    private static IReadOnlyList<PropOptionDto> SectionCards(
-        TerrainTheme theme, int cell, IReadOnlyList<(string Key, string Label, PlacedProp Prop, string? Defaults)> options)
-    {
-        var span = options.Max(option => SpanFor(option.Prop));
-        var views = options
-            .Select(option => Dressed([Centred(option.Prop, span / 2, span / 2)], theme, span))
-            .Select(sample => FromTheSide(sample.World, sample.Ground))
-            .ToList();
-
-        var top = views.Max(TopCourse);
-        return [.. options.Select((option, at) =>
-            new PropOptionDto(option.Key, option.Label, SectionSvg(views[at], top, cell), option.Defaults))];
-    }
-
-    /// <summary>One side view as an SVG, drawn top course down. The raster's rows run down and a course runs
-    /// up, which is the one flip in the whole view.</summary>
-    private static string SectionSvg(SideViewProjection view, int top, int cell)
-        => SectionRaster(view, top, cell).Svg();
-
-    private static CellRaster SectionRaster(SideViewProjection view, int top, int cell)
-        => new(view.Columns, top - GroundFrom + 1, cell, (column, screenRow) =>
-            view.At(view.FromX + column, top - screenRow) is { } block
-                ? Blocks.Hex(block.Id, block.Data, block.Depth)
-                : null);
-
-    /// <summary>The course a view is cropped at: a little clear air above the tallest thing it carries.</summary>
-    private static int TopCourse(SideViewProjection view) => (view.Highest() ?? GroundTop) + SkyMargin;
 
     /// <summary>The prop moved so its own middle sits at (<paramref name="x"/>, <paramref name="z"/>) — a card
     /// shows the prop, not the corner of the map it was placed in — and onto the sample's one ground, which has

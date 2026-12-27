@@ -29,5 +29,4 @@ src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Face	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Plant	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Settled	2
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	2
-src/PgmStudio.Render/Grid/BlockSideView.cs	BlockSideView.Project	1
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Paint	4

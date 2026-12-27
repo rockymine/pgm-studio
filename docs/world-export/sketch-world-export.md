@@ -237,6 +237,13 @@ for. `format=json` answers them in the shape of the record file. `format=png` dr
 last step that touched a block giving its colour, with a legend naming each colour and the blocks its steps list.
 A block those steps lay and then take away is not drawn.
 
+**The question takes masks.** `masks` is the list of a paint rule, as JSON, and only the blocks every mask holds for
+are in the answer. A mask looks right after a step that laid or painted, right before one that removed, and at the end
+of `to` for `did=stands`, which counts what the steps asked still hold. Depth and slope come from the ground of the
+column at that moment. Add `{"kind":"depth","to":1}` to a paint rule tried as a question only where the rule itself
+speaks of the top, since a shore under a deck is lost by it. The answer names the three
+most frequent blocks of each step, and a picture of `stands` draws them in their colours on white ground.
+
 ---
 
 ## 1. Terrain

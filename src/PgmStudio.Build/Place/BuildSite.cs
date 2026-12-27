@@ -88,71 +88,25 @@ public sealed class BuildSite
     /// <summary>What the masks of a piece look at here.</summary>
     public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf, Stands);
 
-    /// <summary>Which columns hold what <paramref name="named"/> names, seen from <paramref name="seen"/>.</summary>
-    /// <param name="named">A word of <see cref="ThingWords"/>, an id or a recipe.</param>
-    /// <param name="parts">Parts of a house or hall, or null for all.</param>
-    /// <param name="seen">The courses asked.</param>
+    /// <summary>Which columns hold what a word names, by <see cref="PiecePlaces.Stands"/>.</summary>
     public Func<Column, (bool Holds, PieceId? Piece)> Stands(string named, IReadOnlyList<string>? parts, CourseSet seen)
     {
         var regions = Array.IndexOf(PlayRegions.All, named) >= 0
             ? DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures, Terrain.SurfaceTop.Keys, Ground,
                 DressingScope.Over(Log, Terrain.Ground, PieceKinds.Object))
             : null;
-        var space = new Space(Log, World, Regions: regions);
-        return parts is null ? space.Holding(Other.Called(named), seen) : space.Holding(PlacesOf(named, parts), seen);
+        return PiecePlaces.Stands(Log, World, regions, Enclosures, Map.Options.StackWater, named, parts, seen);
     }
 
-    /// <summary>The blocks of an id or a word, on every image.</summary>
-    /// <param name="id">An id, or a kind or use.</param>
-    /// <param name="parts">Parts of a house or hall, or null for all.</param>
-    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)
-    {
-        var places = new Dictionary<Column, CourseSet>();
-        if (id == PieceKinds.House)
-        {
-            foreach (var house in Log.Pieces.Where(piece => piece.Id.Kind == PieceKinds.House))
-                foreach (var (cell, courses) in OwnedBy(house.Id, parts)) places[cell] = places.GetValueOrDefault(cell).Union(courses);
-            return places;
-        }
-        if (Houses(id).ToList() is { Count: > 0 } houses)
-        {
-            foreach (var house in houses)
-                foreach (var (cell, courses) in OwnedBy(house.Id, parts)) places[cell] = places.GetValueOrDefault(cell).Union(courses);
-            return places;
-        }
-        void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
-        var halls = Enclosures.Where(hall => hall.Id == id || hall.Shapes.Contains(id)).ToList();
-        if (halls.Count > 0)
-            foreach (var (cell, courses) in halls.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
-                Add(cell, courses.Intersect(RuledGround.HallGroundAt(this, cell)));
-        if (halls.Count > 0 && parts is not null) return places;
-        var listed = ThingWords.Listed(id);
-        foreach (var step in Log.Steps.Where(step => listed ? Log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in (step.Piece.Kind == PieceKinds.Path ? step.Coloured : step.Laid.Concat(step.Removed)).Where(part => part.Name != StampParts.Bed))
-                foreach (var (cell, courses) in part.Columns) Add(cell, courses);
-        foreach (var step in Log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
-            foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
-        if (Map.Options.StackWater?.Columns is { } stack)
-            foreach (var (cell, courses) in Log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))
-                if (stack.GetValueOrDefault(cell).Body == id) Add(cell, courses);
-        return places;
-    }
+    /// <summary>The blocks an id names, by <see cref="PiecePlaces.Of"/>.</summary>
+    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null) =>
+        PiecePlaces.Of(Log, Enclosures, Map.Options.StackWater, id, parts);
 
-    /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included, or every house for the kind.</summary>
-    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp
-        && piece.Id.Unit == id);
+    /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included.</summary>
+    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp && piece.Id.Unit == id);
 
-    /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>
-    public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts)
-    {
-        if (parts is null) return Log.BlocksOf(house);
-        var owned = new Dictionary<Column, CourseSet>();
-        foreach (var part in parts)
-            foreach (var (cell, courses) in Log.BlocksOf(house, $"{StampParts.House}/{part}")) owned[cell] = owned.GetValueOrDefault(cell).Union(courses);
-        return owned;
-    }
-
-    private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
+    /// <summary>A house's blocks, by <see cref="PiecePlaces.OwnedBy"/>.</summary>
+    public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts) => PiecePlaces.OwnedBy(Log, house, parts);
 
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));

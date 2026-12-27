@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using FastEndpoints;
 using PgmStudio.Api.Services;
@@ -90,8 +91,12 @@ public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifact
         }
         if (stated.Node is not null)
         {
-            HouseStyleJson.Deserialize(body, out var unread);
-            Complaints.Unread(HttpContext, unread);
+            try
+            {
+                HouseStyleJson.Deserialize(body, out var unread);
+                Complaints.Unread(HttpContext, unread);
+            }
+            catch (JsonException ex) { await Refusals.UnreadableAsync(HttpContext, "malformed room style", ex, ct); return; }
         }
 
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);

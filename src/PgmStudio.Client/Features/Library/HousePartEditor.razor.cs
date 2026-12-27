@@ -39,7 +39,7 @@ public partial class HousePartEditor
     private string draftName = "";
     private string selected = KnobsPart;
     private string? note;
-    private RoomStylePreviewDto? preview;
+    private TurnablePreviewDto? preview;
 
     /// <summary>The stacked piece the outline has picked, or null when it has picked something else.</summary>
     private RoomPartInfo? Stacked => Part.Stacked.FirstOrDefault(piece => piece.Id == selected);
@@ -167,12 +167,6 @@ public partial class HousePartEditor
 
     private void Pick(string part) => selected = part;
 
-    /// <summary>Which picture is showing. The isometric and the three cuts answer different questions, so
-    /// asking for one alone is the only way to read it at the size the stage can give it.</summary>
-    private string view = HouseViews.All;
-
-    private void SetView(string picked) => view = picked;
-
     /// <summary>The sample the preview is drawn on. It changes what the picture is taken over and nothing
     /// about what would be saved.</summary>
     private string footprint = HouseFootprints.Default;
@@ -272,7 +266,7 @@ public partial class HousePartEditor
     protected override async Task Preview()
     {
         preview = Draft() is { } draft
-            ? await Library.DraftPreviewAsync<RoomStylePreviewDto>(Part.Kind, draft, footprint)
+            ? await Library.DraftPreviewAsync<TurnablePreviewDto>(Part.Kind, draft, footprint)
             : null;
         StateHasChanged();
     }

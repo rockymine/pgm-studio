@@ -103,24 +103,23 @@ public sealed class TreeStyleUpdateEndpoint(PropStyleStore store) : Endpoint<Tre
 }
 
 [Operation(Area.Library, "Preview a draft tree style without saving it")]
-public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures)
-    : PropDraftPreviewEndpoint<TreeStyleSaveRequest>(textures, PropStyleLibrary.CardOf)
+public sealed class TreeStyleDraftPreviewEndpoint()
+    : PropDraftPreviewEndpoint<TreeStyleSaveRequest>(PropStyleLibrary.Turnable)
 {
     public override void Configure() { Post("/tree-styles/preview"); }
 }
 
-/// <summary>Answers the card of a prop style as posted, storing nothing.</summary>
-/// <param name="textures">Where the sprites come from.</param>
-/// <param name="card">What draws the card of a draft.</param>
+/// <summary>Answers a prop style as posted as blocks to turn, storing nothing.</summary>
+/// <param name="turnable">What stamps the draft.</param>
 /// <param name="check">What a draft is refused for; absent, nothing.</param>
 public abstract class PropDraftPreviewEndpoint<TDraft>(
-    BlockTextureStore textures, Func<TDraft, PictureSprites, string> card, Func<TDraft, Findings>? check = null)
-    : Endpoint<TDraft, StyleCardDto> where TDraft : notnull
+    Func<TDraft, TurnablePreviewDto> turnable, Func<TDraft, Findings>? check = null)
+    : Endpoint<TDraft, TurnablePreviewDto> where TDraft : notnull
 {
     public override async Task HandleAsync(TDraft req, CancellationToken ct)
     {
         if (await Refusals.StopAsync(HttpContext, 400, "invalid draft", check?.Invoke(req) ?? Findings.None, ct)) return;
-        await Send.OkAsync(new StyleCardDto(card(req, await textures.ForPicturesAsync(ct))), ct);
+        await Send.OkAsync(turnable(req), ct);
     }
 }
 
@@ -221,8 +220,8 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
 }
 
 [Operation(Area.Library, "Preview a draft boulder style without saving it")]
-public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures)
-    : PropDraftPreviewEndpoint<BoulderStyleSaveRequest>(textures, PropStyleLibrary.CardOf, PropStyleLibrary.Check)
+public sealed class BoulderStyleDraftPreviewEndpoint()
+    : PropDraftPreviewEndpoint<BoulderStyleSaveRequest>(PropStyleLibrary.Turnable, PropStyleLibrary.Check)
 {
     public override void Configure() { Post("/boulder-styles/preview"); }
 }

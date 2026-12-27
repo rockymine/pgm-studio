@@ -138,27 +138,25 @@ public sealed class RuledGround
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth)
     {
-        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, GroundAt(site, cell), over) : null;
+        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, GroundAt(site.Log, cell), over) : null;
     }
 
-    private static CourseSet GroundAt(BuildSite site, Column cell) => Held(site, cell, Kinds);
+    /// <summary>The courses of a column the ground holds, a drawn object left out.</summary>
+    public static CourseSet GroundAt(WorldProvenance log, Column cell) => Held(log, cell, Kinds);
 
     /// <summary>A column's ground with what a hall laid of its own, such as a tread.</summary>
-    internal static CourseSet HallGroundAt(BuildSite site, Column cell) => Held(site, cell, HallKinds);
+    internal static CourseSet HallGroundAt(WorldProvenance log, Column cell) => Held(log, cell, HallKinds);
 
-    private static CourseSet Held(BuildSite site, Column cell, string[] kinds) =>
-        site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(kinds, held.Piece.Kind) >= 0)
+    private static CourseSet Held(WorldProvenance log, Column cell, string[] kinds) =>
+        log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth, CourseSet ground, int over)
     {
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
-        PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint or PieceKinds.Path } paint ? paint : null;
-        bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
-        if (ground.IsEmpty) return null;
-        var top = Math.Min(ground.Highest, over - 1);
-        while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
-        if (top < 1 || At(top).Id == Blocks.Bedrock) return null;
+        PieceId? PaintAt(int y) => PaintOf(site.Log, cell, y);
+        bool Stands(int y) => Shows(site.World, site.Log, cell, y);
+        if (TopOf(site.World, site.Log, cell, ground, over) is not { } top) return null;
 
         var (courses, own) = (default(CourseSet), default(CourseSet));
         for (var y = top; y > Math.Max(0, top - depth); y--)
@@ -170,6 +168,26 @@ public sealed class RuledGround
         var image = ground.Intersect(CourseSet.Span(1, top)).Courses().Reverse().Select(PaintAt).FirstOrDefault(paint => paint is not null)?.Image ?? 0;
         return new RuledColumn(top, top + 1 >= VoxelWorld.MaxHeight || !At(top + 1).Is(BlockTag.Full), courses, own, image);
     }
+
+    /// <summary>The top course of a column's ground, or null where it has none.</summary>
+    /// <param name="world">The world the ground stands in.</param>
+    /// <param name="log">The log as it stands.</param>
+    /// <param name="cell">The column.</param>
+    /// <param name="ground">The courses the ground holds there.</param>
+    /// <param name="over">The first course the ground may not reach.</param>
+    public static int? TopOf(IBlockSource world, WorldProvenance log, Column cell, CourseSet ground, int over = VoxelWorld.MaxHeight)
+    {
+        if (ground.IsEmpty) return null;
+        var top = Math.Min(ground.Highest, over - 1);
+        while (top > 0 && !(ground.Contains(top) && Shows(world, log, cell, top))) top--;
+        return top < 1 || BlockRead.Of(world, cell.X, top, cell.Z).Id == Blocks.Bedrock ? null : top;
+    }
+
+    private static PieceId? PaintOf(WorldProvenance log, Column cell, int y) =>
+        log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint or PieceKinds.Path } paint ? paint : null;
+
+    private static bool Shows(IBlockSource world, WorldProvenance log, Column cell, int y) =>
+        BlockRead.Of(world, cell.X, y, cell.Z) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintOf(log, cell, y) is not null);
 
     private int SlopeAt(Column cell, int top)
     {
