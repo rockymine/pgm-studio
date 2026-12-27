@@ -135,8 +135,22 @@ public static class HeightDifference
     /// <summary>Along a line, the course a player stands in at each station less the one before (<see cref="StandingAlong"/>).</summary>
     public static IReadOnlyList<int?> Along(Space space, Subject subject, IReadOnlyList<Column> line)
     {
-        var standing = StandingAlong(space, subject, line);
+        var own = subject.BlocksIn(space.Record);
+        var standing = StandingAlong(space, subject, line).Select((here, station) =>
+            Deck(space, line[station], own.TryGetValue(line[station], out var courses) ? courses.Highest : null) is { } deck ? deck + 1 : here).ToList();
         return [.. standing.Select((here, station) => station > 0 ? here - standing[station - 1] : null)];
+    }
+
+    /// <summary>The top course of a walked bridge in a column, or null without one.</summary>
+    /// <param name="road">The road's course in the column, or null. A dry one with headroom is walked instead.</param>
+    internal static int? Deck(Space space, Column column, int? road)
+    {
+        var bridge = space.Record.StackAt(column.X, column.Z)
+            .Where(held => space.Record.Is(space.Record.WholePieceOf(held.Piece), StatedRecipes.Bridge))
+            .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
+        return bridge.IsEmpty || (road is { } under && bridge.Lowest - under - 1 >= Walk.Headroom && !Wet(under + 1)) ? null : bridge.Highest;
+
+        bool Wet(int course) => space.World is { } world && BlockRead.Of(world, column.X, course, column.Z).Is(BlockTag.Liquid);
     }
 
     /// <summary>The course over a column's ground and any floor laid into it, null without a surface.</summary>

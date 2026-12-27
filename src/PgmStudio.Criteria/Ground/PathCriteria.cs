@@ -25,13 +25,13 @@ public static class PathCriteria
         Limit.Most("blocks over a fluid", 0, MeasureUnit.Count, "blocks")) with
     {
         Against = PieceKinds.Fluid,
-        Fix = "Either lead the points of the road round the water, or state a bridge over it as an object.",
+        Fix = "Either lead the points of the road round the water, or state a bridge over it with the label bridge.",
     };
 
     /// <summary>What a road did not lay where another piece holds the place.</summary>
     public static readonly Criterion RoadLaidWhole = new("road laid whole", CriteriaGroups.Ground,
         "No floor, pad, house or object keeps a block of a road.", Roads, Withheld, null,
-        [Limit.Most("blocks kept by a piece", 0, MeasureUnit.Count, "blocks")]) { Against = Other.AnyOf(PieceKinds.All.Except(PieceKinds.Paved)) };
+        [Limit.Most("blocks kept by a piece", 0, MeasureUnit.Count, "blocks")]) { Against = Other.AnyOf([.. PieceKinds.All.Except(PieceKinds.Paved).Select(kind => Subject.Each(kind) with { Without = [StatedRecipes.Bridge] })]) };
 
     /// <summary>A road keeps most of its stated width where something stands on it.</summary>
     public static readonly Criterion RoadKeepsWidth = Criterion.Complaint("road keeps its width", CriteriaGroups.Ground,

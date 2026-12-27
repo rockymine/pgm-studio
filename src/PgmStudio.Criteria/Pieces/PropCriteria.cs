@@ -82,11 +82,11 @@ public static class PropCriteria
 
     /// <summary>A chest stands on no road.</summary>
     public static readonly Criterion PropOffPaving = Off("prop off paving", "A chest's foot stands in no column of a road.",
-        [PieceKinds.Chest], StampParts.Paving, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+        [PieceKinds.Chest], StampParts.Paving, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken).NotOfABridge();
 
     /// <summary>A tree or object stands back from a road.</summary>
     public static readonly Criterion PropBackFromRoad = Off("prop back from road", "The foot of a tree or object keeps the limit from a road.",
-        [PieceKinds.Tree, PieceKinds.Object], StampParts.Paving, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff);
+        [PieceKinds.Tree, PieceKinds.Object], StampParts.Paving, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff).NotOfABridge();
 
     /// <summary>A prop stands back from a house.</summary>
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
@@ -103,6 +103,8 @@ public static class PropCriteria
 
     /// <summary>Those a house is asked by the columns of its walls and eaves before it is laid.</summary>
     public static readonly IReadOnlyList<Criterion> OfHouseEaves = [PropOffFluid, PropOffChest, PropBackFromHouse];
+
+    private static Criterion NotOfABridge(this Criterion criterion) => criterion with { Subject = criterion.Subject with { Without = [StatedRecipes.Bridge] } };
 
     private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, Other against, string limit, int least, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.EachOf(kinds, StampParts.Foot), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
