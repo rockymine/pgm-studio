@@ -236,8 +236,9 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
 a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the
-first rule that refuses it, with its lines under the picture. A style and an id are asked with their own foot and
-height.
+first rule that refuses it, with whether the build declines or only complains and its lines under the picture. A kind
+wins over a style or an id of the same word. A style and an id are asked with their own foot and height, so only a
+house style takes `width` and `depth`, and `rise` is read for a kind alone.
 
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
 and is ground: five parts whose choice is made per column by whether that column is an edge — a rim on the

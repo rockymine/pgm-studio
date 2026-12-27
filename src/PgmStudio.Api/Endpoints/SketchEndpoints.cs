@@ -307,7 +307,8 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
         Post("/map/{slug}/sketch/placement");
         Description(b => b.Accepts<SketchLayout>("application/json").AlsoText().Refuses(400, 404, 422).Reads(
             new QueryWord("for", "What is asked about: a kind (tree, boulder, object, chest, house), a style of the layout's "
-                + "`dressing.styles` or the id of a prop. A style or an id is asked with its own foot and height.", Required: true),
+                + "`dressing.styles` or the id of a prop. A kind wins over a style or an id of the same word. A style or an id is asked with "
+                + "its own foot and height, so only a house style takes `width` and `depth`, and none takes `rise`.", Required: true),
             new QueryWord("width", $"The footprint across of a kind or house style, 1 to {PlacementQuestion.WidestFootprint}. Absent is 1.",
                 Min: 1, Max: PlacementQuestion.WidestFootprint),
             new QueryWord("depth", $"The footprint down, 1 to {PlacementQuestion.WidestFootprint}. Absent is `width`.",
@@ -333,6 +334,14 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
             return;
         }
 
+        var unread = PlacementQuestion.Unread(thing, Query<int?>("width", isRequired: false), Query<int?>("depth", isRequired: false), Query<int?>("rise", isRequired: false));
+        if (unread.Count > 0)
+        {
+            await Refusals.WriteAsync(HttpContext, 422, "a style or an id has its own foot and height",
+                [.. unread.Select(name => new Finding(RequestRules.Unreadable, $"the request's `{name}` is not read for '{word}', which has its own", Field: name))], ct);
+            return;
+        }
+
         var answer = PlacementQuestion.Ask(board.Built, board.LayoutJson, thing);
         if (TextAnswer.Wanted(HttpContext))
         {
@@ -342,7 +351,7 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
 
         await Send.OkAsync(new PlacementDto(
             PostedBounds.Of(answer.Board), answer.Board.Width, answer.Board.Depth, thing.Word, thing.Kind, answer.Rows, answer.Stands,
-            [.. answer.Lines.Select(line => new PlacementRefusalDto(line.Letter.ToString(), line.Rule, line.Columns,
+            [.. answer.Lines.Select(line => new PlacementRefusalDto(line.Letter.ToString(), line.Rule, line.Columns, line.Declines,
                 [.. line.Lines.Select(said => JsonSerializer.SerializeToElement(said))]))],
             answer.Unasked), ct);
     }

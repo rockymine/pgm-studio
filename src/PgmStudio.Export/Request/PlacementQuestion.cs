@@ -40,8 +40,9 @@ public static class PlacementQuestion
     /// <param name="Letter">The mark in the rows.</param>
     /// <param name="Rule">The rule's name, the same one a complaint has.</param>
     /// <param name="Columns">How many columns.</param>
+    /// <param name="Declines">Whether the build declines it there, not only complains.</param>
     /// <param name="Lines">The lines saying it, where any do.</param>
-    public sealed record Refusing(char Letter, string Rule, int Columns, IReadOnlyList<PlacementRuleJson> Lines);
+    public sealed record Refusing(char Letter, string Rule, int Columns, bool Declines, IReadOnlyList<PlacementRuleJson> Lines);
 
     /// <summary>The answer: a mark for every column, what the letters refuse and what was not asked.</summary>
     /// <param name="Board">The columns the rows cover.</param>
@@ -53,25 +54,39 @@ public static class PlacementQuestion
     public sealed record Answer(ColumnRect Board, Thing Thing, IReadOnlyList<string> Rows, int Stands,
         IReadOnlyList<Refusing> Lines, IReadOnlyList<Finding> Unasked);
 
-    /// <summary>The words <c>for</c> reads on a layout: the kinds, the styles and the ids.</summary>
+    /// <summary>The words <c>for</c> reads on a layout: kinds, styles and ids.</summary>
     public static IReadOnlyList<string> Words(DressingDoc doc) =>
     [
         .. KeptColumns.Kinds, .. doc.Styles.Where(style => KindOfStyle(style.Value) is not null).Select(style => style.Key),
         .. doc.Props.Where(prop => prop.Id.Length > 0 && KeptColumns.Kinds.Contains(PlacedProp.PieceOf(prop))).Select(prop => prop.Id),
     ];
 
-    /// <summary>What <paramref name="word"/> names on a layout: the id of a prop, else a style, else a kind; null for none.</summary>
+    /// <summary>What <paramref name="word"/> names on a layout: a kind, else the id of a prop, else a style; null for none.</summary>
     public static Thing? Named(DressingDoc doc, string word, int? width, int? depth, int? rise)
     {
         var across = Math.Clamp(width ?? 1, 1, WidestFootprint);
         var down = Math.Clamp(depth ?? width ?? 1, 1, WidestFootprint);
+        if (KeptColumns.Kinds.Contains(word))
+        {
+            var rises = rise ?? (word == PieceKinds.House ? RiseOf(new HouseStyle(), across, down) : word == PieceKinds.Chest ? 1 : 6);
+            return new Thing(word, word, null, null, across, down, Math.Clamp(rises, 1, MostRise));
+        }
         if (doc.Props.FirstOrDefault(prop => prop.Id == word && KeptColumns.Kinds.Contains(PlacedProp.PieceOf(prop))) is { } placed)
             return new Thing(word, PlacedProp.PieceOf(placed), placed, placed.Id, across, down, 0);
-        if (doc.Styles.TryGetValue(word, out var style) && KindOfStyle(style) is { } kind)
-            return new Thing(word, kind, PropOf(style), null, across, down, 0);
-        if (!KeptColumns.Kinds.Contains(word)) return null;
-        var rises = rise ?? (word == PieceKinds.House ? RiseOf(new HouseStyle(), across, down) : word == PieceKinds.Chest ? 1 : 6);
-        return new Thing(word, word, null, null, across, down, Math.Clamp(rises, 1, MostRise));
+        return doc.Styles.TryGetValue(word, out var style) && KindOfStyle(style) is { } kind
+            ? new Thing(word, kind, PropOf(style), null, across, down, 0) : null;
+    }
+
+    /// <summary>Those of <c>width</c>, <c>depth</c> and <c>rise</c> stated that <paramref name="thing"/> does not read.</summary>
+    public static IReadOnlyList<string> Unread(Thing thing, int? width, int? depth, int? rise)
+    {
+        if (thing.Prop is null) return [];
+        var sized = thing.Id is null && thing.Kind == PieceKinds.House;
+        List<string> unread = [];
+        if (width is not null && !sized) unread.Add("width");
+        if (depth is not null && !sized) unread.Add("depth");
+        if (rise is not null) unread.Add("rise");
+        return unread;
     }
 
     /// <summary>The courses a house laid on empty ground rises; <see cref="SiteLevel.Limit"/> where its walls leave no room inside.</summary>
@@ -103,7 +118,7 @@ public static class PlacementQuestion
             var column = new Column(board.MinX + across, board.MinZ + row);
             return !ground.ContainsKey(column) ? ' ' : refusals.TryGetValue(column, out var stop) ? letters[stop.Name] : May[0];
         })])).ToList();
-        var lines = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(),
+        var lines = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(), Declines(group.Key),
             [.. PlacementRules.All.Where(line => line.Id == group.Key)])).ToList();
         return new Answer(board, thing, rows, ground.Count - refusals.Count, lines, Unasked(thing));
     }
@@ -121,19 +136,28 @@ public static class PlacementQuestion
         text.Append($"stands {answer.Stands}\n");
         foreach (var line in answer.Lines)
         {
-            text.Append($"{line.Letter}  {line.Rule}  {Wording.Count(line.Columns, "column")}\n");
+            text.Append($"{line.Letter}  {line.Rule}  {Wording.Count(line.Columns, "column")}, {(line.Declines ? "declines" : "complains")}\n");
             foreach (var said in line.Lines) text.Append($"     {JsonSerializer.Serialize(said)}\n");
         }
         foreach (var finding in answer.Unasked) text.Append($"{finding.Line}\n");
         return text.ToString();
     }
 
+    private static bool Declines(string rule) =>
+        CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Name == rule) is not { } named
+        || (named.Verdict == Severity.Decline && (named.Alias is null || RulePolicy.Enforces(named.Alias)));
+
     private static IReadOnlyList<Finding> Unasked(Thing thing)
     {
-        string[] still = thing.Kind == PieceKinds.House ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround]
-            : thing.Kind == PieceKinds.Tree ? [LossCriteria.OfProps[0].Alias ?? LossCriteria.OfProps[0].Name] : [];
-        List<string> unasked = [.. still.Select(RuleNames.NameOf)];
-        return unasked.Count == 0 ? [] : [Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", unasked)}", unasked)];
+        string[] still = thing.Kind switch
+        {
+            PieceKinds.House => [.. new[] { DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround }.Select(RuleNames.NameOf)],
+            PieceKinds.Tree => [.. new[] { LossCriteria.TreeKeepsItsTrunk, LossCriteria.TrunkOverGround, LossCriteria.TreeKeepsItsCrown, LossCriteria.TreeKeepsItsFoot }.Select(criterion => criterion.Name)],
+            PieceKinds.Boulder or PieceKinds.Object => [LossCriteria.PropKeepsItsBlocks.Name],
+            _ => [],
+        };
+        return still.Length == 0 ? []
+            : [Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", still)}, and a thing placed there can push out one placed later", still)];
     }
 
     private static IReadOnlyDictionary<string, Columns> RegionsFor(BuiltWorld built, WorldProvenance record, Thing thing)
@@ -169,6 +193,7 @@ public static class PlacementQuestion
         private readonly Dictionary<int, Func<Column, int?, Criterion?>> stops = [];
         private readonly Dictionary<object, Form> forms = [];
         private Dictionary<Column, CourseSet>? trees;
+        private int? houseRise;
 
         private IReadOnlyDictionary<Column, int> Ground => space.Surface!;
 
@@ -182,6 +207,9 @@ public static class PlacementQuestion
             var form = FormFor(column);
             var aloft = thing.Prop is IPointPlacement { Course: not null };
             var copies = Frames(column).Select(frame => Copy(form, frame, aloft)).ToList();
+            var chestAt = thing.Prop is ChestProp { Course: { } course } ? course : (int?)null;
+            if (chestAt is { } under && copies.Any(copy => copy.Blocks.Keys.Any(cell => space.Record.BlockAt(cell.X, under - 1, cell.Z) is null)))
+                return ChestCriteria.ChestOnABlock;
             for (var at = 0; at < copies.Count; at++)
             {
                 var (foot, from, top, blocks) = copies[at];
@@ -192,6 +220,8 @@ public static class PlacementQuestion
                 if (thing.Kind == PieceKinds.Tree && thing.Prop is not null && Touches(blocks, copies.Where((_, other) => other != at).Select(other => other.Blocks)))
                     return TreeCriteria.TreesApart;
             }
+            if (chestAt is { } taken && copies.Any(copy => copy.Blocks.Keys.Any(cell => space.Record.BlockAt(cell.X, taken, cell.Z) is not null)))
+                return LossCriteria.ChestInAFreePlace;
             return thing.Kind == PieceKinds.Tree && copies.Any(copy => !OnSoil(copy.Foot)) ? TreeCriteria.TreeOnSoil : null;
         }
 
@@ -214,8 +244,7 @@ public static class PlacementQuestion
             var plans = Frames(column, plan).ToList();
             var walls = plans.Select(at => at.Cells.Select(cell => (Column)cell).ToList()).ToList();
             var lowest = walls.SelectMany(cells => cells).Where(Ground.ContainsKey).Select(cell => Ground[cell]).DefaultIfEmpty(Placer.NoGround).Min();
-            var rise = thing.Prop is null ? thing.Rise : RiseOf(style, plan.Bounds.Width, plan.Bounds.Depth);
-            var stop = StopsFor(Math.Max(1, rise));
+            var rise = houseRise ??= thing.Prop is null ? thing.Rise : RiseOf(style, plan.Bounds.Width, plan.Bounds.Depth);
             foreach (var cells in walls)
             {
                 if (cells.Any(cell => !Ground.ContainsKey(cell))) return PropCriteria.PropOverGround;
