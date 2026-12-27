@@ -158,6 +158,19 @@ public sealed class MapPlacementLineTests
         await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("apart from oaks");
     }
 
+    [Test]
+    public async Task A_line_on_parts_is_named_unasked_by_the_placement_question()
+    {
+        const string line = """{"id":"crown high up","for":["oak"],"parts":["crown"],"masks":[{"kind":"height","from":40}]}""";
+        var map = With(Tree("oak", 12, 0), line);
+        var projected = ProjectedLayout.Of(map, new MapIntent());
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "oak", null, null, null)!;
+
+        var answer = PlacementQuestion.Ask(Built(map), projected, thing);
+
+        await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("crown high up");
+    }
+
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
 
     private static string With(string prop, params string[] lines)

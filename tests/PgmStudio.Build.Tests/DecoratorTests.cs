@@ -712,6 +712,63 @@ public sealed class DecoratorTests
         foreach (var finding in found) await Assert.That(finding.Message).Contains("0 of ");
     }
 
+    [Test]
+    public async Task A_line_on_a_houses_roof_counts_the_roofs_own_blocks_and_refuses_it()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [LevelHouse("h", 10)]) with
+        {
+            Lines = [new PlacementRuleJson { Id = "low roof", For = [PieceKinds.House], Parts = [StampParts.Roof],
+                Masks = [new PaintMaskJson { Kind = MaskKinds.Height, To = 2 }] }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Houses).IsEqualTo(0);
+        await Assert.That(report.Declines.Single(finding => finding.Name == "low roof").Message).Contains("blocks pass");
+    }
+
+    [Test]
+    public async Task A_line_on_what_a_house_may_lose_refuses_the_second_of_two_that_overlap()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        var context = Context(top, [LevelHouse("h", 10), LevelHouse("i", 15)]) with
+        {
+            Lines =
+            [
+                new PlacementRuleJson { Id = "walls kept", For = [PieceKinds.House], Parts = [StampParts.Wall],
+                    Masks = [new PaintMaskJson { Kind = MaskKinds.Blocks, Of = ThingWords.OtherPieces, Not = true }] },
+                .. new[] { "prop back from house" }.Select(keep => new PlacementRuleJson { Id = keep, For = [PieceKinds.House] }),
+            ],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Houses).IsEqualTo(1);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "walls kept")).IsTrue();
+    }
+
+    [Test]
+    public async Task A_line_with_parts_and_no_masks_exempts()
+    {
+        var (world, top) = Stepped(rise: 2);
+        var context = Context(top, [new TreeProp { Id = "dark", X = -1, Z = 5, Seed = 7, Style = new TreeStyle { Species = "dark oak", Height = 10 } }])
+            with
+        {
+            Lines = [new PlacementRuleJson { Id = "trunk over the ground", For = [PieceKinds.Tree], Parts = [StampParts.Trunk] }],
+        };
+
+        var report = Decorator.Decorate(world, context);
+
+        await Assert.That(report.Trees).IsEqualTo(1);
+        await Assert.That(report.Declines.Any(finding => finding.Name == "trunk over the ground")).IsFalse();
+    }
+
+    private static HouseProp LevelHouse(string id, int at) => new()
+    {
+        Id = id, Wings = [new AuthoredWing([[at, at], [at + 8, at + 8]])], Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
+    };
+
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
     [Arguments(1, 0)]

@@ -180,6 +180,9 @@ public static class StampParts
     /// <summary>The parts a house built from a style lays blocks under, each recorded under <see cref="House"/>.</summary>
     public static readonly string[] OfHouse = [Foundation, Floor, Wall, Door, Window, PostAndBeam, Roof, Gable, Porch, WayUp];
 
+    /// <summary>What a piece of <paramref name="kind"/> calls the part an author names <paramref name="word"/>.</summary>
+    public static string Of(string kind, string word) => kind == PieceKinds.House && Array.IndexOf(OfHouse, word) >= 0 ? $"{House}/{word}" : word;
+
     /// <summary>The name of the stamp <paramref name="part"/> was set in under, or null for a part of the piece itself.</summary>
     public static string? Outer(string part) => part.IndexOf('/') is var end and > 0 ? part[..end] : null;
 

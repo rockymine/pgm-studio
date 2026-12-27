@@ -123,7 +123,7 @@ public static class PlacementRules
         {
             if (line.Parts is not null)
             {
-                if (LossesOf(line, kind).Count == 0) masked.Add(line);
+                if (line.Masks is { Count: > 0 } && LossesOf(line, kind).Count == 0) masked.Add(line);
                 continue;
             }
             var distances = (line.Masks ?? []).Where(IsDistance).ToList();
@@ -163,7 +163,7 @@ public static class PlacementRules
     public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>
         line is { Parts: { } parts, Masks: { Count: > 0 } masks } && masks.All(IsLoss)
             ? [.. masks.SelectMany(mask => parts.Select(part => new StatedLoss(new PgmStudio.World.PieceId(kind, "", 0), line.Id,
-                part == ThingWords.Whole ? null : part, mask.Of == PieceKinds.Ground, Math.Round(1 - (line.Share ?? 1), 4), line.Verdict != Complaint)))]
+                part == ThingWords.Whole ? null : StampParts.Of(kind, part), mask.Of == PieceKinds.Ground, Math.Round(1 - (line.Share ?? 1), 4), line.Verdict != Complaint)))]
             : [];
 
     /// <summary>Whether <paramref name="mask"/> asks that no block of a part is taken by other pieces or ground.</summary>

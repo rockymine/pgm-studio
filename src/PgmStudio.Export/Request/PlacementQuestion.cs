@@ -177,6 +177,7 @@ public static class PlacementQuestion
             PieceKinds.Boulder or PieceKinds.Object => [LossCriteria.PropKeepsItsBlocks.Name],
             _ => [],
         };
+        still = [.. still, .. counting.Lines.Where(line => line.Parts is not null && !still.Contains(line.Id)).Select(line => line.Id)];
         return still.Length == 0 ? blind
             : [.. blind, Finding.NotAsked($"the build may still decline a column marked {May} under {string.Join(", ", still)}, and a thing placed there can push out one placed later", still)];
     }

@@ -47,7 +47,7 @@ public sealed class AskedMasks
         foreach (var line in lines.Where(line => line.Parts is not null))
         {
             var masks = line.Masks!.Select(stated => PaintRuleReader.MaskOf(stated)!.Read(around)).ToList();
-            var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, part))).Select(at => at.Block).ToList();
+            var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, StampParts.Of(piece.Kind, part)))).Select(at => at.Block).ToList();
             var passing = places.Count(at => Mask.AllHold(masks, new MaskPosition((at.X, at.Z), around.SampleOf(at.X, at.Z), ground.GetValueOrDefault((at.X, at.Z)) - 1, Around: around).At(at.Y)));
             var least = line.Share ?? 1;
             if (places.Count == 0 || passing >= least * places.Count) continue;
