@@ -24,7 +24,7 @@ public static class GroundOperations
     {
         foreach (var move in moves.OrderBy(move => move.Turn))
             if (move.Courses.Count > 0 || move.Removed.Count > 0)
-                Commit.Write(world, log, OperationOf(move.Of?.Kind), move.Piece, [(move.Part, [.. BlocksOf(move)])]);
+                Commit.Write(world, log, OperationOf(move.Of?.Kind), move.Piece, [(move.Part, [.. BlocksOf(move)])], move: move.Of?.Name);
     }
 
     private static string OperationOf(string? kind) => kind switch

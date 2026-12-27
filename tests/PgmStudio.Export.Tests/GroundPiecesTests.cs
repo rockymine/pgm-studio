@@ -51,6 +51,19 @@ public sealed class GroundPiecesTests
     }
 
     [Test]
+    public async Task A_column_that_ends_empty_is_laid_by_the_shape_before_the_cut_takes_it()
+    {
+        var ground = BuildGround.OfSketch(Board);
+        var cell = new Column(20, 18);
+        await Assert.That(ground.Columns.Any(run => run.Cell == cell)).IsFalse();
+
+        var touched = ground.PieceMoves.Where(move => move.Courses.ContainsKey(cell) || move.Removed.ContainsKey(cell)).ToList();
+
+        await Assert.That(touched.Any(move => move.Courses.ContainsKey(cell))).IsTrue();
+        await Assert.That(touched.Any(move => move.Removed.ContainsKey(cell))).IsTrue();
+    }
+
+    [Test]
     public async Task Every_move_of_the_ground_is_carried_by_the_one_piece_it_names()
     {
         var map = PieceReader.Read(Board, Turned);

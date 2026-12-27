@@ -113,7 +113,7 @@ public sealed class CaveRecipesTests
         await Assert.That(world.GetBlock(0, CaveFloor - 1, 0)).IsNotEqualTo((Blocks.Stone, 0));
         await Assert.That(Ids(CaveTop, CaveTop + 1).Any(id => id is Blocks.CoalOre or Blocks.IronOre)).IsTrue();
         await Assert.That(Ids(CaveFloor, CaveTop).Any(id => id == Blocks.CobblestoneWall)).IsTrue();
-        await Assert.That(record.Steps.Single().Coloured.Select(part => part.Name!)).IsEquivalentTo(new[] { StampParts.Floor, StampParts.Ore });
+        await Assert.That(record.Steps.Single().Coloured.Select(part => part.Name!).Distinct()).IsEquivalentTo(new[] { StampParts.Floor, StampParts.Ore });
     }
 
     [Test]

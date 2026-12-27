@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using fNbt;
 using PgmStudio.Geom;
@@ -19,17 +20,18 @@ public static class Commit
     /// <param name="coloured">The standing blocks it gives another material, by part.</param>
     /// <param name="tiles">The tile entities of the blocks laid.</param>
     /// <param name="parent">The piece it belongs to, whose inside it may fill, or null.</param>
+    /// <param name="move">The ground move the step is laid by, or null.</param>
     /// <returns>Whether the blocks were written.</returns>
     public static bool Write(VoxelWorld world, WorldProvenance record, string operation, PieceId piece,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null,
-        IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null)
+        IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null, string? move = null)
     {
         coloured ??= [];
         laid = [.. laid.Select(part => (part.Part, (IReadOnlyList<LaidBlock>)[.. part.Blocks.Where(block => !Spares(record, piece, parent, part.Part, block))]))];
         if (!Fits(record, piece, laid.Concat(coloured).SelectMany(part => part.Blocks))) return false;
 
-        var step = Step(record, operation, piece, laid, coloured);
+        var step = Step(record, operation, piece, laid, coloured) with { Move = move };
         foreach (var block in laid.Concat(coloured).SelectMany(part => part.Blocks)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
         if (step.Laid.Count > 0 || step.Coloured.Count > 0 || step.Removed.Count > 0) record.AddStep(step);
         Clear(world, record, step, parent);
@@ -111,9 +113,45 @@ public static class Commit
                 if (column.Air.Except(later) is { IsEmpty: false } opened) removed[cell] = opened;
                 if (at > 0) taken[cell] = later.Union(column.Solid).Union(column.Air);
             }
-            if (kept.Count > 0) solid.Insert(0, new StepPart(parts[at].Part, kept));
+            if (kept.Count > 0) solid.InsertRange(0, ByBlock(parts[at].Part, parts[at].Blocks, kept));
             if (removed.Count > 0) air.Insert(0, new StepPart(parts[at].Part, removed));
         }
         return (solid, air);
+    }
+
+    private static IEnumerable<StepPart> ByBlock(string? part, IReadOnlyList<LaidBlock> blocks, Dictionary<Column, CourseSet> kept)
+    {
+        if (OneBlock(blocks) is { } only) return [new StepPart(part, kept) { Block = only }];
+
+        var byBlock = new Dictionary<(int Id, int Data), Dictionary<Column, CourseSet>>();
+        (int Id, int Data) last = default;
+        Dictionary<Column, CourseSet>? columns = null;
+        for (var at = blocks.Count - 1; at >= 0; at--)
+        {
+            var (x, y, z, id, data) = blocks[at];
+            ref var open = ref CollectionsMarshal.GetValueRefOrNullRef(kept, (x, z));
+            if (Unsafe.IsNullRef(ref open) || !open.Contains(y)) continue;
+            open = open.Except(default(CourseSet).With(y));
+            if (columns is null || last != (id, data))
+            {
+                last = (id, data);
+                if (!byBlock.TryGetValue(last, out columns)) byBlock[last] = columns = [];
+            }
+            ref var held = ref CollectionsMarshal.GetValueRefOrAddDefault(columns, (x, z), out _);
+            held = held.With(y);
+        }
+        return byBlock.Select(one => new StepPart(part, one.Value) { Block = one.Key });
+    }
+
+    private static (int Id, int Data)? OneBlock(IReadOnlyList<LaidBlock> blocks)
+    {
+        (int Id, int Data)? one = null;
+        foreach (var block in blocks)
+        {
+            if (block.Id == Blocks.Air) continue;
+            if (one is null) one = (block.Id, block.Data);
+            else if (one != (block.Id, block.Data)) return null;
+        }
+        return one;
     }
 }

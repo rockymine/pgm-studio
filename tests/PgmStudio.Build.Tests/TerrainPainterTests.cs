@@ -341,7 +341,7 @@ public sealed class TerrainPainterTests
             (_, _, _) => new CellPaint(Themed, Name: "plateau"));
 
         var paint = record.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Paint, "plateau", 0));
-        await Assert.That(paint.Coloured.Select(part => part.Name).Distinct().Count()).IsEqualTo(paint.Coloured.Count);
+        await Assert.That(paint.Coloured.Select(part => (part.Name, part.Block)).Distinct().Count()).IsEqualTo(paint.Coloured.Count);
         await Assert.That(record.BlockAt(2, 8, 2)?.Colour).IsEqualTo("surface");
         await Assert.That(record.BlockAt(2, 4, 2)?.Colour).IsEqualTo("fill");
         await Assert.That(record.BlockAt(0, 8, 0)?.Colour).IsEqualTo("rim");

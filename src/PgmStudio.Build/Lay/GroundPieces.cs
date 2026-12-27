@@ -19,6 +19,7 @@ public static class GroundPieces
         IReadOnlyList<DrawnPiece> pieces)
     {
         var solid = Solid(columns);
+        foreach (var cell in moves.SelectMany(move => move.Courses.Keys.Concat(move.Removed.Keys).Concat(move.Drawn.SelectMany(shape => shape.Courses.Keys)))) solid.TryAdd(cell, default);
         var ofLayer = PiecesByLayer(pieces);
         var standing = PiecesAt(columns, ofLayer);
         var laid = new Dictionary<Column, CourseSet>();
@@ -71,6 +72,15 @@ public static class GroundPieces
     /// <summary>The moves of the whole ground that <paramref name="pieces"/> are the split of, over the columns that end solid.</summary>
     public static IReadOnlyList<GroundMove> Together(IEnumerable<PieceMove> pieces)
     {
+        pieces = [.. pieces];
+        var ends = new Dictionary<Column, CourseSet>();
+        foreach (var share in pieces.OrderBy(share => share.Turn))
+        {
+            foreach (var (cell, courses) in share.Removed) ends[cell] = ends.GetValueOrDefault(cell).Except(courses);
+            foreach (var (cell, courses) in share.Courses) ends[cell] = ends.GetValueOrDefault(cell).Union(courses);
+        }
+        Dictionary<Column, CourseSet> Ending(Dictionary<Column, CourseSet> columns) =>
+            columns.Where(column => !ends.GetValueOrDefault(column.Key).IsEmpty).ToDictionary();
         var whole = new List<GroundMove>();
         foreach (var shares in pieces.Where(share => share.Of is not null).OrderBy(share => share.Turn).GroupBy(share => share.Of!, ReferenceEqualityComparer.Instance))
         {
@@ -86,7 +96,7 @@ public static class GroundPieces
                 }
                 foreach (var (cell, courses) in share.Courses) set[cell] = set.GetValueOrDefault(cell).Union(courses);
             }
-            whole.Add(((GroundMove)shares.Key!) with { Courses = set, Removed = gone, Drawn = [.. shares.Select(share => share.Drawn).OfType<DrawnShape>()] });
+            whole.Add(((GroundMove)shares.Key!) with { Courses = Ending(set), Removed = Ending(gone), Drawn = [.. shares.Select(share => share.Drawn).OfType<DrawnShape>()] });
         }
         return whole;
     }
