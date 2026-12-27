@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.WoolMonuments;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;

@@ -671,7 +671,7 @@ material of a piece, the piece carries it, as a monument and a spawner pad do.
 | `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `StructureRecipes.Banner` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
-| `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the house of the spawn |
+| `WoolMonumentRecipe.Build` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the house of the spawn |
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
 the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe

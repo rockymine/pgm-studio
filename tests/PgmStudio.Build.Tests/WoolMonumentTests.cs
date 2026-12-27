@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.WoolMonuments;
 using fNbt;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
@@ -18,7 +19,7 @@ public sealed class WoolMonumentTests
     {
         var held = (seats ?? RoomFrames.Interior(frame, null, null, out _).Monuments).Zip(wools).ToList();
         foreach (var (seat, wool) in held)
-            Placer.Place(world, new WorldProvenance(), StructureRecipes.WoolMonument(new(wool)),
+            Placer.Place(world, new WorldProvenance(), WoolMonumentRecipe.Build(new(wool)),
                 new Placement(new Frame((seat.X, seat.Z), seat.Wall.NorthOnto()), new Height.Absolute(65)), new PieceId(PieceKinds.WoolMonument, wool, 0));
         return [.. held.Select(at => (at.First.X, 66, at.First.Z))];
     }

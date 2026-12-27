@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.WoolMonuments;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;
@@ -28,7 +29,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RimSettings>(RimRecipe.Build), Reads: SiteReadings.Rim),
         new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(WoolSpawnRecipe.Build), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build), Reads: SiteReadings.OnRoomFloor),
-        new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument), Reads: SiteReadings.OnRoomFloor),
+        new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(WoolMonumentRecipe.Build), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall), Reads: SiteReadings.Wall),
         new(PieceKinds.IronCube, [typeof(CubeSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CubeSettings>(StructureRecipes.IronCube), Reads: SiteReadings.OnLaidGround),
         new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipe.Build), Reads: ChestSite.Read, Asks: OfProps, Notes: PropOperations.Noted),
