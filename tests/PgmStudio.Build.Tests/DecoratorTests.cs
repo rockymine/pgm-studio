@@ -657,6 +657,21 @@ public sealed class DecoratorTests
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsEqualTo(cut);
     }
 
+    [Test]
+    public async Task A_trunk_that_stands_wholly_in_the_ground_is_named()
+    {
+        var (world, top) = Terrain((_, _) => 7);
+        for (var y = 8; y < 40; y++) world.SetBlock(-1, y, 0, Blocks.Stone);
+
+        var report = Decorator.Decorate(world, Context(top,
+            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]));
+
+        await Assert.That(report.Trees).IsEqualTo(1);
+        var said = report.Declines.Single(finding => finding.Name == "trunk over the ground");
+        await Assert.That(said.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(said.Measured!.Value).IsGreaterThan(1);
+    }
+
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
     [Arguments(1, 0)]
