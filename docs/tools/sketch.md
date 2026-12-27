@@ -2551,7 +2551,9 @@ both into it is one longer range. The four are the criteria of `JointCriteria`, 
 the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
 The least width of a wing and the ground a house covers are criteria too, of `SizeCriteria`, as are the size of a room and
 its region; `HeightCriteria` holds a door, a porch and a goal's height, and `RoomPlaceCriteria` a spawn and a pad in their room.
-`StatedCheck` asks all three lists of the rectangles a document states.
+`StatedCheck` asks all three lists of the rectangles a document states. `PlayCriteria` holds the criteria on control
+points, score boxes, water lanes, build zones and floors raised in a hall, and each check that states those rectangles
+asks them.
 `HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
 longer range — each a complaint beside a building that is raised.
 

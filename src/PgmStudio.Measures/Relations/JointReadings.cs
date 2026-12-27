@@ -6,7 +6,7 @@ namespace PgmStudio.Measures;
 internal static class JointReadings
 {
     internal static IEnumerable<Reading>? Overlap(Space space, Subject subject, Other? against, int broken) =>
-        Each(space, subject, against, (one, other) => (Joints.Overlap(one.Rect, other.Rect), $"{Wording.Count(Joints.Overlap(one.Rect, other.Rect), "column")} shared"));
+        Each(space, subject, against, (one, other) => (Joints.Overlap(one, other), $"{Wording.Count(Joints.Overlap(one, other), "column")} shared"));
 
     internal static IEnumerable<Reading>? Shared(Space space, Subject subject, Other? against, int broken) =>
         Each(space, subject, against, (one, other) => Joints.Shared(one.Rect, other.Rect) is { } share

@@ -64,7 +64,8 @@ public static class RuleList
     private static List<JsonElement> Serialized(IReadOnlyList<PlacementRuleJson> lines) => [.. lines.Select(line => JsonSerializer.SerializeToElement(line))];
 
     private static string[] RefusesAt(Criterion criterion) =>
-        criterion.Verdict == Severity.Refusal ? [RuleMoments.Stage, RuleMoments.Map] : [];
+        criterion.Verdict != Severity.Refusal ? []
+        : criterion.Alias is { } id && ById[id].Stops == RuleStop.Read ? [RuleMoments.List] : [RuleMoments.Stage, RuleMoments.Map];
 
     private static CriterionDto Measured(Criterion criterion)
     {

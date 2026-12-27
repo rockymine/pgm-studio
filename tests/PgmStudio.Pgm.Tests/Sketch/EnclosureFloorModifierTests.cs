@@ -106,11 +106,11 @@ public sealed class EnclosureFloorModifierTests
     [Test]
     public async Task A_floor_leaving_less_than_3_blocks_under_the_roof_is_refused()
     {
-        var kept = SketchLayout.Stated(Board(Level(Floor + 3, OnFloor)));
-        var lifted = SketchLayout.Stated(Board(Level(Floor + 4, OnFloor)));
+        var kept = NearRoofs(Board(Level(Floor + 3, OnFloor)));
+        var lifted = NearRoofs(Board(Level(Floor + 4, OnFloor)));
 
-        await Assert.That(SketchLayoutCheck.FloorsNearingRoofs(kept)).IsEmpty();
-        await Assert.That(SketchLayoutCheck.FloorsNearingRoofs(lifted).Single().Modifier).IsEqualTo("lane");
+        await Assert.That(kept).IsEmpty();
+        await Assert.That(lifted.Single().Subjects!).Contains("lane");
     }
 
     [Test]
@@ -153,9 +153,10 @@ public sealed class EnclosureFloorModifierTests
         var dip = Level(Floor - 3, OnFloor).Replace("\"lane\"", "\"dip\"");
         var rise = Level(Floor + 5, OnFloor).Replace("\"min_z\": 70", "\"min_z\": 82").Replace("\"lane\"", "\"rise\"");
 
-        var near = SketchLayoutCheck.FloorsNearingRoofs(SketchLayout.Stated(Board($"{dip}, {rise}"))).Single();
+        var near = NearRoofs(Board($"{dip}, {rise}")).Single();
 
-        await Assert.That((near.Modifier, near.Headroom)).IsEqualTo(("rise", 1));
+        await Assert.That(near.Message).Contains("modifier 'rise'");
+        await Assert.That(near.Message).Contains("1 block of headroom");
     }
 
     [Test]
@@ -184,4 +185,7 @@ public sealed class EnclosureFloorModifierTests
 
         await Assert.That(Hall(board).Floor[(92, 80)]).IsEqualTo(Floor);
     }
+
+    private static List<Finding> NearRoofs(string layoutJson) =>
+        [.. SketchLayoutCheck.Check(layoutJson).Where(finding => finding.Rule == SketchRules.FloorNearsRoof)];
 }

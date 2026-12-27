@@ -21,6 +21,16 @@ public static class StatedCheck
             .Select(judgement => judgement.Raised() with { Field = field, Subjects = judgement.Subject.Part is { } name ? [name] : null }));
     }
 
+    /// <summary>Each time a criterion fails, with the indexes of the rectangle judged and the one it is measured to.</summary>
+    /// <param name="criterion">The criterion asked.</param>
+    /// <param name="stated">The rectangles.</param>
+    public static IEnumerable<(Judgement Judgement, int At, int? Against)> Broken(Criterion criterion, IReadOnlyList<StatedRect> stated)
+    {
+        var space = new Space(new WorldProvenance(), Layout: new StatedLayout(stated));
+        return Judge.Ask(space, criterion).Where(judgement => !judgement.Met)
+            .Select(judgement => (judgement, judgement.Subject.Number!.Value, judgement.Against?.Number));
+    }
+
     /// <summary>What keeps a rectangle from being built by one criterion, or null where it may be.</summary>
     /// <param name="criterion">The criterion asked.</param>
     /// <param name="stated">The rectangle.</param>
