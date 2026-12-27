@@ -137,6 +137,21 @@ public class HeightDifferenceTests
     }
 
     [Test]
+    public async Task Ground_cut_away_is_measured_over_the_top_every_image_of_the_piece_lays()
+    {
+        var (first, image) = (new PieceId(PieceKinds.Fluid, "river", 0), new PieceId(PieceKinds.Fluid, "river", 1));
+        var record = new WorldProvenance();
+        record.Lay(0, 0, 0, 8);
+        record.Clear([(0, 0)], 3, 8, first);
+        record.Lay(0, 0, 3, 4, first);
+        record.Lay(0, 0, 5, 6, image);
+
+        var cut = HeightDifference.CutAway(new Space(record), first);
+
+        await Assert.That(cut[(0, 0)]).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task What_floats_is_answered_without_the_kinds_left_out()
     {
         var record = Field((new PieceId(PieceKinds.Cloud, "puff", 0), 1, 40, 42), (new PieceId(PieceKinds.Destroyable, "a", 0), 2, 20, 22));

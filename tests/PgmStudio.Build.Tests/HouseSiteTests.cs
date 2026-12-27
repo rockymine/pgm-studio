@@ -5,6 +5,7 @@ using PgmStudio.Criteria;
 using PgmStudio.Tests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -122,6 +123,18 @@ public sealed class HouseSiteTests
         await Assert.That(judged).IsEquivalentTo([7, 5], CollectionOrdering.Matching);
         await Assert.That(laid.Select(piece => ((Height.Absolute)piece.Placement.Height).Y)).IsEquivalentTo(judged, CollectionOrdering.Matching);
         await Assert.That(record.BlocksOf(Copy.Id, "house/foundation").Values.Select(courses => courses.Highest).Distinct()).IsEquivalentTo([7]);
+    }
+
+    [Test]
+    public async Task A_house_its_image_overlaps_is_stamped_whole_on_both_sides()
+    {
+        var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, _ => 6);
+        IReadOnlyList<StatedPiece> Stamps(Fold fold) => Decorator.Decorate(Filled(ground), new DressingContext(ground, [Hut], fold), new WorldProvenance()).WholeStamps;
+
+        var alone = Stamps(Fold.None).Single().Blocks.Count;
+        var mirrored = Stamps(new Fold(FoldMode.MirrorX, 13, 12));
+
+        await Assert.That(mirrored.Select(stamp => stamp.Blocks.Count)).IsEquivalentTo([alone, alone]);
     }
 
     [Test]

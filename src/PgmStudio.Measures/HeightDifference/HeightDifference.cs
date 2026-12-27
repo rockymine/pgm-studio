@@ -24,13 +24,17 @@ public static class HeightDifference
     /// <summary>For each column where a subject cut ground away over its own top, how far that ground reached over it.</summary>
     public static IReadOnlyDictionary<Column, int> CutAway(Space space, Subject subject)
     {
-        var own = subject.BlocksIn(space.Record);
+        var piece = subject.OnePiece();
         var cut = new Dictionary<Column, int>();
         foreach (var loss in space.Taking.GetValueOrDefault(subject.OnePiece(), []))
-            if (loss.How == Taken.Removed && loss.Piece.OfTheGround && own.TryGetValue(loss.Cell, out var courses) && loss.Courses.Highest > courses.Highest)
+            if (loss.How == Taken.Removed && loss.Piece.OfTheGround && OwnCourses(space, piece, loss.Cell) is { IsEmpty: false } courses && loss.Courses.Highest > courses.Highest)
                 cut[loss.Cell] = Math.Max(cut.GetValueOrDefault(loss.Cell), loss.Courses.Highest - courses.Highest);
         return cut;
     }
+
+    /// <summary>The courses of a column that any image of <paramref name="piece"/> holds.</summary>
+    internal static CourseSet OwnCourses(Space space, PieceId piece, Column cell) =>
+        Extent.Held(space.Record, cell.X, cell.Z, held => held.Piece.At(0) == piece.At(0));
 
     /// <summary>The angle of the ground under the middle of a footprint, read across half its shorter side, in degrees.</summary>
     public static int Slope(IReadOnlyDictionary<Column, int> surface, ColumnRect footprint) =>

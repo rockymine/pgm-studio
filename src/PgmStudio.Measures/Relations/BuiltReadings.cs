@@ -25,9 +25,9 @@ internal static class BuiltReadings
 
     internal static IEnumerable<Reading>? CutAway(Space space, Subject subject, Other? against, int broken)
     {
-        var own = subject.BlocksIn(space.Record);
+        var piece = subject.OnePiece();
         var cut = HeightDifference.CutAway(space, subject);
-        return Most(cut, cell => own[cell].Highest + 1, "it cut away ground {0} blocks high over its top at ({1}, {2})");
+        return Most(cut, cell => HeightDifference.OwnCourses(space, piece, cell).Highest + 1, "it cut away ground {0} blocks high over its top at ({1}, {2})");
     }
 
     internal static IEnumerable<Reading>? AirOver(Space space, Subject subject, Other? against, int broken)

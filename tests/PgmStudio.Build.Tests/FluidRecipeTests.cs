@@ -2,7 +2,9 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -72,17 +74,30 @@ public sealed class FluidRecipeTests
                     await Assert.That(world.GetBlock(x, y, z)).IsEqualTo(world.GetBlock(-1 - x, y, z)).Because($"({x}, {y}, {z}) and its mirror image");
     }
 
+    private static readonly FluidProp Crossing = new()
+    {
+        Id = "river", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[-12, -8], [10, 8]], Radius = 2.5 }, Depth = 3, Level = Top - 2,
+    };
+
     [Test]
     public async Task A_river_that_crosses_its_own_mirror_image_is_laid_the_same_on_both_sides()
     {
-        var river = new FluidProp { Id = "river", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[-12, -8], [10, 8]], Radius = 2.5 }, Depth = 3, Level = Top - 2 };
-
-        var (world, _, _) = Laid(river, FoldMode.MirrorX);
+        var (world, _, _) = Laid(Crossing, FoldMode.MirrorX);
 
         for (var z = -20; z < 20; z++)
             for (var x = 0; x < 20; x++)
                 for (var y = 0; y <= Top; y++)
                     await Assert.That(world.GetBlock(x, y, z)).IsEqualTo(world.GetBlock(-1 - x, y, z)).Because($"({x}, {y}, {z}) and its mirror image");
+    }
+
+    [Test]
+    public async Task A_river_that_crosses_its_own_mirror_image_cuts_no_bank_too_high()
+    {
+        var (world, log, _) = Laid(Crossing, FoldMode.MirrorX);
+
+        var judged = CriteriaCatalogue.Judge(new Space(log, world), HeightCriteria.BankNotTooHigh);
+
+        await Assert.That(judged.Where(judgement => !judgement.Met)).IsEmpty();
     }
 
     [Test]

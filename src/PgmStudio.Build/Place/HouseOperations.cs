@@ -36,17 +36,18 @@ public static class HouseOperations
     /// <summary>Counts a building and its copies.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        if (copies[0].Settings is not HouseProp) return;
+        if (copies[0].Settings is not HouseProp house) return;
         var dressing = site.Dressing;
-        foreach (var piece in copies)
+        foreach (var (piece, built) in copies.Zip(ready))
         {
-            dressing.Stamps.Add(new StatedPiece(piece.Id, [.. BlockRead.Among(site.World, site.Log.BlocksOf(piece.Id)
-                .SelectMany(column => column.Value.Courses().Select(y => new BlockPlace(column.Key.X, y, column.Key.Z))), _ => true)
-                .Select(block => new LaidBlock(block.At.X, block.At.Y, block.At.Z, block.Id, block.Data))]));
+            dressing.Stamps.Add(new StatedPiece(piece.Id, Stated(new PropSite(house, built))));
             dressing.Raise(piece, listed: false);
         }
         dressing.Count(PieceKinds.House, copies.Count);
     }
+
+    private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>
+        [.. copy.Wanted.Select(at => at.Block).GroupBy(block => (block.X, block.Y, block.Z)).Select(same => same.Last()).Where(block => block.Id != Blocks.Air)];
 
     private static bool Builds(DressingSite site, HouseProp house)
     {
