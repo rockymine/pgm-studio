@@ -50,6 +50,38 @@ public sealed class BridgeWorldTests
         await Assert.That(string.Join(", ", unmet)).IsEqualTo("");
     }
 
+    private static string Blocks(string label, int at, IEnumerable<(int X, int Y, int Z)> blocks) =>
+        $$"""{"kind":"recipe","id":"span","x":0,"z":0,"height":{"at":{{at}}},"label":"{{label}}","parts":[{"name":"body","blocks":[{{string.Join(",", blocks.Select(block => $"[{block.X},{block.Y},{block.Z},5,0]"))}}]}]}""";
+
+    private static IEnumerable<(int X, int Y, int Z)> Planks(Func<int, int> rise) =>
+        from x in Enumerable.Range(-6, 13) from z in Enumerable.Range(-2, 5) select (x, rise(x), z);
+
+    [Test]
+    public async Task An_arch_that_rises_one_block_at_a_time_is_walked_without_a_complaint()
+    {
+        var (_, unmet) = Built(Pool(8), Blocks("bridge", 9, Planks(x => Math.Min(3, 6 - Math.Abs(x)))));
+
+        await Assert.That(string.Join(", ", unmet)).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task A_covered_bridge_is_walked_on_its_deck_and_not_on_its_roof()
+    {
+        var posts = from x in new[] { -6, 6 } from z in new[] { -2, 2 } from y in Enumerable.Range(1, 3) select (x, y, z);
+        var (_, unmet) = Built(Pool(8), Blocks("bridge", 9, Planks(_ => 0).Concat(posts).Concat(Planks(_ => 4))));
+
+        await Assert.That(string.Join(", ", unmet)).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task A_road_passing_under_a_bridge_over_dry_ground_stays_on_the_ground()
+    {
+        var overpass = from x in Enumerable.Range(-2, 5) from z in Enumerable.Range(-8, 17) select (x, 0, z);
+        var (_, unmet) = Built(Blocks("bridge", 13, overpass));
+
+        await Assert.That(string.Join(", ", unmet)).IsEqualTo("");
+    }
+
     [Test]
     public async Task A_hump_of_two_blocks_in_one_step_is_a_complaint_as_on_land()
     {
