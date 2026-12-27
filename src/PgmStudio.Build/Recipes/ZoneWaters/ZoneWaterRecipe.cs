@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.ZoneWaters;
 
 /// <summary>The water under the build areas, one layer at y 0.</summary>
 public static class ZoneWaterRecipe
