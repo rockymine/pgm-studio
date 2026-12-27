@@ -55,11 +55,11 @@ public sealed class RuleListTests
         var text = await client.GetStringAsync("/api/rules?measure=distance&format=text");
         var road = listed.Single(rule => rule.Name == "prop back from road").Statement!;
 
-        await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["back from path", "back from path"]);
+        await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["prop back from road", "prop back from road"]);
         await Assert.That(road[0].GetProperty("masks")[0].GetProperty("within").GetInt32()).IsEqualTo(2);
         await Assert.That(road[1].TryGetProperty("masks", out _)).IsFalse();
         await Assert.That(listed.Single(rule => rule.Name == "wall back from wool room").Statement).IsNull();
-        await Assert.That(text).Contains("\"id\":\"off goal\",\"for\":[\"tree\"");
+        await Assert.That(text).Contains("\"id\":\"prop off goal\",\"for\":[\"tree\"");
     }
 
     [Test]

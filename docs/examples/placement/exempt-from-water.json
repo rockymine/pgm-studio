@@ -1,5 +1,5 @@
 {
   "summary": "The shape of a line a map may later state so that one tree style may stand in water",
   "shape": "PlacementRuleJson",
-  "body": {"id": "off fluid", "for": ["mangrove"]}
+  "body": {"id": "prop off fluid", "for": ["mangrove"]}
 }

@@ -21,22 +21,10 @@ public sealed class PlacementRuleJson
 /// <summary>The studio's own lines, written from the distance rows of <see cref="PropCriteria"/> and read back into them.</summary>
 public static class PlacementRules
 {
-    /// <summary>The line ids a map may add to but not replace.</summary>
-    public static readonly string[] Fixed = ["off goal", "off goal marker", "clear of the match", "off door approach", "off kept clear"];
-
     private static readonly Criterion[] Rows = [.. PropCriteria.All.Where(row => row.Against is not null && row.Limits.Count > 0 && row.Reads?.Measure == MeasureName.Distance)];
 
     /// <summary>Whether <paramref name="row"/> is one the lines say.</summary>
     public static bool Holds(Criterion row) => Array.IndexOf(Rows, row) >= 0;
-
-    /// <summary>The id a distance row's line has.</summary>
-    public static string IdOf(Criterion row) => row.Name switch
-    {
-        "prop keeps clear" => "clear of the match",
-        "prop off paving" => "off path",
-        "prop back from road" => "back from path",
-        var name => name.StartsWith("prop ", StringComparison.Ordinal) ? name["prop ".Length..] : name,
-    };
 
     /// <summary>The line that says what <paramref name="row"/> says of the kinds it is asked of.</summary>
     public static PlacementRuleJson LineOf(Criterion row)
@@ -46,22 +34,22 @@ public static class PlacementRules
         {
             Kind = MaskKinds.Blocks, Of = subject.Word, Side = MaskSides.Across, Within = within, Not = true,
         }).ToList();
-        return new PlacementRuleJson { Id = IdOf(row), For = [.. row.Subject.Only!], Masks = masks };
+        return new PlacementRuleJson { Id = row.Name, For = [.. row.Subject.Only!], Masks = masks };
     }
 
     /// <summary>The lines of <paramref name="row"/>: what it says, then the exemptions of the uses it leaves out.</summary>
     public static IReadOnlyList<PlacementRuleJson> LinesOf(Criterion row) =>
-        row.Subject.Without is { } without ? [LineOf(row), new PlacementRuleJson { Id = IdOf(row), For = [.. without] }] : [LineOf(row)];
+        row.Subject.Without is { } without ? [LineOf(row), new PlacementRuleJson { Id = row.Name, For = [.. without] }] : [LineOf(row)];
 
     /// <summary>Every studio line, in the order asked.</summary>
     public static IReadOnlyList<PlacementRuleJson> All { get; } = [.. Rows.SelectMany(LinesOf)];
 
-    /// <summary>The row the lines of one id make: the first asks, a later one exempts.</summary>
-    /// <param name="lines">The lines of one studio id, in order.</param>
+    /// <summary>The row the lines of one name make: the first asks, a later one exempts.</summary>
+    /// <param name="lines">The lines of one studio name, in order.</param>
     public static Criterion CriterionOf(IReadOnlyList<PlacementRuleJson> lines)
     {
         var said = lines[0];
-        var row = Rows.Single(each => IdOf(each) == said.Id);
+        var row = Rows.Single(each => each.Name == said.Id);
         var against = said.Masks!.Select(mask => mask.Of!).ToList();
         var exempt = lines.Skip(1).Where(line => line.Masks is null).SelectMany(line => line.For).ToList();
         var limit = row.Limits[0];
