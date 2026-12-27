@@ -3,7 +3,6 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using System.Text.Json;
 using fNbt;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 

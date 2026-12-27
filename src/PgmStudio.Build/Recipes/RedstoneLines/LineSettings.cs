@@ -2,10 +2,7 @@ using PgmStudio.Build.Place;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

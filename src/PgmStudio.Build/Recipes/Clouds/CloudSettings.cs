@@ -3,8 +3,6 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

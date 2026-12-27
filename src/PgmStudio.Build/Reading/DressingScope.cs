@@ -9,7 +9,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
 using PgmStudio.World;

@@ -1,6 +1,4 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;

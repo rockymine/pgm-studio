@@ -7,7 +7,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;

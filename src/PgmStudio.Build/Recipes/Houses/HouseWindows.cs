@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Recipes.Houses;

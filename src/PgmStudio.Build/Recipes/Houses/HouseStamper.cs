@@ -2,7 +2,6 @@ using PgmStudio.Build.Place;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
-using PgmStudio.Intent;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Recipes.Houses;

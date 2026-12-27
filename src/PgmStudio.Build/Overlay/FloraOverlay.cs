@@ -24,12 +24,12 @@ public static class FloraOverlay
     private static readonly BlockMask OnStillWater = On((Blocks.Water, 0), (Blocks.StationaryWater, 0));
 
     /// <summary>The overlay of an area of cover and of each of its copies, on whatever ground is still free.</summary>
-    public static IEnumerable<GroundCover> Of(PlacedSoFar site, PropCopies<FloraProp> copies)
+    public static IEnumerable<GroundCover> Of(PlacedSoFar placed, PropCopies<FloraProp> copies)
     {
-        var (context, area) = (site.Site, copies.Prop);
-        var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
+        var (site, area) = (placed.Site, copies.Prop);
+        var (ground, claims) = (site.GroundFor(area), placed.Claims(copies.Prop));
         var drawn = area.Outline is { } outline ? OutlineReader.ShapeOf(outline) : null;
-        var lines = context.Barred(PieceKinds.Flora, copies.Pieces[0].Id.Unit, ground);
+        var lines = site.Barred(PieceKinds.Flora, copies.Pieces[0].Id.Unit, ground);
         var barred = new Dictionary<string, List<Column>>(StringComparer.Ordinal);
         var covers = copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
@@ -38,7 +38,7 @@ public static class FloraOverlay
             foreach (var cell in cells)
                 if (lines(cell) is not { } line) open.Add(cell);
                 else (barred.TryGetValue(line, out var held) ? held : barred[line] = []).Add(cell);
-            return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
+            return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => site.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {
                 Masks = [new CellsMask(open), new ClaimMask(claims)],
             };
@@ -47,7 +47,7 @@ public static class FloraOverlay
         {
             var (line, columns) = barred.MaxBy(held => held.Value.Count);
             var unit = copies.Pieces[0].Id.Unit;
-            site.Answers.Add(new Finding(DressingRules.PlacementLine,
+            placed.Answers.Add(new Finding(DressingRules.PlacementLine,
                 $"flora '{unit}' holds no plant: its columns are barred, {Wording.Count(columns.Count, "column", "columns")} of them by '{line}', first at ({columns[0].X}, {columns[0].Z})",
                 Severity.Complaint, Subjects: [unit]) { Name = line });
         }

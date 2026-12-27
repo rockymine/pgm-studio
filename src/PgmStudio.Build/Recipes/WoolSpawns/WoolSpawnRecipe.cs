@@ -1,8 +1,5 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Pads;
-using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using fNbt;
 using static PgmStudio.Build.Recipes.Chests.ChestRecipe;

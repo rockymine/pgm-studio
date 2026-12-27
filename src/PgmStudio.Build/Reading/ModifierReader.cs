@@ -1,5 +1,4 @@
 using PgmStudio.Build.Change;
-using PgmStudio.Build.Brushes;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

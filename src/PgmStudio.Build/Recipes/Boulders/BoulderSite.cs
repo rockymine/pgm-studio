@@ -3,8 +3,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using static PgmStudio.Build.Place.SiteReadings;
@@ -18,7 +16,7 @@ public static class BoulderSite
     public static SiteReading Read(BuildSite site, Piece piece)
     {
         var boulder = (BoulderProp)piece.Settings!;
-        var ground = site.Placed.Site.GroundFor(boulder);
+        var ground = site.GroundFor(boulder);
         var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
         var built = BoulderRecipe.Build(settings);
         var foot = built.Foot;

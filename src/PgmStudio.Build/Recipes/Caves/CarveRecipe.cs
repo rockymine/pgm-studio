@@ -1,7 +1,6 @@
 using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

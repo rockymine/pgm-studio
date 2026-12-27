@@ -1,7 +1,6 @@
 using PgmStudio.Build.Place;
 using static PgmStudio.Build.Place.SiteReadings;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;

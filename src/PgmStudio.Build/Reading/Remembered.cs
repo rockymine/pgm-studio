@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Reading;
 
