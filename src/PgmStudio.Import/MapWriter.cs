@@ -50,13 +50,8 @@ public sealed class MapWriter(PgmDb db)
     public async Task<long?> SaveDocIfUnchangedAsync(
         long mapId, Dict doc, long expected, CancellationToken ct = default)
     {
-        long? revision = null;
-        await db.InOneWriteAsync(async () =>
-        {
-            if (await ClaimAsync(mapId, doc, expected, ct) == 0) return;
-            revision = expected + 1;
-        }, ct);
-        return revision;
+        return await db.InOneWriteAsync(async () =>
+            await ClaimAsync(mapId, doc, expected, ct) == 0 ? (long?)null : expected + 1, ct);
     }
 
     /// <summary>The map's own revision, or null when no such map.</summary>

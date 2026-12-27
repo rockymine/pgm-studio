@@ -1,4 +1,7 @@
 using LinqToDB;
+using LinqToDB.Async;
+using LinqToDB.Data;
+using MySqlConnector;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
@@ -104,10 +107,63 @@ public sealed class OneWriteTests
             .IsEquivalentTo(kept ? After : Before);
     }
 
-    private static Task<long> InsertMapAsync(PgmDb db) =>
+    /// <summary>Two writes that lock two rows in opposite order both end: the database ends one with a deadlock,
+    /// and it runs again.</summary>
+    [Test]
+    public async Task Two_writes_that_deadlock_both_end()
+    {
+        await TestDb.ResetSchemaAsync();
+        await using var first = TestDb.Connect();
+        await using var second = TestDb.Connect();
+        var one = await InsertMapAsync(first, "deadlock-one");
+        var two = await InsertMapAsync(first, "deadlock-two");
+        var firstLocked = new TaskCompletionSource();
+        var secondLocked = new TaskCompletionSource();
+
+        Task Write(PgmDb db, long held, long wanted, string name, TaskCompletionSource mine, TaskCompletionSource other) =>
+            db.InOneWriteAsync(async () =>
+            {
+                await db.Maps.Where(map => map.Id == held).Set(map => map.Name, name).UpdateAsync();
+                mine.TrySetResult();
+                await other.Task;
+                await db.Maps.Where(map => map.Id == wanted).Set(map => map.Name, name).UpdateAsync();
+            });
+
+        await Task.WhenAll(
+            Write(first, one, two, "first", firstLocked, secondLocked),
+            Write(second, two, one, "second", secondLocked, firstLocked)).WaitAsync(TimeSpan.FromSeconds(30));
+
+        var names = await first.Maps.Select(map => map.Name).ToListAsync();
+        await Assert.That(names.Distinct().Count()).IsEqualTo(1).Because("the later write renamed both");
+    }
+
+    /// <summary>A write that deadlocks every time ends after three tries, and a write inside another is not run
+    /// again on its own.</summary>
+    [Test]
+    public async Task A_deadlock_is_tried_three_times_by_the_outermost_write()
+    {
+        await TestDb.ResetSchemaAsync();
+        await using var db = TestDb.Connect();
+        int outer = 0, inner = 0;
+
+        await Assert.That(async () => await db.InOneWriteAsync(async () =>
+        {
+            outer++;
+            await db.InOneWriteAsync(async () =>
+            {
+                inner++;
+                await db.ExecuteAsync("SIGNAL SQLSTATE '40001' SET MYSQL_ERRNO = 1213, MESSAGE_TEXT = 'deadlock'");
+            });
+        })).Throws<MySqlException>();
+
+        await Assert.That(outer).IsEqualTo(3);
+        await Assert.That(inner).IsEqualTo(3);
+    }
+
+    private static Task<long> InsertMapAsync(PgmDb db, string slug = "one-write") =>
         db.InsertWithInt64IdentityAsync(new MapRow
         {
-            Slug = "one-write", Name = "one write", Gamemode = "ctw", Progress = MapProgress.Sketch,
+            Slug = slug, Name = "one write", Gamemode = "ctw", Progress = MapProgress.Sketch,
             CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
         });
 }
