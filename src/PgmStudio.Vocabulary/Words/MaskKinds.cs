@@ -30,6 +30,15 @@ public static class MaskKinds
     /// <summary>Noise in thin ridges, from 0 to 1.</summary>
     public const string Electric = "electric";
 
+    /// <summary>Squares of two kinds, 0 and 1.</summary>
+    public const string Checker = "checker";
+
+    /// <summary>Where the block lies across a turned stripe period, from 0 to 1.</summary>
+    public const string Stripes = "stripes";
+
+    /// <summary>The kinds that read a repeating grid.</summary>
+    public static readonly string[] Grids = [Checker, Stripes];
+
     /// <summary>The kinds that read a field of cells.</summary>
     public static readonly string[] Cells = [Cell, Voronoi];
 
@@ -37,5 +46,5 @@ public static class MaskKinds
     public static readonly string[] Noises = [Noise, Turbulence, Electric];
 
     /// <summary>Every kind.</summary>
-    public static readonly string[] All = [Depth, Height, Slope, Blocks, .. Cells, .. Noises];
+    public static readonly string[] All = [Depth, Height, Slope, Blocks, .. Cells, .. Noises, .. Grids];
 }

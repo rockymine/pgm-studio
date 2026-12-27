@@ -52,6 +52,9 @@ public sealed class BuildSite
     /// <summary>The columns those rules found ground in.</summary>
     public HashSet<Column> BiomeGround { get; } = [];
 
+    /// <summary>The ids of the rules that gave at least one column its biome.</summary>
+    public HashSet<string> BiomeTaken { get; } = [];
+
     /// <summary>Where the pieces of the intent stand.</summary>
     public Standing Standing { get; }
 

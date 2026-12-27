@@ -2148,7 +2148,7 @@ Example: [`scree-shore-and-adit-paint`](../examples/sketch/scree-shore-and-adit-
 "solid", "id": 4}` is a forest. Its columns take that biome, and the others keep the map's. A column takes it where the
 masks hold at a block the rule reaches, so under water, under a tree and on a shape with a `material` of its own too.
 A column without ground, such as one under a crown over the void, is asked at its lowest course, 0. A
-rule on a house or a hall takes none. The inspector does not offer the field.
+rule on a house or a hall takes none. The inspector offers the biomes of the library. A rule with neither `material` nor `biome` is refused, so the editor switches a new rule off until it has one. A rule whose biome no column takes raises a complaint.
 
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
 line is curved through its points, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
@@ -2179,6 +2179,10 @@ away. Both `from` and `to` are included, and either may be left out.
 | `cell` | a number from 0 to 1 drawn once for each cell | `seed`, `cellSize`, `jitter`, `warp`, `rise` |
 | `voronoi` | how many blocks it lies from the seam between two cells | `seed`, `cellSize`, `rise` |
 | `noise`, `turbulence`, `electric` | the noise there, from 0 to 1 | `seed`, `scale`, `octaves`, `rise` |
+| `checker` | 0 on one square of a checkerboard and 1 on the other | `cellSize`, the side of a square |
+| `stripes` | where it lies across one stripe and its gap, from 0 to 1 | `cellSize`, the width of both; `angle` in degrees, at 0 running along z |
+
+Examples: [`mask-checker`](../examples/mask/mask-checker.json), [`mask-stripes`](../examples/mask/mask-stripes.json) and, for a rule with a biome, [`swamp-shore`](../examples/look/swamp-shore.json).
 
 **A `blocks` mask looks for blocks by name, by group or by their owner.** `blocks` takes names of `GET /api/blocks`; `water`
 and `lava` stand for still and flowing. `of` takes the id of a ground shape, a modifier or a fluid, and counts what it

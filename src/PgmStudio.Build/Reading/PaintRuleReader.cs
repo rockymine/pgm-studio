@@ -3,6 +3,7 @@ using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Cells;
+using PgmStudio.Fields.Grids;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
@@ -63,7 +64,7 @@ public static class PaintRuleReader
         {
             if (JsonNode.Parse(masksJson) is not JsonArray list) return ([], ["`masks` is not a JSON list of masks"]);
             var root = JsonNode.Parse(layoutJson)!.AsObject();
-            root["paint"] = new JsonArray(new JsonObject { ["id"] = "masks", ["masks"] = list });
+            root["paint"] = new JsonArray(new JsonObject { ["id"] = "masks", ["masks"] = list, ["material"] = new JsonObject { ["kind"] = "solid", ["id"] = 1 } });
             layout = SketchLayout.Parse(root.ToJsonString());
         }
         catch (System.Text.Json.JsonException exception) { return ([], [$"`masks` will not read: {exception.Message}"]); }
@@ -125,6 +126,8 @@ public static class PaintRuleReader
                     mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
             case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? 100, mask.Warp ?? 0, rise).At, mask.From, mask.To);
             case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);
+            case MaskKinds.Checker: return new FieldMask(new CheckerField(cellSize).At, mask.From, mask.To);
+            case MaskKinds.Stripes: return new FieldMask(new StripesField(cellSize, mask.Angle ?? 0).At, mask.From, mask.To);
             case MaskKinds.Noise: return Noise(PatternNoise.NoiseShape.Plain);
             case MaskKinds.Turbulence: return Noise(PatternNoise.NoiseShape.Billow);
             case MaskKinds.Electric: return Noise(PatternNoise.NoiseShape.Ridge);

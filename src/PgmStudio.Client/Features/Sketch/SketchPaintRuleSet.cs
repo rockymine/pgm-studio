@@ -11,8 +11,8 @@ namespace PgmStudio.Client.Features.Sketch;
 public static class SketchPaintRuleSet
 {
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
-        PatchFloor = "patchFloor", Label = "label", KeepClear = "keepClear", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
-        Side = "side", Within = "within", Not = "not", Seed = "seed", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
+        PatchFloor = "patchFloor", Biome = "biome", Label = "label", KeepClear = "keepClear", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
+        Side = "side", Within = "within", Not = "not", Seed = "seed", Angle = "angle", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
         Scale = "scale", Octaves = "octaves", Rise = "rise";
 
     /// <summary>The masks of a rule, in order.</summary>
@@ -30,6 +30,8 @@ public static class SketchPaintRuleSet
         MaskKinds.Blocks => "Which block stands there or near it.",
         MaskKinds.Cell => "A number from 0 to 1, one for each cell.",
         MaskKinds.Voronoi => "Blocks from the seam between two cells.",
+        MaskKinds.Checker => "0 on one square of a checkerboard and 1 on the other.",
+        MaskKinds.Stripes => "Where it lies across a stripe and its gap, from 0 to 1.",
         _ => "The noise there, from 0 to 1.",
     };
 
@@ -43,13 +45,15 @@ public static class SketchPaintRuleSet
     };
 
     /// <summary>How far one step of a number field moves for a kind of mask.</summary>
-    public static string MaskStep(string kind) => kind == MaskKinds.Cell || MaskKinds.Noises.Contains(kind) ? "0.05" : "1";
+    public static string MaskStep(string kind) => kind == MaskKinds.Cell || kind == MaskKinds.Stripes || MaskKinds.Noises.Contains(kind) ? "0.05" : "1";
 
     /// <summary>The settings of the field a mask reads, each with its label and what it is unset.</summary>
     public static IReadOnlyList<(string Field, string Label, double Unset)> FieldsOf(string kind) =>
         MaskKinds.Noises.Contains(kind) ? [(Scale, "Patch size", 8), (Octaves, "Octaves", 2), (Seed, "Seed", 1), (Rise, "Rise", 0)]
         : kind == MaskKinds.Cell ? [(CellSize, "Cell size", 4), (Jitter, "Jitter", 100), (Warp, "Edge wander", 0), (Seed, "Seed", 1), (Rise, "Rise", 0)]
         : kind == MaskKinds.Voronoi ? [(CellSize, "Cell size", 4), (Seed, "Seed", 1), (Rise, "Rise", 0)]
+        : kind == MaskKinds.Checker ? [(CellSize, "Square side", 4)]
+        : kind == MaskKinds.Stripes ? [(CellSize, "Stripe and gap", 8), (Angle, "Angle", 0)]
         : [];
 
     /// <summary>A mask of a kind with the fields it cannot be read without.</summary>
@@ -59,6 +63,8 @@ public static class SketchPaintRuleSet
         if (kind == MaskKinds.Blocks) (mask[Blocks], mask[Side]) = (new JsonArray("water"), MaskSides.Above);
         if (kind == MaskKinds.Depth) mask[To] = 1;
         if (MaskKinds.Cells.Contains(kind)) mask[CellSize] = 4;
+        if (kind == MaskKinds.Checker) (mask[CellSize], mask[To]) = (4, 0);
+        if (kind == MaskKinds.Stripes) (mask[CellSize], mask[To]) = (8, 0.45);
         if (MaskKinds.Noises.Contains(kind)) (mask[Scale], mask[From]) = (8, 0.5);
         return mask;
     }
@@ -129,8 +135,17 @@ public static class SketchPaintRuleSet
     {
         var rules = Parse(paintJson);
         var id = NextId(rules);
-        rules.Add(new JsonObject { [Id] = id });
+        rules.Add(new JsonObject { [Id] = id, [Off] = true });
         return (id, await SendAsync(handle, rules));
+    }
+
+    /// <summary>Sets a rule's material or biome, switching off a rule left with neither.</summary>
+    public static void SetPaint(JsonObject rule, string field, JsonNode? value)
+    {
+        var empty = rule[Material] is null && rule[Biome] is null;
+        rule.SetOrRemove(field, value);
+        if (rule[Material] is null && rule[Biome] is null) rule[Off] = true;
+        else if (empty) rule.Remove(Off);
     }
 
     public static Task<string?> RemoveAsync(IJSObjectReference? handle, string? paintJson, string id)

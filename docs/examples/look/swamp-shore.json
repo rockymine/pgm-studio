@@ -1,0 +1,13 @@
+{
+  "summary": "Give the ground by water swamp grass and mossy patches",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "swamp-shore",
+    "material": { "kind": "solid", "id": 3, "data": 1 },
+    "biome": { "kind": "solid", "id": 6 },
+    "masks": [
+      { "kind": "blocks", "of": "fluid", "side": "across", "within": 6 },
+      { "kind": "noise", "scale": 7, "seed": 3, "from": 0.4 }
+    ]
+  }
+}

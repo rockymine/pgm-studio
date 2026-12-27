@@ -282,7 +282,7 @@ public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMate
     internal static int Parity(in BucketContext ctx, int size)
     {
         var (along, up) = ctx.PerimeterArc >= 0 ? (ctx.PerimeterArc, ctx.Y) : (ctx.Sample.X, ctx.Sample.Z);
-        return Checker.Parity(along, up, size);
+        return (int)new CheckerField(size).At(along, 0, up);
     }
 }
 
