@@ -14,21 +14,31 @@ public static class PiecePlaces
 {
     private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
 
+    private static readonly string[] Placed = [PieceKinds.House, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Cloud];
+
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="log">The log as it stands.</param>
     /// <param name="halls">The sections whose floor and roof an id may name.</param>
     /// <param name="stacked">The water that modifiers made, or null.</param>
     /// <param name="id">An id, or a kind or use.</param>
-    /// <param name="parts">Parts of a house or hall, or null for all.</param>
+    /// <param name="parts">The parts to take, or null for all.</param>
     public static IReadOnlyDictionary<Column, CourseSet> Of(WorldProvenance log, IReadOnlyList<Enclosure> halls, StackedWater? stacked,
         string id, IReadOnlyList<string>? parts)
     {
         var places = new Dictionary<Column, CourseSet>();
         void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
-        if (log.Pieces.Where(piece => piece.Id.Kind == PieceKinds.House && (id == PieceKinds.House || piece.Id.Unit == id)).ToList() is { Count: > 0 } houses)
+        if (id == PieceKinds.Ground && parts is not null)
         {
-            foreach (var house in houses)
-                foreach (var (cell, courses) in OwnedBy(log, house.Id, parts)) Add(cell, courses);
+            foreach (var (cell, courses) in log.Steps.Where(step => step.Piece.Kind == PieceKinds.Paint)
+                         .SelectMany(step => step.Coloured).Where(part => part.Name is { } name && parts.Contains(name)).SelectMany(part => part.Columns))
+                Add(cell, courses);
+            return places;
+        }
+        if (log.Pieces.Where(piece => id == PieceKinds.House ? piece.Id.Kind == PieceKinds.House : piece.Id.Unit == id && Array.IndexOf(Placed, piece.Id.Kind) >= 0).ToList()
+            is { Count: > 0 } standing)
+        {
+            foreach (var piece in standing)
+                foreach (var (cell, courses) in OwnedBy(log, piece.Id, parts)) Add(cell, courses);
             return places;
         }
         var named = halls.Where(hall => hall.Id == id || hall.Shapes.Contains(id)).ToList();
@@ -56,13 +66,14 @@ public static class PiecePlaces
         return parts is null ? space.Holding(Other.Called(named), seen, lowest: lowest) : space.Holding(Of(log, halls, stacked, named, parts), seen, lowest);
     }
 
-    /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>
-    public static IReadOnlyDictionary<Column, CourseSet> OwnedBy(WorldProvenance log, PieceId house, IReadOnlyList<string>? parts)
+    /// <summary>The blocks a placed piece owns, of the parts named or of all of them.</summary>
+    public static IReadOnlyDictionary<Column, CourseSet> OwnedBy(WorldProvenance log, PieceId piece, IReadOnlyList<string>? parts)
     {
-        if (parts is null) return log.BlocksOf(house);
+        if (parts is null) return log.BlocksOf(piece);
         var owned = new Dictionary<Column, CourseSet>();
         foreach (var part in parts)
-            foreach (var (cell, courses) in log.BlocksOf(house, $"{StampParts.House}/{part}")) owned[cell] = owned.GetValueOrDefault(cell).Union(courses);
+            foreach (var name in new[] { part, StampParts.Of(piece.Kind, part) }.Distinct())
+                foreach (var (cell, courses) in log.BlocksOf(piece, name)) owned[cell] = owned.GetValueOrDefault(cell).Union(courses);
         return owned;
     }
 }
