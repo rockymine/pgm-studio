@@ -2203,12 +2203,12 @@ and `lava` stand for still and flowing. `of` takes the id of a ground shape, a m
 dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
-is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. With a `side`, an id of a tree or a thing is refused, and so is one that two things have.
+is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id that two things have is refused.
 
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
-ground kinds) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
-`goal marker`, `kept clear`) is read with `side` `across` alone. A kind that stands after the ground is painted, such as
-`tree`, is refused. An id that is also such a word is answered with a complaint to rename it. A rule with no `side` paints the thing it names, so `house` and `enclosure` are refused there.
+ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
+`goal marker`, `kept clear`) is read with `side` `across` alone. An id that is also such a word is answered with a complaint
+to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.
 
 **`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
 record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, `gable`, `porch` and `wayUp`. A rule that
@@ -2219,8 +2219,10 @@ gravel is `of` the house, `around`, `within` 3 and `depth` 1.
 
 Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
-**`of` a tree, boulder, cloud or recipe, with no `side`, paints that thing on every copy of it.** `parts` takes the
-words of its own build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
+**`of` a tree, boulder, cloud or recipe, with no `side`, paints that thing on every copy of it.** The word of a kind,
+`tree`, `boulder`, `house`, `object` or `cloud`, paints every piece of that kind. The building of a spawn or a wool room is not reached, since its own style paints it,
+though with a `side` the word `house` counts it. `parts` takes the
+words of the build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
 cloud, and what a recipe states. The lowest course of a tree or a boulder is its `foot`, so a whole trunk is `foot` and `trunk`. A `height` mask of such a rule is the height in the world.
 
 Example: [`paint-on-things`](../examples/sketch/paint-on-things.json).

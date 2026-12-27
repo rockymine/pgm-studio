@@ -6,9 +6,11 @@ public static class ThingWords
     /// <summary>The places a mask reads across the ground.</summary>
     public static readonly string[] Places = [.. PlayRegions.All, BuildStages.GamePieces];
 
-    /// <summary>The kinds whose blocks are laid before a paint rule runs, and the houses it paints after.</summary>
-    public static readonly string[] Painted =
-        [.. PieceKinds.OfTheGround, PieceKinds.Fluid, PieceKinds.Path, PieceKinds.House, PieceKinds.Enclosure];
+    /// <summary>The kinds a paint rule paints block for block, one by its id or every one by the kind.</summary>
+    public static readonly string[] Placed = [.. PieceKinds.StandingOnGround, PieceKinds.Cloud];
+
+    /// <summary>The kinds a paint rule may look for: ground, what lies with it, placed things.</summary>
+    public static readonly string[] Painted = [.. PieceKinds.OfTheGround, PieceKinds.Fluid, PieceKinds.Path, PieceKinds.Enclosure, .. Placed];
 
     /// <summary>Every word: the kinds, the uses and the places.</summary>
     public static readonly string[] All = [.. PieceKinds.All.Union(Places).Append(StatedRecipes.Bridge)];
