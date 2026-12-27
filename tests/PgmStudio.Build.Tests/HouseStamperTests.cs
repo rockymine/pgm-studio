@@ -3,7 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

@@ -1,4 +1,4 @@
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 
 namespace PgmStudio.Build.Tests;
 

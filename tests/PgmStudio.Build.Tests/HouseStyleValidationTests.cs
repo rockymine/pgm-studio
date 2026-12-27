@@ -1,5 +1,5 @@
 using PgmStudio.Intent;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

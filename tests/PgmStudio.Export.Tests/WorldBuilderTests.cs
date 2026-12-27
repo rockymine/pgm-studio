@@ -13,7 +13,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Solve;

@@ -3,7 +3,7 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Export;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;

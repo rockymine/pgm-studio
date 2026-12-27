@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;

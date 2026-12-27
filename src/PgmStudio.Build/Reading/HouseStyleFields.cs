@@ -1,4 +1,4 @@
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;

@@ -4,7 +4,7 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;

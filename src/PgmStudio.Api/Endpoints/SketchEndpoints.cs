@@ -25,7 +25,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Build;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Lay;
 

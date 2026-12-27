@@ -1,6 +1,6 @@
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
@@ -41,7 +41,7 @@ public static class RecipeCatalogue
         new(PieceKinds.CaveDressing, [typeof(CaveDressing)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CaveDressingSettings>(CaveRecipes.Dressing), Reads: SiteReadings.CaveDressing),
         new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<FluidSettings>(FluidRecipe.Build), Reads: SiteReadings.Fluid, Notes: FluidOperations.Noted),
         new(PieceKinds.Path, [typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: SiteReadings.House, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
+        new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: HouseSite.Read, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
         new(PieceKinds.Boulder, [typeof(BoulderProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: SiteReadings.Boulder, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Tree, [typeof(TreeProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: SiteReadings.Tree, Asks: OfProps, Notes: PropOperations.Noted),
         new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: SiteReadings.Stated, Asks: OfProps, Notes: PropOperations.Noted),

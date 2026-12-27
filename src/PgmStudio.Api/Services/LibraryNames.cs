@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Theme;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Export.Authors;
 using PgmStudio.Vocabulary;
 

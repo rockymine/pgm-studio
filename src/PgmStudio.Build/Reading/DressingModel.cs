@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
 using System.Text.Json.Serialization;
@@ -181,10 +182,10 @@ public sealed record BoulderStyle : PropStyle
         ]);
 }
 
-/// <summary>A building's shell, as a registry entry. The shell itself is a <see cref="Houses.HouseStyle"/> —
+/// <summary>A building's shell, as a registry entry. The shell itself is a <see cref="HouseStyle"/> —
 /// the stamper's own type, which a room style composes to — so this is the wrapper that lets one registry hold
 /// all three kinds under one discriminator rather than three registries differing only in what they hold.</summary>
 public sealed record HouseStyleRef : PropStyle
 {
-    public Houses.HouseStyle Shell { get; init; } = new();
+    public HouseStyle Shell { get; init; } = new();
 }

@@ -5,7 +5,7 @@ using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 

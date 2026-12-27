@@ -1,6 +1,7 @@
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
@@ -47,8 +48,6 @@ public static class SiteReadings
     /// <summary>A piece that stands on the ground as it was laid, whatever was built on it since.</summary>
     public static SiteReading OnLaidGround(BuildSite site, Piece piece) => new(piece.Settings!, Ground: site.LaidGround);
 
-    private static SiteReading Room(BuildSite site, Piece piece) => RoomOn(site.Terrain.SurfaceFor(((RoomSettings)piece.Settings!).Layer), piece);
-
     /// <summary>The room <paramref name="piece"/> on <paramref name="ground"/>, the first air course over each column.</summary>
     public static SiteReading RoomOn(IReadOnlyDictionary<Column, int> ground, Piece piece)
     {
@@ -67,7 +66,7 @@ public static class SiteReadings
             .SelectMany(rect => rect.Cells, (rect, cell) => (Cell: cell, rect.Level))
             .GroupBy(at => at.Cell, at => at.Level).ToDictionary(cell => cell.Key, cell => cell.Max());
 
-    private static int LevelUnder(IReadOnlyDictionary<Column, int> ground, ColumnRect rect) => Math.Max(1, GroundTops.Highest(ground, rect.Cells(), 1));
+    internal static int LevelUnder(IReadOnlyDictionary<Column, int> ground, ColumnRect rect) => Math.Max(1, GroundTops.Highest(ground, rect.Cells(), 1));
 
     /// <summary>A piece as high over its room's floor as stated over the ground, else on the ground.</summary>
     public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => piece.Parent is not { } room ? new(piece.Settings!)
@@ -141,13 +140,6 @@ public static class SiteReadings
         return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, frame.ToMap(ObserverRecipe.Footprint(sides)), course)), ObserverRecipe.Default(sides, name, authors, intent.Gamemodes));
     }
 
-    /// <summary>A room on its floor, or a building with its front door cut, or nothing where none is stated.</summary>
-    public static SiteReading? House(BuildSite site, Piece piece) => piece.Settings is RoomSettings ? Room(site, piece)
-        : HouseSite.Of(site.Dressing.Context, piece) is not { } read ? null : At(piece, read.FloorY, new HouseSettings(read.Stated)
-        {
-            Opened = [.. read.Digs(site.World).Cleared.Select(place => piece.Placement.Frame.ToLocal(place.Column) is var at ? new BlockPlace(at.X, place.Y - read.FloorY, at.Z) : default)],
-        });
-
     /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)
         : new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
@@ -192,14 +184,14 @@ public static class SiteReadings
         return At(piece, cloud.Course ?? 0, new CloudSettings(cloud.Form, cloud.Reach, cloud.Seed));
     }
 
-    private static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
+    internal static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
         return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => StandsAt(site, piece, ground, cell))
             .DefaultIfEmpty(Placer.NoGround).Min() + over, settings) with { Built = built };
     }
 
-    private static int StandsAt(BuildSite site, Piece piece, IReadOnlyDictionary<Column, int> ground, Column column) =>
+    internal static int StandsAt(BuildSite site, Piece piece, IReadOnlyDictionary<Column, int> ground, Column column) =>
         piece.Placement.Writes == Writes.Wade ? StandingWater.BedUnder(site.World, column.X, ground[column], column.Z) : ground[column];
 
     /// <summary>The ground over a carve.</summary>
@@ -234,16 +226,16 @@ public static class SiteReadings
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
         Columns.Of(footprint).Select(cell => BlockRead.Top(world, cell.X, cell.Z)?.At.Y + 1 ?? wanted).Append(wanted).Max();
 
-    private static int? StandingOn(WorldProvenance record, int x, int z, int below) => HeightDifference.Ground(record, x, z, below)?.Standing;
+    internal static int? StandingOn(WorldProvenance record, int x, int z, int below) => HeightDifference.Ground(record, x, z, below)?.Standing;
 
-    private static Dictionary<Column, int> GroundOf(BuildSite site, IEnumerable<Column> columns, string? layer, Func<WorldProvenance, int, int, int, int?> read)
+    internal static Dictionary<Column, int> GroundOf(BuildSite site, IEnumerable<Column> columns, string? layer, Func<WorldProvenance, int, int, int, int?> read)
     {
         var over = site.Terrain.Under(layer);
         return columns.Distinct().Select(column => (Column: column, Course: read(site.LaidGround, column.X, column.Z, over?.GetValueOrDefault(column, int.MaxValue) ?? int.MaxValue)))
             .Where(at => at.Course is not null).ToDictionary(at => at.Column, at => at.Course!.Value);
     }
 
-    private static IEnumerable<BlockPlace> Courses(Column column, int from, int to) => ColumnRect.Around([column]).Box(from, to - 1).Blocks();
+    internal static IEnumerable<BlockPlace> Courses(Column column, int from, int to) => ColumnRect.Around([column]).Box(from, to - 1).Blocks();
 
-    private static SiteReading At(Piece piece, int course, object settings) => new(settings, piece.Placement with { Height = new Height.Absolute(course) });
+    internal static SiteReading At(Piece piece, int course, object settings) => new(settings, piece.Placement with { Height = new Height.Absolute(course) });
 }

@@ -1,5 +1,5 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 

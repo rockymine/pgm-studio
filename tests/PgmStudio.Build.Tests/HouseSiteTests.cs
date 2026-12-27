@@ -1,5 +1,5 @@
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Tests;

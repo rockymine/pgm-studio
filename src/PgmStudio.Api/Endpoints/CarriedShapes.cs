@@ -6,7 +6,7 @@ using NJsonSchema.Generation;
 using PgmStudio.World;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;

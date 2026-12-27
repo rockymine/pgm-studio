@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using PgmStudio.Intent;
-using PgmStudio.Build.Houses;
+using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
