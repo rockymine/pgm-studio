@@ -64,16 +64,18 @@ public static class StylePaintFields
     private static SketchLayout OnAHouse(IReadOnlyList<PaintRuleJson> paint)
     {
         var layout = SketchLayout.Parse($$$"""{"dressing":{"props":[{"id":"{{{House}}}","kind":"{{{PieceKinds.House}}}"}]}}""")!;
-        layout.Paint = [.. paint.Select(rule => Named(JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(rule, Copying), Copying)!))];
+        layout.Paint = [.. paint.Select(rule => Named(rule, House))];
         return layout;
     }
 
-    private static PaintRuleJson Named(PaintRuleJson rule)
+    /// <summary>A style's rule as the rule of a map that names <paramref name="house"/>.</summary>
+    internal static PaintRuleJson Named(PaintRuleJson stated, string house)
     {
+        var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
         (rule.Outline, rule.Label, rule.KeepClear, rule.PatchFloor) = (null, null, false, null);
         foreach (var mask in (rule.Masks ?? []).OfType<PaintMaskJson>())
-            (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? House : null, null);
-        rule.Masks = [.. rule.Masks ?? [], new PaintMaskJson { Kind = MaskKinds.Blocks, Of = House }];
+            (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
+        rule.Masks = [.. rule.Masks ?? [], new PaintMaskJson { Kind = MaskKinds.Blocks, Of = house }];
         return rule;
     }
 

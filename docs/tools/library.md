@@ -446,7 +446,8 @@ style that only changes its roof worth storing.
 **A style states its own paint** in `paint`, a list of the map's paint rules with `of` left out. A `blocks` mask
 with `parts` names the house's own parts, and a `height` mask counts courses up from the floor, which is 0.
 `{"id":"moss","material":{"kind":"solid","id":48},"masks":[{"kind":"blocks","parts":["wall"]},{"kind":"height","from":1,"to":2}]}`
-mosses the lowest two courses of the wall on every house built from the style. A map's rule on the house lies over it.
+mosses the lowest two courses of the wall on every house built from the style. The rules are laid on the house once it
+stands, the way the map's are, and a map's rule on the house lies over them.
 
 **No house carries a footing** (author). A style's `foundation` is what it stands on: a `plate` claiming downward
 from the course players walk on, that plate's `surface` zoning, and a `footing` ringing it one block proud. The

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using PgmStudio.Api.Services;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build;
 
@@ -39,6 +41,19 @@ public sealed class RoomStylePreviewTests
         var style = SeedFolder.Houses[0].Style;
         await Assert.That(Told(RoomStylePreview.Turnable(style, footprint: "nonsense")))
             .IsEqualTo(Told(RoomStylePreview.Turnable(style, footprint: HouseFootprints.Default)));
+    }
+
+    [Test]
+    public async Task A_styles_rules_show_in_the_picture()
+    {
+        var style = SeedFolder.Houses[0].Style;
+        var painted = style with
+        {
+            Paint = JsonSerializer.Deserialize<List<PaintRuleJson>>(
+                """[{"id":"slate","material":{"kind":"solid","id":155},"masks":[{"kind":"blocks","parts":["roof"]}]}]"""),
+        };
+
+        await Assert.That(Told(RoomStylePreview.Turnable(painted))).IsNotEqualTo(Told(RoomStylePreview.Turnable(style)));
     }
 
     /// <summary>A card is the building on the shell its row states, under a name of its own for each shell, so a
