@@ -51,6 +51,48 @@ public sealed class HousePaintWorldTests
 
     private static List<string> Said(BuiltWorld map) => [.. map.Declines.Select(finding => finding.Message)];
 
+    private static BuiltWorld Styled(params string[] rules) =>
+        BuiltWorlds.Of(Board.Replace("RULES", "")
+                .Replace("\"dressing\":{", "\"dressing\":{\"styles\":{\"painted\":{\"kind\":\"house\",\"shell\":{\"paint\":[" + string.Join(",", rules) + "]}}},", StringComparison.Ordinal)
+                .Replace("\"id\":\"mill\",", "\"id\":\"mill\",\"style\":\"painted\",", StringComparison.Ordinal),
+            new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+    [Test]
+    public async Task A_rule_of_a_style_and_the_same_rule_on_the_map_give_the_same_blocks()
+    {
+        const string band = """{"kind":"height","from":1,"to":2}""";
+        const string noise = """{"kind":"noise","from":0.5,"seed":7,"cellSize":3}""";
+        var named = Built(Rule("band", Sandstone, $"{Mill("\"wall\"")},{band},{noise}"), Rule("roof", Quartz, Mill("\"roof\"")));
+        var styled = Styled(Rule("band", Sandstone, $$"""{"kind":"blocks","parts":["wall"]},{{band}},{{noise}}"""), Rule("roof", Quartz, """{"kind":"blocks","parts":["roof"]}"""));
+
+        await Assert.That(Changed(Built(), named).Count).IsGreaterThan(0);
+        await Assert.That(Changed(named, styled)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Of_two_rules_of_a_style_on_one_block_the_later_wins()
+    {
+        const string wall = """{"kind":"blocks","parts":["wall"]}""";
+        var (plain, twice) = (Built(), Styled(Rule("first", Gravel, wall), Rule("second", Sandstone, wall)));
+        var changed = Changed(plain, twice);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Select(at => Blocks(twice)[at].Id).Distinct()).IsEquivalentTo([Sandstone]);
+    }
+
+    [Test]
+    public async Task A_material_that_goes_by_height_counts_from_the_floor_of_the_house()
+    {
+        const string bands = """
+            {"id":"strata","material":{"kind":"banded","axis":"height","stack":{"bands":[{"material":{"kind":"solid","id":24},"thickness":3},{"material":{"kind":"solid","id":155},"thickness":20}]}},"masks":[{"kind":"blocks","parts":["wall"]}]}
+            """;
+        var (plain, painted) = (Built(), Styled(bands));
+        var floor = House(plain).Min(at => at.Y);
+
+        await Assert.That(floor).IsGreaterThan(3);
+        await Assert.That(Changed(plain, painted).Where(at => Blocks(painted)[at].Id == Sandstone)).IsNotEmpty();
+    }
+
     [Test]
     public async Task A_rule_that_names_no_house_changes_no_block_of_one()
     {
