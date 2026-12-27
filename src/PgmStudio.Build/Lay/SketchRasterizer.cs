@@ -104,7 +104,7 @@ public static class SketchRasterizer
         }
         var unseated = Courses(output);
         var (settled, cutBy) = Seat(sketch, output);
-        var segments = Hang(sketch, settled);
+        var segments = Hang(sketch, settled, drawnBy);
         var seated = Courses(segments);
         var seat = new GroundMove(GroundKinds.Seat).Between(unseated.Keys.Union(seated.Keys)
             .Select(cell => (cell, unseated.GetValueOrDefault(cell), seated.GetValueOrDefault(cell))));
@@ -647,7 +647,7 @@ public static class SketchRasterizer
         return (settled, cutBy);
     }
 
-    private static List<ColumnSegment> Hang(SketchImages sketch, List<ColumnSegment> segments)
+    private static List<ColumnSegment> Hang(SketchImages sketch, List<ColumnSegment> segments, IReadOnlyDictionary<(string Layer, int X, int Z), PieceId> drawnBy)
     {
         var layers = sketch.Layers;
         var hung = layers.Where(layer => layer.Underside is not null).ToList();
@@ -660,6 +660,7 @@ public static class SketchRasterizer
         foreach (var layer in hung)
         {
             var spec = layer.Underside!;
+            var meshes = layer.Shapes.Where(ShapeMesh.Is).Select(shape => shape.Id).ToHashSet(StringComparer.Ordinal);
             var tops = new Dictionary<Column, int>();
             foreach (var segment in segments.Where(segment => segment.Layer == layer.Id))
                 tops[segment.Cell] = Math.Max(tops.GetValueOrDefault(segment.Cell, int.MinValue), segment.YTop);
@@ -668,7 +669,8 @@ public static class SketchRasterizer
             var floors = Underside.Floors(tops, SheerSide(sketch.Of(layer, sheer).Select(one => one.Copy), tops), spec, sketch.Fold);
             foreach (var segment in segments.Where(segment => segment.Layer == layer.Id))
             {
-                var floor = Math.Min(segment.YFloor, floors[segment.Cell]);
+                var floor = drawnBy.TryGetValue((segment.Layer, segment.X, segment.Z), out var owner) && meshes.Contains(owner.Unit)
+                    ? floors[segment.Cell] : Math.Min(segment.YFloor, floors[segment.Cell]);
                 var below = ground[segment.Cell].Where(other => other.Layer != layer.Id && other.YTop <= segment.YFloor)
                                                 .Select(other => other.YTop).DefaultIfEmpty(int.MinValue).Max();
                 if (below != int.MinValue && Underside.Rests(floor, below)) floor = below;
@@ -1147,10 +1149,14 @@ public static class SketchRasterizer
             half.Claimed!.Where(cell => !(half.Owners.TryGetValue(cell, out var owner) && above.Contains(owner)));
 
         var overMesh = shapes.Where(EnclosureReader.Is).Concat(onMeshes.Select(order => shapes[order])).SelectMany(CellsOf).ToHashSet();
+        var waiting = meshes.ToDictionary(order => order, order => CellsOf(shapes[order])
+            .SelectMany(cell => images.Where(image => image.Order == order).Select(image => solved.On(cell, halves[image.Half].Image)).Prepend(cell))
+            .Where(cell => !laid.Contains(cell)).ToHashSet());
         foreach (var order in meshes)
         {
             var shape = shapes[order];
             var floor = Math.Max(0, (int)Math.Round(shape.Floor ?? 0));
+            waiting.Remove(order);
             var own = new Dictionary<Column, int>();
             foreach (var cell in CellsOf(shape))
                 if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell)
@@ -1162,7 +1168,7 @@ public static class SketchRasterizer
                 foreach (var cell in own.Keys) beyond.Add(solved.On(cell, image));
 
             int? Staying(Column cell) =>
-                own.ContainsKey(cell) || beyond.Contains(cell) ? null
+                own.ContainsKey(cell) || beyond.Contains(cell) || waiting.Values.Any(cells => cells.Contains(cell)) ? null
                 : !halves.Any(half => half.Cells.ContainsKey(cell)) ? null
                 : Met(halves, cell).Top - 1;
             var courses = ShapeMesh.Courses(
