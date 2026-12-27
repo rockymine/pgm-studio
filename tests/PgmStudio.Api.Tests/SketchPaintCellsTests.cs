@@ -100,6 +100,22 @@ public sealed class SketchPaintCellsTests
     }
 
     [Test]
+    public async Task A_rule_that_only_states_a_biome_tints_its_columns_and_claims_them()
+    {
+        const string layout = """
+            {"paint":[{"id":"wood","biome":{"kind":"solid","id":4},"outline":{"type":"polygon","vertices":[[0,0],[5,0],[5,10],[0,10]]}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,"height":6}],"groups":[]}}]}
+            """;
+
+        var painted = TerrainPreview.SketchPaintCells(layout, new MapIntent());
+        var claim = painted.Rules.Single();
+
+        await Assert.That((claim.Paints, claim.Columns)).IsEqualTo(("biome", 50));
+        await Assert.That((painted.BiomeAt(2, 2), painted.BiomeAt(7, 2))).IsEqualTo(((byte)4, (byte)1));
+    }
+
+    [Test]
     public async Task Each_themed_shape_contributes_its_own_surface_block()
     {
         var themes = new Dictionary<string, JsonElement> { ["a"] = Surface(Grass), ["b"] = Surface(Sandstone) };

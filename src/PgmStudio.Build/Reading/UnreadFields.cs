@@ -24,6 +24,9 @@ public static class UnreadFields
             unread.AddRange(Under($"themes.{id}", theme, json => { TerrainThemeJson.Deserialize(json, out var fields); return fields; }));
         if (layout?.Biome is { } biome)
             unread.AddRange(Under("biome", biome, json => { TerrainThemeJson.DeserializeBiome(json, out var fields); return fields; }));
+        foreach (var (at, rule) in (layout?.Paint ?? []).Index())
+            if (rule?.Biome is { } ruled)
+                unread.AddRange(Under($"paint[{at}].biome", ruled, json => { TerrainThemeJson.DeserializeBiome(json, out var fields); return fields; }));
         return unread;
     }
 

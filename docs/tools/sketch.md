@@ -2143,6 +2143,11 @@ over an earlier one. The bed of a river is ground like any other.
 
 Example: [`scree-shore-and-adit-paint`](../examples/sketch/scree-shore-and-adit-paint.json).
 
+**A rule may state a `biome`, with a `material` or without one.** It takes the form of the map's biome, so `{"kind":
+"solid", "id": 4}` is a forest. Its columns take that biome, and the others keep the map's. A column takes it where the
+masks hold at a block the rule reaches, so under water, under a tree and on a shape with a `material` of its own too. A
+rule on a house or a hall takes none. The inspector does not offer the field.
+
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
 line is curved through its points, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
 place. Without an outline a rule lays on all ground whose shape states no `material`. With one it also paints the shapes

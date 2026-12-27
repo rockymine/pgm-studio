@@ -99,12 +99,37 @@ public sealed class RuledGround
         }
         if (rule.PatchFloor > 1)
         {
-            var kept = Columns.Of(laid.Select(entry => new Column(entry.Block.X, entry.Block.Z))).Components()
-                .Where(patch => patch.Count >= rule.PatchFloor).Aggregate(Columns.Empty, (all, patch) => all.Union(patch));
+            var kept = LargePatches(laid.Select(entry => new Column(entry.Block.X, entry.Block.Z)), rule.PatchFloor);
             laid.RemoveAll(entry => !kept.Contains((entry.Block.X, entry.Block.Z)));
         }
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
+
+    /// <summary>The columns where the masks of <paramref name="rule"/> hold at a course it reaches, covered or not.</summary>
+    public IReadOnlyList<Column> Taking(PaintRule rule)
+    {
+        var taking = new List<Column>();
+        List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(around))];
+        foreach (var (cell, column) in columns)
+        {
+            var reached = rule.Beside ? column.Courses
+                : column.Courses.Intersect(CourseSet.Span(Math.Max(0, column.Top - rule.Depth) + 1, column.Top));
+            var (sample, slope) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top));
+            foreach (var y in reached.Courses())
+            {
+                var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
+                if (!Mask.AllHold(masks, in position)) continue;
+                taking.Add(cell);
+                break;
+            }
+        }
+        if (rule.PatchFloor <= 1) return taking;
+        var kept = LargePatches(taking, rule.PatchFloor);
+        return [.. taking.Where(cell => kept.Contains((cell.X, cell.Z)))];
+    }
+
+    private static Columns LargePatches(IEnumerable<Column> cells, int floor) =>
+        Columns.Of(cells).Components().Where(patch => patch.Count >= floor).Aggregate(Columns.Empty, (all, patch) => all.Union(patch));
 
     /// <summary>What a rule asks for by image: the blocks it lays, and the drawn top beside them or under water.</summary>
     /// <param name="rule">A rule with an outline.</param>
@@ -131,7 +156,7 @@ public sealed class RuledGround
     private LaidBlock Block(PaintRule rule, Column cell, int y, int top)
     {
         var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
-        var (id, data) = rule.Material.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, top - y, column.Team, SlopeDegrees: SlopeAt(cell, top))
+        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, top - y, column.Team, SlopeDegrees: SlopeAt(cell, top))
             { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });
         return new LaidBlock(cell.X, y, cell.Z, id, data);
     }

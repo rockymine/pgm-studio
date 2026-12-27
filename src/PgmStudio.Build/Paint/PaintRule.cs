@@ -6,11 +6,14 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Paint;
 
 /// <summary>What one paint rule lays, and the masks that all have to hold there.</summary>
-/// <param name="Material">What the rule lays.</param>
+/// <param name="Material">What the rule lays, or null for none.</param>
 /// <param name="Masks">Where it lays, and with a <see cref="DepthMask"/> how deep.</param>
 /// <param name="Id">The rule's name in the layout.</param>
-public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Masks, string Id = "")
+public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Masks, string Id = "")
 {
+    /// <summary>The biome the rule gives its columns, or null.</summary>
+    public BiomeField? Biome { get; init; }
+
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
