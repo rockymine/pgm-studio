@@ -63,7 +63,7 @@ public static class ReaderTable
         Stated("destroyables", true, [PieceKinds.Marker], DestroyableMarkers),
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
-        Stated("spawners", false, [PieceKinds.Spawner], Spawners),
+        Stated("spawners", true, [PieceKinds.Spawner], Spawners),
         Drawn("themes", true, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),

@@ -258,6 +258,10 @@ From `SketchRasterizer.RasterizeColumns` → `ColumnSegment` solid runs, `(X, Z,
   off it meets the void and the column stays out of the Y0 set a void filter reads.
 - The solid span above (`[YFloor, YTop)`) = **stone** (id 1).
 
+**Ground that floats is marked at y = 0.** As the last step before the map is judged, every ground column with air at
+y 0 gets a block 36 there, save under the roof of an enclosure. PGM then counts the column as ground, so players may
+break and build in it. The block has no body in the game, so a walk passes it.
+
 Flat materials for now — a later task may add a surface palette. Handle stacked disjoint segments per `(x,z)`.
 
 **Structures sit on top of the existing terrain** — a cube/monument base rests on the terrain surface Y at its

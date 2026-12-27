@@ -230,6 +230,7 @@ internal static class Readings
     {
         if (space is not { World: { } world, Record: var record }) return null;
         return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
+            .Where(group => !Distance.RestsOnLiquid(world, record, group.Blocks))
             .Where(group => group.Touches == touching && !Joined.Beside(space, map.Apart, group.Blocks[0])).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));

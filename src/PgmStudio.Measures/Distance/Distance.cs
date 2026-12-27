@@ -117,6 +117,11 @@ public static class Distance
     /// <summary>Whether a piece carries what lies on it: ground, or one of the pieces <paramref name="carrying"/>.</summary>
     public static bool Carries(WorldProvenance record, PieceId piece, Other carrying) => piece.OfTheGround || carrying.Names(record, piece);
 
+    /// <summary>Whether every block is of a piece that floats and one lies on water or lava.</summary>
+    public static bool RestsOnLiquid(VoxelWorld world, WorldProvenance record, IReadOnlyList<BlockPlace> blocks) =>
+        blocks.All(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece.Floats == true)
+        && blocks.Any(block => BlockRead.Of(world, block.X, block.Y - 1, block.Z).Is(BlockTag.Liquid));
+
     /// <summary>The places to stand on each piece, on land that holds a place walked to from a spawn.</summary>
     public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Standing(Space space, WalkGround ground)
     {

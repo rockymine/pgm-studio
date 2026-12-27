@@ -81,7 +81,7 @@ public sealed record MapIntent
     /// none.</summary>
     public int? Lives { get; init; }
 
-    /// <summary>Whether every hit with a weapon kills. Null leaves the map's rage untouched.</summary>
+    /// <summary>Whether the kit's sword and bow kill at once; null leaves the map's rage untouched.</summary>
     public bool? Rage { get; init; }
 
     /// <summary>The height a player falls into the void below, dying with what they carry, whatever ground is
@@ -1202,8 +1202,7 @@ public sealed record SpawnerIntent
     /// <c>&lt;id&gt;-reach</c> — so it has to be unique among the board's spawners. Required.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>The block the stack lands on. The coordinates are moved to the block's centre, so a drop
-    /// falls in the middle of a block rather than on a corner.</summary>
+    /// <summary>Where the stack lands: a whole number an even pad's middle corner, a half a block's middle.</summary>
     public Pt At { get; init; }
 
     /// <summary>How near a player must be standing, in blocks, for the clock to run — the radius of the
