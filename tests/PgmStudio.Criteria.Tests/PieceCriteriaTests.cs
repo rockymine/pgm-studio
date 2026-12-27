@@ -81,6 +81,25 @@ public sealed class PieceCriteriaTests
 
         await Assert.That(Failing.Of(new Space(record, world), PieceCriteria.PieceHeld).Count).IsEqualTo(1);
     }
+    [Test]
+    [Arguments(21.5, 0)]
+    [Arguments(0.5, 1)]
+    public async Task A_floating_island_is_held_where_a_player_stands_on_it(double spawnAt, int faults)
+    {
+        var (world, record) = Ground();
+        for (var x = 20; x <= 22; x++) Lay(world, record, x, 20, Lintel);
+        var places = new HashSet<WalkPlace>();
+        for (var x = -5; x <= 5; x++) places.Add(new WalkPlace(x, 0, 4));
+        for (var x = 20; x <= 22; x++) places.Add(new WalkPlace(x, 0, 21));
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, 0, 28, 1));
+        var spawn = new Pt(spawnAt, spawnAt > 10 ? 21 : 4, 0.5);
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = spawn }] };
+
+        var space = new Space(record, world, Ground: ground, Standing: Standing.Stated(intent));
+
+        await Assert.That(Failing.Of(space, PieceCriteria.PieceHeld).Count).IsEqualTo(faults);
+    }
+
 }
 
 public sealed class PieceTopReachedTests

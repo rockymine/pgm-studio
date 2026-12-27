@@ -156,9 +156,12 @@ public static class PlacementRules
         if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
         return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
-            Replaced = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Select(row => row.Name).Where(own.ContainsKey)], Own = [.. made], Losses = [.. own.Values.SelectMany(line => LossesOf(line, kind))], Lines = [.. own.Values],
+            Replaced = [.. Named.Where(own.ContainsKey)], Own = [.. made], Losses = [.. own.Values.SelectMany(line => LossesOf(line, kind))], Lines = [.. own.Values],
         };
     }
+
+    /// <summary>The name of every studio row a line without masks exempts from.</summary>
+    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
 
     /// <summary>The losses a line on parts states, or none where it asks other masks.</summary>
     public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>

@@ -184,6 +184,40 @@ public sealed class MapPlacementLineTests
         await Assert.That(answer.Unasked.SelectMany(finding => finding.SubjectIds)).Contains("crown high up");
     }
 
+    private const string Drawn = """
+        {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+          {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"max_x":24,"min_z":-24,"max_z":24,"height":10}],"groups":[]}},
+          {"id":"statue","base_y":30,"thing":"statue","layout":{"shapes":[
+          {"id":"body","type":"rectangle","operation":"add","min_x":0,"max_x":3,"min_z":0,"max_z":3,"height":3}],"groups":[]}}],
+         "things":[{"id":"statue","kind":"object"}],"dressing":{"placement":[]}}
+        """;
+
+    [Test]
+    public async Task A_line_with_the_id_of_a_drawn_thing_silences_that_thing()
+    {
+        List<string> Held(string map) => [.. CriteriaCatalogue.Judge(
+                MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!)
+            .Where(one => !one.Met && one.Criterion.Name == "piece held").Select(one => one.Criterion.Name)];
+        var lifted = Drawn.Replace("\"placement\":[]", "\"placement\":[{\"id\":\"piece held\",\"for\":[\"statue\"]}]");
+
+        await Assert.That(Held(Drawn)).IsNotEmpty();
+        await Assert.That(Held(lifted)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.Check(lifted).Where(finding => finding.Refuses)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.Check(lifted.Replace("[\"statue\"]", "[\"statu\"]")).Where(finding => finding.Refuses)).IsNotEmpty();
+    }
+
+    [Test]
+    [Arguments("piece held")]
+    [Arguments("on stone")]
+    public async Task A_line_with_masks_for_a_drawn_thing_is_refused(string id)
+    {
+        var asked = Drawn.Replace("\"placement\":[]", $$"""
+            "placement":[{"id":"{{id}}","for":["statue"],"masks":[{"kind":"blocks","blocks":["stone"]}]}]
+            """);
+
+        await Assert.That(SketchLayoutCheck.Check(asked).Where(finding => finding.Refuses).SelectMany(finding => finding.SubjectIds)).Contains(id);
+    }
+
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
 
     private static string With(string prop, params string[] lines)
