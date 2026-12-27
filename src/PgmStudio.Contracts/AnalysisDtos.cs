@@ -362,5 +362,6 @@ public sealed record PlacementDto(
 /// <param name="Letter">Its mark in the rows.</param>
 /// <param name="Rule">The rule's name, the one a complaint has.</param>
 /// <param name="Columns">The number of columns it is first at.</param>
+/// <param name="Declines">True for a decline, false for a complaint.</param>
 /// <param name="Lines">Its placement lines, empty for a check without one.</param>
-public sealed record PlacementRefusalDto(string Letter, string Rule, int Columns, IReadOnlyList<System.Text.Json.JsonElement> Lines);
+public sealed record PlacementRefusalDto(string Letter, string Rule, int Columns, bool Declines, IReadOnlyList<System.Text.Json.JsonElement> Lines);

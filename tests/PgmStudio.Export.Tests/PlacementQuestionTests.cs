@@ -73,6 +73,38 @@ public sealed class PlacementQuestionTests
     }
 
     [Test]
+    public async Task A_chest_with_a_stated_height_is_asked_for_a_block_under_it_and_a_free_place()
+    {
+        var map = Map.Replace("\"x\":20,\"z\":22", "\"x\":20,\"z\":22,\"height\":{\"at\":11}", StringComparison.Ordinal);
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "box", null, null, null)!;
+
+        await Agrees(thing, column => Moved("box", column, map), "box", map);
+        var said = PlacementQuestion.Ask(Built(map), Projected(map), thing).Lines.Select(line => line.Rule).ToList();
+        await Assert.That(said).Contains("chest on a block");
+    }
+
+    [Test]
+    public async Task A_letter_says_whether_the_build_declines_or_only_complains()
+    {
+        var bare = Map.Replace("\"material\":{\"kind\":\"solid\",\"id\":2}", "\"material\":{\"kind\":\"solid\",\"id\":1}", StringComparison.Ordinal);
+        var answer = PlacementQuestion.Ask(Built(bare), Projected(bare), PlacementQuestion.Named(DressingScope.DocOf(bare), "oak", null, null, null)!);
+
+        await Assert.That(answer.Lines.Single(line => line.Rule == "tree on soil").Declines).IsFalse();
+        await Assert.That(answer.Lines.First(line => line.Rule != "tree on soil").Declines).IsTrue();
+    }
+
+    [Test]
+    public async Task A_kind_wins_over_a_style_of_the_same_word_and_a_style_reads_no_size_of_its_own()
+    {
+        var doc = DressingScope.DocOf(Map.Replace("\"rock\":{", "\"boulder\":{\"kind\":\"boulder\",\"form\":\"round\",\"size\":3},\"hut\":{\"kind\":\"house\",\"shell\":{}},\"rock\":{", StringComparison.Ordinal));
+        await Assert.That(PlacementQuestion.Named(doc, "boulder", null, null, null)!.Prop).IsNull();
+
+        await Assert.That(PlacementQuestion.Unread(PlacementQuestion.Named(doc, "oak", 3, null, 4)!, 3, null, 4)).IsEquivalentTo(["width", "rise"]);
+        await Assert.That(PlacementQuestion.Unread(PlacementQuestion.Named(doc, "hut", 3, 3, null)!, 3, 3, null)).IsEmpty();
+        await Assert.That(PlacementQuestion.Unread(PlacementQuestion.Named(doc, "tree", 3, 3, 4)!, 3, 3, 4)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_word_that_names_nothing_is_not_asked()
     {
         var doc = DressingScope.DocOf(Map);
@@ -123,9 +155,9 @@ public sealed class PlacementQuestionTests
         return layout.ToJsonString();
     }
 
-    private static string Moved(string id, Column column)
+    private static string Moved(string id, Column column, string map = Map)
     {
-        var layout = JsonNode.Parse(Map)!;
+        var layout = JsonNode.Parse(map)!;
         var prop = layout["dressing"]!["props"]!.AsArray().First(at => at!["id"]!.GetValue<string>() == id)!;
         (prop["x"], prop["z"]) = (column.X, column.Z);
         return layout.ToJsonString();
