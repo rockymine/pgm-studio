@@ -90,6 +90,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             return await Refuse("unreadable upside", $"the request's `upside` '{upside}' is not true or false", "upside");
 
         Func<BuildStep, bool>? asked = null;
+        var meant = new List<string>();
         var copies = new List<PieceWord>();
         if (piece is not null)
         {
@@ -101,12 +102,13 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             foreach (var word in Listed(piece))
             {
                 if (word.StartsWith(PieceKinds.Fix + ":", StringComparison.Ordinal) && word.Contains(" #", StringComparison.Ordinal)
-                    && stageNames.Contains(word)) { runs.Add(word); continue; }
-                if (PieceKinds.All.Contains(word)) { kinds.Add(word); continue; }
+                    && stageNames.Contains(word)) { runs.Add(word); meant.Add(word); continue; }
+                if (PieceKinds.All.Contains(word)) { kinds.Add(word); meant.Add(word); continue; }
                 var names = PieceNames.Called(intent, [PieceWord.Of(word)]);
                 if (!Exists(names, record, stageNames) && names.Count == 1)
                     return await Refuse("no such piece", $"the map has no piece '{word}'. {Vocabulary(record)}", "piece");
                 wanted.Add(names);
+                meant.Add(Meant(word, names, record));
                 if (word.Contains('#', StringComparison.Ordinal)) copies.AddRange(names);
             }
             asked = step => kinds.Any(kind => record.Is(step.Piece, kind))
@@ -167,7 +169,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             within = parsed;
         }
 
-        var said = string.Join(", ", new[] { ("piece", piece), ("did", did), ("from", from), ("to", to), ("box", box), ("masks", FindingQuery.Stated(http, "masks")) }
+        var said = string.Join(", ", new[] { ("piece", piece is null ? null : string.Join(",", meant)), ("did", did), ("from", from), ("to", to), ("box", box), ("masks", FindingQuery.Stated(http, "masks")) }
             .Where(word => word.Item2 is not null).Select(word => $"{word.Item1}={word.Item2}"));
         var picture = format == "png" ? new PictureAsk(tone, quarter, Math.Clamp(cube, 1, 8), turned, copies) : null;
         return new RecordQuery(said, asked, done, within, after, through, format == "json", picture, masks);
@@ -177,6 +179,12 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
             await Refusals.UnreadableAsync(http, title, message, ct, field: field);
             return null;
         }
+    }
+
+    private static string Meant(string word, IReadOnlyList<PieceWord> names, WorldProvenance record)
+    {
+        var ids = Known(record).Where(id => names.Any(PieceWord.Of(id.ToString()).Meets)).Select(id => id.ToString()).Order(StringComparer.Ordinal).ToList();
+        return names.Count == 1 || ids.Count == 0 ? word : $"{word} ({string.Join(", ", ids)})";
     }
 
     private static bool Exists(IReadOnlyList<PieceWord> names, WorldProvenance record, IReadOnlyList<string> stageNames) =>

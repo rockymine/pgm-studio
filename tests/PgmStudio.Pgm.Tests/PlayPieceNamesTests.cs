@@ -20,10 +20,12 @@ public sealed class PlayPieceNamesTests
     };
 
     [Test]
-    [Arguments("spawn-blue", "spawn:1#0")]
-    [Arguments("spawn:1#0", "spawn-blue")]
-    [Arguments("spawn:spawn-red", "spawn:0#0")]
-    [Arguments("wool-red", "woolRoom:0#0")]
+    [Arguments("spawn-blue", "house:spawn:spawn-blue#0")]
+    [Arguments("spawn-blue", "spawnPoint:spawn-blue#0")]
+    [Arguments("spawnPoint:spawn-blue#0", "spawn-blue")]
+    [Arguments("spawn:spawn-red", "spawnPoint:spawn-red#0")]
+    [Arguments("wool-red", "woolSpawn:wool-red#0")]
+    [Arguments("wool-red", "chest:woolRoom:wool-red#0")]
     public async Task Either_name_finds_the_other(string asked, string other)
     {
         var called = PieceNames.Called(Intent, [PieceWord.Of(asked)]);

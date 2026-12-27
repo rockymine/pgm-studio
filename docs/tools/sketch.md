@@ -2703,6 +2703,10 @@ kept free as any prop does. A thing raised off the ground, at a course or over i
 deeper down keeps it no distance. A height difference other than 0 on anything else, a grown tree or boulder at a course, and a
 cloud with no course each refuse the document (`DR-DOC`).
 
+**The record finds a game piece by its id in the map.** `piece=spawn-red` answers the steps of its pad and of everything built
+for it, on its own side only, and the first line names the ids of the record that the name stands for. A thing that lies on its
+own image is whole: what the image laid is where it stands.
+
 **A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so
 a block meeting terrain, a boulder or another prop is skipped. The decoration reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
