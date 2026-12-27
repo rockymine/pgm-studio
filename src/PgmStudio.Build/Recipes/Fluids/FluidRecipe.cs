@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Fluids;
 
 /// <summary>Builds channels, pools and basins of water or lava.</summary>
 public static class FluidRecipe

@@ -1,3 +1,4 @@
+using static PgmStudio.Build.SiteReadings;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
@@ -9,7 +10,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Recipes.Fluids;
 
 /// <summary>What the ground decides of one copy of a fluid: which columns it takes and how high it stands.</summary>
 public sealed class FluidSite
@@ -153,4 +154,8 @@ public sealed class FluidSite
 
     private bool Pours(Column map, int top, int line) =>
         Enumerable.Range(top + 1, Math.Max(0, line - top)).Any(course => BlockRead.Of(site.World, map.X, course, map.Z).IsAir);
+
+    /// <summary>The columns and level of a fluid, or nothing where it finds no ground.</summary>
+    public static SiteReading? Read(BuildSite site, Piece piece) =>
+        (piece.Settings is StackedWater water ? Of(site, piece, water) : Of(site, piece, (FluidProp)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;
 }

@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Lay;
+namespace PgmStudio.Build.Recipes.Fluids;
 
 /// <summary>Lays water and lava.</summary>
 public static class FluidOperations

@@ -7,7 +7,6 @@ src/PgmStudio.Build/Place/DressingContext.cs	-	1
 src/PgmStudio.Build/Place/DressingLimits.cs	-	1
 src/PgmStudio.Build/Place/DressingPalette.cs	-	1
 src/PgmStudio.Build/Place/DressingSite.cs	-	1
-src/PgmStudio.Build/Place/FluidSite.cs	-	1
 src/PgmStudio.Build/Place/GoalFields.cs	-	1
 src/PgmStudio.Build/Place/GroundClaims.cs	-	1
 src/PgmStudio.Build/Place/GroundTops.cs	-	1
@@ -24,7 +23,6 @@ src/PgmStudio.Build/Place/Recipe.cs	-	1
 src/PgmStudio.Build/Place/RecipeCatalogue.cs	-	1
 src/PgmStudio.Build/Place/RecipeOperations.cs	-	1
 src/PgmStudio.Build/Place/RecipeSettings.cs	-	1
-src/PgmStudio.Build/Place/Recipes/FluidRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/SignRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StageCopyRecipe.cs	-	1
 src/PgmStudio.Build/Place/Recipes/StatedRecipe.cs	-	1

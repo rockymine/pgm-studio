@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Caves;
 using PgmStudio.Build.Recipes.Enclosures;
 using PgmStudio.Build.Recipes.Observers;
@@ -60,7 +61,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Paint, [typeof(MapPaint), typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CarveSettings>(CarveRecipe.Build), Reads: CarveSite.Read),
         new(PieceKinds.CaveDressing, [typeof(CaveDressing)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CaveDressingSettings>(CaveDressingRecipe.Build), Reads: CaveDressingSite.Read),
-        new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<FluidSettings>(FluidRecipe.Build), Reads: SiteReadings.Fluid, Notes: FluidOperations.Noted),
+        new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<FluidSettings>(FluidRecipe.Build), Reads: FluidSite.Read, Notes: FluidOperations.Noted),
         new(PieceKinds.Path, [typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: HouseSite.Read, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
         new(PieceKinds.Boulder, [typeof(BoulderProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: BoulderSite.Read, Asks: OfProps, Notes: PropOperations.Noted),

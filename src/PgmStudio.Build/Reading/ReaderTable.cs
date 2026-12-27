@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Enclosures;
 using PgmStudio.Build.Recipes.Observers;
 using PgmStudio.Build.Recipes.Markers;

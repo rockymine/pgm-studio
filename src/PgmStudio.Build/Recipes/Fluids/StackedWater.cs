@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Lay;
+namespace PgmStudio.Build.Recipes.Fluids;
 
 /// <summary>The water the modifiers of a sketch made, and the floor it pours down to past the edge of the ground.</summary>
 /// <param name="Columns">Each wet column.</param>

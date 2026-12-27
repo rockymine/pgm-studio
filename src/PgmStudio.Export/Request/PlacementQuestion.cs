@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.Boulders;
 using PgmStudio.Build.Recipes.Trees;

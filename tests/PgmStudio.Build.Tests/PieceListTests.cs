@@ -1,3 +1,4 @@
+using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.Chests;
