@@ -31,6 +31,9 @@ public static class TeamsGenerator
     {
         standing ??= Standing.Stated(intent);
         if (intent.Teams is { Count: > 0 }) GenerateTeams(doc, intent);
+        if (intent.IsFreeForAll) doc["teams"] = new List<object?>();
+        if (intent.IsFreeForAll) doc["players"] = new Dict { ["max"] = intent.MaxPlayers, ["colors"] = true };
+        else if (intent.Teams is { Count: > 0 } || intent.Spawns.Count > 0) doc.Remove("players");
         GenerateKits(doc, intent, standing);
         GenerateSpawns(doc, intent, standing);
         GenerateObserver(doc, intent, standing);
@@ -62,7 +65,7 @@ public static class TeamsGenerator
     {
         var kits = DocAccess.EnsureList(doc, "kits");
         kits.Clear();
-        if (intent.Spawns.Count > 0)
+        if (intent.Spawns.Count > 0 || intent.IsFreeForAll)
             kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true));
     }
 
@@ -162,8 +165,11 @@ public static class TeamsGenerator
     // ── spawns + protection ────────────────────────────────────────────────────────────
     private static void GenerateSpawns(Dict doc, MapIntent intent, Standing standing)
     {
-        foreach (var team in intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)).Distinct())
+        var rebuilt = intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team));
+        if (intent.IsFreeForAll) rebuilt = rebuilt.Concat(SpawnTeams(doc).Select(IntentNaming.Slug));
+        foreach (var team in rebuilt.Where(team => team.Length > 0).Distinct().ToList())
             RemoveSpawns(doc, team);   // clear-then-build (idempotent)
+        if (intent.IsFreeForAll || intent.Spawns.Count > 0) RemoveStarts(doc);
         // The shared spawn-protection region + its block rule are rebuilt below; drop any prior copy.
         DocAccess.Regions(doc).Remove("spawns");
         DocAccess.Regions(doc).Remove("spawn-areas");
@@ -172,6 +178,22 @@ public static class TeamsGenerator
             priorRules.RemoveAll(r => r is Dict d && d.GetValueOrDefault("region") as string is "spawns" or "not-spawns");
         if (doc.GetValueOrDefault("kits") is List<object?> kits)
             kits.RemoveAll(k => k is Dict d && d.GetValueOrDefault("id") as string == "reset-resistance-kit");
+
+        if (intent.IsFreeForAll)
+        {
+            var starts = intent.Starts!.Select((start, index) =>
+            {
+                var id = SpawnNames.Point($"start-{index + 1}");
+                RegionEditor.CreateRegion(doc, new Dict
+                {
+                    ["type"] = "point", ["id"] = id, ["category"] = "spawn",
+                    ["coords"] = new Dict { ["x"] = start.Point.X, ["y"] = start.Point.Y, ["z"] = start.Point.Z },
+                });
+                return (object?)new Dict { ["region"] = id, ["yaw"] = start.Yaw };
+            }).ToList();
+            DocAccess.EnsureList(doc, "spawns").Add(new Dict { ["team"] = "", ["kit"] = SpawnKitId, ["spread"] = true, ["regions"] = starts });
+            return;
+        }
 
         var protIds = new List<string>();
         var stems = SpawnNames.Stems(intent.Spawns.Select(sp => IntentNaming.Slug(sp.Team)));
@@ -222,7 +244,7 @@ public static class TeamsGenerator
         DocAccess.Regions(doc).Remove(ObserverRegionId);
         doc.Remove("observer_spawn");
 
-        var o = standing.Observer ?? SynthesizeObserver([.. intent.Spawns.Select(standing.PointOf)]);
+        var o = standing.Observer ?? SynthesizeObserver([.. intent.Spawns.Select(standing.PointOf), .. (intent.Starts ?? []).Select(start => start.Point)]);
         if (o is null) return;   // no spawns and no explicit observer → not a playable map anyway
 
         RegionEditor.CreateRegion(doc, new Dict
@@ -244,7 +266,19 @@ public static class TeamsGenerator
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────
 
-    /// <summary>Clear every spawn a team's earlier generation wrote, however many it stated.</summary>
+    private static List<string> SpawnTeams(Dict doc) =>
+        DocAccess.ListOf(doc, "spawns").OfType<Dict>().Select(spawn => spawn.GetValueOrDefault("team") as string ?? "").ToList();
+
+    private static void RemoveStarts(Dict doc)
+    {
+        if (doc.GetValueOrDefault("spawns") is not List<object?> spawns) return;
+        foreach (var spawn in spawns.OfType<Dict>().Where(spawn => spawn.GetValueOrDefault("team") as string is null or "").ToList())
+        {
+            foreach (var id in DocAccess.SpawnRegionIds(spawn)) DocAccess.Regions(doc).Remove(id);
+            spawns.Remove(spawn);
+        }
+    }
+
     private static void RemoveSpawns(Dict doc, string slug)
     {
         var regions = DocAccess.Regions(doc);

@@ -11,7 +11,11 @@ public static class IntentFields
     /// <summary>The fields an intent is held to when it is written.</summary>
     public static IReadOnlyList<FieldRow<MapIntent>> Rows { get; } =
     [
-        Stated("spawns", "spawn", ExportRules.NoSpawn, Severity.Refusal, intent => intent.Spawns.Count > 0),
+        Stated("spawns", "spawn", ExportRules.NoSpawn, Severity.Refusal, intent => intent.Spawns.Count > 0 || intent.IsFreeForAll),
+        new FieldRow<MapIntent, object?>(Document, "teams or spawns", "team or spawn beside its starting points", ExportRules.StartsWithTeams, Severity.Refusal,
+            new NothingBesideStarts(), intent => Teamed(intent)),
+        new FieldRow<MapIntent, object?>(Document, "wools, destroyables, cores, flags or scoreBoxes", "goal of a team beside its starting points",
+            ExportRules.TeamGoalWithoutTeams, Severity.Refusal, new NothingBesideStarts(), intent => TeamGoals(intent)),
         Stated("wools, destroyables, cores, controlPoints, flags, scoreBoxes or killPoints",
             "wool, monument, core, control point, flag, score box or points for a kill",
             ObjectiveRules.NoObjective, Severity.Complaint, HasObjective),
@@ -44,6 +48,20 @@ public static class IntentFields
         intent.Wools is { Count: > 0 } || intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 }
         || intent.ControlPoints is { Count: > 0 } || intent.Flags is { Count: > 0 } || intent.ScoreBoxes is { Count: > 0 }
         || intent.KillPoints > 0;
+
+    private static IEnumerable<FieldPlace<object?>> Teamed(MapIntent intent) =>
+        Beside(intent, [("teams", intent.Teams?.Count ?? 0), ("spawns", intent.Spawns.Count)]);
+
+    private static IEnumerable<FieldPlace<object?>> TeamGoals(MapIntent intent) => Beside(intent,
+    [
+        ("wools", intent.Wools?.Count ?? 0), ("destroyables", intent.Destroyables?.Count ?? 0), ("cores", intent.Cores?.Count ?? 0),
+        ("flags", intent.Flags?.Count(flag => flag.Owned) ?? 0), ("scoreBoxes", intent.ScoreBoxes?.Count(box => box.Team.Length > 0) ?? 0),
+    ]);
+
+    private static IEnumerable<FieldPlace<object?>> Beside(MapIntent intent, IEnumerable<(string Field, int Count)> stated) =>
+        intent.IsFreeForAll
+            ? stated.Where(one => one.Count > 0).Select(one => new FieldPlace<object?>(one.Field, one.Count, Map))
+            : [];
 
     private static bool IsBlock(DestroyableIntent goal) =>
         DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;

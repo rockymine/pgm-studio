@@ -18,7 +18,7 @@ public static class SymmetryExpander
         // Teams the author listed win; otherwise derive count from the symmetry and synthesize them (§4),
         // so "symmetry + one spawn" is a complete map. Orbit positions map onto this team list in order.
         var teams = TeamsOf(intent, fold.Order);
-        if (teams.Count <= 1)
+        if (teams.Count <= 1 && !intent.IsFreeForAll)
             return intent with
             {
                 ControlPoints = FillControlPoints(intent.ControlPoints, teams, fold),
@@ -35,6 +35,7 @@ public static class SymmetryExpander
         {
             Teams = teams,
             Spawns = FillSpawns(intent.Spawns, teams, fold),
+            Starts = FillStarts(intent.Starts, fold),
             Build = OrbitBuild(intent.Build, fold),
             WaterLanes = OrbitWaterLanes(intent.WaterLanes, fold),
             Wools = FillWools(intent.Wools, teams, fold),
@@ -70,7 +71,7 @@ public static class SymmetryExpander
     /// <summary>The teams a map with <paramref name="order"/> symmetry images plays, in orbit order: the ones the
     /// intent lists, or one per image named from the team palette.</summary>
     public static List<TeamDef> TeamsOf(MapIntent intent, int order) =>
-        intent.Teams is { Count: > 0 } provided ? provided : SynthesizeTeams(intent, order);
+        intent.Teams is { Count: > 0 } provided ? provided : intent.IsFreeForAll ? [] : SynthesizeTeams(intent, order);
 
     private static List<TeamDef> SynthesizeTeams(MapIntent intent, int order)
     {
@@ -150,6 +151,20 @@ public static class SymmetryExpander
                 if (have.Add(IntentNaming.TeamId(team.Id))) result.AddRange(unit.Select(piece => image(piece, team, k)));
             }
         }
+        return result;
+    }
+
+    private static List<StartIntent>? FillStarts(List<StartIntent>? authored, Fold fold)
+    {
+        if (authored is null || fold.Order == 1) return authored;
+        var result = new List<StartIntent>(authored);
+        foreach (var start in authored)
+            for (var k = 1; k < fold.Order; k++)
+            {
+                var at = start.Point.Image(fold, k);
+                if (result.Any(seen => ((Vec3)seen.Point).Beside(at, 1))) continue;
+                result.Add(start with { Point = at.PadMarker(fold, k), Yaw = fold.YawImage(start.Yaw, k) });
+            }
         return result;
     }
 

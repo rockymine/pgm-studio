@@ -251,6 +251,26 @@ public static class Relations
         PlacedReadings.At(space, spawn) is { Seat: var seat }
             ? new Reading(Ways.Out(space, seat, spawn.Word!).Count > 0, Where: [(seat.X, seat.Y - 1, seat.Z)]) : null;
 
+    /// <summary>Whether a player stands on ground at the very block the start states.</summary>
+    public static Reading? StoodAt(Space space, Subject start)
+    {
+        if (space.Ground is null || space.StartOf(start) is not { } stated) return null;
+        var block = Space.BlockHolding(stated.Point);
+        var seat = space.SeatAt(stated.Point);
+        return new Reading(seat?.Y == block.Y, Where: [block], Says: seat is { } at ? $"a player stands at {at.Y} there" : "no player stands in that column");
+    }
+
+    /// <summary>Whether a player walks from the start to at least half of the others without placing a block.</summary>
+    public static Reading? LeadsToOthers(Space space, Subject start)
+    {
+        if (PlacedReadings.At(space, start) is not { Seat: var seat } own || space.Ground is not { } ground) return null;
+        var others = space.Placed.Where(placed => placed.Subject.Piece?.Kind == start.Piece?.Kind && placed.Subject.Piece != start.Piece).ToList();
+        if (others.Count == 0) return null;
+        var field = Walks.Field(seat, ground, MeasureWay.FewestBlocksWalk);
+        var walked = others.Count(other => field.TryGetValue(other.Seat, out var cost) && cost.Blocks == 0);
+        return new Reading(2 * walked >= others.Count, Where: own.Blocks, Says: $"{walked} of {others.Count} other starts are walked to");
+    }
+
     /// <summary>Whether nothing is built into the courses a player spawns in.</summary>
     public static Reading? PointClear(Space space, Subject spawn)
     {

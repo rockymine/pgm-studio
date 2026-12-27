@@ -219,6 +219,9 @@ public static class MeasuredPlaces
     /// <summary>The share of a climbing shape's sides where land stands higher on both sides.</summary>
     public const string LandBothSides = "land both sides";
 
+    /// <summary>The other starting points of a map without teams.</summary>
+    public const string OtherStart = "other start";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -229,6 +232,6 @@ public static class MeasuredPlaces
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides, OtherStart,
     ];
 }

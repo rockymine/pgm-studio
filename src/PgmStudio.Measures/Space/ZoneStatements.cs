@@ -24,7 +24,7 @@ public sealed record ZoneStatements(
         var zone = (expanded.Build?.Areas ?? []).SelectMany(area => area.Cells()).Where(cell => !holes.Contains(cell)).ToHashSet();
         var (first, second) = Teams(standing);
         return new ZoneStatements(zone, first, second, (intent.Build ?? new BuildIntent()).ModeFor(intent) == BuildModes.Void,
-            [.. expanded.Spawns.Select(standing.PointOf)],
+            [.. expanded.Spawns.Select(standing.PointOf), .. (expanded.Starts ?? []).Select(start => start.Point)],
             Math.Max(0, intent.KillHeight ?? 0));
     }
 
