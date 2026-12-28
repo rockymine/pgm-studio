@@ -36,7 +36,7 @@ public static class FloraOverlay
             var cells = CellsOf(drawn, carry).OrderBy(cell => cell.Z).ToList();
             var open = new HashSet<Column>();
             foreach (var cell in cells)
-                if (lines(cell) is not { } line) open.Add(cell);
+                if (lines(cell, null) is not { } line) open.Add(cell);
                 else (barred.TryGetValue(line, out var held) ? held : barred[line] = []).Add(cell);
             return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => site.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {

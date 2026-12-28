@@ -2247,6 +2247,30 @@ has to stand above the first such rule. Whole blocks take the material, and ever
 same form of the material, a pane takes a pane, a fence a fence and a door a door; one the material has no form for stays. Such a rule states no `slope` and no `depth`, and the bans of a house style hold for its
 material on a house. Goals, spawns, chests, defence walls and lines are no such thing.
 
+**A rule lays into the air where a mask of it takes `air` at the block itself.** That is how plants are stated: grass,
+flowers, crops, cacti and mushrooms. Such a rule is laid last, after houses, trees and objects, wherever it stands in the
+list. It lays only at blocks of air that touch another block, in a cave and on a roof too. Inside a house it lays nothing.
+
+Example: [`plants-in-the-air`](../examples/sketch/plants-in-the-air.json).
+
+**A rule into the air names what its blocks grow on or hang from.** One `blocks` mask with a `side` says so, such as
+`{"kind": "blocks", "blocks": ["grass block"], "side": "below"}`; a rule without one is refused. It states no `depth`, no
+`label` and no `biome`. `of` may take the id of an earlier rule into the air, so a cactus of three blocks is three rules,
+each standing on the one before.
+
+**What Minecraft would drop is left out.** Grass, flowers and saplings need a grass block or dirt, a dead bush also takes sand
+and clay, a lily pad still water, a crop farmland, and a cactus sand with four free sides. A mushroom stands on podzol, on
+mycelium and under a cover that is no leaf. The finding `plant stands` counts what was left out, and it is a complaint
+above a tenth of what the rule wants.
+
+**A vine, a ladder or a torch is not checked.** Its `data` has to name the side it hangs on, and one that names a side without
+a block drops as soon as a block beside it changes.
+
+**A rule names the lower half of a double plant.** The upper half comes with it, or neither is laid.
+
+**The placement lines for `flora` are asked of such a rule at each block's own height.** They keep plants off kept clear ground and
+game pieces, and a line of the map takes the rule's id in `for`.
+
 **`of` `ground` with `parts` paints those parts of the themed ground.** The words are `rim`, `surface`, `wall` and `fill`,
 as a theme lays them, and the rule reaches the whole column: `{"kind": "blocks", "of": "ground", "parts": ["wall"]}`.
 
@@ -2262,6 +2286,9 @@ blocks, from middle to middle, 1 where it is left out: at most 8 `beside` and `a
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.
+
+**A mask that draws may leave out its `seed`.** It then draws by the id of its rule and its place among the masks, so
+two rules draw apart. A `cell` without a `cellSize` is one draw for each block.
 
 **Every mask is asked before the rule lays its first block.** A rule that lays gravel around gravel therefore adds one ring.
 

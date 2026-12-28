@@ -152,6 +152,13 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 
+    /// <summary>A paint rule asks for blocks in the air that Minecraft drops there, and the build left them out.</summary>
+    /// <remarks>Change the <c>blocks</c> of the rule's mask with a <c>side</c> in <c>paint</c> to ground the plant grows
+    /// on.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain,
+        Name = "plant stands", Group = CriteriaGroups.Blocks)]
+    public const string PlantStands = "DR-PLANT";
+
     /// <summary>A field of a prop or recipe in the decoration document is not a value the studio can
     /// read.</summary>
     /// <remarks>Set the field the finding names to a value of the form it takes.</remarks>

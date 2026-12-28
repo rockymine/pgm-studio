@@ -43,6 +43,7 @@ public sealed class RuledGround
     private readonly IReadOnlyList<Frame> images;
     private readonly SmoothedGround smoothed;
     private readonly Dictionary<Column, int> slopes = [];
+    private readonly Dictionary<Column, CourseSet> stood = [];
 
     /// <summary>Takes the ground as its reader found it.</summary>
     /// <param name="columns">Every column of the ground.</param>
@@ -88,9 +89,9 @@ public sealed class RuledGround
     {
         var laid = new List<(int Image, LaidBlock Block)>();
         List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(around))];
-        foreach (var (cell, column) in columns)
+        foreach (var (cell, column, courses) in rule.Grows ? OpenTo(rule) : columns.Select(column => (column.Key, column.Value, column.Value.For(rule))))
         {
-            if (column.For(rule) is not { IsEmpty: false } courses) continue;
+            if (courses.IsEmpty) continue;
             var (sample, slope) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top));
             foreach (var y in courses.Courses())
             {
@@ -106,6 +107,34 @@ public sealed class RuledGround
         }
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
     }
+
+    private IEnumerable<(Column Cell, RuledColumn Column, CourseSet Courses)> OpenTo(PaintRule rule)
+    {
+        var outlined = rule.Masks.OfType<CellsMask>().FirstOrDefault()?.Cells;
+        foreach (var cell in outlined ?? around.Record!.Every.Select(held => held.Cell).Distinct().SelectMany(cell => cell.Beside().Prepend(cell)).Distinct())
+        {
+            var own = StoodIn(cell);
+            var touched = own.Up().Union(own.Down());
+            foreach (var beside in cell.Beside()) touched = touched.Union(StoodIn(beside));
+            var open = touched.Except(own).Except(CourseSet.Span(0, 0));
+            if (!open.IsEmpty) yield return (cell, columns.TryGetValue(cell, out var column) ? column : new RuledColumn(own.Highest, true, default, Image: ImageAt(cell)), open);
+        }
+    }
+
+    private int ImageAt(Column cell) => around.Record!.StackAt(cell.X, cell.Z).Select(held => held.Piece.Image).LastOrDefault();
+
+    private CourseSet StoodIn(Column cell)
+    {
+        if (stood.TryGetValue(cell, out var known)) return known;
+        var stands = default(CourseSet);
+        var highest = around.Record!.StackAt(cell.X, cell.Z).Select(held => held.Courses.Highest).DefaultIfEmpty(-1).Max();
+        for (var y = 0; y <= highest; y++)
+            if (!BlockRead.Of(around.World, cell.X, y, cell.Z).IsAir) stands = stands.With(y);
+        return stood[cell] = stands;
+    }
+
+    /// <summary>Reads a column again for the next rule, after a block was laid in it.</summary>
+    public void Changed(Column cell) => stood.Remove(cell);
 
     /// <summary>The columns that have ground.</summary>
     public IEnumerable<Column> Cells => columns.Keys;
@@ -161,7 +190,7 @@ public sealed class RuledGround
     private LaidBlock Block(PaintRule rule, Column cell, int y, int top)
     {
         var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
-        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, top - y, column.Team, SlopeDegrees: SlopeAt(cell, top))
+        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, Math.Max(0, top - y), column.Team, SlopeDegrees: SlopeAt(cell, top))
             { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });
         return new LaidBlock(cell.X, y, cell.Z, id, data);
     }

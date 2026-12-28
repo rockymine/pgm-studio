@@ -85,15 +85,16 @@ public static class ReaderTable
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop(PieceKinds.Fluid),
-        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, late: false)),
+        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Fluids, rule => rule is { Grows: false, Late: false })),
         Prop(PieceKinds.House),
         Prop(PieceKinds.Boulder),
         Prop(PieceKinds.Tree),
         Prop(PieceKinds.Object),
         Prop(PieceKinds.Chest),
         Prop(PieceKinds.Cloud),
-        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, late: true)),
+        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Populate, rule => rule is { Grows: false, Late: true })),
         Prop(PieceKinds.Flora),
+        Drawn("paint", true, [PieceKinds.Flora], map => PaintRules(map, BuildStages.Populate, rule => rule.Grows)),
         Drawn("themes", true, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
         Drawn("themes", true, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
@@ -142,11 +143,11 @@ public static class ReaderTable
         from image in map.Options.Paint.Images.Index()
         select new Piece(new PieceId(word, theme.Name, image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: map.Options.Paint);
 
-    private static IEnumerable<Piece> PaintRules(ReadMap map, bool late)
+    private static IEnumerable<Piece> PaintRules(ReadMap map, string stage, Func<PaintRule, bool> among)
     {
         if (map.Options.Paint is not { Rules: { Count: > 0 } all, Images: var images }) return [];
-        var rules = all.Where(rule => rule.Late == late).ToList();
-        var settings = new PaintRules(rules, late ? BuildStages.Populate : BuildStages.Fluids);
+        var rules = all.Where(among).ToList();
+        var settings = new PaintRules(rules, stage);
         return from rule in rules
                from image in images.Index()
                select new Piece(rule.PieceOn(image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: settings,

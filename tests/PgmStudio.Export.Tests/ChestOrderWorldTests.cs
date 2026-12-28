@@ -35,4 +35,19 @@ public sealed class ChestOrderWorldTests
         await Assert.That(built.Provenance.Every.Any(held => held.Held.Piece.Unit == "box")).IsFalse();
         await Assert.That(built.Declines.Single().Line).Contains("box");
     }
+
+    [Test]
+    [Arguments("object")]
+    [Arguments("boulder")]
+    public async Task A_chest_with_a_height_stands_on_the_floor_of_a_thing(string label)
+    {
+        var map = Board.Replace("LABEL", label).Replace("BLOCKS", Blocks)
+            .Replace("\"id\":\"box\",\"x\":12,\"z\":8", "\"id\":\"box\",\"x\":12,\"z\":8,\"height\":{\"at\":7}")
+            .Replace("\"props\":[", $"\"placement\":[{{\"id\":\"prop off {label}\",\"for\":[\"box\"],\"masks\":[]}}],\"props\":[");
+
+        var built = BuiltWorlds.Of(map, new MapIntent { Symmetry = new Fold(FoldMode.Rot180) }, pastRefusals: true);
+
+        await Assert.That(built.Declines).IsEmpty();
+        await Assert.That(built.World.GetBlock(12, 7, 8).Id).IsEqualTo(Minecraft.Palette.Blocks.Chest);
+    }
 }

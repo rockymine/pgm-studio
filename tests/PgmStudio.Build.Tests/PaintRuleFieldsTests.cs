@@ -40,6 +40,7 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"tree","side":"across","within":2}""")]
     [Arguments("""{"kind":"blocks","of":"oak","side":"beside"}""")]
     [Arguments("""{"kind":"cell","seed":3,"cellSize":1,"jitter":0,"warp":0,"rise":2,"to":0.3}""")]
+    [Arguments("""{"kind":"cell","to":0.3}""")]
     [Arguments("""{"kind":"voronoi","cellSize":5,"from":1}""")]
     [Arguments("""{"kind":"noise","scale":4,"octaves":3,"from":0.5}""")]
     public async Task A_mask_that_can_be_read_is_answered_with_nothing(string mask) => await Assert.That(Found(mask)).IsEmpty();
@@ -73,7 +74,8 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"noise","scale":4,"from":50}""", "from")]
     [Arguments("""{"kind":"cell","cellSize":4,"to":1.5}""", "to")]
     [Arguments("""{"kind":"height","from":10,"to":9}""", "to")]
-    [Arguments("""{"kind":"cell","to":0.3}""", "cellSize")]
+    [Arguments("""{"kind":"cell","cellSize":0,"to":0.3}""", "cellSize")]
+    [Arguments("""{"kind":"voronoi","from":1}""", "cellSize")]
     [Arguments("""{"kind":"electric","from":0.3}""", "scale")]
     public async Task A_mask_that_cannot_be_read_is_refused_at_its_field(string mask, string field)
     {
@@ -248,5 +250,79 @@ public sealed class PaintRuleFieldsTests
         var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!);
 
         await Assert.That(found.Select(finding => finding.Message)).Contains(message => message.Contains("2 times"));
+    }
+
+    private static List<Finding> FoundIn(string rules) =>
+        [.. FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(
+            """{"layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"}],"groups":[]}}],"dressing":{"props":[{"kind":"tree","id":"oak"}]},"paint":[RULES]}""".Replace("RULES", rules))!)];
+
+    private static string Growing(string id, string masks, string more = "") =>
+        $$"""{"id":"{{id}}","material":{"kind":"solid","id":31,"data":1},"masks":[{"kind":"blocks","blocks":["air"]},{{masks}}]{{more}}}""";
+
+    private const string OnGrass = """{"kind":"blocks","blocks":["grass block"],"side":"below"}""";
+
+    [Test]
+    [Arguments("""{"kind":"blocks","blocks":["grass block"],"side":"below"}""")]
+    [Arguments("""{"kind":"blocks","of":"plate","side":"above","within":3}""")]
+    [Arguments("""{"kind":"blocks","blocks":["oak log"],"side":"beside"},{"kind":"blocks","of":"oak","side":"across","within":2}""")]
+    public async Task A_rule_into_the_air_names_what_it_grows_on(string masks) => await Assert.That(FoundIn(Growing("a", masks))).IsEmpty();
+
+    [Test]
+    [Arguments("""{"kind":"cell","to":0.3}""", "paint[0].masks")]
+    [Arguments("""{"kind":"blocks","blocks":["grass block"],"side":"below","not":true}""", "paint[0].masks")]
+    [Arguments("""{"kind":"blocks","blocks":["air"],"side":"above"}""", "paint[0].masks")]
+    [Arguments("""{"kind":"blocks","of":"oak","side":"across"}""", "paint[0].masks")]
+    [Arguments("""{"kind":"blocks","blocks":["grass block"],"side":"below"},{"kind":"depth","to":1}""", "paint[0].masks[2].kind")]
+    public async Task A_rule_into_the_air_that_names_no_block_with_a_side_is_refused(string masks, string field)
+    {
+        var said = FoundIn(Growing("a", masks)).Single();
+
+        await Assert.That(said.Severity).IsEqualTo(Severity.Refusal);
+        await Assert.That(said.Field).IsEqualTo(field);
+    }
+
+    [Test]
+    public async Task A_rule_into_the_air_may_name_an_earlier_one_and_no_later_one()
+    {
+        const string onFirst = """{"kind":"blocks","of":"first","side":"below"}""";
+        var (first, second) = (Growing("first", OnGrass), Growing("second", onFirst));
+
+        await Assert.That(FoundIn($"{first},{second}")).IsEmpty();
+        await Assert.That(FoundIn($"{second},{first}").Single().Field).IsEqualTo("paint[0].masks[1].of");
+        await Assert.That(FoundIn(first + """,{"id":"ground","material":{"kind":"solid","id":3},"masks":[{"kind":"blocks","of":"first","side":"above"}]}""").Single().Field)
+            .IsEqualTo("paint[1].masks[0].of");
+        await Assert.That(FoundIn($"{first.Replace("first", "plate")},{second.Replace("first", "plate")}").Single().Severity).IsEqualTo(Severity.Refusal);
+    }
+
+    [Test]
+    public async Task A_rule_into_the_air_is_told_which_rules_it_may_name()
+    {
+        static string On(string id) => Growing("second", $$"""{"kind":"blocks","of":"{{id}}","side":"below"}""");
+        var misspelt = FoundIn($"{Growing("first", OnGrass)},{On("frist")}").Single();
+        var later = FoundIn($"{On("first")},{Growing("first", OnGrass)}").Single();
+
+        await Assert.That(misspelt.Fault!.Takes).Contains("first");
+        await Assert.That(later.Message).Contains("a rule above it in the list");
+    }
+
+    [Test]
+    [Arguments("null,")]
+    [Arguments("")]
+    public async Task A_null_among_the_masks_or_for_the_id_is_read_and_not_thrown(string mask)
+    {
+        var rule = Growing("a", mask + OnGrass);
+
+        await Assert.That(FoundIn(rule).Select(finding => finding.Field ?? "")).IsEquivalentTo(mask.Length > 0 ? ["paint[0].masks[1]"] : Array.Empty<string>());
+        await Assert.That(() => FoundIn(rule.Replace("\"id\":\"a\"", "\"id\":null"))).ThrowsNothing();
+    }
+
+    [Test]
+    public async Task A_path_may_follow_a_rule_into_the_air_that_names_a_tree()
+    {
+        const string road = """{"id":"road","label":"path","material":{"kind":"solid","id":13},"outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":9}}""";
+
+        const string nearOak = """{"kind":"blocks","of":"oak","side":"beside","not":true}""";
+        await Assert.That(FoundIn($"{Growing("a", $"{OnGrass},{nearOak}")},{road}")).IsEmpty();
+        await Assert.That(FoundIn(Growing("a", OnGrass, ""","label":"path" """)).Any(finding => finding.Field == "paint[0].label" && finding.Severity == Severity.Refusal)).IsTrue();
     }
 }

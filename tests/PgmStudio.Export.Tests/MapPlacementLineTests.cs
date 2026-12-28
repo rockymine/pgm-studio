@@ -79,6 +79,16 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task A_line_naming_a_path_by_its_rule_keeps_a_rock_off_it()
+    {
+        var open = """{"id":"painted ground stays open","for":["boulder"],"masks":[{"kind":"blocks","of":"way","not":true}]}""";
+        var rock = """{"kind":"boulder","id":"asked","x":6,"z":12,"size":2}""";
+
+        await Assert.That(Refusal(Built(With(rock, open)))).IsEqualTo("painted ground stays open");
+        await Assert.That(Refusal(Built(With(rock)))).IsNotEqualTo("painted ground stays open");
+    }
+
+    [Test]
     public async Task A_mask_that_is_no_distance_is_asked_at_the_ground_under_the_foot()
     {
         var built = Built(With(Tree("oak", 6, 0), Low));

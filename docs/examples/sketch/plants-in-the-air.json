@@ -1,0 +1,24 @@
+{
+  "summary": "Paint rules that lay grass in patches, tall grass away from goals and cacti of one or two blocks",
+  "shape": "PaintRuleJson[]",
+  "body": [
+    {"id": "grass", "material": {"kind": "solid", "id": 31, "data": 1},
+     "masks": [{"kind": "blocks", "blocks": ["air"]},
+       {"kind": "blocks", "blocks": ["grass block"], "side": "below"},
+       {"kind": "noise", "scale": 10, "from": 0.45},
+       {"kind": "cell", "to": 0.6}]},
+    {"id": "tall-grass", "material": {"kind": "solid", "id": 175, "data": 2},
+     "masks": [{"kind": "blocks", "blocks": ["air"]},
+       {"kind": "blocks", "blocks": ["grass block"], "side": "below"},
+       {"kind": "blocks", "of": "goal", "side": "across", "within": 4, "not": true},
+       {"kind": "cell", "to": 0.08}]},
+    {"id": "cactus", "material": {"kind": "solid", "id": 81, "data": 0},
+     "masks": [{"kind": "blocks", "blocks": ["air"]},
+       {"kind": "blocks", "blocks": ["sand"], "side": "below"},
+       {"kind": "cell", "to": 0.03}]},
+    {"id": "cactus-second", "material": {"kind": "solid", "id": 81, "data": 0},
+     "masks": [{"kind": "blocks", "blocks": ["air"]},
+       {"kind": "blocks", "of": "cactus", "side": "below"},
+       {"kind": "cell", "to": 0.5}]}
+  ]
+}

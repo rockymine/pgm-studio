@@ -13,7 +13,7 @@ public sealed class M0154_AngularAndPaintKeepClearGo : Migration
 {
     private const string Line = "painted ground stays open";
     private const string Angular = "angular";
-    private static readonly string[] Standing = ["tree", "boulder", "object", "chest", "house", "flora", "fluid"];
+    private static readonly string[] Standing = ["tree", "boulder", "object", "chest", "flora"];
     private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <inheritdoc/>
@@ -66,7 +66,7 @@ public sealed class M0154_AngularAndPaintKeepClearGo : Migration
         if (document["paint"] is not JsonArray rules) return false;
         var stating = rules.OfType<JsonObject>().Where(rule => rule.ContainsKey("keepClear")).ToList();
         if (stating.Count == 0) return false;
-        var open = stating.Where(rule => Said(rule["keepClear"]) && rule["outline"] is not null && Text(rule, "label") != "path").ToList();
+        var open = stating.Where(rule => Said(rule["keepClear"]) && rule["outline"] is not null).ToList();
         foreach (var rule in stating) rule.Remove("keepClear");
         if (open.Count > 0 && Lines(document) is { } lines)
             lines.Add((JsonNode)new JsonObject

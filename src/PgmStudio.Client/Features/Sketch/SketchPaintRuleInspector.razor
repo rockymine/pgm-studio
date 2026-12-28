@@ -110,7 +110,7 @@
             @foreach (var (field, label, unset) in FieldsOf(kind))
             {
               <Field Label="@label" Half>
-                <NumberField Value="@(Number(mask, field) ?? unset)" Min="0" ValueChanged="v => SetNumber(at, field, v)" />
+                <NumberField Value="@(Number(mask, field) ?? unset)" placeholder="Automatic" Min="0" ValueChanged="v => SetNumber(at, field, v)" OnCleared="() => SetNumber(at, field, null)" />
               </Field>
             }
           </div>
@@ -178,7 +178,6 @@
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
 
     private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
-
 
     private Task SetEnds(string ends) => Edit(rule => ((JsonObject)rule[Outline]!).SetOrRemove(Ends, ends == "square" ? null : ends));
 

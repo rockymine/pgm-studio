@@ -69,6 +69,7 @@ public static class OperationTable
         Laid<TreeProp>(PieceKinds.Tree, BuildStages.Populate),
         .. StatedRecipes.Labels.Select(StatedRecipes.KindOf).Distinct().Select(word => Laid<RecipeProp>(word, BuildStages.Populate)),
         Laid<ChestProp>(PieceKinds.Chest, BuildStages.Populate),
+        new(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, typeof(PaintRules), Growing.Rules),
         Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
         Laid<CloudProp>(PieceKinds.Cloud, BuildStages.Populate),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
