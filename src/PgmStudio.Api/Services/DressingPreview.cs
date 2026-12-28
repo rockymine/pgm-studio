@@ -29,11 +29,6 @@ public static class DressingPreview
 
     private const int GroundFrom = GroundTop - GroundShown;
 
-    /// <summary>How far in from the sample's border the ground begins. The painter reads a footprint's
-    /// perimeter as its edge and finishes it as one — a rim course over a wall — so the outermost ring of the
-    /// patch is the sample's own boundary rather than ground a prop could stand on. Both views look inside it:
-    /// from above it framed every picture in rim, and from the side it was the entire front face, walling off
-    /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
     /// <summary>A placed piece with the ground about it, and the box round both.</summary>
@@ -64,7 +59,6 @@ public static class DressingPreview
     /// <summary>The paint of <see cref="GrassTheme"/>.</summary>
     public static ThemePaint GrassGround { get; } = PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(GrassTheme), ThemePaint.Plain);
 
-    /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
 
     /// <summary>The boulder forms as picker cards, each an actual rock, under the names the library's seeded
@@ -85,6 +79,7 @@ public static class DressingPreview
 
     private static string? Told(PlacedPiece piece) => piece switch
     {
+        RecipedPiece { Blocks: not null } => null,
         TreePiece tree => DressingJson.SerializeStyle(tree.Style),
         BoulderPiece boulder => DressingJson.SerializeStyle(boulder.Style),
         _ => null,
@@ -98,19 +93,17 @@ public static class DressingPreview
 
     private static int SpanFor(PlacedPiece piece) => piece switch
     {
+        RecipedPiece { Blocks: { } blocks } => Math.Max(24, Math.Clamp(blocks.Courses, 5, 40) + 8),
         TreePiece tree => Math.Max(24, (int)tree.Style.Reach + 8),
-        BlocksPiece stated => Math.Max(24, Math.Clamp(stated.Recipe.Courses, 5, 40) + 8),
         BoulderPiece boulder => Math.Max(16, (int)(boulder.Style.Reach * 5)),
         _ => Span,
     };
 
     private static PlacedPiece Centred(PlacedPiece piece, int x, int z) => (piece switch
     {
-        TreePiece tree => tree with { X = x, Z = z },
-        BoulderPiece boulder => boulder with { X = x, Z = z },
-        BlocksPiece stated => stated with { X = x, Z = z },
+        HousePiece { Blocks: null } house => house with { Wings = RecentreWings(house.Wings, x, z) },
+        RecipedPiece stated => stated with { X = x, Z = z },
         FluidPiece { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
-        HousePiece house => house with { Wings = RecentreWings(house.Wings, x, z) },
         _ => piece,
     }) with { Layer = null };
 

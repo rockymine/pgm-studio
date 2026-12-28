@@ -28,17 +28,15 @@ public abstract record PlacedPiece
     /// <summary>Stable id, so a canvas can select, move and delete one piece among many.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>Which layer's surface this prop rests on, or null for the top one. A stacked board has a
-    /// surface per storey, and a prop stated for a gallery floor lands on the deck over it unless it says
-    /// which storey it meant.</summary>
+    /// <summary>The layer whose surface the piece rests on, or null for the top one.</summary>
     public string? Layer { get; init; }
 
     /// <summary>Every kind a dressing document names, in the order the codec declares them.</summary>
     public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
 
     /// <summary>The <see cref="PieceKinds"/> word of the pieces a placement is read into.</summary>
-    public static string PieceOf(PlacedPiece piece) => piece is BlocksPiece stated ? StatedRecipes.KindOf(stated.Kind)
-        : Declared.First(pair => pair.Value.GetType() == piece.GetType()).Key;
+    public static string PieceOf(PlacedPiece piece) =>
+        StatedRecipes.KindOf(Declared.First(pair => pair.Value.GetType() == piece.GetType()).Key);
 
     private static readonly Dictionary<string, PlacedPiece> Declared =
         typeof(PlacedPiece).GetCustomAttributes<JsonDerivedTypeAttribute>()
@@ -95,16 +93,7 @@ public sealed record FluidPiece : PlacedPiece
     /// single block at the shore, so the fill sits in a bowl rather than a walled trench.</summary>
     public double Depth { get; init; } = 2;
 
-    /// <summary>The world Y the fluid stands at, where the author states one. Absent, a pool's line is the lowest
-    /// surface it crosses and a channel's steps down its run in reaches, flowing from its first point to its last,
-    /// and the fill never rises past a column's own surface — a channel cut into ground that was already there.
-    ///
-    /// <para>Stated, the line is that Y. A channel or a pool then fills to it whatever the column beneath is
-    /// doing: ground dug out in the sketch has no surface up at the line for a derived one to find, so the
-    /// water a ship floats on can only be stated. What the author owns then is the rim — the fluid rises to the
-    /// line inside the prop's own footprint and nowhere else, so a line above the surrounding ground stands as a
-    /// wall of it rather than spilling. A <see cref="FluidShape.Basin"/> fills only the columns lower than the
-    /// line and cuts nothing, so its rim is the ground; a basin states its level, having no other.</para></summary>
+    /// <summary>The height the fluid stands at, or null to take it from the ground it crosses.</summary>
     public double? Level { get; init; }
 
 
@@ -127,17 +116,26 @@ public enum Fluid
     Lava,
 }
 
-/// <summary>One tree at its placement, built from the <see cref="TreeStyle"/> its key names in the document's registry.</summary>
-public sealed record TreePiece : PlacedPiece, IPointPlacement
+/// <summary>A piece that names its recipe in <see cref="DressingDoc.Recipes"/>.</summary>
+[JsonSchemaFlatten]
+public abstract record RecipedPiece : PlacedPiece, IPointPlacement
 {
-    /// <summary>The roll of the crown and the trunk: another number is another tree of the same style.</summary>
+    /// <summary>Another number is another tree, boulder or house of one recipe.</summary>
     public uint Seed { get; init; }
 
-    /// <inheritdoc/>
-    public int X { get; init; }
+    /// <summary>The anchor column's x; a house of drawn wings states none.</summary>
+    [JsonPropertyName("x"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? StatedX { get; init; }
+
+    /// <summary>The anchor column's z; a house of drawn wings states none.</summary>
+    [JsonPropertyName("z"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? StatedZ { get; init; }
 
     /// <inheritdoc/>
-    public int Z { get; init; }
+    [JsonIgnore] public int X { get => StatedX ?? 0; init => StatedX = value; }
+
+    /// <inheritdoc/>
+    [JsonIgnore] public int Z { get => StatedZ ?? 0; init => StatedZ = value; }
 
     /// <inheritdoc/>
     public int Turn { get; init; }
@@ -149,97 +147,56 @@ public sealed record TreePiece : PlacedPiece, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <inheritdoc cref="BlocksPiece.Mirrors"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Mirrors { get; init; }
-
-    /// <inheritdoc cref="BlocksPiece.Room"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
-
     /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
     [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
 
-    /// <summary>The recipe itself, resolved out of the registry when the document was read — never written,
-    /// because the document states it once under its key.</summary>
+    /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Mirrors { get; init; }
+
+    /// <summary>The id of the spawn or wool without a building whose house it stands for, or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Room { get; init; }
+
+    /// <summary>Its recipe where that is one of blocks, resolved when the document was read.</summary>
+    [JsonIgnore] public BlocksRecipe? Blocks { get; init; }
+
+    /// <summary>The kind the piece states, one of <see cref="StatedRecipes.Kinds"/>.</summary>
+    [JsonIgnore] public abstract string StatedKind { get; }
+
+    /// <summary>A piece of <paramref name="kind"/> built of <paramref name="blocks"/>.</summary>
+    public static RecipedPiece Of(string kind, BlocksRecipe blocks) => kind switch
+    {
+        PieceKinds.Tree => new TreePiece { Blocks = blocks },
+        PieceKinds.Boulder => new BoulderPiece { Blocks = blocks },
+        PieceKinds.House => new HousePiece { Blocks = blocks },
+        StatedRecipes.Bridge => new BridgePiece { Blocks = blocks },
+        _ => new ObjectPiece { Blocks = blocks },
+    };
+}
+
+/// <summary>One tree at its placement.</summary>
+public sealed record TreePiece : RecipedPiece
+{
+    /// <inheritdoc/>
+    public override string StatedKind => PieceKinds.Tree;
+
+    /// <summary>Its form where the recipe is no recipe of blocks, resolved when the document was read.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 }
 
-/// <summary>One object at its placement: on the ground, over it, sunk into it or at a course, built of a recipe of blocks.</summary>
-public record ObjectPiece : PlacedPiece, IPointPlacement
+/// <summary>One object at its placement, built of a recipe of blocks.</summary>
+public record ObjectPiece : RecipedPiece
 {
-    /// <summary>Stored for a stated recipe and read by nothing.</summary>
-    public uint Seed { get; init; }
-
     /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
-    [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
-
-    /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Mirrors { get; init; }
-
-    /// <summary>The id of the spawn or wool without a building whose house it stands for, or null.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
+    public override string StatedKind => PieceKinds.Object;
 }
 
 /// <summary>An object a road is led across.</summary>
-public sealed record BridgePiece : ObjectPiece;
-
-/// <summary>A piece built of a recipe of blocks, as the document is read: a house, tree, boulder, object or bridge.</summary>
-public sealed record BlocksPiece : PlacedPiece, IPointPlacement
+public sealed record BridgePiece : ObjectPiece
 {
-    /// <summary>The kind the placement states, one of <see cref="StatedRecipes.Kinds"/>.</summary>
-    public string Kind { get; init; } = PieceKinds.Object;
-
-    /// <summary>Stored for a stated recipe and read by nothing.</summary>
-    public uint Seed { get; init; }
-
     /// <inheritdoc/>
-    public int X { get; init; }
-
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
-    [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
-
-    /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Mirrors { get; init; }
-
-    /// <summary>The id of the spawn or wool without a building whose house it stands for, or null.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
-
-    /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
-    [JsonIgnore] public BlocksRecipe Recipe { get; init; } = new();
+    public override string StatedKind => StatedRecipes.Bridge;
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every piece.</summary>
@@ -303,39 +260,13 @@ public sealed record ChestEnchantment
     public int Level { get; init; } = 1;
 }
 
-public sealed record BoulderPiece : PlacedPiece, IPointPlacement
+/// <summary>One boulder at its placement.</summary>
+public sealed record BoulderPiece : RecipedPiece
 {
-    /// <summary>The roll of the rock: another number is another rock of the same style.</summary>
-    public uint Seed { get; init; }
-
     /// <inheritdoc/>
-    public int X { get; init; }
+    public override string StatedKind => PieceKinds.Boulder;
 
-    /// <inheritdoc/>
-    public int Z { get; init; }
-
-    /// <inheritdoc/>
-    public int Turn { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Course"/>
-    [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
-
-    /// <inheritdoc cref="BlocksPiece.Mirrors"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Mirrors { get; init; }
-
-    /// <inheritdoc cref="BlocksPiece.Room"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
-
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
-    [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
-
-    /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
+    /// <summary>Its form where the recipe is no recipe of blocks, resolved when the document was read.</summary>
     [JsonIgnore] public BoulderStyle Style { get; init; } = new();
 }
 
@@ -374,47 +305,17 @@ public sealed record CloudPiece : PlacedPiece, IPointPlacement
     public const double MinSize = 4, MaxSize = 24;
 }
 
-/// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>
-public sealed record HousePiece : PlacedPiece
+/// <summary>A house: drawn in touching wings, or placed at a column and built of a recipe of blocks.</summary>
+public sealed record HousePiece : RecipedPiece
 {
-    /// <summary>Stored for a house and read by nothing.</summary>
-    public uint Seed { get; init; }
+    /// <inheritdoc/>
+    public override string StatedKind => PieceKinds.House;
 
     /// <summary>The rectangles the building stands on, which meet along a whole edge and never overlap.</summary>
     public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 
-    /// <summary>Which wall the door is cut through, or null to let the building choose the middle of a long
-    /// side. A room's door is an entry contract derived from its frame; a prop has no contract to derive one
-    /// from, so here it is a choice — and one that has to be <b>turned</b> with the rest of the building at
-    /// every image of its orbit, or a mirrored pair both open toward the same side of the map.</summary>
+    /// <summary>The wall the door is cut through, or null for the middle of a long side.</summary>
     public Side? Front { get; init; }
-
-    /// <summary>The anchor column of a house built of blocks; a drawn house states its wings instead.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? X { get; init; }
-
-    /// <inheritdoc cref="X"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Z { get; init; }
-
-    /// <inheritdoc cref="IPointPlacement.Turn"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public int Turn { get; init; }
-
-    /// <inheritdoc cref="IStatedHeight.Height"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Height? Height { get; init; }
-
-    /// <inheritdoc cref="BlocksPiece.Mirrors"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Mirrors { get; init; }
-
-    /// <inheritdoc cref="BlocksPiece.Room"/>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
-
-    /// <summary>The key of its form in <see cref="DressingDoc.Recipes"/>.</summary>
-    [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
 
     /// <summary>Its form, read by its key.</summary>
     [JsonIgnore] public HouseStyle Style { get; init; } = new();
@@ -471,3 +372,7 @@ public sealed record HousePiece : PlacedPiece
     private static ColumnRect Between(IReadOnlyList<double[]> corners) =>
         ColumnRect.Around(corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));
 }
+
+/// <summary>Writes a base record's fields into its own published schema; NSwag reads it by name.</summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class JsonSchemaFlattenAttribute : Attribute;

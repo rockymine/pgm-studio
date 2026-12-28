@@ -5,12 +5,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// The columns two builds of a board disagree on, each sorted by what changed in it: <see cref="Ground"/> where
-/// the ground rose, fell, came or went; <see cref="Surface"/> where it stands at the same height and the block
-/// on top of it is another; <see cref="Structure"/> where both hold and something else in the column changed —
-/// a building, a prop, a room, a thing, a course under the surface.
-/// </summary>
+/// <summary>The columns two builds disagree on, by what changed.</summary>
 public sealed record WorldDiff(
     IReadOnlyList<Column> Ground, IReadOnlyList<Column> Surface, IReadOnlyList<Column> Structure)
 {

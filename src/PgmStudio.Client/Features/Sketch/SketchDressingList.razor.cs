@@ -9,12 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>
-/// The Dressing phase's sidebar: every prop on the map, under one collapsible heading per kind with its count,
-/// in the order each was placed. A row says what the prop is — a tree by its species and height, a building by
-/// its shell — and where, and rings its prop on the board while the pointer is on it. The canvas is where a prop is normally reached, but a marker in a dense corner is a
-/// small target and a list is the only view that says how much has been placed at all.
-/// </summary>
+/// <summary>The sidebar list of every piece on the map, grouped by kind.</summary>
 public partial class SketchDressingList
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }
@@ -28,8 +23,6 @@ public partial class SketchDressingList
     private List<Group> groups = [];
     private int total;
     private string? selectedId;
-    /// <summary>The kinds the author folded. A heading opens again when a prop under it is picked, so a prop
-    /// picked on the canvas always has its row on show.</summary>
     private readonly HashSet<string> collapsed = [];
     private string? scrolledTo;
 
@@ -239,10 +232,6 @@ public partial class SketchDressingList
     private Task Select(string id)
         => Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("selectPiece", id).AsTask();
 
-    /// <summary>Ring the row's prop on the board while the pointer or focus is on the row. Only the board changes,
-    /// so the list does not render for it, and the call is not awaited because an awaited handler renders again
-    /// when it completes: a render re-runs the icon pass, which swaps glyphs out from under a press landing
-    /// elsewhere — the dock button the pointer is leaving the row for.</summary>
     private void Hover(string? id)
     {
         skipRender = true;

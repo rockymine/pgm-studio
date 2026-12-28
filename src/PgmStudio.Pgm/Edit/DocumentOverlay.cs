@@ -2,19 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace PgmStudio.Pgm;
 
-/// <summary>
-/// Merges a JSON object handed through verbatim onto a document already produced by another path — the
-/// mechanism behind an addressing layer over a real document type (<c>SketchLayout</c>, <c>MapIntent</c>,
-/// …): the overlay states nothing but the target document's own fields, so nothing here invents a
-/// vocabulary of its own the way a reduced spec format does (`docs/tools/mapgen-review.md` MG29).
-///
-/// <para>An object key present on both sides merges recursively, so an overlay that names one new theme in
-/// a registry of three does not have to restate the other two. An array key present on both sides is
-/// <b>concatenated</b>, target's elements first — a spec adds a shape, a destroyable or a prop rather than
-/// replacing the whole list it is reaching into. Anything else — a scalar, a key the target does not have,
-/// a type mismatch (an object where the target held an array) — the overlay's value replaces the target's
-/// outright, including an explicit JSON <c>null</c>, which states "no value" rather than "no change".</para>
-/// </summary>
+/// <summary>Merges a JSON object onto a document another path produced.</summary>
 public static class DocumentOverlay
 {
     /// <summary>The base document, with <paramref name="overlayJson"/> merged onto it. Both must parse as

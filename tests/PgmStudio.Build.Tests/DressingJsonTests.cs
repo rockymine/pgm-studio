@@ -75,15 +75,15 @@ public sealed class DressingJsonTests
     {
         var doc = new DressingDoc
         {
-            Pieces = [new BlocksPiece { Kind = PieceKinds.Tree, Id = "t", Seed = 3, X = 1, Z = 1, RecipeKey = "cut", Recipe = Cut }],
+            Pieces = [RecipedPiece.Of(PieceKinds.Tree, Cut) with { Id = "t", Seed = 3, X = 1, Z = 1, RecipeKey = "cut" }],
             Recipes = { ["cut"] = Cut },
         };
         var json = DressingJson.Serialize(doc);
         await Assert.That(json).Contains("""{"kind":"blocks","builder":"rockymine","cut":{"world":"showcase","x":8,"y":1,"z":-493,"at":null},"parts":[{"name":"foot","blocks":[[0,0,0,17,12]]},{"name":"crown","blocks":[[0,1,0,18,4]]}]}""");
-        var tree = (BlocksPiece)DressingJson.Deserialize(json).Pieces[0];
-        await Assert.That((tree.RecipeKey, tree.Kind, tree.Recipe.Builder, tree.Recipe.Cut)).IsEqualTo(("cut", PieceKinds.Tree, "rockymine", Cut.Cut));
-        await Assert.That(tree.Recipe.Parts.Select(part => part.Name)).IsEquivalentTo([StampParts.Foot, StampParts.Crown]);
-        await Assert.That(tree.Recipe.Blocks).IsEquivalentTo(Cut.Blocks);
+        var tree = (TreePiece)DressingJson.Deserialize(json).Pieces[0];
+        await Assert.That((tree.RecipeKey, tree.StatedKind, tree.Blocks!.Builder, tree.Blocks.Cut)).IsEqualTo(("cut", PieceKinds.Tree, "rockymine", Cut.Cut));
+        await Assert.That(tree.Blocks.Parts.Select(part => part.Name)).IsEquivalentTo([StampParts.Foot, StampParts.Crown]);
+        await Assert.That(tree.Blocks.Blocks).IsEquivalentTo(Cut.Blocks);
 
         await Assert.That(DressingJson.SerializeStyle(Cut with { Builder = null, Cut = null })).DoesNotContain("builder").And.DoesNotContain("cut");
         var named = DressingJson.Deserialize("""
@@ -91,7 +91,7 @@ public sealed class DressingJsonTests
              "recipes":{"body":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,85,0]]}]}}}
             """);
         await Assert.That(DressingJson.Serialize(named)).DoesNotContain("mirrors");
-        await Assert.That(((BlocksPiece)DressingJson.Deserialize("""{"pieces":[{"kind":"object","id":"t","x":1,"z":1,"mirrors":false,"recipe":"body"}],"recipes":{"body":{"kind":"blocks","parts":[]}}}""").Pieces[0]).Mirrors!.Value).IsFalse();
+        await Assert.That(((ObjectPiece)DressingJson.Deserialize("""{"pieces":[{"kind":"object","id":"t","x":1,"z":1,"mirrors":false,"recipe":"body"}],"recipes":{"body":{"kind":"blocks","parts":[]}}}""").Pieces[0]).Mirrors!.Value).IsFalse();
     }
 
     private static readonly BlocksRecipe Cut = BlocksRecipe.TreeOf([[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], "rockymine", new WorldCut("showcase", 8, 1, -493));
@@ -117,7 +117,7 @@ public sealed class DressingJsonTests
     public async Task A_stated_recipe_takes_a_height_over_the_ground_or_a_course(string height, int? course)
     {
         var doc = DressingJson.Deserialize(Placed("cart", height));
-        await Assert.That(((BlocksPiece)doc.Pieces[0]).Course).IsEqualTo(course);
+        await Assert.That(((ObjectPiece)doc.Pieces[0]).Course).IsEqualTo(course);
     }
 
     [Test]
@@ -460,12 +460,25 @@ public sealed class DressingJsonTests
 public sealed class PointPieceTests
 {
     [Test]
+    [Arguments("\"x\":1,\"z\":1,\"recipe\":\"body\",\"front\":\"west\"", "front")]
+    [Arguments("\"x\":1,\"z\":1,\"recipe\":\"body\",\"paint\":\"p\"", "paint")]
+    [Arguments("\"x\":1,\"z\":1", "recipe")]
+    public async Task A_house_stating_both_forms_is_refused_naming_the_field(string fields, string field)
+    {
+        var json = """{"pieces":[{"kind":"house","id":"h",FIELDS}],"recipes":{"body":{"kind":"blocks","parts":[]}}}""".Replace("FIELDS", fields);
+
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json));
+
+        await Assert.That(refused!.Field).IsEqualTo(field);
+    }
+
+    [Test]
     public async Task The_point_kinds_are_the_ones_that_state_a_placement()
     {
         var point = typeof(PlacedPiece).GetCustomAttributes(typeof(JsonDerivedTypeAttribute), false).Cast<JsonDerivedTypeAttribute>()
             .Where(derived => derived.DerivedType.IsAssignableTo(typeof(IPointPlacement))).Select(derived => (string)derived.TypeDiscriminator!);
 
-        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Cloud, PieceKinds.Object, StatedRecipes.Bridge]);
+        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Chest, PieceKinds.Cloud, PieceKinds.Object, StatedRecipes.Bridge]);
     }
 
     [Test]

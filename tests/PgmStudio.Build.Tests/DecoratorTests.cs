@@ -276,7 +276,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         var placed = PieceGround.Decorate(world, Context(top,
-            [new BlocksPiece { Id = "cut", X = 20, Z = 20, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() }],
+            [RecipedPiece.Of(PieceKinds.Tree, Copied()) with { Id = "cut", X = 20, Z = 20, Seed = 5 }],
             symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.Declines).IsEmpty();
@@ -312,7 +312,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
         var cart = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast]);
         var placed = PieceGround.Decorate(world, Context(top,
-            [new BlocksPiece { Id = "cart", X = 20, Z = 20, RecipeKey = "cart", Recipe = cart, Turn = 90 }]));
+            [new ObjectPiece { Id = "cart", X = 20, Z = 20, RecipeKey = "cart", Turn = 90, Blocks = cart }]));
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(world.GetBlock(20, 8, 21)).IsEqualTo((5, 0));
@@ -331,7 +331,7 @@ public sealed class DecoratorTests
             Builder = "rockymine",
         };
         var placed = PieceGround.Decorate(world, Context(top,
-            [new BlocksPiece { Id = "cart", X = 20, Z = 20, Seed = 5, RecipeKey = "cart", Recipe = cart }],
+            [new ObjectPiece { Id = "cart", X = 20, Z = 20, Seed = 5, RecipeKey = "cart", Blocks = cart }],
             symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Objects).IsEqualTo(4);
@@ -355,7 +355,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         var cart = Cart([0, 0, 0, 5, 0]);
-        var placed = PieceGround.Decorate(world, Context(top, [new BlocksPiece { Kind = label, Id = "cart", X = 20, Z = 20, Recipe = cart }],
+        var placed = PieceGround.Decorate(world, Context(top, [RecipedPiece.Of(label, cart) with { Id = "cart", X = 20, Z = 20 }],
             symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Declines).IsEmpty();
@@ -370,7 +370,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(size: 60);
         Height height = over ? new Height.Area(3) : new Height.Absolute(20);
-        var placed = PieceGround.Decorate(world, Context(top, [new BlocksPiece { Id = "cart", X = 20, Z = 20, Height = height, Recipe = Cart([0, 0, 0, 5, 0]) }]));
+        var placed = PieceGround.Decorate(world, Context(top, [new ObjectPiece { Id = "cart", X = 20, Z = 20, Height = height, Blocks = Cart([0, 0, 0, 5, 0]) }]));
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(Enumerable.Range(8, 30).Where(y => world.GetBlock(20, y, 20).Id == 5)).IsEquivalentTo([course]);
@@ -385,7 +385,7 @@ public sealed class DecoratorTests
     public async Task A_stated_recipe_is_asked_for_ground_under_its_lowest_course(string label)
     {
         var (world, top) = Plateau(size: 60);
-        BlocksPiece Half(Height? height) => new() { Kind = label, Id = "cart", X = 59, Z = 20, Height = height, Recipe = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) };
+        RecipedPiece Half(Height? height) => RecipedPiece.Of(label, Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0])) with { Id = "cart", X = 59, Z = 20, Height = height };
 
         await Assert.That(PieceGround.Decorate(world, Context(top, [Half(null)])).Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
         await Assert.That(PieceGround.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
@@ -405,7 +405,7 @@ public sealed class DecoratorTests
         var roof = Enumerable.Range(0, 60).Last(y => world.GetBlock(20, y, 20).Id != Blocks.Air);
 
         var (again, ground) = Plateau(size: 60);
-        var deck = new BlocksPiece { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + above), Recipe = Cart([0, 0, 0, 5, 0]) };
+        var deck = new ObjectPiece { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + above), Blocks = Cart([0, 0, 0, 5, 0]) };
         var placed = PieceGround.Decorate(again, Context(ground, [hut, deck]));
 
         await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PlacedCriteria.PieceBackFromHouse.Name] : Array.Empty<string>());
@@ -425,7 +425,7 @@ public sealed class DecoratorTests
         ];
 
         var (again, ground) = Plateau(size: 60);
-        var deck = new BlocksPiece { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + 4), Recipe = Cart([0, 0, 0, 5, 0]) };
+        var deck = new ObjectPiece { Id = "deck", X = 20, Z = 20, Height = new Height.Absolute(roof + 4), Blocks = Cart([0, 0, 0, 5, 0]) };
         var placed = PieceGround.Decorate(again, new PieceGround(ground, [hut, deck], Fold.None, Lines: lines));
 
         await Assert.That(placed.Declines).IsEmpty();
@@ -438,11 +438,7 @@ public sealed class DecoratorTests
     public async Task A_piece_on_its_own_image_is_cut_only_where_the_image_lays_another_block(int opposite, bool cut)
     {
         var (world, top) = Plateau(size: 60);
-        var cart = new BlocksPiece
-        {
-            Id = "middle", X = 30, Z = 30,
-            Kind = PieceKinds.Tree, Recipe = Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0]),
-        };
+        var cart = RecipedPiece.Of(PieceKinds.Tree, Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0])) with { Id = "middle", X = 30, Z = 30 };
 
         var placed = PieceGround.Decorate(world, Context(top, [cart], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
 
@@ -458,7 +454,7 @@ public sealed class DecoratorTests
         [
             new BoulderPiece { Id = "rock", X = 200, Z = 200, Seed = 5, Style = new BoulderStyle { Form = BoulderForm.Round, Size = 4 } },
             new TreePiece { Id = "tree", X = 240, Z = 200, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
-            new BlocksPiece { Id = "cart", X = 280, Z = 200, Recipe = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) },
+            new ObjectPiece { Id = "cart", X = 280, Z = 200, Blocks = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) },
         ];
 
         var declines = PieceGround.Decorate(world, Context(top, [.. pieces])).Declines;
@@ -473,17 +469,17 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var placed = PieceGround.Decorate(world, Context(top,
         [
-            new BlocksPiece { Id = "a", X = 10, Z = 10, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() with { Builder = "rockymine" } },
-            new BlocksPiece { Id = "b", X = 30, Z = 30, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() with { Builder = "Rockymine" } },
-            new BlocksPiece { Id = "off", X = 200, Z = 200, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() with { Builder = "elsewhere" } },
-            new BlocksPiece { Id = "c", X = 10, Z = 30, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() },
+            RecipedPiece.Of(PieceKinds.Tree, Copied() with { Builder = "rockymine" }) with { Id = "a", X = 10, Z = 10, Seed = 5 },
+            RecipedPiece.Of(PieceKinds.Tree, Copied() with { Builder = "Rockymine" }) with { Id = "b", X = 30, Z = 30, Seed = 5 },
+            RecipedPiece.Of(PieceKinds.Tree, Copied() with { Builder = "elsewhere" }) with { Id = "off", X = 200, Z = 200, Seed = 5 },
+            RecipedPiece.Of(PieceKinds.Tree, Copied()) with { Id = "c", X = 10, Z = 30, Seed = 5 },
             new TreePiece { Id = "t", X = 30, Z = 10, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
         ]));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.TreeBuilders).IsEquivalentTo(["rockymine"]);
 
         var (bare, bareTop) = Plateau();
-        var none = PieceGround.Decorate(bare, Context(bareTop, [new BlocksPiece { Id = "c", X = 10, Z = 10, Seed = 5, Kind = PieceKinds.Tree, Recipe = Copied() }]));
+        var none = PieceGround.Decorate(bare, Context(bareTop, [RecipedPiece.Of(PieceKinds.Tree, Copied()) with { Id = "c", X = 10, Z = 10, Seed = 5 }]));
         await Assert.That(none.Builders).IsNull();
     }
 

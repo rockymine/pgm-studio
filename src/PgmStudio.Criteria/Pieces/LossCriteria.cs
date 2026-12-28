@@ -16,7 +16,7 @@ public static class LossCriteria
     public static readonly Criterion PieceKeepsItsBlocks = new("piece keeps its blocks", CriteriaGroups.Pieces,
         "A boulder, object or house loses at most the share PieceLoss of its blocks to other pieces.",
         Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Object] },
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAPiece),
         Severity.Decline, [Limit.Most(nameof(PieceLoss), PieceLoss, MeasureUnit.Share)]);
 
     /// <summary>A cloud hangs in open air.</summary>
@@ -28,7 +28,7 @@ public static class LossCriteria
     /// <summary>A tree keeps every block of its trunk.</summary>
     public static readonly Criterion TreeKeepsItsTrunk = new("tree keeps its trunk", CriteriaGroups.Pieces,
         "Other pieces take no block of a tree's trunk.", Subject.Map with { Only = [PieceKinds.Tree] },
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAPiece),
         Severity.Decline, [Limit.Most("trunk lost", 0, MeasureUnit.Share)], Against: StampParts.Trunk);
 
     /// <summary>A tree's trunk stands over the ground.</summary>
@@ -40,13 +40,13 @@ public static class LossCriteria
     /// <summary>A tree loses at most the share <see cref="CrownLoss"/> of its crown to other pieces.</summary>
     public static readonly Criterion TreeKeepsItsCrown = Criterion.Complaint("tree keeps its crown", CriteriaGroups.Pieces,
         "A tree loses at most the share CrownLoss of its crown to other pieces.", Subject.Map with { Only = [PieceKinds.Tree] },
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAPiece),
         Limit.Most(nameof(CrownLoss), CrownLoss, MeasureUnit.Share)) with { Against = StampParts.Crown };
 
     /// <summary>A tree, boulder or object keeps a block of its foot.</summary>
     public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
         "Other pieces leave a tree, boulder or object at least one block of its foot.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object] },
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAPiece),
         Limit.Most("foot lost", 0.99, MeasureUnit.Share)) with { Against = StampParts.Foot };
 
     /// <summary>The inside of a house or room holds no block of a piece that is not its own.</summary>

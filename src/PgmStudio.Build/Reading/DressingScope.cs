@@ -15,22 +15,13 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// What the dressing pass needs from a map rather than from a world: what the author placed, how the map is
-/// mirrored, and which cells nothing may be placed on.
-///
-/// <para>Unlike <see cref="TerrainThemeScope"/>, there is no scope to resolve here — a prop is not a recipe
-/// applied to a footprint, it is a thing standing at a position, so reading it is reading a list. The work
-/// that remains is the mask: everything the map is played through has to come back bare.</para>
-/// </summary>
+/// <summary>What the dressing pass reads from a map: the pieces, the symmetry and the columns kept clear.</summary>
 public static class DressingScope
 {
     /// <summary>Every piece the layout states.</summary>
     public static IReadOnlyList<PlacedPiece> PiecesOf(string layoutJson) => DocOf(layoutJson).Pieces;
 
-    /// <summary>The whole dressing document a layout carries — the placements and the recipes they name.
-    /// Where the <c>dressing</c> key sits inside a layout is stated here and nowhere else, so a caller that
-    /// wants the registry as well as the props does not learn the shape a second time.</summary>
+    /// <summary>The whole dressing document a layout carries.</summary>
     public static DressingDoc DocOf(string layoutJson)
     {
         var dressing = SketchLayout.Parse(layoutJson)?.Dressing;
@@ -191,5 +182,5 @@ public static class DressingScope
             .SelectMany(at => PlacedPieces.Copies(at.Tree, symmetry).Select(copy => (copy.Placement.Frame.Origin.X, copy.Placement.Frame.Origin.Z, at.Radius)))];
     }
 
-    internal static Stamp BuiltOf(PlacedPiece tree) => tree is BlocksPiece stated ? StatedRecipe.Build(stated.Recipe) : TreeRecipe.Build(new(((TreePiece)tree).Style, ((TreePiece)tree).Seed));
+    internal static Stamp BuiltOf(PlacedPiece tree) => tree is RecipedPiece { Blocks: { } blocks } ? StatedRecipe.Build(blocks) : TreeRecipe.Build(new(((TreePiece)tree).Style, ((TreePiece)tree).Seed));
 }

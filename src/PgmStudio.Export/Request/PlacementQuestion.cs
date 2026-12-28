@@ -48,10 +48,7 @@ public static class PlacementQuestion
         /// <summary>The name of the recipe it is built from, or null.</summary>
         public string? Recipe => Placed switch
         {
-            TreePiece { RecipeKey.Length: > 0 } tree => tree.RecipeKey,
-            BoulderPiece { RecipeKey.Length: > 0 } boulder => boulder.RecipeKey,
-            HousePiece { RecipeKey.Length: > 0 } house => house.RecipeKey,
-            BlocksPiece { RecipeKey.Length: > 0 } stated => stated.RecipeKey,
+            RecipedPiece { RecipeKey.Length: > 0 } stated => stated.RecipeKey,
             _ => Id is null && Placed is not null ? Word : null,
         };
     }
@@ -126,7 +123,7 @@ public static class PlacementQuestion
         if (asked.Id is { } own) record = record.Only(step => (step.Piece.Kind, step.Piece.Unit) != (asked.Kind, own));
         var space = new Space(record, built.World, Regions: RegionsFor(built, record, asked), Surface: ground);
         var lines = DressingScope.DocOf(layoutJson).Placement;
-        var counting = PlacementRules.For(asked.Kind, asked.Placed is BlocksPiece of ? StatedRecipes.UseOf(of.Kind) : null, asked.Id, asked.Recipe, lines);
+        var counting = PlacementRules.For(asked.Kind, asked.Placed is RecipedPiece { Blocks: not null } of ? StatedRecipes.UseOf(of.StatedKind) : null, asked.Id, asked.Recipe, lines);
         var asking = new Asking(built, space, fold, asked, counting, lines, DressingScope.StackWaterOf(layoutJson));
         var board = ground.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(ground.Keys);
         var refusals = new Dictionary<Column, string>();
@@ -152,7 +149,7 @@ public static class PlacementQuestion
         var size = asked.Placed is null ? $", footprint {asked.Width}x{asked.Depth}, {Wording.Count(asked.Rise, "course")} over the ground" : "";
         text.Append($"PLACEMENT  {asked.Word} ({asked.Kind}){size}  1 char = 1 block  x {answer.Board.MinX}..{answer.Board.LastX} across, z {answer.Board.MinZ}..{answer.Board.LastZ} down\n");
         text.Append($"KEY  {May} it may stand  space void  a letter the first rule that refuses it\n");
-        text.Append($"COLUMN  {(asked.Id is null && asked.Placed is null ? "the lowest corner of the footprint" : asked.Kind == PieceKinds.House ? "the lowest corner of the walls" : "the x and z written into the asked")}\n");
+        text.Append($"COLUMN  {(asked.Id is null && asked.Placed is null ? "the lowest corner of the footprint" : asked.Kind == PieceKinds.House ? "the lowest corner of the walls" : "the x and z the piece states")}\n");
         TextGrid.Frame(text, answer.Board.MinX, answer.Board.MinZ, answer.Board.Width, answer.Board.Depth, 1, (column, row) => answer.Rows[row][column]);
         text.Append($"stands {answer.Stands}\n");
         foreach (var line in answer.Lines)
@@ -203,7 +200,7 @@ public static class PlacementQuestion
     private static IReadOnlyDictionary<string, Columns> RegionsFor(BuiltWorld built, WorldProvenance record, AskedPiece asked)
     {
         var regions = built.Regions ?? DressingScope.Regions(built.Standing, built.Shells);
-        if (asked.Placed is not BlocksPiece { Room: { } room }) return regions;
+        if (asked.Placed is not RecipedPiece { Blocks: not null, Room: { } room }) return regions;
         var rooms = built.Provenance.Pieces.Where(piece => piece.Id.Unit == asked.Id).Select(piece => piece.Parent).OfType<PieceId>().ToHashSet();
         return rooms.Count == 0 ? regions : Questions.BesideItsRooms(record, built.Standing, regions, rooms);
     }
@@ -213,7 +210,7 @@ public static class PlacementQuestion
         TreeStyle => PieceKinds.Tree,
         BoulderStyle => PieceKinds.Boulder,
         HouseStyleRef => PieceKinds.House,
-        BlocksRecipe when (doc.Pieces.OfType<BlocksPiece>().FirstOrDefault(piece => piece.RecipeKey == key)?.Kind ?? PieceKinds.Object)
+        BlocksRecipe when (doc.Pieces.OfType<RecipedPiece>().FirstOrDefault(piece => piece.Blocks is not null && piece.RecipeKey == key)?.StatedKind ?? PieceKinds.Object)
             is var stated && KeptColumns.Kinds.Contains(StatedRecipes.KindOf(stated)) => stated,
         _ => null,
     };
@@ -223,7 +220,7 @@ public static class PlacementQuestion
         TreeStyle tree => new TreePiece { Style = tree },
         BoulderStyle boulder => new BoulderPiece { Style = boulder },
         HouseStyleRef house => new HousePiece { Style = house.Shell },
-        BlocksRecipe blocks => new BlocksPiece { Kind = kind, Recipe = blocks },
+        BlocksRecipe blocks => RecipedPiece.Of(kind, blocks),
         _ => throw new ArgumentException("no piece is built from this recipe", nameof(recipe)),
     };
 
@@ -348,13 +345,13 @@ public static class PlacementQuestion
         private IEnumerable<BuildingPlan> Frames(Column column, BuildingPlan plan)
         {
             var middle = new Frame(plan.Bounds.Centre);
-            var copies = asked.Placed is null or HousePiece ? PlacedPieces.Copies(null, middle, fold) : [middle];
+            var copies = asked.Placed is null or HousePiece { Blocks: null } ? PlacedPieces.Copies(null, middle, fold) : [middle];
             return copies.Select(image => plan.CarriedBy(middle.Inverse().Then(image)));
         }
 
         private BuildingPlan? PlanAt(Column column)
         {
-            if (asked.Placed is HousePiece house && house.Plan() is { } authored)
+            if (asked.Placed is HousePiece { Blocks: null } house && house.Plan() is { } authored)
                 return authored.CarriedBy(new Frame(new Column(authored.Bounds.MinX, authored.Bounds.MinZ).OffsetTo(column)));
             return new BuildingPlan(ColumnRect.FromSize(column.X, column.Z, asked.Width, asked.Depth));
         }
@@ -373,7 +370,7 @@ public static class PlacementQuestion
                 var rect = ColumnRect.FromSize(0, 0, asked.Width, asked.Depth).Cells().Select(cell => (Column)cell).ToList();
                 return new Form(rect, asked.Rise - 1, 0, new Dictionary<Column, CourseSet>());
             }
-            object key = asked.Placed is BoulderPiece ? SurfaceGradient.Rise(Ground, column.X, column.Z) : asked.Placed;
+            object key = asked.Placed is BoulderPiece { Blocks: null } ? SurfaceGradient.Rise(Ground, column.X, column.Z) : asked.Placed;
             if (forms.TryGetValue(key, out var known)) return known;
             return forms[key] = Built(column);
         }
@@ -383,9 +380,9 @@ public static class PlacementQuestion
             var placement = asked.Placed!;
             var stamp = placement switch
             {
+                RecipedPiece { Blocks: { } recipe } => StatedRecipe.Build(recipe),
                 TreePiece tree => TreeRecipe.Build(new(tree.Style, tree.Seed)),
                 BoulderPiece boulder => BoulderRecipe.Build(new(boulder.Style, boulder.Seed, SurfaceGradient.Rise(Ground, column.X, column.Z))),
-                BlocksPiece stated => StatedRecipe.Build(stated.Recipe),
                 ChestPiece chest => ChestRecipe.Build(new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null)),
                 _ => throw new InvalidOperationException($"{asked.Kind} is not built at one point"),
             };
@@ -394,7 +391,7 @@ public static class PlacementQuestion
             var blocks = seat.Wanted.Where(at => at.Block.Id != Blocks.Air).GroupBy(at => new Column(at.Block.X, at.Block.Z))
                 .ToDictionary(at => at.Key, at => at.Aggregate(default(CourseSet), (all, block) => all.With(block.Block.Y)));
             var top = seat.Wanted.Count == 0 ? 0 : seat.Wanted.Max(at => at.Block.Y) - Canonical;
-            return new Form(Questions.FootOf(seat), top, (placement as BlocksPiece)?.Height is Height.Area area ? area.Difference : 0, blocks);
+            return new Form(Questions.FootOf(seat), top, placement is RecipedPiece { Blocks: not null, Height: Height.Area area } ? area.Difference : 0, blocks);
         }
 
         private bool OnSoil(IReadOnlyList<Column> foot)

@@ -204,14 +204,7 @@ public sealed record WalkGround(
         { Jumps = Jumps, Floors = Floors, Solid = Solid, Ceiling = Ceiling, Breakable = Breakable, KnownStacks = stacks };
     }
 
-    /// <summary>The board a set of solid spans makes: every place a player can stand in them, with the room
-    /// over each. Nothing is bridgeable — a caller that knows where a block may be placed adds that itself —
-    /// so this is the ground as the world's own geometry states it.</summary>
-    /// <param name="columns">Every solid span, as <c>(x, z, floor, top)</c>. A cell may appear more than
-    /// once, and a cell whose spans offer nowhere to stand contributes no place.</param>
-    /// <param name="props">Every span a prop stamped, in the same shape: solid over the ground it stands in,
-    /// and never a place of its own (<see cref="Walk.Standing"/>).</param>
-    /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
+    /// <summary>The ground a set of solid spans makes, with the room over each standing place.</summary>
     public static WalkGround OfSpans(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> pieces,
@@ -451,21 +444,7 @@ public static class Walk
     /// across, and it is the smaller of the two.</para></summary>
     public const int Detour = 10;
 
-    /// <summary>Every place a player can stand over one column's solid spans, with how many blocks are open
-    /// over each before the next solid one. A surface qualifies when <see cref="Headroom"/> blocks above it
-    /// are clear and the world has room for a head there; a column offering none answers empty, and a column
-    /// with two answers twice.
-    ///
-    /// <para>The one definition of where a player stands, so a world the studio built and the same world
-    /// scanned back cannot disagree about it. Answers lowest first.</para>
-    ///
-    /// <para><b>A prop's volume is out of the walk.</b> A tree's trunk and crown and a boulder are solid —
-    /// they take a place's headroom and roof it like any block — but their tops are never a place to stand, so
-    /// a crown hanging over the void leaves the column void and a crown over a field leaves the field.</para>
-    /// </summary>
-    /// <param name="spans">The column's solid runs, as <c>(floor, top course)</c>, in any order.</param>
-    /// <param name="props">The column's runs a prop stamped, as <c>(floor, top course)</c>: solid, and never
-    /// stood on.</param>
+    /// <summary>Every standing place in one column of solid spans, with the clear height over each.</summary>
     public static IEnumerable<(int Top, int Clear)> Standing(
         IReadOnlyCollection<(int Floor, int TopCourse)> spans, IReadOnlyCollection<(int Floor, int TopCourse)> pieces)
     {

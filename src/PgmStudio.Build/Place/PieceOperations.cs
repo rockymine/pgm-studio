@@ -17,7 +17,7 @@ public static class PieceOperations
         var laid = ready.Select(piece => Landed(site, new PieceSite(placement, piece))).ToList();
         placed.Count(id.Kind, ready.Count);
         if (!StandsWhole(id) && PieceLanding.Cut(id, laid) is { } cut) placed.Answers.Add(cut);
-        if (placement is BlocksPiece built) Credit(built.Kind == PieceKinds.Tree ? placed.TreeBuilders : placed.ObjectBuilders, built.Recipe.Builder);
+        if (placement is RecipedPiece { Blocks: { } blocks } built) Credit(built.StatedKind == PieceKinds.Tree ? placed.TreeBuilders : placed.ObjectBuilders, blocks.Builder);
     }
 
     private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House or PieceKinds.Object;

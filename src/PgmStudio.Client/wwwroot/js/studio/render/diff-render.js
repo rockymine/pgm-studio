@@ -1,6 +1,3 @@
-// What a change did, drawn over the board: the shapes and props two versions of a layout disagree on, and the
-// runs of columns the two builds disagree on. The overlay is read off the two documents themselves, by id, so
-// it draws what was stored rather than what an edit list says about it.
 
 import { drawnPoints, outlineRing } from "../dressing/dressing-doc.js";
 import { toRing } from "../geometry/shape.js";
@@ -66,11 +63,7 @@ function anchorOf(piece) {
           points.reduce((sum, point) => sum + point[1], 0) / points.length];
 }
 
-/**
- * The overlay between two layouts: every shape added, removed, reshaped (its outline moved) or otherwise
- * changed, with the outline it had and the one it has; every prop placed, removed, moved or otherwise changed,
- * with where it stood and where it stands; and the world diff's runs, one box each.
- */
+/** The overlay of every shape, piece and block that differs between two layouts. */
 export function diffOverlay(before, after, world) {
   const shapes = [];
   const was = shapesOf(before), now = shapesOf(after);
@@ -100,8 +93,7 @@ export function diffOverlay(before, after, world) {
   return { shapes, pieces, runs };
 }
 
-/** Draw an overlay: the column runs under everything, then the outlines — where a shape was dashed, where it
- *  is solid — then the props, a hollow dot where one stood and a filled one where it stands. */
+/** Draw an overlay: block runs, then outlines, then piece dots. */
 export function paintDiff(painter, overlay) {
   if (!overlay) return;
   for (const run of overlay.runs ?? []) {

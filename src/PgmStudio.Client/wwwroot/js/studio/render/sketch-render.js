@@ -96,10 +96,6 @@ export function paintStructural(painter, shapes, selectedId = null) {
       else painter.rect(box, style);
       continue;
     }
-    // A building is drawn as a building, in the same ink a dressed house takes, because that is what it is:
-    // a room's footprint is the single-wing case of the one an author draws in the Dressing phase. It is
-    // unfilled where a prop is filled, and only because it stands on a box already filled with its region's
-    // colour — the ink is what says the two are one kind of thing.
     if (s.role === "building") {
       painter.rect({ min_x: s.min_x, min_z: s.min_z, max_x: s.max_x, max_z: s.max_z },
         { stroke: BUILDING_COLORS.stroke, strokeAlpha: 1, width: 2 });

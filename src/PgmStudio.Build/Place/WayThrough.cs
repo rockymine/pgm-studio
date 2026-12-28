@@ -70,8 +70,6 @@ public sealed class WayThrough
     {
         var covered = new HashSet<Column>(footprint);
 
-        // A prop off every current route changes no route: the shortest way it does not touch is still there,
-        // at the price it already cost. So the walk is only re-run for the routes it actually stands on.
         var crossed = routes.Where(route => route.Cells.Overlaps(covered)).ToList();
         if (crossed.Count == 0)
         {

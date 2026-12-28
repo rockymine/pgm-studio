@@ -187,7 +187,7 @@ public static class PlacementRules
         var toGround = row.Subject.Part is not null;
         var limit = row.Limits[0];
         string[] of = toGround ? [PieceKinds.Ground]
-            : row.Reads!.Found == MeasuredPlaces.LostByAProp ? [PieceKinds.OtherPieces] : [PieceKinds.OtherPieces, PieceKinds.Ground];
+            : row.Reads!.Found == MeasuredPlaces.LostByAPiece ? [PieceKinds.OtherPieces] : [PieceKinds.OtherPieces, PieceKinds.Ground];
         return new PlacementRuleJson
         {
             Id = row.Name,

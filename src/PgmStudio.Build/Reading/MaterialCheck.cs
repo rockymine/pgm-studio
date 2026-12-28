@@ -113,15 +113,6 @@ public static class MaterialCheck
         catch (DressingParseException fault) { return new List<Finding> { fault.Finding }; }
     }
 
-    /// <summary>Every placed building's own shell, and the roof each wing states for itself, each finding under
-    /// the prop that carries it.
-    ///
-    /// <para>A dressing document that will not parse is answered here rather than left to the export.
-    /// The gate cannot judge a style it cannot read, but "this will not parse" is itself the finding, and it
-    /// is the one an author can act on: the export reads the same document while it is building the world, so
-    /// a fault carried that far arrives after the ground is laid and with no field named. A
-    /// <see cref="DressingParseException"/> already states itself as <c>DR-DOC</c>; a binder fault carries the
-    /// JSON path it gave up at, which is the field to fix.</para></summary>
     private static Findings Buildings(string layoutJson)
     {
         IReadOnlyList<PlacedPiece> pieces;
@@ -136,7 +127,7 @@ public static class MaterialCheck
         var at = 0;
         foreach (var piece in pieces)
         {
-            if (piece is HousePiece house)
+            if (piece is HousePiece { Blocks: null } house)
             {
                 var subject = house.Id.Length > 0 ? house.Id : $"pieces[{at}]";
                 findings.AddRange(HouseStyleValidation.Check(house.Style)

@@ -23,7 +23,7 @@ public static class Questions
     public static readonly Question Statement = new("the statement", StatementBuilds);
 
     /// <summary>Whether it keeps the distances and masks it is asked.</summary>
-    public static readonly Question KeptOff = new("distances and masks", asked => asked.Settings is HousePiece ? BuildingKeptOff(asked) : PieceKeptOff(asked));
+    public static readonly Question KeptOff = new("distances and masks", asked => asked.Settings is HousePiece { Blocks: null } ? BuildingKeptOff(asked) : PieceKeptOff(asked));
 
     /// <summary>Whether the ground under a building rises too far for it.</summary>
     public static readonly Question LevelSite = new("level ground", LevelEnough);
@@ -63,7 +63,7 @@ public static class Questions
         var first = seats[0].Ready.Piece;
         var aloft = placed is IPointPlacement { Course: not null };
         var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(placed));
-        if (placed is BlocksPiece { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
+        if (placed is RecipedPiece { Blocks: not null, Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
         var ground = site.GroundFor(placed);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],
@@ -207,7 +207,7 @@ public static class Questions
 
     private static IEnumerable<PartBlock> Footed(PieceSite seat)
     {
-        if (seat.Piece is not BlocksPiece || seat.Wanted.Count == 0) return seat.Wanted;
+        if (seat.Piece is not RecipedPiece { Blocks: not null } || seat.Wanted.Count == 0) return seat.Wanted;
         var lowest = Subject.FootCourse(seat.Wanted.Select(at => at.Block.Y));
         return seat.Wanted.Select(at => at.Block.Y == lowest ? at with { Part = StampParts.Foot } : at);
     }

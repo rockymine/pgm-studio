@@ -35,23 +35,7 @@ public sealed record WorldView(string Id, string Name, int LookX, int LookZ,
         + (Pitch is { } pitch ? string.Create(CultureInfo.InvariantCulture, $"&pitch={pitch:0.#}") : "");
 }
 
-/// <summary>
-/// The pictures of a built board worth looking at before anyone has asked for one: the board from above one
-/// side, every team's spawn and the view a player gets on arriving there, every objective, and the first of
-/// the buildings and boulders the dressing placed.
-///
-/// <para>Spawns and objectives are shown for every team, because each is a different team's first sight of
-/// the board. A prop is shown at its first orbit image only: the others are the same thing turned.</para>
-///
-/// <para><b>A building is framed here, not by the eye.</b> The eye finds its own place for a small thing, but
-/// what it reads as a thing's ground and top is the columns around it, and inside a building those are its
-/// roof — and a wool room's marker floats above that. What is known here is the building's footprint, so the
-/// eye is stood on the terrain outside it, far enough back that its width and height fit the frame, and
-/// tipped to the middle of its body: the ground under it to the height its walls reach from that ground.</para>
-///
-/// <para><b>So is a goal</b>, from the box it was built in: the ground under it to the box's top. The goal's
-/// sky marker hangs far over that box and is not part of it.</para>
-/// </summary>
+/// <summary>The pictures of a built map worth looking at first.</summary>
 public static class WorldViews
 {
     private const int HousesShown = 4, BouldersShown = 2, DownTheRoad = 24;

@@ -46,7 +46,7 @@ public sealed class PieceListTests
     public async Task Every_piece_that_stands_at_one_point_is_built_by_its_recipe()
     {
         var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
-        await Assert.That(points.Count).IsEqualTo(8);
+        await Assert.That(points.Count).IsEqualTo(6);
         await Assert.That(points.Where(word => RecipeCatalogue.Of(word) is not { Build: not null, Reads: not null })).IsEmpty();
     }
 
@@ -157,7 +157,7 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_statement_an_operation_builds_is_read_from_a_document()
     {
-        var stated = StatedRecipes.Kinds.Select((label, index) => new BlocksPiece { Kind = label, X = 100, Z = 200 + 10 * index, Recipe = new BlocksRecipe() });
+        var stated = StatedRecipes.Kinds.Select((label, index) => RecipedPiece.Of(label, new BlocksRecipe()) with { X = 100, Z = 200 + 10 * index });
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Pieces = [.. Pieces, .. stated] }, Ground).Pieces;
         var flooded = PieceReader.Read(Flooded(HalfTurn), Options(HalfTurn), Ground).Pieces;
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Concat(flooded).Select(OperationTable.Of))
@@ -172,8 +172,8 @@ public sealed class PieceListTests
     [Arguments(false, 1)]
     public async Task A_recipe_that_does_not_mirror_is_placed_once(bool? mirrors, int copies)
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Pieces = [new BlocksPiece { X = 100, Z = 30, Mirrors = mirrors }] }, Ground).Pieces;
-        await Assert.That(pieces.Count(piece => piece.Settings is BlocksPiece)).IsEqualTo(copies);
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Pieces = [new ObjectPiece { X = 100, Z = 30, Mirrors = mirrors, Blocks = new BlocksRecipe() }] }, Ground).Pieces;
+        await Assert.That(pieces.Count(piece => piece.Settings is RecipedPiece { Blocks: not null })).IsEqualTo(copies);
     }
 
     [Test]
@@ -355,7 +355,7 @@ public sealed class PieceListTests
 
     private static readonly PlacedPiece[] Pieces =
     [
-        new CloudPiece { X = 100, Z = 10 }, new BlocksPiece { X = 100, Z = 30 },
+        new CloudPiece { X = 100, Z = 10 }, new ObjectPiece { X = 100, Z = 30, Blocks = new BlocksRecipe() },
         new TreePiece { X = 100, Z = 40 }, new BoulderPiece { X = 100, Z = 50 }, new ChestPiece { X = 100, Z = 60 },
         new HousePiece { Wings = [new AuthoredWing([[100, 70], [108, 78]])] },
         new FluidPiece { Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[100, 100], [110, 100]], Radius = 3 } },

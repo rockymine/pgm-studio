@@ -100,11 +100,7 @@ export const onLayer = (subject, layer) => !layer || !subject?.layer || subject.
 export const isRect = (pieceOrKind) =>
   (typeof pieceOrKind === "string" ? pieceOrKind : pieceOrKind?.kind) === "house" && !isMarker(pieceOrKind);
 
-/** One wing's two opposite corners. A stored wing is `AuthoredWing` — `{corners, spec?}` — because a wing
- *  states its own layers, roof and ridge alongside its rectangle; everything here reads its corners through
- *  this one accessor so the rest of the canvas never has to know the wrapper is there, and so the wrapper can
- *  gain fields without every reader learning about them. Anything that is not a pair of corners reads as no
- *  wing at all rather than as a crash: a drawn layer must not be taken down by one malformed prop. */
+/** One wing's two corners, or null where it has no pair. */
 export const wingCorners = (wing) => {
   const corners = wing?.corners ?? wing;
   return Array.isArray(corners) && corners.length >= 2
@@ -253,11 +249,7 @@ function pulled(registry, name, body) {
   return key;
 }
 
-/**
- * The dressing document: props in the order they were placed, with ids minted here so a canvas can select,
- * move and delete one among many. Mutating methods return the document so a caller can chain; the caller owns
- * when to persist.
- */
+/** The pieces of the dressing document, in the order they were placed. */
 export class DressingDoc {
   #placements = [];
   #nextId = 1;
@@ -273,13 +265,8 @@ export class DressingDoc {
 
   #placement = null;
 
-  // The layer a placement lands on — the layer the board is being drawn on, not a property of the prop
-  // being placed. Empty means the board is flat and the export resolves the top surface, which is what an
-  // unstacked board has always meant.
   #layer = "";
 
-  /** Read a stored document. Anything unrecognised is dropped rather than carried as a shape nothing can
-   *  edit — a prop kind the client does not know is a prop the client cannot draw. */
   static from(stored) {
     const doc = new DressingDoc();
     for (const subject of stored?.pieces ?? []) {

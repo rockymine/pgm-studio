@@ -378,11 +378,6 @@ public partial class SketchTool
         if (handle is null) return;
         // Undo and Redo walk the steps of the phase in view and no other's.
         await handle.InvokeVoidAsync("setPhase", phase);
-        // Geometry is Draw's alone. Theme assigns paint to it and Terraform traces masks over it, so in both the
-        // canvas picks and never edits a shape, or the gesture that selects one is also the gesture that
-        // reshapes it. Dressing places props rather than shapes,
-        // so it is not select-only in that sense: its own tools are armed and the shape tools are simply not
-        // offered.
         await handle.InvokeVoidAsync("setSelectOnly", phase is "theme" or "relief" or "dressing" or "review" or "history");
         // What a change did is drawn only while History is up.
         if (phase != "history") await handle.InvokeVoidAsync("setDiff", (string?)null);
@@ -921,8 +916,7 @@ public partial class SketchTool
         StateHasChanged();
     }
 
-    /// <summary>The placed dressing or its selection changed on the canvas — the props, the selected id, and
-    /// the selected prop itself, which is what the inspector and the list both read.</summary>
+    /// <summary>The canvas changed the pieces or the selection.</summary>
     [JSInvokable]
     public void OnDressing(string json)
     {

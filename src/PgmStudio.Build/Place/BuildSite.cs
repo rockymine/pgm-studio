@@ -165,7 +165,7 @@ public sealed class BuildSite
         PiecePlaces.Of(Log, Enclosures, Map.Options.StackWater, id, parts);
 
     /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included.</summary>
-    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HousePiece && piece.Id.Unit == id);
+    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HousePiece { Blocks: null } && piece.Id.Unit == id);
 
     /// <summary>A house's blocks, by <see cref="PiecePlaces.OwnedBy"/>.</summary>
     public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts) => PiecePlaces.OwnedBy(Log, house, parts);

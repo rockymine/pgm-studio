@@ -16,7 +16,7 @@ public static class PlacedPieces
     public static IEnumerable<Piece> Of(ReadMap map, string word) =>
         map.Options.Pieces.SelectMany((placed, index) => PlacedPiece.PieceOf(placed) == word
             ? Copies(placed, new PieceId(word, placed.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold, map.Options.Lines)
-                .Select(piece => placed is BlocksPiece { Room: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
+                .Select(piece => placed is RecipedPiece { Blocks: not null, Room: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
             : []);
 
     /// <summary>One piece as a piece on every side of the symmetry.</summary>
@@ -28,16 +28,16 @@ public static class PlacedPieces
         var frame = FrameOf(placed);
         return Copies(placed, frame, fold).Select((image, copy) => new Piece(id.At(copy),
             new Placement(image, height, WritesOf(placed, lines)), Recipe: RecipeOf(placed), Settings: placed,
-            Use: placed is BlocksPiece stated ? StatedRecipes.UseOf(stated.Kind) : null));
+            Use: placed is RecipedPiece { Blocks: not null } stated ? StatedRecipes.UseOf(stated.StatedKind) : null));
     }
 
     /// <summary>The frames a piece stands in on every side of the symmetry; one where it does not mirror.</summary>
-    public static IEnumerable<Frame> Copies(PlacedPiece? placed, Frame frame, Fold fold) => placed is BlocksPiece { Mirrors: false } ? [frame] : fold.Images(frame);
+    public static IEnumerable<Frame> Copies(PlacedPiece? placed, Frame frame, Fold fold) => placed is RecipedPiece { Mirrors: false } ? [frame] : fold.Images(frame);
 
     private static Frame FrameOf(PlacedPiece placed) => placed switch
     {
+        HousePiece { Blocks: null } house => house.Plan() is { } plan ? new Frame(plan.Bounds.Centre) : default,
         IPointPlacement point => point.ToFrame(),
-        HousePiece house when house.Plan() is { } plan => new Frame(plan.Bounds.Centre),
         FluidPiece fluid => fluid.ToFrame(),
         _ => default,
     };
@@ -47,19 +47,16 @@ public static class PlacedPieces
     /// <summary>How a piece lands: one that no line keeps off a fluid stands on its bed.</summary>
     public static Writes WritesOf(PlacedPiece placed, IReadOnlyList<PlacementRuleJson>? lines) => placed switch
     {
-        TreePiece or BoulderPiece or ChestPiece or BlocksPiece when PlacedPiece.PieceOf(placed) is var kind && PlacedCriteria.PieceOverGround.Subject.Only!.Contains(kind) && kind != PieceKinds.House =>
-            PlacementRules.For(kind, placed is BlocksPiece of ? StatedRecipes.UseOf(of.Kind) : null, placed.Id, RecipeOf(placed), lines).KeepsOffFluid(kind) ? Writes.Yield : Writes.Wade,
-        ChestPiece or TreePiece or BlocksPiece or CloudPiece => Writes.Yield,
+        TreePiece or BoulderPiece or ChestPiece or ObjectPiece or HousePiece { Blocks: not null } when PlacedPiece.PieceOf(placed) is var kind && PlacedCriteria.PieceOverGround.Subject.Only!.Contains(kind) && kind != PieceKinds.House =>
+            PlacementRules.For(kind, placed is RecipedPiece { Blocks: not null } of ? StatedRecipes.UseOf(of.StatedKind) : null, placed.Id, RecipeOf(placed), lines).KeepsOffFluid(kind) ? Writes.Yield : Writes.Wade,
+        ChestPiece or TreePiece or ObjectPiece or CloudPiece or RecipedPiece { Blocks: not null } => Writes.Yield,
         _ => Writes.Replace,
     };
 
     /// <summary>The style a piece names, or null.</summary>
     public static string? RecipeOf(PlacedPiece placed) => placed switch
     {
-        HousePiece house => Named(house.RecipeKey),
-        BoulderPiece boulder => Named(boulder.RecipeKey),
-        TreePiece tree => Named(tree.RecipeKey),
-        BlocksPiece stated => Named(stated.RecipeKey),
+        RecipedPiece stated => Named(stated.RecipeKey),
         _ => null,
     };
 
@@ -96,8 +93,8 @@ public static class PlacedPieces
 
     private static IEnumerable<Column> CoveredBy(PlacedPiece placed) => placed switch
     {
-        HousePiece house => house.Plan()?.Cells.Select(cell => (Column)cell) ?? [],
-        TreePiece or BlocksPiece => Standing(placed, DressingScope.BuiltOf(placed)),
+        HousePiece { Blocks: null } house => house.Plan()?.Cells.Select(cell => (Column)cell) ?? [],
+        TreePiece or ObjectPiece or RecipedPiece { Blocks: not null } => Standing(placed, DressingScope.BuiltOf(placed)),
         BoulderPiece boulder => Standing(placed, BoulderRecipe.Build(new BoulderSettings(boulder.Style, boulder.Seed, default))),
         _ => [],
     };

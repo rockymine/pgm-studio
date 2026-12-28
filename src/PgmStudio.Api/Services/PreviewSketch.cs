@@ -77,14 +77,14 @@ internal static class PreviewSketch
     {
         switch (piece)
         {
-            case HousePiece house:
+            case HousePiece { Blocks: null } house:
                 return house.Wings.SelectMany(wing => wing.Corners).Select(at => Column.CellHolding(at[0], at[1], 1));
             case FluidPiece { Outline: { } outline }:
                 return Edges(outline);
             case IPointPlacement point:
                 var far = piece switch
                 {
-                    BlocksPiece stated => stated.Recipe.Blocks.Select(row => Math.Max(Math.Abs(row.At.X), Math.Abs(row.At.Z))).DefaultIfEmpty(0).Max(),
+                    RecipedPiece { Blocks: { } blocks } => blocks.Blocks.Select(row => Math.Max(Math.Abs(row.At.X), Math.Abs(row.At.Z))).DefaultIfEmpty(0).Max(),
                     TreePiece tree => (int)Math.Ceiling(tree.Style.Reach / 2),
                     BoulderPiece boulder => (int)Math.Ceiling(boulder.Style.Reach * 2.5),
                     _ => 1,

@@ -92,7 +92,6 @@ public static class LaidColumns
             foreach (var run in runs)
             {
                 if (Lava.Holds(run.BlockId, run.BlockData)) { pieces.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
-                // Walk the run bottom up, cutting it wherever it passes between the terrain and the prop.
                 var start = run.YBottom;
                 var inTerrain = Laid(spans, start);
                 for (var y = run.YBottom + 1; y <= run.YTopCourse + 1; y++)

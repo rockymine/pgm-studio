@@ -29,7 +29,6 @@
         <Readout Class="dressing-note">@note</Readout>
       }
 
-      @* ── why this prop is not one the pass would take ─────────────────────────────────────────── *@
       @if (refusal is { Findings.Count: > 0 })
       {
         <ProblemList Problems="refused" Bare OpenFirst />
@@ -256,8 +255,6 @@
 </Inspector>
 
 @code {
-    /// <summary>A tree's card in the picker, marked where the prop wears it; the <paramref name="inUse"/> copy at
-    /// the picker's head shows the tree rather than marking a pick, so the grid holds the one mark.</summary>
     private RenderFragment TreeCard(TreeStyleSummary tree, bool inUse = false) => __builder =>
     {
         <button class="piece-card @(inUse ? "piece-card--in-use" : tree == WornTree ? "piece-card--active" : null)"

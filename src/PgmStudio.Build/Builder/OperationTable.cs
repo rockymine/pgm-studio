@@ -65,7 +65,7 @@ public static class OperationTable
         Laid<HousePiece>(PieceKinds.House, BuildStages.Populate),
         Laid<BoulderPiece>(PieceKinds.Boulder, BuildStages.Populate),
         Laid<TreePiece>(PieceKinds.Tree, BuildStages.Populate),
-        .. StatedRecipes.Kinds.Select(StatedRecipes.KindOf).Distinct().Select(word => Laid<BlocksPiece>(word, BuildStages.Populate)),
+        Laid<RecipedPiece>(PieceKinds.Object, BuildStages.Populate),
         Laid<ChestPiece>(PieceKinds.Chest, BuildStages.Populate),
         new(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, typeof(PaintRules), Growing.Rules),
         Laid<CloudPiece>(PieceKinds.Cloud, BuildStages.Populate),

@@ -52,11 +52,7 @@ public sealed class DressingParseException(Finding finding) : Exception(finding.
 /// <summary>Reads and writes the dressing, and throws <see cref="DressingParseException"/> naming the piece and field it cannot read.</summary>
 public static class DressingJson
 {
-    /// <summary>Canonical options: camelCase names, compact, enums by name — a form written by hand or read in
-    /// a diff should say <c>"cairn"</c>, not <c>3</c>. <see cref="JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>
-    /// reads a prop's or a material's <c>kind</c> wherever it falls in the object rather than only as the first
-    /// key — a discriminator's position is a serialization detail, not something an author authoring by hand
-    /// should have to get right.</summary>
+    /// <summary>The JSON options of the dressing, which read a <c>kind</c> in any position.</summary>
     public static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -125,10 +121,10 @@ public static class DressingJson
     private static (PieceRecipe? Style, string Kind, Func<string, PlacedPiece> Keyed) RecipeOf(PlacedPiece piece)
         => piece switch
         {
+            RecipedPiece { Blocks: { } blocks } stated => (blocks, stated.StatedKind, key => stated with { RecipeKey = key }),
             TreePiece tree => (tree.Style, "tree", key => tree with { RecipeKey = key }),
             BoulderPiece boulder => (boulder.Style, "boulder", key => boulder with { RecipeKey = key }),
             HousePiece house => (new HouseStyleRef { Shell = house.Style }, "house", key => house with { RecipeKey = key }),
-            BlocksPiece stated => (stated.Recipe, stated.Kind, key => Stated(stated, key)),
             _ => (null, "", _ => piece),
         };
 
@@ -236,88 +232,62 @@ public static class DressingJson
     private static PlacedPiece Resolved(
         PlacedPiece piece, Dictionary<string, PieceRecipe> styles, IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string subject)
     {
-        var built = AsBuilt(piece, styles, subject);
-        return built switch
+        var ofBlocks = piece is ObjectPiece || piece is RecipedPiece named && styles.GetValueOrDefault(named.RecipeKey) is BlocksRecipe;
+        CheckStated(piece, ofBlocks, subject);
+        return piece switch
         {
             IPointPlacement { Turn: var turn } when !IPointPlacement.Turns.Contains(turn) => throw Unturnable(subject, turn),
-            IPointPlacement { Height: Height.Area { Difference: not 0 } over } and not BlocksPiece =>
+            IPointPlacement { Height: Height.Area { Difference: not 0 } over } when !ofBlocks =>
                 throw new DressingParseException(subject, "height", $"is {over.Difference} over the ground, and only 0 is built"),
             IPointPlacement { Height: Height.Local } => throw new DressingParseException(subject, "height", "follows each column, and only a height over the ground or a course is built"),
             CloudPiece { Course: null } => throw new DressingParseException(subject, "height", "states no course for the cloud to float at"),
-            CloudPiece or BlocksPiece when ((IPointPlacement)built).Course is < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight =>
-                throw new DressingParseException(subject, "height", $"is y{((IPointPlacement)built).Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
-            TreePiece or BoulderPiece when ((IPointPlacement)built).Course is { } course =>
-                throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedPiece.PieceOf(built)} is built on the ground only"),
+            IPointPlacement point when (ofBlocks || piece is CloudPiece) && point.Course is < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight =>
+                throw new DressingParseException(subject, "height", $"is y{point.Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
+            TreePiece or BoulderPiece when !ofBlocks && ((IPointPlacement)piece).Course is { } course =>
+                throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedPiece.PieceOf(piece)} is built on the ground only"),
+            RecipedPiece stated when ofBlocks => ForARoom(stated with { Blocks = Recipe<BlocksRecipe>(styles, stated.RecipeKey, subject) }, subject),
             TreePiece tree => tree with { Style = Recipe<TreeStyle>(styles, tree.RecipeKey, subject) },
             BoulderPiece boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.RecipeKey, subject) },
             HousePiece house => house with { Style = Recipe<HouseStyleRef>(styles, house.RecipeKey, subject).Shell, Paint = PaintNamed(paints, house.PaintKey, subject) },
-            BlocksPiece stated => ForARoom(stated with { Recipe = Recipe<BlocksRecipe>(styles, stated.RecipeKey, subject) }, subject),
             ChestPiece chest => Checked(chest, subject),
             FluidPiece { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
-            FluidPiece when PieceOutlineFields.Fault(built, subject) is { } fault => throw new DressingParseException(fault),
-            _ => built,
-        };
-    }
-
-    private static PlacedPiece AsBuilt(PlacedPiece piece, Dictionary<string, PieceRecipe> recipes, string subject)
-    {
-        bool OfBlocks(string key) => recipes.GetValueOrDefault(key) is BlocksRecipe;
-        return piece switch
-        {
-            ObjectPiece stated => new BlocksPiece
-            {
-                Kind = stated is BridgePiece ? StatedRecipes.Bridge : PieceKinds.Object, Id = stated.Id, Layer = stated.Layer, Seed = stated.Seed,
-                X = stated.X, Z = stated.Z, Turn = stated.Turn, Height = stated.Height, RecipeKey = stated.RecipeKey, Mirrors = stated.Mirrors, Room = stated.Room,
-            },
-            TreePiece tree when OfBlocks(tree.RecipeKey) => new BlocksPiece
-            {
-                Kind = PieceKinds.Tree, Id = tree.Id, Layer = tree.Layer, Seed = tree.Seed,
-                X = tree.X, Z = tree.Z, Turn = tree.Turn, Height = tree.Height, RecipeKey = tree.RecipeKey, Mirrors = tree.Mirrors, Room = tree.Room,
-            },
-            BoulderPiece boulder when OfBlocks(boulder.RecipeKey) => new BlocksPiece
-            {
-                Kind = PieceKinds.Boulder, Id = boulder.Id, Layer = boulder.Layer, Seed = boulder.Seed,
-                X = boulder.X, Z = boulder.Z, Turn = boulder.Turn, Height = boulder.Height, RecipeKey = boulder.RecipeKey, Mirrors = boulder.Mirrors, Room = boulder.Room,
-            },
-            HousePiece house when OfBlocks(house.RecipeKey) => HouseOfBlocks(house, subject),
-            TreePiece { Mirrors: not null } or BoulderPiece { Mirrors: not null } or HousePiece { Mirrors: not null } =>
-                throw new DressingParseException(subject, "mirrors", "is read only for a piece built of a recipe of blocks"),
-            TreePiece { Room: not null } or BoulderPiece { Room: not null } or HousePiece { Room: not null } =>
-                throw new DressingParseException(subject, "room", "is read only for a house built of a recipe of blocks"),
-            HousePiece drawn when drawn is { X: not null } or { Z: not null } or { Height: not null } or { Turn: not 0 } =>
-                throw new DressingParseException(subject, "wings", "are drawn, and the house states no `x`, `z`, `turn` or `height`"),
+            FluidPiece when PieceOutlineFields.Fault(piece, subject) is { } fault => throw new DressingParseException(fault),
             _ => piece,
         };
     }
 
-    private static BlocksPiece HouseOfBlocks(HousePiece house, string subject)
+    private static void CheckStated(PlacedPiece piece, bool ofBlocks, string subject)
     {
-        if (house.Wings.Count > 0 || house.Front is not null || house.PaintKey is not null)
-            throw new DressingParseException(subject, "wings", "are stated, and a house built of blocks states no `wings`, `front` or `paint`");
-        if (house is not { X: { } x, Z: { } z })
-            throw new DressingParseException(subject, "x", "and `z` are not both stated, and a house built of blocks stands at them");
-        return new BlocksPiece
+        if (piece is not RecipedPiece stated) return;
+        if (ofBlocks)
         {
-            Kind = PieceKinds.House, Id = house.Id, Layer = house.Layer, Seed = house.Seed, X = x, Z = z, Turn = house.Turn, Height = house.Height,
-            RecipeKey = house.RecipeKey, Mirrors = house.Mirrors, Room = house.Room,
-        };
+            if (stated is not HousePiece house) return;
+            var drawn = house.Wings.Count > 0 ? "wings" : house.Front is not null ? "front" : house.PaintKey is not null ? "paint" : null;
+            if (drawn is not null)
+                throw new DressingParseException(subject, drawn, "is stated, and a house built of blocks states no `wings`, `front` or `paint`");
+            if (house is not { StatedX: not null, StatedZ: not null })
+                throw new DressingParseException(subject, house.StatedX is null ? "x" : "z", "is not stated, and a house built of blocks stands at `x` and `z`");
+            return;
+        }
+        if (stated.Mirrors is not null)
+            throw new DressingParseException(subject, "mirrors", "is read only for a piece built of a recipe of blocks");
+        if (stated.Room is not null)
+            throw new DressingParseException(subject, "room", "is read only for a house built of a recipe of blocks");
+        if (stated is not HousePiece placed) return;
+        var field = placed.StatedX is not null ? "x" : placed.StatedZ is not null ? "z"
+            : placed.Height is not null ? "height" : placed.Turn != 0 ? "turn" : null;
+        if (field is null) return;
+        if (placed.Wings.Count == 0)
+            throw new DressingParseException(subject, "recipe", "names no recipe of blocks, and only a house built of one stands at `x` and `z`");
+        throw new DressingParseException(subject, field, "is stated, and a house of drawn wings states no `x`, `z`, `turn` or `height`");
     }
-
-    private static PlacedPiece Stated(BlocksPiece piece, string key) => piece.Kind switch
-    {
-        PieceKinds.Tree => new TreePiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
-        PieceKinds.Boulder => new BoulderPiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
-        PieceKinds.House => new HousePiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
-        StatedRecipes.Bridge => new BridgePiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
-        _ => new ObjectPiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
-    };
 
     private static IReadOnlyList<PaintRuleJson> PaintNamed(IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string? key, string subject) =>
         string.IsNullOrEmpty(key) ? []
         : paints?.GetValueOrDefault(key) ?? throw new DressingParseException(subject, "paint", $"names paint '{key}', which the document does not state");
 
-    private static BlocksPiece ForARoom(BlocksPiece stated, string subject) => stated is not { Room: { } room, Kind: not PieceKinds.House } ? stated
-        : throw new DressingParseException(subject, "room", $"names '{room}', and it is of the kind '{stated.Kind}', not '{PieceKinds.House}'");
+    private static RecipedPiece ForARoom(RecipedPiece stated, string subject) => stated.Room is not { } room || stated is HousePiece ? stated
+        : throw new DressingParseException(subject, "room", $"names '{room}', and it is of the kind '{stated.StatedKind}', not '{PieceKinds.House}'");
 
     private static DressingParseException Unturnable(string subject, int turn) =>
         new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");
@@ -388,7 +358,7 @@ public static class DressingJson
         BlocksRecipe => "blocks", _ => "different",
     };
 
-    public static string SerializePiece(PlacedPiece piece) => JsonSerializer.Serialize(piece is BlocksPiece built ? Stated(built, built.RecipeKey) : piece, Options);
+    public static string SerializePiece(PlacedPiece piece) => JsonSerializer.Serialize(piece, Options);
 
     /// <summary>One recipe as a document states it.</summary>
     public static string SerializeStyle(PieceRecipe style) => JsonSerializer.Serialize(style, Options);
@@ -423,8 +393,6 @@ public static class DressingJson
         }
     }
 
-    /// <summary>Names a prop for a refusal: by its own id when it has one, otherwise by its position in the
-    /// list — a prop that fails to parse may not have gotten far enough to be identified any other way.</summary>
     private static string Label(JsonNode? node, int? index)
     {
         var id = node is JsonObject obj && obj["id"] is JsonValue value && value.TryGetValue<string>(out var text)

@@ -105,7 +105,7 @@ public static class DressingRules
     /// <summary>A piece has 8 or more blocks cut off or half or more inside something standing, or a cloud has a
     /// block inside one.</summary>
     /// <remarks>Either move the piece in <c>dressing.pieces</c> farther from what it reaches into, or change the
-    /// <c>style</c> of the piece to one with a smaller <c>height</c> or <c>size</c>.</remarks>
+    /// <c>recipe</c> of the piece to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
         Name = "piece cut off", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PieceCut = "DR-CUT";

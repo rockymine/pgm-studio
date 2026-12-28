@@ -102,7 +102,7 @@ public sealed class RecipeLibrary(RecipeStore store)
 
     private static PlacedPiece TreePiece(TreeStyleRow row) => TreeOf(row) switch
     {
-        BlocksRecipe copied => new BlocksPiece { Kind = PieceKinds.Tree, Id = "sample", Seed = 7, Recipe = copied },
+        BlocksRecipe copied => new TreePiece { Id = "sample", Seed = 7, Blocks = copied },
         var species => new TreePiece { Id = "sample", Seed = 7, Style = (TreeStyle)species },
     };
 

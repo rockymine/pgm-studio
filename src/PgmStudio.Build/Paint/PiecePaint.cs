@@ -26,7 +26,7 @@ public static class PiecePaint
         {
             StatedHouse? house = null;
             Frame carry;
-            if (copy.Settings is HousePiece stated)
+            if (copy.Settings is HousePiece { Blocks: null } stated)
             {
                 if (site.Log.Listed(copy.Id) is not { Placement.Height: Height.Absolute floor }) continue;
                 house = HouseSite.AsStated(stated, stated.Plan()!) with { FloorY = floor.Y };

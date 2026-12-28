@@ -143,6 +143,44 @@ public sealed class SketchPieceEndpointsTests
         await Assert.That(keys).IsEquivalentTo(new[] { "hipped" });
     }
 
+    [Test]
+    public async Task Every_kind_of_piece_is_listed_and_taken_back_as_listed()
+    {
+        using var client = await BoardAsync();
+        var layout = JsonNode.Parse(await client.GetStringAsync("/api/map/dressed/sketch"))!.AsObject();
+        layout["dressing"] = JsonNode.Parse("""
+            {"recipes":{"stack":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,35,14]]}]},
+                        "oak":{"kind":"tree"},"rock":{"kind":"boulder"},"hipped":{"kind":"house","shell":{"roof":{"form":"hip"}}}},
+             "pieces":[
+               {"kind":"tree","id":"grown","x":-15,"z":-15,"recipe":"oak"},
+               {"kind":"tree","id":"copied","x":-9,"z":-15,"recipe":"stack","mirrors":false},
+               {"kind":"boulder","id":"rolled","x":-3,"z":-15,"recipe":"rock"},
+               {"kind":"boulder","id":"stacked","x":3,"z":-15,"recipe":"stack"},
+               {"kind":"house","id":"drawn","recipe":"hipped","wings":[{"corners":[[-14,-8],[-8,-2]]}]},
+               {"kind":"house","id":"placed","x":9,"z":-8,"recipe":"stack"},
+               {"kind":"object","id":"cart","x":14,"z":-15,"recipe":"stack","height":{"over":2}},
+               {"kind":"bridge","id":"span","x":17,"z":-15,"recipe":"stack"},
+               {"kind":"chest","id":"loot","x":14,"z":-8},
+               {"kind":"cloud","id":"puff","x":0,"z":-18,"height":{"at":40}},
+               {"kind":"fluid","id":"pond","shape":"pool","outline":{"type":"polygon","vertices":[[-6,-6],[0,-6],[0,-2]]}}]}
+            """);
+        var stored = await client.PutAsJsonAsync("/api/map/dressed/sketch", layout);
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var listed = await client.GetAsync(Pieces);
+        await Assert.That(listed.IsSuccessStatusCode).IsTrue().Because(await listed.Content.ReadAsStringAsync());
+        var before = (await ListAsync(client)).GetProperty("pieces").EnumerateArray().ToList();
+        await Assert.That(before.Count).IsEqualTo(11);
+
+        foreach (var piece in before)
+        {
+            var sent = await client.PatchAsJsonAsync($"{Pieces}/{piece.GetProperty("id").GetString()}", piece);
+            await Assert.That(sent.IsSuccessStatusCode).IsTrue().Because($"{piece} {await sent.Content.ReadAsStringAsync()}");
+        }
+        var after = (await ListAsync(client)).GetProperty("pieces");
+        await Assert.That(after.GetRawText()).IsEqualTo(JsonSerializer.Serialize(before));
+    }
+
     /// <summary>A key the registry holds no recipe under is refused naming the field, the answer every read
     /// of the document gives, rather than stored as the default recipe under a fresh key.</summary>
     [Test]

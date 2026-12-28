@@ -58,8 +58,8 @@ public sealed class RoomObjectWorldTests
     private static MapExportResult Export(TestBoard board, string layout) =>
         MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Room Object", ["version"] = "1.0.0" }, layout, board.Intent(), overrideRefusals: true);
 
-    private static BlocksPiece Hall(BlocksRecipe? style = null, string? room = Spawn, bool? mirrors = null, string kind = PieceKinds.House) =>
-        new() { Kind = kind, Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors, Recipe = style ?? Hut() };
+    private static RecipedPiece Hall(BlocksRecipe? style = null, string? room = Spawn, bool? mirrors = null, string kind = PieceKinds.House) =>
+        RecipedPiece.Of(kind, style ?? Hut()) with { Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors };
 
     private static IEnumerable<string> Failed(MapExportResult result, string piece) =>
         result.Remarks!.Where(remark => remark.SubjectIds.Contains(piece)).Select(remark => remark.Name!);

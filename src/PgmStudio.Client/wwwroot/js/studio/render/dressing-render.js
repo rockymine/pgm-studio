@@ -142,8 +142,6 @@ function footprints(piece, image, mirrorPoint, recipes) {
   return [outlineRing(piece).map(([x, z]) => mirror(x, z))];
 }
 
-/** The four corners of one rect prop's wing, spanning the whole blocks it covers — so the drawn outline is the
- *  footprint the stamp takes rather than the two cells the pointer happened to be over. */
 function rectRing(points) {
   const plan = rectFootprint({ points });
   if (!plan) {

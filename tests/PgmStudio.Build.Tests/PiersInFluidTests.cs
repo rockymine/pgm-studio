@@ -51,7 +51,7 @@ public class PiersInFluidTests
     [Arguments(PieceKinds.House)]
     public async Task Any_other_recipe_is_declined_in_a_fluid(string label)
     {
-        var (_, _, placed) = Built(Fluid.Water, Bridge() with { Kind = label });
+        var (_, _, placed) = Built(Fluid.Water, As(label));
 
         await Assert.That(placed.Declines.Single().Message).Contains("piece off fluid");
     }
@@ -63,7 +63,7 @@ public class PiersInFluidTests
     {
         async Task<int> Lowest(string label)
         {
-            var (world, _, placed) = Built(fluid, Bridge() with { Kind = label });
+            var (world, _, placed) = Built(fluid, As(label));
             await Assert.That(placed.Declines).IsEmpty();
             return Enumerable.Range(1, Side).First(y => world.GetBlock(Middle, y, Piers[0]).Id == Blocks.Cobblestone);
         }
@@ -79,7 +79,7 @@ public class PiersInFluidTests
         var deck = Bridge() with
         {
             Height = stated ? new Height.Absolute(DeckCourse) : null,
-            Recipe = new BlocksRecipe { Parts = [new StatedPart("deck", [.. Enumerable.Range(-7, 15).Select(z => new[] { 0, 0, z, Blocks.Planks, 0 })])] },
+            Blocks = new BlocksRecipe { Parts = [new StatedPart("deck", [.. Enumerable.Range(-7, 15).Select(z => new[] { 0, 0, z, Blocks.Planks, 0 })])] },
         };
 
         var (world, _, placed) = Built(Fluid.Water, deck);
@@ -88,10 +88,10 @@ public class PiersInFluidTests
         await Assert.That(Enumerable.Range(1, Side).Where(y => world.GetBlock(Middle, y, Middle).Id == Blocks.Planks)).IsEquivalentTo([course]);
     }
 
-    private static BlocksPiece Bridge() => new()
+    private static ObjectPiece Bridge() => new()
     {
         Id = "bridge", X = Middle, Z = Middle,
-        Recipe = new BlocksRecipe
+        Blocks = new BlocksRecipe
         {
             Parts =
             [
@@ -101,6 +101,8 @@ public class PiersInFluidTests
             ],
         },
     };
+
+    private static RecipedPiece As(string kind) => RecipedPiece.Of(kind, Bridge().Blocks!) with { Id = "bridge", X = Middle, Z = Middle };
 
     private static int[][] Planks(IEnumerable<int> rows) => [.. rows.SelectMany(z => Enumerable.Range(-1, 3).Select(x => new[] { x, 3, z, Blocks.Planks, 0 }))];
 

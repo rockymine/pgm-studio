@@ -86,6 +86,7 @@ builder.Services.SwaggerDocument(o =>
     // And a field a record computes, which the wire writes like any other, is published read-only.
     // PgmStudio.Api.Endpoints.ComputedFields says how.
     o.DocumentSettings += doc => doc.DocumentProcessors.Add(new ComputedFields());
+    o.DocumentSettings += doc => doc.DocumentProcessors.Add(new PieceMappings());
     // And a field's default, where the code states one, is published as the wire writes it.
     // PgmStudio.Api.Endpoints.StatedDefaults says how.
     o.DocumentSettings += doc => doc.SchemaSettings.SchemaProcessors.Add(new StatedDefaults());

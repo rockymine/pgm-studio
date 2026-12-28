@@ -62,7 +62,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 
         new(typeof(MapMetadataRequest), nameof(MapMetadataRequest.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)], Null: true),
-        new(typeof(HousePiece), nameof(HousePiece.RecipeKey), CarriedForm.Whole, [typeof(string)]),
+        new(typeof(RecipedPiece), nameof(RecipedPiece.RecipeKey), CarriedForm.Whole, [typeof(string)]),
         new(typeof(HousePiece), nameof(HousePiece.PaintKey), CarriedForm.Whole, [typeof(string)], Null: true),
 
         // A region's numbers: each a number, or the infinity map.xml spells as a word.

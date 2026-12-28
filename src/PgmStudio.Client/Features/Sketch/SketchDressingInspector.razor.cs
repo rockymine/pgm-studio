@@ -10,18 +10,16 @@ using PgmStudio.Client.Features.Library;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>The settings of the picked prop, or of the next one the tool in hand places.</summary>
+/// <summary>The settings of the picked piece, or of the next one the tool in hand places.</summary>
 public partial class SketchDressingInspector
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }
     /// <summary>The tool the toolbar has armed (<c>dress:tree</c>, …), which is whose starting knobs are shown
     /// when nothing is selected.</summary>
     [Parameter] public string? ActiveTool { get; set; }
-    /// <summary>The dressing state pushed by the bridge (<c>OnDressing</c>) — props, the selection, and the
-    /// selected prop itself.</summary>
+    /// <summary>The dressing state the bridge pushes: the pieces and the selection.</summary>
     [Parameter] public string? StateJson { get; set; }
-    /// <summary>The board's layers, as the sidebar's layer list lists them — the storeys a selected prop may be
-    /// moved to.</summary>
+    /// <summary>The layers a selected piece may be moved to.</summary>
     [Parameter] public IReadOnlyList<SketchLayerRow> Layers { get; set; } = [];
 
     [Inject] public TerrainLibraryClient Library { get; set; } = default!;
@@ -46,8 +44,6 @@ public partial class SketchDressingInspector
     private IReadOnlyList<PieceOptionDto> boulderForms = [];
     private IReadOnlyList<PieceOptionDto> species = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
-    // The library's styles, so a prop's paving, bank or rock can be filled from one the same way a theme's
-    // can. Loaded beside the blocks, since the surfaces that offer one offer the other.
     private IReadOnlyList<StyleDto> styles = [];
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
@@ -60,8 +56,6 @@ public partial class SketchDressingInspector
         await RefreshPreview();
     }
 
-    /// <summary>Carry a slider's unreleased value over a state push, so the thumb and the readout do not jump
-    /// back mid-drag. A push for another prop drops it.</summary>
     private void KeepDraft(JsonObject draft)
     {
         if (piece is null || piece["id"]?.ToString() != draft["id"]?.ToString()) { drafted.Clear(); return; }
@@ -323,9 +317,6 @@ public partial class SketchDressingInspector
         finally { previewing = false; }
     }
 
-    // ── editing ────────────────────────────────────────────────────────────────
-    /// <summary>Write one field and push it. A selected prop is patched in place; with nothing selected the
-    /// same edit lands on the tool's starting values, so the next prop placed already carries it.</summary>
     private async Task Set(string field, JsonNode? value)
     {
         if (Handle is null) return;
@@ -457,8 +448,6 @@ public partial class SketchDressingInspector
     /// <summary>What a house picked from the library becomes, said wherever one is picked.</summary>
     internal const string HouseCopyNote = "Picking one copies it here, and later edits in the library do not change it.";
 
-    /// <summary>What a change does: to the picked prop and the next one placed, or, with one in hand, how the
-    /// next is placed.</summary>
     private string HeadLine => editingSelection
         ? $"Changes apply to this {Info.One.ToLowerInvariant()} and carry to the next one placed."
         : $"{Info.Gesture} Hold Shift to place several.";
@@ -528,8 +517,7 @@ public static class PieceFields
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
     public const string Rock = "rock";
     public const string Seed = "seed";
-    /// <summary>The storey a prop rests on, by layer id — absent on a flat board, which resolves the top
-    /// surface.</summary>
+    /// <summary>The layer id a piece rests on.</summary>
     public const string Layer = "layer";
 
     /// <summary>The values a fresh piece starts at, for the reads that need a fallback.</summary>

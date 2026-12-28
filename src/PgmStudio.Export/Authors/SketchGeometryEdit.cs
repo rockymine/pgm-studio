@@ -8,21 +8,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>
-/// The edits a layout's geometry takes one layer, one group or one shape at a time — the drawing half of what
-/// <c>DressingEdit</c> does for the props.
-///
-/// <para>Pure, and stated over <see cref="JsonNode"/> rather than over <see cref="SketchLayout"/>, for the
-/// reason the theme writers are: a layout read into the model and written back out loses whatever
-/// the reader has no field for, and a partial edit is the worst place to lose it — the caller touched one
-/// shape and paid for every property the model does not carry. Splicing the tree touches what was addressed
-/// and copies the rest through byte for byte.</para>
-///
-/// <para>Every edit answers <see cref="GeometryEdit.Missing"/> where the id names nothing, which the routes
-/// turn into a 404, and a <see cref="Finding"/> where the edit itself is refused. The two are different
-/// answers: a stale id is the ordinary case for a client that had the document a moment ago, and a refused
-/// edit is one the caller has to change to make.</para>
-/// </summary>
+/// <summary>Edits a layout one layer, group or shape at a time.</summary>
 public static class SketchGeometryEdit
 {
     /// <summary>The two fields a shape patch may not write. <c>role</c> says a shape is a play room drawn in

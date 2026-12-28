@@ -45,11 +45,6 @@ public sealed class TerrainLibraryClient(HttpClient http)
     public Task<ThemePreviewDto?> ThemePreviewAsync(string themeJson)
         => PostJsonDocument<ThemePreviewDto>("api/terrain/theme-preview", themeJson);
 
-    // ── dressing: the pickers, and one prop's own picture ───────────────────────
-    // Every option a prop inspector offers is drawn by the pass itself rather than described, so a picker can
-    // never promise a look the export does not produce. Empty on failure: a picker with no cards still edits
-    // the value underneath.
-    /// <summary>The rock-shape cards, drawn in the author's own rock material.</summary>
     public async Task<IReadOnlyList<PieceOptionDto>> BoulderFormsAsync(string? rockJson = null)
         => await GetOrDefault<List<PieceOptionDto>>(Card("api/terrain/boulder-forms", "rock", rockJson)) ?? [];
 

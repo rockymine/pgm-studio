@@ -136,7 +136,7 @@ public static class MeasuredPlaces
     public const string Lost = "lost";
 
     /// <summary>Blocks a tree, boulder, house, object or cloud lost to a piece that is no ground.</summary>
-    public const string LostByAProp = "lost by a piece";
+    public const string LostByAPiece = "lost by a piece";
 
     /// <summary>Blocks of other pieces in cells a piece keeps clear.</summary>
     public const string Foreign = "foreign";
@@ -230,7 +230,7 @@ public static class MeasuredPlaces
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatJoin, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
-        LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
+        LostByAPiece, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
         MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides, OtherStart,
     ];

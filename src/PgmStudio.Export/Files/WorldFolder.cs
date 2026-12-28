@@ -6,11 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>A built world written as the directory a PGM server is handed: <c>map.xml</c>, <c>map.png</c> where
-/// there is a picture, <c>level.dat</c>, and <c>region/</c> with the <c>r.x.z.mca</c> files and the two sidecars
-/// beside them — <c>provenance.json</c>, which pass laid each column, and <c>dressing-report.json</c>, every prop
-/// that did not land, written only when one dropped. One writer for every caller: the export endpoint zips the
-/// folder it writes, and a board script keeps it.</summary>
+/// <summary>Writes a built world as the directory a PGM server loads.</summary>
 public static class WorldFolder
 {
     /// <summary>Write <paramref name="built"/> and its <paramref name="xml"/> into <paramref name="directory"/>,

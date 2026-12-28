@@ -63,10 +63,10 @@ public static class RecipeCatalogue
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CarveSettings>(CarveRecipe.Build), Reads: CarveSite.Read),
         new(PieceKinds.Fluid, [typeof(FluidPiece), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<FluidSettings>(FluidRecipe.Build), Reads: FluidSite.Read, Notes: FluidOperations.Noted),
         new(PieceKinds.Path, [typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.House, [typeof(HousePiece), typeof(BlocksPiece), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: HouseSite.Read, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
-        new(PieceKinds.Boulder, [typeof(BoulderPiece), typeof(BlocksPiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: BoulderSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
-        new(PieceKinds.Tree, [typeof(TreePiece), typeof(BlocksPiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: TreeSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
-        new(PieceKinds.Object, [typeof(BlocksPiece)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BlocksRecipe>(StatedRecipe.Build), Reads: StatedSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
+        new(PieceKinds.House, [typeof(HousePiece), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: HouseSite.Read, Asks: OfHouses, Notes: HouseOperations.Noted, SaysOfTheRefused: true),
+        new(PieceKinds.Boulder, [typeof(BoulderPiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: BoulderSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
+        new(PieceKinds.Tree, [typeof(TreePiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: TreeSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
+        new(PieceKinds.Object, [typeof(RecipedPiece)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BlocksRecipe>(StatedRecipe.Build), Reads: StatedSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
         new(PieceKinds.Flora, [typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudPiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: CloudSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
         new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ObserverSettings>(ObserverRecipe.Build), Reads: ObserverSite.Read),
@@ -89,7 +89,7 @@ public static class RecipeCatalogue
         ? recipe : throw new ArgumentException($"no recipe builds a '{word}'", nameof(word));
 
     /// <summary>The recipe that builds <paramref name="piece"/>: one the document states is built alike under every label.</summary>
-    public static Recipe Of(Piece piece) => Of(piece.Settings is BlocksPiece ? PieceKinds.Object : piece.Id.Kind);
+    public static Recipe Of(Piece piece) => Of(piece.Settings is RecipedPiece { Blocks: not null } ? PieceKinds.Object : piece.Id.Kind);
 
     /// <summary>The stamp of <paramref name="piece"/>; settings the recipe does not build from throw.</summary>
     /// <param name="piece">What to build, in its material.</param>
