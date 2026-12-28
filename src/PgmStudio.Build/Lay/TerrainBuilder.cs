@@ -34,6 +34,30 @@ public sealed record BuiltTerrain(
     public IReadOnlyDictionary<Column, int>? Under(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : null;
 
+    /// <summary>The layer whose surface at <paramref name="cell"/> is <paramref name="top"/>, one of the ground first, or null.</summary>
+    public string? LayerAt(Column cell, int top)
+    {
+        string? piece = null;
+        foreach (var (layer, tops) in SurfaceByLayer)
+            if (tops.TryGetValue(cell, out var at) && at == top)
+                if (PieceLayers?.Contains(layer) != true) return layer;
+                else piece ??= layer;
+        return piece;
+    }
+
+    /// <summary>Where a column of <see cref="Ground"/> lies by the edge of the layer on top there.</summary>
+    /// <param name="sampleOf">The column whose arc a column shares.</param>
+    public Func<Column, EdgePlace> EdgeByLayer(Func<int, int, Column> sampleOf)
+    {
+        var edges = new Dictionary<string, GroundEdge>(StringComparer.Ordinal);
+        return cell =>
+        {
+            if (!Ground.TryGetValue(cell, out var top) || LayerAt(cell, top) is not { } layer) return EdgePlace.None;
+            if (!edges.TryGetValue(layer, out var edge)) edges[layer] = edge = new GroundEdge(Columns.Of(SurfaceByLayer[layer].Keys), sampleOf);
+            return edge.At(cell);
+        };
+    }
+
     /// <summary>The lowest course of the ground at each cell of <see cref="SurfaceFor"/>.</summary>
     public IReadOnlyDictionary<Column, int> FloorFor(string? layer)
     {

@@ -9,11 +9,11 @@ public static class FloorBuilder
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
         foreach (var at in house.Body.Cells.Except(house.Body.Walls))
-            blocks.Reassign(house.Storeys[0].Style.FloorAt(house.Body.PlaceOf(at).Ring), at, house.FloorY);
+            blocks.Reassign(house.Storeys[0].Style.FloorAt(house.Body.PlaceOf(at).Inset), at, house.FloorY);
 
         var shaft = WayUpBuilder.ShaftOf(house);
         foreach (var storey in house.Storeys.Skip(1))
             foreach (var at in storey.Plan.Cells.Except(storey.Plan.Walls).Where(at => at != shaft))
-                blocks.Set(storey.Style.FloorAt(storey.Plan.PlaceOf(at).Ring), at, storey.FloorY);
+                blocks.Set(storey.Style.FloorAt(storey.Plan.PlaceOf(at).Inset), at, storey.FloorY);
     }
 }
