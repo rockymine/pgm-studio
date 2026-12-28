@@ -871,6 +871,36 @@ public sealed class TerrainPainterTests
         await Assert.That(prop.Max(band => band.To)).IsEqualTo(30);
     }
 
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Bedrock_is_laid_only_by_ground_that_starts_at_the_bottom(bool relative)
+    {
+        var theme = TerrainTheme.Default with { Bedrock = relative ? BedrockSpec.TerrainRelative(2) : BedrockSpec.Absolute(5) };
+        await Assert.That(Interior(9, theme).Any(band => band is { From: 0, To: >= 5, Rule: "bedrock" })).IsTrue();
+        await Assert.That(Interior(9, theme, floor: 3).Any(band => band.Rule == "bedrock")).IsFalse();
+    }
+
+    [Test]
+    public async Task The_wall_of_a_stepped_underside_counts_its_bands_from_under_the_surface()
+    {
+        const int upper = Blocks.QuartzBlock, lower = Blocks.StainedClay;
+        var theme = Themed with { Wall = new BandedMaterial(new BandStack([new Band(new SolidMaterial(upper), 3), new Band(new SolidMaterial(lower), 1)])) };
+        var columns = new List<ColumnSegment>();
+        for (var x = 0; x < 9; x++)
+        for (var z = 0; z < 9; z++)
+            columns.Add(Seg(x, z, x < 5 ? 20 : 26, 30));
+        var terrain = Build(columns);
+        new TerrainProfile(terrain.World, terrain.SurfaceTop).TryGetColumn((4, 4), out var column);
+
+        var laid = new ThemeColumns(new MaskSurroundings(terrain.World, (x, z) => (x, z)))
+            .Of((4, 4), new ColumnDecision(column with { Base = 20 }, (4, 4), new CellPaint(ThemePaint.Of(theme)), null))
+            .Where(block => block.Rule == "wall").ToList();
+
+        await Assert.That(laid.Select(block => block.Y)).IsEquivalentTo(new[] { 25, 24, 23, 22, 21, 20 });
+        await Assert.That(laid.Where(block => block.Id == lower).Select(block => block.Y)).IsEquivalentTo(new[] { 23, 22, 21, 20 });
+    }
+
     /// <summary>
     /// <b>A stack read up from a stated world height.</b> The bands are pinned to the world rather than to the
     /// column, so one span carries a run of colours that lands at the same Y in every column it covers —

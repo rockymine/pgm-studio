@@ -205,9 +205,11 @@ of its layout until the entry is replaced or deleted.
 
 Three knobs sit beside the parts rather than in them. **`bedrock`** is the floor course, either an absolute
 thickness or a terrain-relative depth, and the band resolver always clamps a part's depth to the stone above
-it, so no part ever recolours bedrock. **`rimEdges`** decides which edges the rim caps at all: `void` caps
+it, so no part ever recolours bedrock. Only ground that starts at the bottom of the world has it. **`rimEdges`** decides which edges the rim caps at all: `void` caps
 only where the ground borders the void, so a staircase of stacked plateaus takes one rim around its outside
-rather than a lip on every tread; `drop` and `boundary` cap wherever air stands beside the top. **`wallOnTerrainFaces`** decides whether risers inside the
+rather than a lip on every tread; `drop` and `boundary` cap wherever air stands beside the top, so neither
+caps ground at the foot of higher ground or against a building. The void is a column that holds no block at all: a deck
+over other ground has no `void` edge. **`wallOnTerrainFaces`** decides whether risers inside the
 terrain are painted as wall or left to the fill.
 
 That is the whole of a theme, and this is one written out — the form `GET /themes/{id}/json` returns, the form

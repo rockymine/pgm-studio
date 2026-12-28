@@ -33,6 +33,8 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
         var floor = Floor(column);
         var laying = new ReadRule?[Math.Max(0, top - floor + 1)];
         for (var course = 0; course < laying.Length; course++) laying[course] = At(cell, decided, floor + course);
+        var under = top;
+        while (under > floor && laying[under - floor] is null or { OnTop: true }) under--;
         for (var y = top; y >= floor;)
         {
             var (rule, low) = (laying[y - floor], y);
@@ -42,7 +44,7 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
                 var material = y == top && decided.Top is { } taken ? taken : rule.Rule.Material!;
                 for (var course = y; course >= low; course--)
                 {
-                    var (id, data) = material.Resolve(Context(cell, decided, rule, course, (rule.OnTop ? top : y) - course, course - low));
+                    var (id, data) = material.Resolve(Context(cell, decided, rule, course, (rule.OnTop ? top : under) - course, course - low));
                     yield return new ThemedBlock(course, id, data, rule.Rule.Id);
                 }
             }
@@ -68,7 +70,7 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
         var rules = Read(decided.Paint.Theme);
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
         for (var index = rules.Count - 1; index >= 0; index--)
-            if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
+            if (!(rules[index].OnTop && decided.Column.Covered) && !(decided.Column.Base > 0 && rules[index].Rule.Id == BedrockCourse) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
         return null;
     }
 

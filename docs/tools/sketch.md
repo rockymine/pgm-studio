@@ -2359,7 +2359,8 @@ instead of air. A course is asked by itself, so the soil goes on under a rim tha
 block stands on takes no surface and no rim.
 
 **A pattern counts within the blocks its rule keeps.** The height of a wall counts from its own lowest course. The
-`depth` of a surface or a rim counts from the top of the ground. The theme a cell paints with is its shape's own, else
+`depth` of a surface or a rim counts from the top of the ground. The `depth` of any other rule counts from
+the highest course that no surface and no rim lays. The theme a cell paints with is its shape's own, else
 the map default, and a stamped structure is never painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
 (`docs/tools/library.md`).
 
