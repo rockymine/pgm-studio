@@ -592,6 +592,13 @@ twenty-four is walkable at every tread and is not a way up anything. The report 
 off its highest places onto other ground is one block at most. Give the end a landing: a few cells of ground at the last
 tread's own height, **in front of** the flight rather than beside it.
 
+**A flight can be stated three ways.** An object of stair blocks placed on the finished ground, shapes on a layer of
+their own, or a ramp with a paint rule that lays a stair block in the air cell before every step. A flight of stair
+blocks climbs one course for each column without a jump, and a flight of whole blocks asks a jump at every step.
+
+Examples: [`stair-object`](../examples/look/stair-object.json), [`stair-layer`](../examples/look/stair-layer.json) and
+[`stair-rule`](../examples/look/stair-rule.json).
+
 **A stair walled in by the land is named too.** `stair cut into the land` (same read) complains where natural ground
 stands 4 blocks or more over both sides of a climbing shape, on more than 0.15 of its sides, and the floor does not
 wear that ground. A stair along a cliff has one side walled and passes.
