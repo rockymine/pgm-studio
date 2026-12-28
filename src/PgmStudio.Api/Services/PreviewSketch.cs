@@ -79,8 +79,6 @@ internal static class PreviewSketch
         {
             case HouseProp house:
                 return house.Wings.SelectMany(wing => wing.Corners).Select(at => Column.CellHolding(at[0], at[1], 1));
-            case FloraProp { Outline: { } outline }:
-                return Edges(outline);
             case FluidProp { Outline: { } outline }:
                 return Edges(outline);
             case IPointPlacement point:

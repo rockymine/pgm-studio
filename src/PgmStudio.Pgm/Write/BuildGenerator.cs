@@ -43,14 +43,7 @@ public static class BuildGenerator
     private const string PlaceVoidLeaf = "__bvf-void-place";
     private const string BreakVoidLeaf = "__bvf-void-break";
 
-    /// <summary>What the dressing stage puts over the void and a player must still be able to cut down: a
-    /// tree's own two materials and every plant the flora overlay scatters. A canopy reaching past a coast
-    /// lands in columns with nothing at y=0, and a void rule that covers breaking as well as placing seals
-    /// it there for the rest of the match — ground a player stands beside and cannot clear.
-    ///
-    /// <para>Terrain-forming blocks are deliberately absent. The exception is for what decoration left over
-    /// the void, not for the void's own ground: a sea stack or a crag is a shape the author built, and
-    /// making stone breakable out there would let a team dismantle the board.</para></summary>
+    // PGM's void filter refuses breaking too. Trees and plants over the void are let through, stone is not.
     private static readonly (string FilterId, string Material)[] OverVoidMaterials =
     [
         ("__ovb-log", "log"), ("__ovb-log2", "log 2"),

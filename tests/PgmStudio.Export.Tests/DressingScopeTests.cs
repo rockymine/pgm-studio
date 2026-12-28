@@ -84,14 +84,12 @@ public sealed class DressingScopeTests
         var props = DressingScope.PropsOf(Layout("""
             ,"dressing":{"props":[
               {"kind":"tree","id":"t","x":10,"z":12,"species":"birch","height":22,"seed":9},
-              {"kind":"boulder","id":"b","x":-8,"z":4,"form":"cairn","size":4,"seed":11},
-              {"kind":"flora","id":"f","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]},"spec":{"coverage":0.8},"seed":13}]}
+              {"kind":"boulder","id":"b","x":-8,"z":4,"form":"cairn","size":4,"seed":11}]}
             """));
 
-        await Assert.That(props.Count).IsEqualTo(3);
+        await Assert.That(props.Count).IsEqualTo(2);
         await Assert.That(((TreeProp)props[0]).Style.Species).IsEqualTo("birch");
         await Assert.That(((BoulderProp)props[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
-        await Assert.That(((FloraProp)props[2]).Spec.Coverage).IsEqualTo(0.8);
     }
 
     [Test]
@@ -113,7 +111,7 @@ public sealed class DressingScopeTests
         {
             Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
         };
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn));
+        var goalGround = GoalGroundAt(DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn));
 
         await Assert.That(goalGround(23, 23)).IsTrue();      // the casing's own far corner
         await Assert.That(goalGround(27, 27)).IsTrue();      // the last block of its clearance (footprint + 4)
@@ -136,7 +134,7 @@ public sealed class DressingScopeTests
                 },
             ],
         };
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(Standing.Stated(stamped), RoomShells.BuiltIn));
+        var goalGround = GoalGroundAt(DressingScope.Regions(Standing.Stated(stamped), RoomShells.BuiltIn));
 
         await Assert.That(goalGround(6, 6)).IsTrue();        // the leaning corner plus its clearance
         await Assert.That(goalGround(7, 7)).IsFalse();
@@ -144,9 +142,12 @@ public sealed class DressingScopeTests
         await Assert.That(goalGround(-6, -6)).IsFalse();
     }
 
+    private static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
+        regions[PlayRegions.Goal].Grown(4, Neighbours.Eight).Contains;
+
     // ── OB19: a tree, a boulder or a building inside a goal's clearance ───────────────────────────────
-    // A single-block destroyable at (20,20): its GoalGroundAt clearance rect is [16,16]-[24,24] (the
-    // footprint grown by GoalClearance = 4), and the prop keep-out reaches further — every cell nearer than
+    // A single-block destroyable at (20,20): its clearance rect is [16,16]-[24,24] (the
+    // footprint grown by 4 blocks = 4), and the prop keep-out reaches further — every cell nearer than
     // GoalStandoff = 10 to the marker, so [11,11]-[29,29]. Every test below is read against that one goal.
     private static MapIntent GoalAt20 => new()
     {
@@ -176,9 +177,9 @@ public sealed class DressingScopeTests
         var point = PointAt20(7);
         var record = new WorldProvenance();
         record.LayRect(30, 30, 36, 36, 64, 64, point.ControlPoints!.Single().Stamp, StampParts.Pad);
-        var goalGround = DressingScope.GoalGroundAt(DressingScope.Regions(new Standing(point, record), RoomShells.BuiltIn));
+        var goalGround = GoalGroundAt(DressingScope.Regions(new Standing(point, record), RoomShells.BuiltIn));
 
-        await Assert.That(goalGround(40, 40)).IsTrue();    // the stamped course grown by GoalClearance
+        await Assert.That(goalGround(40, 40)).IsTrue();    // the stamped course grown by 4 blocks
         await Assert.That(goalGround(41, 41)).IsFalse();
         await Assert.That(goalGround(20, 20)).IsFalse();   // and nothing at the anchor the box overrides
     }

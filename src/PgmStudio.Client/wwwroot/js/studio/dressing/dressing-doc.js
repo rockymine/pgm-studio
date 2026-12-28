@@ -12,7 +12,9 @@ import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
-export const PROP_KINDS = ["fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
+export const PROP_KINDS = ["fluid", "house", "tree", "boulder", "chest", "cloud", "recipe"];
+
+const GRASS = { kind: "solid", id: 31, data: 1 };
 
 /** A fresh prop of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
  *  so a prop drawn on the canvas and one deserialized from an empty object are the same prop. */
@@ -24,7 +26,16 @@ export function defaultProp(kind, seed) {
     case "fluid":
       return { kind, id: "", fluid: "water", radius: 3, depth: 2 };
     case "flora":
-      return { ...base, spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
+      return {
+        kind, id: "",
+        material: { kind: "cell", cellSize: 1, jitter: 0, palette: [GRASS, GRASS, GRASS, { ...GRASS, data: 2 }] },
+        masks: [
+          { kind: "blocks", blocks: ["air"] },
+          { kind: "blocks", blocks: ["grass block"], side: "below" },
+          { kind: "cell", to: 0.45 },
+          { kind: "blocks", of: "tree", parts: ["crown"], side: "above", within: 16, not: true },
+        ],
+      };
     case "chest":
       return { ...base, x: 0, z: 0, turn: 0, items: [] };
     case "cloud":
@@ -241,7 +252,9 @@ export function translateProp(prop, dx, dz) {
   return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
 }
 
-const asPiece = (rule) => ({ ...rule, kind: "paint" });
+const grows = (rule) => (rule.masks ?? []).some(mask => mask?.blocks?.includes("air") && !mask.not && (mask.side ?? "at") === "at");
+
+const asPiece = (rule) => ({ ...rule, kind: grows(rule) ? "flora" : "paint" });
 
 /** What a recipe *is*, as one comparable string: the same fields in the same order however the object reached
  *  here, so a recipe fetched from the library and the same recipe read back out of a stored document compare
@@ -356,9 +369,9 @@ export class DressingDoc {
   /** Place a prop. It takes the active layer unless it names one already — an edit that carries a layer
    *  keeps it, and a re-placed prop is not silently moved to whichever layer is being looked at. */
   add(prop) {
-    if (prop.kind === "paint") {
+    if (prop.kind === "paint" || prop.kind === "flora") {
       const { kind, id, ...rule } = prop;
-      this.#paint = [...this.#paint, { id: this.#freeRule(), ...rule }];
+      this.#paint = [...this.#paint, { id: this.#freeRule(kind === "flora" ? "cover" : "path"), ...rule }];
       return this.byId(this.#paint.at(-1).id);
     }
     const placed = this.#kindOfRecipe({ ...prop, id: prop.id || this.#mintId() });
@@ -389,9 +402,9 @@ export class DressingDoc {
     else this.#paint = this.#paint.filter(rule => rule.id !== id);
   }
 
-  #freeRule() {
+  #freeRule(name) {
     const taken = new Set([...this.#paint, ...this.#props].map(piece => piece.id));
-    for (let n = 1; ; n++) if (!taken.has(`path-${n}`)) return `path-${n}`;
+    for (let n = 1; ; n++) if (!taken.has(`${name}-${n}`)) return `${name}-${n}`;
   }
 
   #mintId() { return `d${this.#nextId++}`; }

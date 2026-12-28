@@ -87,7 +87,7 @@ public sealed class SketchPropEndpointsTests
         using var client = await BoardAsync();
         await AddAsync(client, new { kind = "tree", x = 1, z = 1, seed = 1 });
         await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2, size = 4 });
-        await AddAsync(client, new { kind = "flora", outline = new { type = "point", vertices = new[] { new[] { 3, 3 } } }, seed = 3 });
+        await AddAsync(client, new { kind = "chest", x = 3, z = 3 });
 
         var patched = await client.PatchAsJsonAsync($"{Props}/boulder-1",
             new { kind = "boulder", x = 40, z = 40, seed = 9, size = 5 });
@@ -102,7 +102,7 @@ public sealed class SketchPropEndpointsTests
 
         var left = (await ListAsync(client)).GetProperty("props").EnumerateArray()
             .Select(prop => prop.GetProperty("id").GetString()!).ToList();
-        await Assert.That(left).IsEquivalentTo(new[] { "boulder-1", "flora-1" });
+        await Assert.That(left).IsEquivalentTo(new[] { "boulder-1", "chest-1" });
     }
 
     /// <summary>An id no placement holds is a 404 rather than a silent no-op, so a client editing against a

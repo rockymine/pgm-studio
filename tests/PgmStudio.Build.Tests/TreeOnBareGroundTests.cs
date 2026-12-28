@@ -104,19 +104,4 @@ public sealed class TreeOnBareGroundTests
         await Assert.That(Root(placed)).IsNull();
         await Assert.That(placed.Declines.Count(finding => finding.SubjectIds.Contains("rowan"))).IsEqualTo(1);
     }
-
-    /// <summary>Sand and clay are the two the flora pass and this rule disagree about, and the disagreement
-    /// is deliberate — a dead bush or a cactus in sand is ordinary and a trunk out of it is not. Gravel grows
-    /// nothing at all: every 1.8 plant the pass places drops off it.
-    /// </summary>
-    [Test]
-    public async Task What_grows_on_a_surface_and_what_a_tree_roots_in_are_two_questions()
-    {
-        await Assert.That(PlantPalette.SoilShare(Blocks.Sand, 0)).IsGreaterThan(0);
-        await Assert.That(PlantPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
-        await Assert.That(PlantPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
-
-        var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
-        await Assert.That(soil.Holds(Blocks.Sand, 0) || soil.Holds(Blocks.Gravel, 0)).IsFalse();
-    }
 }

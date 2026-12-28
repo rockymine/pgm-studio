@@ -20,7 +20,6 @@ public sealed class BuildSite
     private readonly Lazy<Func<int, int, int, bool>> held;
     private readonly Lazy<Columns> protectedGround;
     private readonly Lazy<IReadOnlyDictionary<string, Columns>> regions;
-    private readonly Lazy<Func<int, int, bool>> goalGround;
     private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, int?, string?>> barred = [];
     private PlacedSoFar? placed;
     private int staged;
@@ -36,7 +35,6 @@ public sealed class BuildSite
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
         regions = new(() => RegionsNow().ToDictionary(word => word.Key, word => StatedRegions?.GetValueOrDefault(word.Key) ?? word.Value));
-        goalGround = new(() => DressingScope.GoalGroundAt(Regions));
     }
 
     /// <summary>The map as the reader read it.</summary>
@@ -109,9 +107,6 @@ public sealed class BuildSite
     /// <summary>Whether a prop names a layer without ground.</summary>
     public bool Strands(PlacedProp prop) =>
         prop.Layer is { Length: > 0 } layer && !Terrain.SurfaceByLayer.ContainsKey(layer);
-
-    /// <summary>Whether tall cover may stand on a cell; a goal's ground takes none.</summary>
-    public bool AllowsCover(int x, int z) => !goalGround.Value(x, z);
 
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;

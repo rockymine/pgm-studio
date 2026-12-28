@@ -274,9 +274,9 @@ public sealed class SketchGeometryEditTests
 
     private const string Dressed = """
         {"layers":[{"id":"ground","layout":{"shapes":[],"groups":[]}}],
-         "paint":[{"id":"road","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3},"material":{"kind":"solid","id":13}}],
+         "paint":[{"id":"road","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3},"material":{"kind":"solid","id":13}},
+                  {"id":"meadow","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]},"material":{"kind":"solid","id":31,"data":1}}],
          "dressing":{"props":[
-           {"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"oak","kind":"tree","at":[4,4]},
            {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"beck","kind":"fluid","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3}}]}}
@@ -327,11 +327,11 @@ public sealed class SketchGeometryEditTests
     public async Task A_point_put_into_a_curved_ground_cover_moves_the_handles_after_it_on()
     {
         const string curved = """
-            {"dressing":{"props":[{"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10],[0,10]],
-              "controls":{"0":{"in":[-2,2]},"3":{"in":[2,12]}}}}]}}
+            {"paint":[{"id":"meadow","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10],[0,10]],
+              "controls":{"0":{"in":[-2,2]},"3":{"in":[2,12]}}}}]}
             """;
         var added = SketchGeometryEdit.InsertVertex(curved, "meadow", after: 0, x: null, z: null, out _);
-        var controls = Root(added.Layout!)["dressing"]!["props"]![0]!["outline"]!["controls"]!.AsObject();
+        var controls = Root(added.Layout!)["paint"]![0]!["outline"]!["controls"]!.AsObject();
 
         await Assert.That(controls.Select(handle => handle.Key).ToArray()).IsEquivalentTo(new[] { "4" });
         await Assert.That((double)controls["4"]!["in"]![1]!).IsEqualTo(12);

@@ -18,7 +18,6 @@ namespace PgmStudio.Build.Reading;
 [JsonDerivedType(typeof(FluidProp), PieceKinds.Fluid)]
 [JsonDerivedType(typeof(TreeProp), PieceKinds.Tree)]
 [JsonDerivedType(typeof(BoulderProp), PieceKinds.Boulder)]
-[JsonDerivedType(typeof(FloraProp), PieceKinds.Flora)]
 [JsonDerivedType(typeof(HouseProp), PieceKinds.House)]
 [JsonDerivedType(typeof(ChestProp), PieceKinds.Chest)]
 [JsonDerivedType(typeof(CloudProp), PieceKinds.Cloud)]
@@ -316,17 +315,6 @@ public sealed record CloudProp : PlacedProp, IPointPlacement
 
     /// <summary>The smallest and largest main-lobe span a cloud is built at, in blocks.</summary>
     public const double MinSize = 4, MaxSize = 24;
-}
-
-public sealed record FloraProp : PlacedProp
-{
-    /// <summary>The roll of where each plant stands.</summary>
-    public uint Seed { get; init; }
-
-    /// <summary>The ground the cover grows on: a point, rectangle, polygon or ellipse.</summary>
-    public StatedOutline? Outline { get; init; }
-
-    public FloraSpec Spec { get; init; } = new();
 }
 
 /// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>

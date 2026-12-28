@@ -11,7 +11,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>What the one step of the overlays lays for any cover, and where flora grows.</summary>
+/// <summary>What the one step of the overlays lays for any cover.</summary>
 public sealed class OverlayTests
 {
     private const int Top = 10;
@@ -29,7 +29,7 @@ public sealed class OverlayTests
     private static WorldProvenance Lay(VoxelWorld world, Writes writes, params CoverEntry[] entries)
     {
         var log = new WorldProvenance();
-        var piece = new Piece(new PieceId(PieceKinds.Flora, "meadow", 0), new Placement(default, Height.OnGround, writes));
+        var piece = new Piece(new PieceId(PieceKinds.Snow, "alpine", 0), new Placement(default, Height.OnGround, writes));
         OverlayOperations.Lay(world, log, new GroundCover(piece, [Cell], new Dictionary<Column, int> { [Cell] = Top }, entries), new MaskSurroundings(world, (x, z) => (x, z)));
         return log;
     }
@@ -37,9 +37,6 @@ public sealed class OverlayTests
     private static CoverEntry Stack(int count, params Mask[] masks) => new(masks, _ => [.. Enumerable.Repeat<BlockState>(Blocks.Wool, count)]);
 
     private static int At(VoxelWorld world, int course) => world.GetBlock(Cell.X, course, Cell.Z).Id;
-
-    private static void Grow(VoxelWorld world, FloraSpec flora) =>
-        Lay(world, Writes.Yield, [.. FloraOverlay.Entries(flora, 7, new CellsMask(new HashSet<Column> { Cell }))]);
 
     [Test]
     public async Task A_cover_that_yields_ends_under_the_first_standing_block()
@@ -50,18 +47,7 @@ public sealed class OverlayTests
 
         await Assert.That(new[] { Top - 1, Top, Top + 1, Top + 2, Top + 3 }.Select(course => At(world, course)))
             .IsEquivalentTo([Blocks.Grass, Blocks.Wool, Blocks.Wool, Blocks.Planks, Blocks.Air], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        await Assert.That(log.BlockAt(Cell.X, Top, Cell.Z)?.Piece.Kind).IsEqualTo(PieceKinds.Flora);
-    }
-
-    [Test]
-    public async Task A_whole_cover_without_room_for_every_course_lays_nothing()
-    {
-        var world = Ground(Blocks.Grass);
-        world.SetBlock(Cell.X, Top + 1, Cell.Z, Blocks.Planks, 0);
-        Lay(world, Writes.Yield, Stack(2) with { Whole = true });
-
-        await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air);
-        await Assert.That(At(world, Top + 1)).IsEqualTo(Blocks.Planks);
+        await Assert.That(log.BlockAt(Cell.X, Top, Cell.Z)?.Piece.Kind).IsEqualTo(PieceKinds.Snow);
     }
 
     [Test]
@@ -79,9 +65,9 @@ public sealed class OverlayTests
     {
         var world = Ground(Blocks.Sand);
         var grass = new CoverEntry([new BlockMask([(Blocks.Grass, null)], Side: MaskSides.Below)], _ => [Blocks.LilyPad]);
-        Lay(world, Writes.Yield, grass, Stack(1) with { Carried = [new BlockMask([(Blocks.Stone, null)])] }, Stack(1));
+        Lay(world, Writes.Yield, grass, Stack(1), Stack(3));
 
-        await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air).Because("the second entry is the one laid and its course finds no stone");
+        await Assert.That(new[] { Top, Top + 1 }.Select(course => At(world, course))).IsEquivalentTo([Blocks.Wool, Blocks.Air], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
@@ -93,39 +79,5 @@ public sealed class OverlayTests
         OverlayOperations.Lay(world, new WorldProvenance(), cover, new MaskSurroundings(world, (x, z) => (x, z)));
 
         await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air);
-    }
-
-    [Test]
-    public async Task Ferns_and_grass_grow_on_grass_and_dirt_and_never_on_sand_or_stone()
-    {
-        foreach (var (soil, plant) in new[] { (Blocks.Grass, Blocks.TallGrass), (Blocks.Dirt, Blocks.TallGrass), (Blocks.Sand, Blocks.Air), (Blocks.Stone, Blocks.Air), (Blocks.Mycelium, Blocks.Air) })
-        {
-            var world = Ground(soil);
-            Grow(world, new FloraSpec(Coverage: 1, FernShare: 1, FlowerShare: 0));
-            await Assert.That(At(world, Top)).IsEqualTo(plant);
-        }
-    }
-
-    [Test]
-    public async Task A_lily_pad_lies_on_the_surface_of_still_water()
-    {
-        var world = Ground(Blocks.Dirt);
-        world.SetBlock(Cell.X, Top, Cell.Z, Blocks.StationaryWater, 0);
-        world.SetBlock(Cell.X, Top + 1, Cell.Z, Blocks.StationaryWater, 0);
-        Grow(world, new FloraSpec(Coverage: 1, LilyShare: 1));
-
-        await Assert.That(At(world, Top + 2)).IsEqualTo(Blocks.LilyPad);
-    }
-
-    [Test]
-    public async Task A_tall_plant_keeps_off_the_ground_of_a_goal_and_is_two_blocks_high_elsewhere()
-    {
-        var tall = new FloraSpec(Coverage: 1, FernShare: 0, FlowerShare: 0, TallShare: 1);
-        var (open, goal) = (Ground(Blocks.Grass), Ground(Blocks.Grass));
-        Grow(open, tall);
-        Lay(goal, Writes.Yield, [.. FloraOverlay.Entries(tall, 7, new CellsMask(new HashSet<Column>()))]);
-
-        await Assert.That(open.GetBlock(Cell.X, Top + 1, Cell.Z)).IsEqualTo((Blocks.DoublePlant, PlantPalette.DoublePlantUpper));
-        await Assert.That(At(goal, Top)).IsEqualTo(Blocks.Air);
     }
 }

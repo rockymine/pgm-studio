@@ -8,9 +8,6 @@ public static class PropLimits
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks.</summary>
     public const int RouteRunGap = 2;
 
-    /// <summary>How many blocks around what a building stamps stay clear of every later prop.</summary>
-    public const int StructureClearance = PropCriteria.HouseLeast - 1;
-
     /// <summary>How many blocks of a prop the clip cuts off from its foot before the prop counts as cut.</summary>
     public const int ClipSevered = 8;
 
