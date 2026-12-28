@@ -52,8 +52,6 @@ public static class StageAnswers
                    Severity.Complaint, Subjects: [shared.Key.Piece, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
     }
 
-    private static readonly BlockGroup Snow = BlockGroups.Named(BlockGroups.Snow)!;
-
     private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, Column cell) =>
         site.Log.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
             .LastOrDefault(piece => piece is { Built: true, Kind: not PieceKinds.Observer } owner && !site.Ground.DrawnPieceIds.Contains(owner) && !clear.Contains(owner));
@@ -62,7 +60,7 @@ public static class StageAnswers
     {
         if (spans.Count == 0 || !site.Terrain.Ground.TryGetValue(cell, out var ground)) return false;
         var top = ground;
-        while (site.Log.BlockAt(cell.X, top, cell.Z) is not null && site.World.GetBlock(cell.X, top, cell.Z) is var (id, data) && !Snow.Holds(id, data)) top++;
+        while (site.Log.BlockAt(cell.X, top, cell.Z) is { Piece.Kind: not PieceKinds.Flora }) top++;
         return spans.Any(span => span.Floor <= top && ground < span.Top);
     }
 

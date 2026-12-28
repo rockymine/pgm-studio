@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Render;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
@@ -16,7 +17,14 @@ public sealed class SnowRuleTests
     private const string Map = """
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":44},
-           {"id":"step","type":"rectangle","operation":"add","min_x":10,"min_z":-30,"max_x":30,"max_z":30,"height":46}],"groups":[]}}],
+           {"id":"step","type":"rectangle","operation":"add","min_x":10,"min_z":-30,"max_x":30,"max_z":30,"height":46}],"groups":[]}},
+           {"id":"deck","base_y":54,"layout":{"shapes":[
+           {"id":"bridge","type":"rectangle","operation":"add","min_x":-28,"min_z":20,"max_x":-18,"max_z":28,"height":2}],"groups":[]}}],
+         "modifiers":[
+           {"id":"hill","op":"level","top":54,"inner":1,"outer":1,
+            "mask":{"areas":[{"type":"polygon","vertices":[[-4,-30],[8,-30],[8,-14],[-4,-14]]}],"mirror":false}},
+           {"id":"bore","op":"tunnel","seed":3,
+            "mask":{"areas":[{"type":"polyline","vertices":[[-10.5,-22.5],[14.5,-22.5]],"radius":2.5}],"mirror":false}}],
          "dressing":{"props":[{"id":"mill","kind":"house","wings":[{"corners":[[-16,-10],[-6,0]]}]}]},
          "paint":[RULES]}
         """;
@@ -54,7 +62,7 @@ public sealed class SnowRuleTests
     {
         var map = Built(snow: true);
 
-        await Assert.That(new[] { 9, 8, 7, 0 }.Select(x => Enumerable.Range(-28, 40).Select(z => Layers(map, x, Low, z)).Max()))
+        await Assert.That(new[] { 9, 8, 7, 0 }.Select(x => Enumerable.Range(-8, 20).Select(z => Layers(map, x, Low, z)).Max()))
             .IsEquivalentTo([4, 3, 2, 1], CollectionOrdering.Matching);
         await Assert.That(Layers(map, 20, High, 0)).IsEqualTo(1);
     }
@@ -79,6 +87,29 @@ public sealed class SnowRuleTests
 
         await Assert.That(overHouse.Count).IsGreaterThan(50);
         await Assert.That(overHouse.All(at => at.Y > Low + 2)).IsTrue();
+    }
+
+    [Test]
+    public async Task No_snow_lies_under_a_deck_or_in_a_tunnel()
+    {
+        var map = Built(snow: true);
+        var snow = Places(map, Blocks.SnowLayer);
+        bool Roofed(BlockPlace at) => Enumerable.Range(at.Y + 1, 16).Any(y => map.Provenance.BlockAt(at.X, y, at.Z)?.Piece.OfTheGround == true);
+
+        await Assert.That(map.World.GetBlock(2, 47, -22).Id).IsEqualTo(Blocks.Air);
+        await Assert.That(snow.Any(at => at.Y > 54 && at.Z is >= 20 and < 28)).IsTrue();
+        await Assert.That(snow.Where(Roofed)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_snowed_roof_still_reads_as_a_house()
+    {
+        var map = Built(snow: true);
+        var standing = SampledCells.Standing(map.Provenance);
+        var roofs = Places(map, Blocks.SnowLayer).Where(at => at.Y > High + 2 && at.X is >= -16 and < -6 && at.Z is >= -10 and < 0).ToList();
+
+        await Assert.That(roofs.Count).IsGreaterThan(50);
+        await Assert.That(roofs.All(at => standing(new(at.X, at.Z)) == 'H')).IsTrue();
     }
 
     [Test]

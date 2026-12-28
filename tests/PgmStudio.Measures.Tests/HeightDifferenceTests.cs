@@ -58,6 +58,16 @@ public class HeightDifferenceTests
     }
 
     [Test]
+    [Arguments(PieceKinds.Flora, "ground")]
+    [Arguments(PieceKinds.Chest, "flora")]
+    public async Task The_top_on_the_ground_looks_past_the_kind_its_caller_names(string without, string top)
+    {
+        var record = Field((new PieceId(PieceKinds.Flora, "alps", 0), 1, 10, 10));
+        var found = HeightDifference.TopOnGround(record, without)(1, 0)!.Value.Piece;
+        await Assert.That(found.OfTheGround ? "ground" : found.Kind).IsEqualTo(top);
+    }
+
+    [Test]
     public async Task A_thing_over_nothing_has_no_height_difference()
     {
         var line = new PieceId("outline", "build", 0);

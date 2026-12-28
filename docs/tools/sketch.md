@@ -879,7 +879,8 @@ map default does. The hall's lining is that theme's `wall` part: the innermost r
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
-build's record, so a paint rule of the ground lays snow on it, as on a tread or a cheek wall open to the sky.
+build's record, so a paint rule of the ground lays snow on it. A tread or a cheek wall open to the sky takes snow
+from a rule that names the enclosure.
 
 **A build area over an enclosure's void is outlined as one over the open void.** The void is air from the bottom to
 the roof, so a side of the build area facing it carries the redstone line, and the floor, the fill and the ground
@@ -2051,7 +2052,8 @@ Example: [`dressed-cave`](../examples/look/dressed-cave.json).
 **Snow is a block like any other, and paint rules lay it.** Block 78 with the data 0 to 7 is one to eight layers. A
 rule takes `air` with `ground` below, a `height` for the snow line and a `path` mask to spare the roads. A rule with
 `ground` `beside` within 1, 2 or 3 lays deeper snow beside a step, and states first, since a block with snow is no
-air for the next rule. A rule `of: "house"` below lays it on roofs, and plants stated before it keep their place.
+air for the next rule. A rule that asks no `ground` above within 16 lays none under a deck or in a tunnel. A rule
+`of: "house"` below lays it on roofs, and plants stated before it keep their place.
 
 Example: [`snow`](../examples/look/snow.json).
 

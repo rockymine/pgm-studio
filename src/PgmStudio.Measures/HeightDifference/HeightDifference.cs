@@ -257,10 +257,11 @@ public static class HeightDifference
         OfPieces(record).Where(entry => entry.Value >= blocks).Select(entry => entry.Key).ToHashSet();
 
     /// <summary>The piece owning a column's highest course among those standing on the ground in <paramref name="record"/>.</summary>
-    public static Func<int, int, ColumnPiece?> TopOnGround(WorldProvenance record)
+    /// <param name="without">The piece kind looked past, or null for none.</param>
+    public static Func<int, int, ColumnPiece?> TopOnGround(WorldProvenance record, string? without = null)
     {
         var clear = AtLeast(record, 1);
-        return (x, z) => record.TopAt(x, z, held => held.Piece.OfTheGround || !clear.Contains(held.Piece));
+        return (x, z) => record.TopAt(x, z, held => held.Piece.OfTheGround || (held.Piece.Kind != without && !clear.Contains(held.Piece)));
     }
 
     /// <summary>Each column's courses owned by pieces at least <paramref name="blocks"/> over the ground.</summary>
