@@ -16,7 +16,7 @@ public sealed class MapPlacementLineTests
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
           {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"max_x":24,"min_z":-24,"max_z":24,"height":10}],"groups":[]}}],
          "paint":[{"id":"g","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":2}},{"id":"way","label":"path","outline":{"type":"polyline","vertices":[[-24,12],[24,12]],"radius":1},"material":{"kind":"solid","id":13}}],
-         "dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":8},"elm":{"kind":"tree","species":"oak","height":9}},
+         "dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":8},"elm":{"kind":"tree","species":"oak","height":9},"pebble":{"kind":"boulder","size":2}},
            "props":[{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-20,"min_z":-20,"max_x":-6,"max_z":-6},"shallows":1,"depth":3,"level":10}],
            "placement":[]}}
         """;
@@ -82,7 +82,7 @@ public sealed class MapPlacementLineTests
     public async Task A_line_naming_a_path_by_its_rule_keeps_a_rock_off_it()
     {
         var open = """{"id":"painted ground stays open","for":["boulder"],"masks":[{"kind":"blocks","of":"way","not":true}]}""";
-        var rock = """{"kind":"boulder","id":"asked","x":6,"z":12,"size":2}""";
+        var rock = """{"kind":"boulder","id":"asked","x":6,"z":12,"style":"pebble"}""";
 
         await Assert.That(Refusal(Built(With(rock, open)))).IsEqualTo("painted ground stays open");
         await Assert.That(Refusal(Built(With(rock)))).IsNotEqualTo("painted ground stays open");

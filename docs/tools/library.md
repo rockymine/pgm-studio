@@ -443,6 +443,9 @@ Example: [`refinement-themes`](../examples/material/refinement-themes.json).
 `{library, kind: "house", shell: {…}}` that a `dressing.styles` recipe takes refuses the source, `422` with `RQ1` naming
 the path. A paint is a list, so a name takes its whole place: a map that changes one rule copies the list.
 
+**A house prop holds a key.** The form and the paint a prop names are copied into the layout's `dressing.styles` and
+`dressing.paints`, identical copies under one key, and the prop's `style` and `paint` name them.
+
 **A name that names no row refuses the source**, `422` with `SR6` naming the nearest names the library holds.
 A name is compared without case, as the library keeps it one row of its kind. A theme or a biome copied this way is recorded in the layout's
 `themeSources` and `biomeSource` as one copied in the Sketch tool is, and the kept refinement carries each name's

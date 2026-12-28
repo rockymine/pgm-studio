@@ -82,9 +82,9 @@ public sealed class DressingScopeTests
     public async Task Every_kind_of_prop_is_read_back_as_the_kind_it_was_written_as()
     {
         var props = DressingScope.PropsOf(Layout("""
-            ,"dressing":{"props":[
-              {"kind":"tree","id":"t","x":10,"z":12,"species":"birch","height":22,"seed":9},
-              {"kind":"boulder","id":"b","x":-8,"z":4,"form":"cairn","size":4,"seed":11}]}
+            ,"dressing":{"styles":{"birch":{"kind":"tree","species":"birch","height":22},"cairn":{"kind":"boulder","form":"cairn","size":4}},"props":[
+              {"kind":"tree","id":"t","x":10,"z":12,"style":"birch","seed":9},
+              {"kind":"boulder","id":"b","x":-8,"z":4,"style":"cairn","seed":11}]}
             """));
 
         await Assert.That(props.Count).IsEqualTo(2);
@@ -270,8 +270,8 @@ public sealed class DressingScopeTests
     public async Task Every_tree_reports_its_anchor_and_a_positive_measured_radius()
     {
         var points = DressingScope.TreeFootprints(Layout(
-            ",\"dressing\":{\"props\":[{\"kind\":\"tree\",\"id\":\"t1\",\"seed\":1,\"x\":30,\"z\":30,"
-            + "\"species\":\"oak\",\"height\":16}]}"));
+            ",\"dressing\":{\"styles\":{\"oak\":{\"kind\":\"tree\",\"species\":\"oak\",\"height\":16}},"
+            + "\"props\":[{\"kind\":\"tree\",\"id\":\"t1\",\"seed\":1,\"x\":30,\"z\":30,\"style\":\"oak\"}]}"));
 
         // The fixture's setup carries rot_180, so one authored tree fans to two images — the same order the
         // dressing pass itself stamps them in.

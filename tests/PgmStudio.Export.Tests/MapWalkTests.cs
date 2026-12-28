@@ -126,9 +126,10 @@ public sealed class MapWalkTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-40,"max_x":60,"max_z":40,"height":10}],
          "groups":[]} }],
-         "dressing":{"props":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
-           {"kind":"boulder","id":"b","x":0,"z":31,"form":"round","size":5,"seed":3},
-           {"kind":"tree","id":"t","x":45,"z":20,"species":"oak","height":9,"seed":4}]},
+         "dressing":{"styles":{"rock":{"kind":"boulder","form":"round","size":5},"oak":{"kind":"tree","species":"oak","height":9}},
+           "props":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
+           {"kind":"boulder","id":"b","x":0,"z":31,"style":"rock","seed":3},
+           {"kind":"tree","id":"t","x":45,"z":20,"style":"oak","seed":4}]},
          "paint":[{"id":"s","label":"path","outline":{"type":"polyline","vertices":[[10,10],[30,10]],"radius":2},"material":{"kind":"solid","id":13}}]}
         """;
 

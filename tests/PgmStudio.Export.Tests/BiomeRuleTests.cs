@@ -96,7 +96,8 @@ public sealed class BiomeRuleTests
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                 {"id":"land","type":"rectangle","operation":"add","min_x":4,"min_z":4,"max_x":24,"max_z":24,"floor":0,"height":8}],
                 "groups":[{"id":"half","mirrors":true,"shapeIds":["land"]}]}}],
-             "dressing":{"props":[{"kind":"tree","id":"oak","x":22,"z":12,"species":"oak","height":9,"seed":4}]},
+             "dressing":{"styles":{"oak-9":{"kind":"tree","species":"oak","height":9}},
+                         "props":[{"kind":"tree","id":"oak","x":22,"z":12,"style":"oak-9","seed":4}]},
              "paint":[{"id":"forest","biome":{"kind":"solid","id":4},
                        "outline":{"type":"rectangle","min_x":12,"min_z":0,"max_x":40,"max_z":28}}]}
             """;

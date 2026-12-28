@@ -14,9 +14,9 @@ public sealed class RecordPlaybackTests
         {"symmetry":{"mode":"MODE","centerX":0,"centerZ":0},
          "modifiers":[{"id":"way","op":"tunnel","mouth":0,"cover":1,"mask":{"areas":[{"type":"polyline","vertices":[[-30,4,6],[0,4,6],[30,4,6]],"radius":2.5}],"mirror":true}}],
          "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":4},"outline":{"type":"polyline","vertices":[[-30,18],[30,18]],"radius":1.5}}],
-         "dressing":{"props":[
+         "dressing":{"styles":{"birch":{"kind":"tree","species":"birch","height":9}},"props":[
            {"kind":"house","id":"mill","wings":[{"corners":[[8,24],[18,32]]}]},
-           {"kind":"tree","id":"birch","x":26,"z":30,"species":"birch","height":9,"seed":9},
+           {"kind":"tree","id":"birch","x":26,"z":30,"style":"birch","seed":9},
            {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-22,"min_z":24,"max_x":-12,"max_z":32},"shallows":1,"depth":2,"level":18}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":2,"max_x":40,"max_z":40,"height":20}],"groups":[]}}]}

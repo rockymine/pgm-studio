@@ -69,8 +69,7 @@ public sealed class DressingJsonTests
     }
 
     // ── the first-key constraint ────────────────────────────────────────────────────────────────
-    /// <summary>A stated recipe reads back as it was written, and one spread on its placement is named by its label
-    /// and its number of blocks.</summary>
+    /// <summary>A stated recipe reads back as it was written.</summary>
     [Test]
     public async Task A_stated_recipe_round_trips_with_its_label_its_parts_its_builder_and_its_cut()
     {
@@ -87,12 +86,12 @@ public sealed class DressingJsonTests
         await Assert.That(tree.Style.Blocks).IsEquivalentTo(Cut.Blocks);
 
         await Assert.That(DressingJson.SerializeStyle(Cut with { Builder = null, Cut = null })).DoesNotContain("builder").And.DoesNotContain("cut");
-        var inline = DressingJson.Deserialize("""
-            {"props":[{"kind":"recipe","id":"t","x":1,"z":1,"seed":3,"label":"object","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,85,0]]}]}]}
+        var named = DressingJson.Deserialize("""
+            {"props":[{"kind":"recipe","id":"t","x":1,"z":1,"seed":3,"style":"body"}],
+             "styles":{"body":{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,85,0]]}]}}}
             """);
-        await Assert.That(((RecipeProp)inline.Props[0]).StyleKey).IsEqualTo("object-2");
-        await Assert.That(DressingJson.Serialize(inline)).DoesNotContain("mirrors");
-        await Assert.That(((RecipeProp)DressingJson.Deserialize("""{"props":[{"kind":"recipe","id":"t","x":1,"z":1,"mirrors":false,"label":"object","parts":[]}]}""").Props[0]).Mirrors!.Value).IsFalse();
+        await Assert.That(DressingJson.Serialize(named)).DoesNotContain("mirrors");
+        await Assert.That(((RecipeProp)DressingJson.Deserialize("""{"props":[{"kind":"recipe","id":"t","x":1,"z":1,"mirrors":false,"style":"body"}],"styles":{"body":{"kind":"recipe","label":"object","parts":[]}}}""").Props[0]).Mirrors!.Value).IsFalse();
     }
 
     private static readonly RecipeStyle Cut = RecipeStyle.TreeOf([[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], "rockymine", new WorldCut("showcase", 8, 1, -493));
@@ -240,7 +239,6 @@ public sealed class DressingJsonTests
     /// dereference.</summary>
     [Test]
     [Arguments("""{"props":[{"kind":"house","id":"h1","seed":1,"wings":[[[0,0],[6,6]]],"style":"bothy"}],"styles":{"bothy":{"kind":"house","shell":{"beams":null}}}}""")]
-    [Arguments("""{"props":[{"kind":"house","id":"h1","seed":1,"wings":[[[0,0],[6,6]]],"style":{"beams":null}}]}""")]
     public async Task A_house_recipe_stating_beams_as_null_is_refused_by_its_path(string json)
     {
         var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json));

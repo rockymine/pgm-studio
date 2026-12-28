@@ -41,6 +41,7 @@ public sealed partial class LibraryNames(
         foreach (var member in Members)
             if (applied[member] is { } node)
                 await WalkAsync(node, member, kept[member]!, replacement => applied[member] = replacement, resolution, ct);
+        if (applied["dressing"] is JsonObject dressing) Filed(dressing, resolution.Copied);
         return new(applied.ToJsonString(), kept.ToJsonString(), resolution.ThemeRows, resolution.BiomeRow,
             new Findings(resolution.Findings));
     }
@@ -93,6 +94,21 @@ public sealed partial class LibraryNames(
         public readonly Dictionary<string, long> ThemeRows = new(StringComparer.Ordinal);
         public long? BiomeRow;
         public readonly List<Finding> Findings = [];
+        public readonly HashSet<string> Copied = new(StringComparer.Ordinal);
+    }
+
+    private static void Filed(JsonObject dressing, IReadOnlySet<string> copied)
+    {
+        var filing = new DressingJson.Filing(dressing);
+        List<(int At, JsonObject Prop)> houses = [.. (dressing["props"] as JsonArray ?? []).Index()
+            .Where(prop => prop.Item is JsonObject house && house["kind"].Word() == PieceKinds.House)
+            .Select(prop => (prop.Index, prop.Item!.AsObject()))];
+        foreach (var (at, house) in houses)
+            if (copied.Contains($"dressing.props[{at}].style") && house["style"] is JsonObject shell)
+                house["style"] = filing.Form(shell);
+        foreach (var (at, house) in houses)
+            if (copied.Contains($"dressing.props[{at}].paint") && house["paint"] is JsonArray rules)
+                house["paint"] = filing.Paint(rules, house["style"].Word());
     }
 
     // Pre-order: a name's copy is laid over with what was stated beside it, and a name inside that — a material
@@ -125,6 +141,7 @@ public sealed partial class LibraryNames(
                     beside[key] = value?.DeepClone();
             var merged = beside.Count == 0 ? JsonNode.Parse(copy.Json)! : Refinement.LaidOver(JsonNode.Parse(copy.Json), beside)!;
             replace(merged);
+            resolution.Copied.Add(path);
             if (kept is JsonObject record)
             {
                 record[StatedName.RowKey] = copy.Id;

@@ -2404,37 +2404,10 @@ public sealed class DecoratorTests
 /// A placement names its recipe; the document states each recipe once.
 ///
 /// <para>What is placed is a position and what it is made of is a recipe, so a board carrying hundreds of trees
-/// over a few dozen recipes stores the recipes and not the repetition. A document written before recipes had
-/// names states them on every placement, and reading one forward is what names them: identical recipes collapse
-/// onto one key and the placement is left carrying the key.</para>
+/// over a few dozen recipes stores the recipes and not the repetition.</para>
 /// </summary>
 public sealed class PropRecipeTests
 {
-    private static string Tree(string species, int height, int x)
-        => $$"""{"kind":"tree","id":"t{{x}}","x":{{x}},"z":0,"species":"{{species}}","height":{{height}}}""";
-
-    [Test]
-    public async Task A_stored_board_of_repeated_trees_reads_as_the_few_recipes_it_always_was()
-    {
-        var placements = string.Join(",", [
-            .. Enumerable.Range(0, 20).Select(i => Tree("oak", 10, i)),
-            .. Enumerable.Range(20, 8).Select(i => Tree("birch", 14, i)),
-            .. Enumerable.Range(28, 2).Select(i => Tree("oak", 18, i)),
-        ]);
-        var doc = DressingJson.Deserialize($$"""{"props":[{{placements}}]}""");
-
-        await Assert.That(doc.Props.Count).IsEqualTo(30);
-        await Assert.That(doc.Styles.Count).IsEqualTo(3);
-        // The key is read off the recipe, so it says what it is rather than counting.
-        await Assert.That(doc.Styles.Keys.Order()).IsEquivalentTo(new[] { "birch-14", "oak-10", "oak-18" });
-
-        var trees = doc.Props.OfType<TreeProp>().ToList();
-        await Assert.That(trees.Count(tree => tree.StyleKey == "oak-10")).IsEqualTo(20);
-        await Assert.That(trees[0].Style.Species).IsEqualTo("oak");
-        await Assert.That(trees[0].Style.Height).IsEqualTo(10);
-        await Assert.That(trees[28].Style.Height).IsEqualTo(18);
-    }
-
     [Test]
     public async Task Writing_a_document_built_in_code_names_its_recipes()
     {
@@ -2475,20 +2448,5 @@ public sealed class PropRecipeTests
              "styles":{"rock":{"kind":"boulder","size":4}}}
             """));
         await Assert.That(fault!.Message).Contains("boulder");
-    }
-
-    [Test]
-    public async Task Two_recipes_that_read_the_same_way_are_still_two_recipes()
-    {
-        // A recipe is named for how many blocks it carries, so two different trees of the same size
-        // collide: the second is numbered rather than quietly becoming the first.
-        var doc = DressingJson.Deserialize("""
-            {"props":[
-              {"kind":"recipe","id":"a","x":0,"z":0,"label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,18,0]]}]},
-              {"kind":"recipe","id":"b","x":9,"z":0,"label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,1],[0,1,0,18,1]]}]}]}
-            """);
-        await Assert.That(doc.Styles.Count).IsEqualTo(2);
-        await Assert.That(doc.Props.OfType<RecipeProp>().Select(tree => tree.Style.Blocks.First().Data))
-            .IsEquivalentTo(new[] { 0, 1 });
     }
 }

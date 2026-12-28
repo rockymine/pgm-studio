@@ -295,12 +295,13 @@ public sealed class PiecePaintWorldTests
 
     private const string Yard = """
         {"mapTheme":"faced","themes":{"faced":{"paint":[{"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]}]}},"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
-         "dressing":{"styles":{"post":{"kind":"recipe","label":"object","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]}},
-                     "props":[{"kind":"tree","id":"oak","x":8,"z":8,"species":"oak","height":9,"seed":4},
-                              {"kind":"boulder","id":"rock","x":18,"z":8,"form":"cairn","size":4,"seed":11},
+         "dressing":{"styles":{"post":{"kind":"recipe","label":"object","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]},
+                               "oak":{"kind":"tree","species":"oak","height":9},"rock":{"kind":"boulder","form":"cairn","size":4}},
+                     "props":[{"kind":"tree","id":"oak","x":8,"z":8,"style":"oak","seed":4},
+                              {"kind":"boulder","id":"rock","x":18,"z":8,"style":"rock","seed":11},
                               {"kind":"cloud","id":"puff","x":10,"z":20,"height":{"at":30},"seed":1},
                               {"kind":"recipe","id":"post","x":22,"z":20,"style":"post"},
-                              {"kind":"tree","id":"lost","x":200,"z":200,"species":"oak","height":9,"seed":4}]},
+                              {"kind":"tree","id":"lost","x":200,"z":200,"style":"oak","seed":4}]},
          "paint":[RULES],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":6},
            {"id":"step","type":"rectangle","operation":"add","min_x":2,"min_z":22,"max_x":8,"max_z":28,"height":12}],"groups":[]}}]}
