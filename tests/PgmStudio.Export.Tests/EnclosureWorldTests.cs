@@ -349,11 +349,16 @@ public sealed class EnclosureWorldTests
         .Replace("\"height\": 12,", "\"height\": 8,")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
         .Replace("\"layers\"", """
-        "dressing": { "props": [
-          { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "form": "round", "size": 7, "seed": 3 },
-          { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "form": "cairn", "size": 7, "seed": 4 },
-          { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "form": "outcrop", "size": 7, "seed": 5 },
-          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "form": "round", "rough": {"share": 0.5}, "size": 6, "seed": 6 }],
+        "dressing": { "styles": {
+          "round": { "kind": "boulder", "form": "round", "size": 7 },
+          "cairn": { "kind": "boulder", "form": "cairn", "size": 7 },
+          "outcrop": { "kind": "boulder", "form": "outcrop", "size": 7 },
+          "rough": { "kind": "boulder", "form": "round", "rough": {"share": 0.5}, "size": 6 } },
+          "props": [
+          { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "style": "round", "seed": 3 },
+          { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "style": "cairn", "seed": 4 },
+          { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "style": "outcrop", "seed": 5 },
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "style": "rough", "seed": 6 }],
           "placement": [{ "id": "boulder off steep ground", "for": ["boulder"] }] },
         "layers"
         """);

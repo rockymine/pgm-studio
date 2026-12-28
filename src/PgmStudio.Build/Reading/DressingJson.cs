@@ -368,10 +368,7 @@ public static class DressingJson
     {
         var node = ParseNode(json, "the prop");
         var subject = Label(node, index: null);
-        var styles = new Dictionary<string, PropStyle>(doc?.Styles ?? [], StringComparer.Ordinal);
-        if (node is JsonObject bare)
-            foreach (var (key, style) in ParseStyles(bare["styles"])) styles[key] = style;
-        return Resolved(ParseProp(node, subject), styles, doc?.Paints, subject);
+        return Resolved(ParseProp(node, subject), doc?.Styles ?? [], doc?.Paints, subject);
     }
 
     private static JsonNode? ParseNode(string json, string subject)
@@ -439,100 +436,7 @@ public static class DressingJson
     {
         var node = JsonNode.Parse(json) ?? throw new JsonException("is null");
         TerrainThemeJson.Upgrade(node);
-        if (node is JsonObject document)
-            Registered(document);
         return node;
-    }
-
-    /// <summary>
-    /// Lift every placement's inline recipe into the document's registry, under a key one recipe owns.
-    ///
-    /// <para>A stored placement states what it is made of on itself, because it was written before a recipe had
-    /// a name. Reading it forward names it: identical recipes collapse onto one key, so a board's hundreds of
-    /// trees arrive as the few dozen recipes they always were, and the placement is left carrying the key. A
-    /// document that already names its recipes has nothing inline to lift and passes through.</para>
-    ///
-    /// <para>The key is minted from the recipe rather than counted, so re-reading one document twice mints the
-    /// same names and a diff between two saves shows what changed rather than a renumbering.</para>
-    /// </summary>
-    private static void Registered(JsonObject document)
-    {
-        // A document's list, or the one prop this is: an edited prop arrives on its own and states its recipe
-        // inline exactly as a stored placement does.
-        var props = document["props"] as JsonArray ?? (document["kind"] is not null ? [document] : null);
-        if (props is null) return;
-        var styles = document["styles"] as JsonObject;
-        var minted = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var node in props)
-        {
-            if (node is not JsonObject prop) continue;
-            var kind = prop["kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
-            if (kind is not ("tree" or "boulder" or "house" or StatedRecipes.Kind)) continue;
-            // A prop already naming its recipe is one this has read before: the key is a string where an
-            // unlifted recipe is an object (a house's shell) or a spread of fields (a tree's, a boulder's).
-            if (prop["style"] is JsonValue) continue;
-            if (kind != "house" && prop["style"] is JsonObject)
-                throw new DressingParseException(Label(prop, props.IndexOf(prop)), "style",
-                    "is an object, not the name of a recipe in `styles`");
-
-            var recipe = Lifted(prop, kind);
-            if (recipe is null) continue;
-            var body = recipe.ToJsonString();
-            if (!minted.TryGetValue(body, out var key))
-            {
-                key = Unique(KeyFor(recipe, kind), styles, minted.Values);
-                minted[body] = key;
-                styles ??= [];
-                styles[key] = recipe;
-            }
-            prop["style"] = key;
-        }
-
-        if (styles is not null) document["styles"] = styles;
-        PaintsLifted(document, props);
-    }
-
-    private static void PaintsLifted(JsonObject document, JsonArray props)
-    {
-        var paints = document["paints"] as JsonObject;
-        var minted = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var house in props.OfType<JsonObject>().Where(prop => prop["paint"] is JsonArray))
-        {
-            var paint = house["paint"]!.DeepClone();
-            if (!minted.TryGetValue(paint.ToJsonString(), out var key))
-            {
-                key = Unique(house["style"].Word() is { Length: > 0 } style ? style : "paint", paints, minted.Values);
-                (minted[paint.ToJsonString()], paints) = (key, paints ?? []);
-                paints[key] = paint;
-            }
-            house["paint"] = key;
-        }
-        if (paints is not null) document["paints"] = paints;
-    }
-
-    private static IReadOnlyList<string> InlineRecipe(string kind) => kind switch
-    {
-        PieceKinds.Tree => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
-                            "leafSize", "body", "cut", "builder"],
-        PieceKinds.Boulder => ["form", "size", "rock"],
-        StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
-        _ => [],
-    };
-
-    /// <summary>One placement's inline recipe, taken off it — the fields that say what it is made of, leaving
-    /// the ones that say where it stands.</summary>
-    private static JsonObject? Lifted(JsonObject prop, string kind)
-    {
-        if (kind == "house")
-            return prop["style"] is JsonObject shell
-                ? new JsonObject { ["kind"] = "house", ["shell"] = shell.DeepClone() }
-                : new JsonObject { ["kind"] = "house", ["shell"] = new JsonObject() };
-
-        var recipe = new JsonObject { ["kind"] = kind };
-        foreach (var field in InlineRecipe(kind))
-            if (prop[field] is { } value) { recipe[field] = value.DeepClone(); prop.Remove(field); }
-        return recipe;
     }
 
     /// <summary>A recipe's name, read off what it is: a tree by its wood and height, a boulder by its form and
@@ -565,5 +469,41 @@ public static class DressingJson
         var used = new HashSet<string>(taken, StringComparer.Ordinal);
         if (styles is not null) foreach (var (key, _) in styles) used.Add(key);
         return FreeName.For(name, used);
+    }
+
+    /// <summary>Files house forms and paints into a dressing, identical entries under one key.</summary>
+    /// <param name="dressing">The dressing filed into.</param>
+    public sealed class Filing(JsonObject dressing)
+    {
+        private readonly Dictionary<string, string> forms = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> paints = new(StringComparer.Ordinal);
+
+        /// <summary>The key of a form in <c>styles</c>, named for the shell.</summary>
+        /// <param name="shell">The fields of the form.</param>
+        public string Form(JsonObject shell)
+        {
+            var recipe = new JsonObject { ["kind"] = PieceKinds.House, ["shell"] = shell.DeepClone() };
+            return Keyed("styles", forms, recipe, KeyFor(recipe, PieceKinds.House));
+        }
+
+        /// <summary>The key of a paint in <c>paints</c>, named for the form of the house that carries it.</summary>
+        /// <param name="rules">The paint's rules.</param>
+        /// <param name="form">The key of the house's form.</param>
+        public string Paint(JsonArray rules, string? form)
+        {
+            var name = form is { Length: > 0 } ? form : "paint";
+            return Keyed("paints", paints, rules.DeepClone(), name);
+        }
+
+        private string Keyed(string member, Dictionary<string, string> minted, JsonNode entry, string name)
+        {
+            var body = entry.ToJsonString();
+            if (minted.TryGetValue(body, out var key)) return key;
+            var registry = dressing[member] as JsonObject;
+            if (registry is null) dressing[member] = registry = [];
+            key = Unique(name, registry, minted.Values);
+            registry[key] = entry;
+            return minted[body] = key;
+        }
     }
 }
