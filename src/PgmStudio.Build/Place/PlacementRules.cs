@@ -129,9 +129,9 @@ public static class PlacementRules
                 continue;
             }
             var distances = (line.Masks ?? []).Where(IsDistance).ToList();
-            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key)));
+            made.AddRange(distances.GroupBy(mask => (int)mask.Within!.Value).Select(within => RowOf(line.Id, kind, [.. within], within.Key, line.Verdict != Complaint)));
             var rest = (line.Masks ?? []).Except(distances).ToList();
-            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest });
+            if (rest.Count > 0) masked.Add(new PlacementRuleJson { Id = line.Id, For = line.For, Masks = rest, Verdict = line.Verdict });
         }
         return (made, masked);
     }
@@ -162,7 +162,7 @@ public static class PlacementRules
     }
 
     /// <summary>The name of every studio row a line without masks exempts from.</summary>
-    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
+    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(LossCriteria.ObjectStandsWhole).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
 
     /// <summary>The losses a line on parts states, or none where it asks other masks.</summary>
     public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>
@@ -203,10 +203,10 @@ public static class PlacementRules
         mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
         && mask.Within == Math.Floor(mask.Within.Value);
 
-    private static Criterion RowOf(string name, string kind, IReadOnlyList<MaskJson> masks, int within)
+    private static Criterion RowOf(string name, string kind, IReadOnlyList<MaskJson> masks, int within, bool declines)
     {
         var against = masks.SelectMany(mask => Other.Called(mask.Of!).Subjects).ToList();
-        return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1);
+        return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1, declines);
     }
 
     /// <summary>The row the lines of one name make: the first asks, a later one exempts.</summary>

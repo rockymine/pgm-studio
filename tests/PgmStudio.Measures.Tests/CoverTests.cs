@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures.Tests;
@@ -125,5 +126,21 @@ public sealed class CoverTests
         await Assert.That(Cover.Above(world, 3, 0, 3, within: 1).Until!.Value.Is(BlockGroups.Named(BlockGroups.Snow)!)).IsTrue();
         await Assert.That(Cover.Below(world, 3, 1, 3, within: 1).Until!.Value.Id).IsEqualTo(Blocks.Ice);
         await Assert.That(Cover.Below(world, 3, 0, 3, within: 1).Until).IsNull();
+    }
+
+    [Test]
+    public async Task Ground_another_piece_dug_away_holds_no_thing_and_its_own_digging_or_a_refill_does()
+    {
+        var record = SpaceFixtures.Record();
+        var (ground, carve, water, rock) = (new PieceId("shape", "plate", 0), new PieceId("carve", "way", 0), new PieceId("fluid", "mere", 0), new PieceId("boulder", "rock", 0));
+        record.LayRect(0, 0, 3, 0, 0, 9, ground);
+        foreach (var (x, piece) in new[] { (1, carve), (2, rock), (3, carve) })
+            record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, piece) { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [(x, 0)] = CourseSet.Span(9, 9) })] });
+        record.LayRect(3, 0, 3, 0, 9, 9, water);
+        var surface = Enumerable.Range(0, 4).ToDictionary(x => new Column(x, 0), _ => 10);
+
+        var stands = Enumerable.Range(0, 4).Where(x => Cover.StillGround(record, (x, 0), surface, rock));
+
+        await Assert.That(stands).IsEquivalentTo(new[] { 0, 2, 3 });
     }
 }

@@ -60,11 +60,16 @@ public static class LossCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Missing), null,
         [Limit.Most("blocks missing", 0, MeasureUnit.Count, "blocks")]);
 
+    /// <summary>The finished map holds every block of a stated object.</summary>
+    public static readonly Criterion ObjectStandsWhole = Criterion.Complaint("object stands whole", CriteriaGroups.Pieces,
+        "The finished map holds every block an object states.", Subject.Map with { Only = [PieceKinds.Object] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Missing), Limit.Most("blocks missing", 0, MeasureUnit.Count, "blocks"));
+
     /// <summary>The criteria on what a prop loses, asked at its placement too.</summary>
     public static readonly IReadOnlyList<Criterion> OfProps = [CloudInOpenAir, ChestInAFreePlace, PropKeepsItsBlocks, TreeKeepsItsTrunk, TrunkOverGround, TreeKeepsItsCrown, TreeKeepsItsFoot];
 
     /// <summary>Every criterion on what one piece takes from another.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [.. OfProps, PropStandsWhole, InsideKeptClear];
+    public static readonly IReadOnlyList<Criterion> All = [.. OfProps, PropStandsWhole, ObjectStandsWhole, InsideKeptClear];
 
     /// <summary>The criterion a line of the map makes.</summary>
     /// <param name="name">The line's id.</param>

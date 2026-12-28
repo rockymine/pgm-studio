@@ -97,6 +97,70 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    [Arguments("low ground only")]
+    [Arguments("wide of the path")]
+    public async Task A_line_that_only_complains_speaks_and_the_thing_stands(string id)
+    {
+        var line = (id == "low ground only" ? Low : OffPath.Replace("\"elm\"", "\"oak\"")).TrimEnd('}') + ",\"verdict\":\"complaint\"}";
+        var map = With(Tree("oak", 6, 8), line);
+        var built = Built(map);
+        var projected = ProjectedLayout.Of(Without(map), new MapIntent());
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "oak", null, null, null)!;
+        var answer = PlacementQuestion.Ask(BuiltWorlds.Of(projected, new MapIntent(), pastRefusals: true), projected, thing);
+
+        await Assert.That(Refusal(built)).IsNull();
+        await Assert.That(built.Provenance.Pieces.Any(piece => piece.Id.Kind == PieceKinds.Tree)).IsTrue();
+        await Assert.That(built.Dressing.Declines.Where(finding => finding.Name == id).Select(finding => finding.Severity)).Contains(Severity.Complaint);
+        await Assert.That(answer.Lines.Single(said => said.Rule == id).Declines).IsFalse();
+        await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Two_lines_that_only_complain_of_one_thing_both_speak()
+    {
+        static string Complaining(string line) => line.TrimEnd('}') + ",\"verdict\":\"complaint\"}";
+        var wide = OffPath.Replace("\"elm\"", "\"oak\"");
+        var map = With(Tree("oak", 6, 8), Complaining(wide), Complaining(wide.Replace("wide of", "clear of")));
+        string[] both = ["clear of the path", "wide of the path"];
+
+        await Assert.That(Built(map).Dressing.Declines.Select(finding => finding.Name).Where(both.Contains).Distinct().Order()).IsEquivalentTo(both);
+        await Assert.That(Judged(map).Where(one => !one.Met).Select(one => one.Criterion.Name).Where(both.Contains).Distinct().Order()).IsEquivalentTo(both);
+    }
+
+    [Test]
+    public async Task An_object_that_stands_into_another_is_named_and_a_line_with_the_rules_id_lets_it_be()
+    {
+        const string cart = """{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[4,0,0,5,0],[0,1,0,5,0],[1,1,0,5,0],[2,1,0,5,0],[3,1,0,5,0],[4,1,0,5,0]]}]}""";
+        var carts = Map.Replace("\"elm\":", $"\"cart\":{cart},\"elm\":");
+        string Lost(params string[] lines) => string.Join("; ", Judged(With(carts, Cart("asked", 4), [Cart("other", 0), .. lines]))
+            .Where(one => !one.Met && one.Criterion.Name == "object stands whole").Select(one => one.Subject.Stated));
+
+        await Assert.That(Lost()).IsEqualTo("object:asked");
+        await Assert.That(Lost("""{"id":"object stands whole","for":["asked"]}""")).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task A_distance_of_an_object_is_judged_on_the_finished_map_when_it_stood_first()
+    {
+        const string crate = """{"kind":"recipe","label":"object","parts":[{"name":"box","blocks":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,126,0],[1,1,0,126,0]]}]}""";
+        const string clear = """{"id":"clear of the other","for":["asked"],"masks":[{"kind":"blocks","of":"other","side":"across","within":6,"not":true}]}""";
+        var map = Map.Replace("\"elm\":", $"\"crate\":{crate},\"elm\":");
+        string Crate(string id, int x) => $$"""{"kind":"recipe","id":"{{id}}","style":"crate","x":{{x}},"z":0}""";
+
+        var near = Judged(With(map, Crate("other", 0), [Crate("asked", 5), clear]));
+        var far = Judged(With(map, Crate("other", 0), [Crate("asked", 14), clear]));
+
+        await Assert.That(near.Where(one => !one.Met && one.Criterion.Name == "clear of the other").Select(one => one.Subject.Stated))
+            .IsEquivalentTo(new[] { "object:asked" });
+        await Assert.That(far.Where(one => !one.Met && one.Criterion.Name == "clear of the other")).IsEmpty();
+    }
+
+    private static string Cart(string id, int x) => $$"""{"kind":"recipe","id":"{{id}}","style":"cart","x":{{x}},"z":0}""";
+
+    private static IReadOnlyList<Judgement> Judged(string map) => CriteriaCatalogue.Judge(
+        MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!);
+
+    [Test]
     public async Task A_line_a_map_may_not_replace_leaves_the_studio_line_counting()
     {
         var counting = PlacementRules.For(PieceKinds.Tree, null, "t", "oak",
@@ -118,7 +182,7 @@ public sealed class MapPlacementLineTests
     [Arguments("""{"id":"mine","for":["tree"],"parts":["root"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].parts")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9},{"kind":"height","from":2}],"share":0.5}""", "dressing.placement[0].share")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9}],"verdict":"maybe"}""", "dressing.placement[0].verdict")]
-    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"height","to":9}],"verdict":"complaint"}""", "dressing.placement[0].verdict")]
+    [Arguments("""{"id":"prop back from road","for":["tree"],"verdict":"complaint"}""", "dressing.placement[0].verdict")]
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].masks")]
     [Arguments("""{"id":"mine","for":["flora"],"parts":["whole"],"masks":[{"kind":"height","to":9}]}""", "dressing.placement[0].parts")]
     public async Task A_line_that_states_what_no_field_takes_is_refused_by_name(string line, string field)
@@ -242,9 +306,11 @@ public sealed class MapPlacementLineTests
 
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
 
-    private static string With(string prop, params string[] lines)
+    private static string With(string prop, params string[] lines) => With(Map, prop, lines);
+
+    private static string With(string map, string prop, IReadOnlyList<string> lines)
     {
-        var layout = JsonNode.Parse(Map)!;
+        var layout = JsonNode.Parse(map)!;
         layout["dressing"]!["props"]!.AsArray().Add(JsonNode.Parse(prop));
         foreach (var line in lines)
         {

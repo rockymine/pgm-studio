@@ -241,7 +241,8 @@ without masks lets the boulder stand. A boulder on a stated height is not asked.
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
 kind, a use, the id of a prop or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
 row, a line without masks exempts (`piece held` and `piece meets by face` among them, for what floats on purpose), and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
-the match is played on cannot be replaced. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
+the match is played on cannot be replaced. `verdict` is `decline` or `complaint`, `decline` if absent: a line that only
+complains lets the thing stand and says what failed. A line without masks states no `verdict`. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
@@ -249,7 +250,7 @@ id, a drawn thing's id or a style.
 
 **A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
 of it, and the masks are then asked at the place of each of those blocks. `share` is how many of them must pass, 1 if
-absent, and `verdict` is `decline` or `complaint`. A mask `of` `other pieces` or `ground` with `not` says how much of the
+absent. A mask `of` `other pieces` or `ground` with `not` says how much of the
 part may be lost. Those masks make the same judgements as the studio's rules on a lost crown, trunk, foot or block, before
 the thing is laid and on the finished map, so a line with their `id` takes their place. Any other mask is counted when the
 thing is placed, and the finding says how many blocks passed.
@@ -2779,12 +2780,16 @@ cloud with no course each refuse the document (`DR-DOC`).
 for it, on its own side only, and the first line names the ids of the record that the name stands for. An id with its `#`, as the record prints it, is that one piece. A thing that lies on its
 own image is whole: what the image laid is where it stands.
 
-**A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so
+**A clipped tree names every block it did not land.** A body is written wherever it meets air, so
 a block meeting terrain, a boulder or another prop is skipped. The decoration reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
-or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole, and the
-criterion *prop stands whole* reports each block the finished map lacks of them.
+or more inside something standing, is a `DR-CUT` report. A building, a boulder and an object are stated whole: the
+criteria *prop stands whole* and *object stands whole* report each block the finished map lacks of them.
+
+**An object reports its first lost block and names who holds it.** *object stands whole* is a complaint, and it also
+counts a block another piece holds where both state the same block. The observer's platform does not count. A line with
+`"id": "object stands whole"` and no masks lets a named object be, one that is meant to stand in the ground.
 
 **A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
 `crown`, the leaves with the wood that branches among them. A stated recipe names its own parts. On a copied tree the trunk is
@@ -2814,6 +2819,11 @@ cell's answer, and the goal beneath one was stamped eighty-three blocks up on it
 `BuiltTerrain.SurfaceFor` gives a stamped thing, so a prop and a monument on one floor cannot disagree about
 where that floor is. Naming a layer the board has no ground at is **declined** (`DR-LAYER`) rather than seated
 on the top, because the top is exactly the storey the author was saying they did not mean.
+
+**A thing stands on ground that is still there.** The row *prop over ground* asks the record, column by column under the
+foot, whether the highest block of the drawn ground is still there. A cave or a shaft that took it leaves no ground, the
+thing's own digging aside, and water laid in the place keeps the column. A thing with a height stated `at` a course is
+not asked; one stated `over` the ground is.
 
 **In the Decoration phase a prop takes the layer being drawn on, and the inspector moves it.** A placement
 records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a prop that already

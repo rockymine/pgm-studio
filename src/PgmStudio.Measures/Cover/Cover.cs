@@ -86,7 +86,18 @@ public static class Cover
     /// <summary>The columns of a subject that have no ground under them.</summary>
     /// <param name="surface">Each column of ground.</param>
     public static IReadOnlyList<Column> Unfounded(WorldProvenance record, Subject subject, IReadOnlyDictionary<Column, int> surface) =>
-        [.. subject.BlocksIn(record).Keys.Where(cell => !surface.ContainsKey(cell)).Order()];
+        [.. subject.BlocksIn(record).Keys.Where(cell => !StillGround(record, cell, surface, subject.OnePiece())).Order()];
+
+    /// <summary>Whether a column has ground and no other piece has taken its highest block away.</summary>
+    /// <param name="own">The piece asked, whose own blocks are no ground, or null.</param>
+    public static bool StillGround(WorldProvenance record, Column column, IReadOnlyDictionary<Column, int> surface, PieceId? own = null)
+    {
+        if (!surface.TryGetValue(column, out var top)) return false;
+        if (!record.StackAt(column.X, column.Z).Any()) return true;
+        bool Has(IReadOnlyList<StepPart> parts) => parts.Any(part => part.Columns.TryGetValue(column, out var courses) && courses.Contains(top - 1));
+        return (record.BlockAt(column.X, top - 1, column.Z) is { } held && held.Piece != own)
+            || !(record.Steps.LastOrDefault(step => step.Piece != own && (Has(step.Laid) || Has(step.Removed))) is { } last && !Has(last.Laid));
+    }
 
     /// <summary>The free blocks from a cell on along a step, itself left out.</summary>
     /// <param name="free">The blocks that count as free, or null for air alone.</param>

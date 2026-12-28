@@ -44,6 +44,27 @@ public sealed class CoverLineTests
     }
 
     [Test]
+    public async Task A_line_that_only_complains_lets_grass_grow_and_says_so()
+    {
+        var free = Built(Map);
+        var warned = Built(With(Verge.TrimEnd('}') + ",\"verdict\":\"complaint\"}"));
+
+        await Assert.That(Planted(warned, _ => true)).IsEqualTo(Planted(free, _ => true));
+        var said = warned.Dressing.Declines.Single(finding => finding.Name == "bare verge");
+        await Assert.That(said.Severity).IsEqualTo(Severity.Complaint);
+    }
+
+    [Test]
+    public async Task Each_line_that_only_complains_is_told_every_block_it_fails_on()
+    {
+        static string Complaining(string line) => line.TrimEnd('}') + ",\"verdict\":\"complaint\"}";
+        var warned = Built(With(Complaining(Verge), Complaining(Verge.Replace("bare verge", "clear verge"))));
+        string Said(string line) => warned.Dressing.Declines.Single(finding => finding.Name == line).Message.Replace(line, "");
+
+        await Assert.That(Said("clear verge")).IsEqualTo(Said("bare verge"));
+    }
+
+    [Test]
     public async Task A_line_without_masks_lets_grass_onto_kept_ground_only_where_the_studio_line_may_be_replaced()
     {
         var built = Built(With("""{"id":"prop off kept clear","for":["flora"]}"""));
@@ -72,10 +93,10 @@ public sealed class CoverLineTests
         await Assert.That(Planted(built, column => column.X is >= -14 and < -6 && column.Z is >= -6 and < -2)).IsGreaterThan(0);
     }
 
-    private static string With(string line)
+    private static string With(params string[] lines)
     {
         var layout = JsonNode.Parse(Map)!;
-        layout["dressing"]!["placement"]!.AsArray().Add(JsonNode.Parse(line));
+        foreach (var line in lines) layout["dressing"]!["placement"]!.AsArray().Add(JsonNode.Parse(line));
         return layout.ToJsonString();
     }
 

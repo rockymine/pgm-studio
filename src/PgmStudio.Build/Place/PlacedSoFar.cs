@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
@@ -40,7 +41,7 @@ public sealed class PlacedSoFar
     /// <summary>The paved cells of each road copy laid so far, by the road's id.</summary>
     public List<(PieceId Piece, IReadOnlyList<Column> Cells)> Roads { get; } = [];
 
-    /// <summary>Every block of each building and boulder placed.</summary>
+    /// <summary>Every block of each building, boulder and object placed.</summary>
     public List<StatedPiece> Stamps { get; } = [];
 
     /// <summary>Every block of a prop that did not land.</summary>
@@ -67,7 +68,8 @@ public sealed class PlacedSoFar
         foreach (var piece in pieces)
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
-            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value)));
+            if (piece.Settings is IPointPlacement { Course: not null }) Lifted.Add((piece.Id, PropCriteria.PropOverGround.Name));
+            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
             Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
         }
     }
@@ -129,7 +131,7 @@ public readonly record struct DressingPlacement(
     /// <summary>Every block of a prop that did not land.</summary>
     public IReadOnlyList<PropClip> Clips => Clipped ?? [];
 
-    /// <summary>Every building and boulder placed, with every block of each.</summary>
+    /// <summary>Every building, boulder and object placed, with every block of each.</summary>
     public IReadOnlyList<StatedPiece> WholeStamps => Stamped ?? [];
 
     /// <summary>Every tree placed, with the blocks it owns.</summary>

@@ -26,11 +26,12 @@ public static class Growing
 
     private static HashSet<Column> Lay(BuildSite site, PaintRule rule, ILookup<int, LaidBlock> wanted, IReadOnlyList<Piece> pieces)
     {
-        var lines = site.Terrain.SurfaceTop.Count == 0 ? (_, _) => null : site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
+        var lines = site.Terrain.SurfaceTop.Count == 0 ? (Bars: (_, _) => null, Warns: (_, _) => []) : site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
         wanted = wanted.SelectMany(image => image.Where(block => !site.Log.HeldInside(rule.PieceOn(image.Key), null, block.X, block.Y, block.Z)).Select(block => (image.Key, block)))
             .ToLookup(entry => entry.Key, entry => entry.block);
         var all = wanted.SelectMany(image => image).ToDictionary(block => new BlockPlace(block.X, block.Y, block.Z));
         var barred = new List<(string Line, BlockPlace At)>();
+        var warned = new List<(string Line, BlockPlace At)>();
         var dropped = new List<BlockPlace>();
         var changed = new HashSet<Column>();
         var laying = new Laying(site.World);
@@ -41,8 +42,9 @@ public static class Growing
             foreach (var block in image.Where(block => block.Id != Blocks.Air))
             {
                 var (cell, at) = (new Column(block.X, block.Z), new BlockPlace(block.X, block.Y, block.Z));
-                if (lines(cell, block.Y) is { } line) { barred.Add((line, at)); continue; }
+                if (lines.Bars(cell, block.Y) is { } line) { barred.Add((line, at)); continue; }
                 if (!Stands(site.World, block, all, site.Around.SampleOf)) { dropped.Add(at); continue; }
+                warned.AddRange(lines.Warns(cell, block.Y).Select(line => (line, at)));
                 laying.Set(piece, block.X, block.Y, block.Z, block.Id, block.Data);
                 if (block.Id == Blocks.DoublePlant) laying.Set(piece, block.X, block.Y + 1, block.Z, block.Id, PlantPalette.DoublePlantUpper);
                 covered.Add(cell);
@@ -55,6 +57,7 @@ public static class Growing
             site.Placed.Answers.Add(new Finding(SketchRules.DrawsNothing, $"paint rule '{rule.Id}' lays nothing: its masks hold at no block of air beside another block and outside a house", Severity: null, Subjects: [rule.Id]));
         if (changed.Count == 0 && barred.Count > 0) site.Placed.Answers.Add(Kept(rule.Id, barred));
         if (dropped.Count > 0) site.Placed.Answers.Add(Dropped(rule.Id, dropped, all.Count - barred.Count));
+        site.Placed.Answers.AddRange(warned.GroupBy(place => place.Line).Select(places => Warned(rule.Id, places.Key, [.. places.Select(place => place.At)])));
         return changed;
     }
 
@@ -65,6 +68,10 @@ public static class Growing
             $"paint rule '{rule}' lays nothing: '{most.Key}' keeps {Wording.Count(most.Count(), "block")} away, first at {most.First().At}",
             Severity.Complaint, Subjects: [rule]) { Name = most.Key };
     }
+
+    private static Finding Warned(string rule, string line, IReadOnlyList<BlockPlace> places) =>
+        new(DressingRules.PlacementLine, $"paint rule '{rule}' grows {Wording.Count(places.Count, "block")} where '{line}' does not hold, first at {places[0]}",
+            Severity.Complaint, Subjects: [rule]) { Name = line };
 
     private static Finding Dropped(string rule, IReadOnlyList<BlockPlace> dropped, int wanted) =>
         new(DressingRules.PlantStands,

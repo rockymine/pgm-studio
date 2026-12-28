@@ -16,6 +16,7 @@ public sealed class AskedMasks
     private readonly IReadOnlyDictionary<Column, int> ground;
     private readonly MaskSurroundings around;
     private readonly Dictionary<(Column, int, int), (PlacementRuleJson Line, int Mask)?> known = [];
+    private readonly Dictionary<(Column, int, int), IReadOnlyList<(PlacementRuleJson Line, int Mask)>> warned = [];
 
     /// <summary>The masks of <paramref name="lines"/> over <paramref name="ground"/>, the first air of each column.</summary>
     public AskedMasks(IReadOnlyList<PlacementRuleJson> lines, IReadOnlyDictionary<Column, int> ground, MaskSurroundings around)
@@ -24,18 +25,31 @@ public sealed class AskedMasks
         asked = [.. lines.Where(line => line.Parts is null).Select(line => (line, line.Masks!.Select((stated, index) => (stated, MaskReader.MaskOf(stated, line.Id, index)!.Read(around))).ToArray()))];
     }
 
-    /// <summary>The first line and mask position that fail at a column with ground, else null.</summary>
+    /// <summary>The first line that declines, with the mask position that fails, at a column with ground, else null.</summary>
     public (PlacementRuleJson Line, int Mask)? Stops(Column column, int from, int to, bool raised = false, int? at = null)
     {
         if (asked.Count == 0 || !ground.TryGetValue(column, out var over)) return null;
-        over = at ?? over;
         if (known.TryGetValue((column, from, to), out var before)) return before;
+        foreach (var failed in Failing(column, from, to, raised, at ?? over, complaints: false)) return known[(column, from, to)] = failed;
+        return known[(column, from, to)] = null;
+    }
+
+    /// <summary>Each line that only complains and fails at a column with ground, with the mask position that fails.</summary>
+    public IReadOnlyList<(PlacementRuleJson Line, int Mask)> Warns(Column column, int from, int to, bool raised = false, int? at = null)
+    {
+        if (asked.Count == 0 || !ground.TryGetValue(column, out var over)) return [];
+        return warned.TryGetValue((column, from, to), out var before) ? before
+            : warned[(column, from, to)] = [.. Failing(column, from, to, raised, at ?? over, complaints: true)];
+    }
+
+    private IEnumerable<(PlacementRuleJson Line, int Mask)> Failing(Column column, int from, int to, bool raised, int over, bool complaints)
+    {
+        var lines = asked.Where(entry => (entry.Line.Verdict == PlacementRules.Complaint) == complaints);
         var slope = TerrainProfile.LedgeSlope((dx, dz) => ground.TryGetValue(column.Shifted(dx, dz), out var beside) ? beside - 1 : over - 1);
         var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Thing: (from, to, PgmStudio.Measures.Space.LookedDownTo(raised, from))).At(over - 1);
-        foreach (var (line, masks) in asked)
+        foreach (var (line, masks) in lines)
             for (var index = 0; index < masks.Length; index++)
-                if (!masks[index].Read.Holds(in position)) return known[(column, from, to)] = (line, index);
-        return known[(column, from, to)] = null;
+                if (!masks[index].Read.Holds(in position)) { yield return (line, index); break; }
     }
 
     /// <summary>What a line on named parts says of a thing, where too few of their blocks pass.</summary>
@@ -66,8 +80,19 @@ public sealed class AskedMasks
     {
         foreach (var column in foot)
             if (Stops(column, from, to, raised) is var (line, mask))
-                return new Finding(line.Id == PlacementRules.SteepGround.Id ? SlopeCriteria.BoulderOffSteepGround.Alias! : DressingRules.PlacementLine, $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
-                    Severity.Decline, Subjects: [piece.Unit]) { Name = line.Id };
+                return Said(line, mask, column, piece, Severity.Decline);
         return null;
     }
+
+    /// <summary>What each line that only complains says of a foot, once a line.</summary>
+    public IEnumerable<Finding> Complaints(IEnumerable<Column> foot, PieceId piece, int from, int to, bool raised) =>
+        foot.SelectMany(column => Warns(column, from, to, raised).Select(failed => (failed.Line, failed.Mask, column)))
+            .GroupBy(failed => failed.Line.Id, StringComparer.Ordinal)
+            .Select(named => named.First())
+            .Select(failed => Said(failed.Line, failed.Mask, failed.column, piece, Severity.Complaint));
+
+    private static Finding Said(PlacementRuleJson line, int mask, Column column, PieceId piece, Severity severity) =>
+        new(line.Id == PlacementRules.SteepGround.Id ? SlopeCriteria.BoulderOffSteepGround.Alias! : DressingRules.PlacementLine,
+            $"{line.Id} fails {piece.Kind}:{piece.Unit}: its {line.Masks![mask].Kind} mask does not hold at ({column.X}, {column.Z})",
+            severity, Subjects: [piece.Unit]) { Name = line.Id };
 }

@@ -140,7 +140,7 @@ public static class PlacementQuestion
             var column = ((Column)(board.MinX, board.MinZ)).Shifted(across, row);
             return !ground.ContainsKey(column) ? ' ' : refusals.TryGetValue(column, out var stop) ? letters[stop] : May[0];
         })])).ToList();
-        var told = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(), Declines(group.Key), Saying(group.Key, lines))).ToList();
+        var told = counted.Select(group => new Refusing(letters[group.Key], group.Key, group.Count(), Declines(group.Key, lines), Saying(group.Key, lines))).ToList();
         return new Answer(board, thing, rows, ground.Count - refusals.Count, told, Unasked(thing, counting, DressingScope.DocOf(layoutJson)));
     }
 
@@ -168,9 +168,13 @@ public static class PlacementQuestion
         map?.Where(line => line.Id == rule && !PlacementRules.Fixed.Contains(rule)).ToList() is { Count: > 0 } own
             ? own : [.. PlacementRules.All.Except(PlacementRules.Cover).Where(line => line.Id == rule)];
 
-    private static bool Declines(string rule) =>
-        CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Name == rule) is not { } named
-        || (named.Verdict == Severity.Decline && (named.Alias is null || RulePolicy.Enforces(named.Alias)));
+    private static bool Declines(string rule, IReadOnlyList<PlacementRuleJson>? map)
+    {
+        var own = map?.LastOrDefault(line => line.Id == rule && !PlacementRules.Fixed.Contains(rule));
+        if (own?.Verdict == PlacementRules.Complaint) return false;
+        return CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Name == rule) is not { } named
+            || (named.Verdict == Severity.Decline && (named.Alias is null || RulePolicy.Enforces(named.Alias)));
+    }
 
     private static IReadOnlyList<Finding> Unasked(Thing thing, CountingLines counting, DressingDoc dressing)
     {
@@ -278,8 +282,11 @@ public static class PlacementQuestion
             masks ??= new AskedMasks(thing.Prop is IPointPlacement { Course: not null } ? counting.Aloft : counting.Masked, Ground, new MaskSurroundings(built.World, fold.Canonical, null, space.Record,
                 (id, parts) => PiecePlaces.Of(space.Record, built.Enclosures ?? [], stacked, id, parts),
                 (named, parts, seen, lowest) => PiecePlaces.Stands(space.Record, built.World, space.Regions, built.Enclosures ?? [], stacked, named, parts, seen, lowest)));
-            foreach (var cell in foot)
+            var columns = foot.ToList();
+            foreach (var cell in columns)
                 if (masks.Stops(cell, from, to, Raised) is var (line, _)) return line.Id;
+            foreach (var cell in columns)
+                if (masks.Warns(cell, from, to, Raised) is [var (line, _), ..]) return line.Id;
             return null;
         }
 

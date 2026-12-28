@@ -20,7 +20,7 @@ public sealed class BuildSite
     private readonly Lazy<Func<int, int, int, bool>> held;
     private readonly Lazy<Columns> protectedGround;
     private readonly Lazy<IReadOnlyDictionary<string, Columns>> regions;
-    private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), Func<Column, int?, string?>> barred = [];
+    private readonly Dictionary<(string Kind, string Lines, IReadOnlyDictionary<Column, int> Ground), (Func<Column, int?, string?> Bars, Func<Column, int?, IReadOnlyList<string>> Warns)> barred = [];
     private PlacedSoFar? placed;
     private int staged;
 
@@ -115,19 +115,24 @@ public sealed class BuildSite
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
 
-    /// <summary>Which line keeps the plants or water <paramref name="id"/> off a column of <paramref name="ground"/>, if any.</summary>
-    public Func<Column, int?, string?> Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
+    /// <summary>The line barring plants or water <paramref name="id"/> from a column of <paramref name="ground"/>, and each line complaining.</summary>
+    public (Func<Column, int?, string?> Bars, Func<Column, int?, IReadOnlyList<string>> Warns) Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
     {
         var lines = PlacementRules.ForCover(kind, id, Lines);
-        var key = (kind, string.Join('|', lines.Select(line => line.Id)), ground);
+        var key = (kind, string.Join('|', lines.Select(line => $"{line.Id}:{line.Verdict}")), ground);
         if (barred.TryGetValue(key, out var known)) return known;
         var (rows, masked) = PlacementRules.Split(lines, kind);
-        var stops = KeptColumns.Stops(new Space(Log, World, Regions: Regions, Surface: ground), kind, 1, rows);
+        var space = new Space(Log, World, Regions: Regions, Surface: ground);
+        var stops = KeptColumns.Stops(space, kind, 1, [.. rows.Where(row => row.Verdict == Severity.Decline)]);
+        var warns = rows.Where(row => row.Verdict != Severity.Decline).Select(row => KeptColumns.Stops(space, kind, 1, [row])).ToList();
         var rest = new AskedMasks(masked, ground, Around with
         {
             Stands = (named, parts, seen, lowest) => PiecePlaces.Stands(Log, World, Regions, Enclosures, Map.Options.StackWater, named, parts, seen, lowest),
         });
-        return barred[key] = (column, at) => !ground.TryGetValue(column, out var over) ? null : stops(column, at ?? over)?.Name ?? rest.Bars(column, at)?.Id;
+        return barred[key] = (
+            (column, at) => !ground.TryGetValue(column, out var over) ? null : stops(column, at ?? over)?.Name ?? rest.Bars(column, at)?.Id,
+            (column, at) => !ground.TryGetValue(column, out var over) ? []
+                : [.. warns.Select(asked => asked(column, at ?? over)?.Name).OfType<string>().Concat(rest.Warns(column, at ?? over, at ?? over, at: at).Select(failed => failed.Line.Id)).Distinct()]);
     }
 
     private IReadOnlyDictionary<string, Columns> RegionsNow() => DressingScope.Regions(Standing, Map.Options.Shells, Map.Options.KeepClear, Enclosures,

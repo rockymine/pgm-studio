@@ -179,7 +179,7 @@ public sealed class WorldCriteriaTests
         var finding = Of(Stamped((1, 9, 1)), LossCriteria.PropStandsWhole).Single();
 
         await Assert.That(finding.Severity).IsNull();
-        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h: 1 of its 2 blocks missing, first at (1, 9, 1), at most 0. 1 block round (1, 1). No cause found. No suggestion.");
+        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h: 1 of its 2 blocks missing: 1 left as air, at most 0. 1 block round (1, 1). No cause found. No suggestion.");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "house:h#0" });
     }
 
@@ -188,5 +188,48 @@ public sealed class WorldCriteriaTests
     {
         await Assert.That(Of(Stamped(), LossCriteria.PropStandsWhole)).IsEmpty();
         await Assert.That(Of(Stamped((9, 8, 9)), LossCriteria.PropStandsWhole).Single().SubjectIds).IsEquivalentTo(new[] { "boulder:r#0" });
+    }
+
+    [Test]
+    public async Task An_object_lacking_one_block_is_a_complaint_that_names_who_holds_it()
+    {
+        var built = Object(new PieceId(PieceKinds.Object, "cart", 0), new PieceId(PieceKinds.Boulder, "rock", 0));
+
+        var finding = Of(built, LossCriteria.ObjectStandsWhole).Single();
+
+        await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(finding.Message).Contains("1 of its 2 blocks missing: 1 held by boulder:rock");
+        await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "object:cart#0" });
+    }
+
+    [Test]
+    public async Task What_the_platform_of_the_observer_takes_from_an_object_is_not_counted()
+    {
+        var built = Object(new PieceId(PieceKinds.Object, "cart", 0), new PieceId(PieceKinds.Observer, "observer", 0));
+
+        await Assert.That(Of(built, LossCriteria.ObjectStandsWhole)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(5, false)]
+    [Arguments(4, true)]
+    public async Task The_mirror_image_of_an_object_costs_it_a_block_only_where_it_lays_another(int id, bool lost)
+    {
+        var built = Object(new PieceId(PieceKinds.Object, "cart", 1), new PieceId(PieceKinds.Object, "cart", 0), id);
+
+        await Assert.That(Of(built, LossCriteria.ObjectStandsWhole).Count() == 1).IsEqualTo(lost);
+    }
+
+    // A world where a second piece holds the upper of the two blocks a thing states.
+    private static BuiltWorld Object(PieceId thing, PieceId holder, int id = 4)
+    {
+        var world = new VoxelWorld();
+        LaidBlock[] stated = [new(1, 8, 1, 5, 0), new(1, 9, 1, 5, 0)];
+        foreach (var block in stated) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
+        world.SetBlock(1, 9, 1, id);
+        var record = new WorldProvenance();
+        Commit.Write(world, record, BuildOperations.Place, holder, [(null, [new LaidBlock(1, 9, 1, id, 0)])]);
+        var dressing = new DressingPlacement(Stamped: [new StatedPiece(thing, stated, [PieceKinds.Observer])]);
+        return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), record, RoomShells.BuiltIn, Dressing: dressing);
     }
 }

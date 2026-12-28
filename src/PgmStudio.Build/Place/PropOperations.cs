@@ -20,7 +20,7 @@ public static class PropOperations
         if (prop is RecipeProp { Style: var stated }) Credit(stated.Label == PieceKinds.Tree ? placed.TreeBuilders : placed.ObjectBuilders, stated.Builder);
     }
 
-    private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House;
+    private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House or PieceKinds.Object;
 
     private static PropLanding Landed(BuildSite site, PropSite seat)
     {
@@ -28,7 +28,7 @@ public static class PropOperations
         List<BlockPlace> wanted = [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))];
         var landing = new PropLanding(site.World, wanted, seat.Wanted.Zip(seat.Stood(site.World)).Where(at => Holds(at.First.Block, at.Second)).Select(at => at.Second.At).ToHashSet());
         if (landing.Landed.Count > 0) placed.Raise(piece);
-        if (StandsWhole(piece.Id)) placed.Stamps.Add(new StatedPiece(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
+        if (StandsWhole(piece.Id)) placed.Stamps.Add(new StatedPiece(piece.Id, [.. seat.Wanted.Select(at => at.Block)], piece.Id.Kind == PieceKinds.Object ? [PieceKinds.Observer] : null));
         else placed.Clips.AddRange(seat.Wanted.Zip(seat.Stood(site.World)).Where(at => !landing.Landed.Contains(at.Second.At))
             .Select(at => new PropClip(piece.Id, at.Second.At.X, at.Second.At.Y, at.Second.At.Z, at.First.Block.Id, at.Second.Id)));
         return landing;

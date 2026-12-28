@@ -48,7 +48,8 @@ internal static class PlacementFields
         Said("share", "share", "left out: it is read on a line with `parts`", line => line is { Share: not null, Parts: null } ? [Text(line.Share.Value)] : []),
         Said("verdict", "word", $"`{PlacementRules.Decline}` or `{PlacementRules.Complaint}`",
             line => line.Verdict is { } said && said != PlacementRules.Decline && said != PlacementRules.Complaint ? [said] : []),
-        Said("verdict", "word", "left out: it is read on a line with `parts`", line => line is { Verdict: not null, Parts: null } ? [line.Verdict] : []),
+        Said("verdict", "word", "left out, or the masks stated too: a line without masks lets the thing stand",
+            line => line is { Verdict: PlacementRules.Decline or PlacementRules.Complaint, Masks: null or { Count: 0 } } ? [line.Verdict] : []),
         Said("masks", "word", $"`{ThingWords.OtherPieces}` with `not`, at the place itself, on a line with `parts` whose masks all ask that nothing takes a block",
             line => (line.Masks ?? []).Any(mask => mask?.Of == ThingWords.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [ThingWords.OtherPieces] : []),
     ];

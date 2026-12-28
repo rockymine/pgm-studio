@@ -109,11 +109,12 @@ public static class PropCriteria
     /// <param name="kind">The kind it is asked of.</param>
     /// <param name="against">What it is measured to.</param>
     /// <param name="least">The fewest blocks.</param>
-    public static Criterion OfLine(string name, string kind, Other against, int least)
+    /// <param name="declines">True to refuse.</param>
+    public static Criterion OfLine(string name, string kind, Other against, int least, bool declines = true)
     {
         var studio = All.FirstOrDefault(row => row.Name == name);
         return new Criterion(name, CriteriaGroups.Pieces, studio?.Asks ?? "A prop's foot keeps the limit of a line of the map.", Subject.EachOf([kind], StampParts.Foot),
-            new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
+            new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), declines ? Severity.Decline : Severity.Complaint,
             [Limit.Least("within", least, MeasureUnit.Blocks)], Against: against, Alias: studio?.Alias ?? DressingRules.PlacementLine);
     }
 

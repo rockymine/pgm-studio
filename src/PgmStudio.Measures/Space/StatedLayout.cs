@@ -44,14 +44,15 @@ public sealed record StatedEnclosure(string Id, CourseSet Hall, IReadOnlyCollect
 /// <summary>A piece with every block its recipe states.</summary>
 /// <param name="Piece">The piece.</param>
 /// <param name="Blocks">Every block, landed or not.</param>
-public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks);
+/// <param name="Spared">Kinds whose hold is no loss; null loses differing blocks only.</param>
+public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<string>? Spared = null);
 
 /// <summary>A distance a map's own line keeps a piece at.</summary>
 /// <param name="Piece">The piece.</param>
 /// <param name="Name">The line's id.</param>
 /// <param name="Against">What it is measured to.</param>
 /// <param name="Least">The fewest blocks.</param>
-public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least);
+public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least, bool Declines = true);
 
 /// <summary>What a line of the map lets a piece lose of a part.</summary>
 /// <param name="Piece">The piece asked.</param>

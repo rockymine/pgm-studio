@@ -31,7 +31,7 @@ public static class KeptColumns
     {
         var surface = space.Surface!;
         var board = ColumnRect.Around(surface.Keys);
-        var asked = (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).Select(criterion =>
+        var asked = (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).OrderBy(Complains).Select(criterion =>
         {
             if (criterion.Against is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
             var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
@@ -46,7 +46,7 @@ public static class KeptColumns
             if (known.TryGetValue((column, ground), out var before)) return before;
             foreach (var (criterion, near, held) in asked)
             {
-                if (held is null) { if (!surface.ContainsKey(column) && board.Contains(column)) return known[(column, ground)] = criterion; continue; }
+                if (held is null) { if (board.Contains(column) && !Cover.StillGround(space.Record, column, surface)) return known[(column, ground)] = criterion; continue; }
                 if (ground is not { } bottom || !near!.Contains(column)) continue;
                 var limit = criterion.Limits[0];
                 if (Distance.Across([column], held(bottom), limit.Broken) is { } found && limit.Outside(found.Columns) > 0) return known[(column, ground)] = criterion;
@@ -59,7 +59,9 @@ public static class KeptColumns
 
     /// <summary>The first criterion, in the order asked, that refuses any column of a foot.</summary>
     public static Criterion? First(Func<Column, int?, Criterion?> stops, IEnumerable<Column> foot, int? ground) =>
-        foot.Select(column => stops(column, ground)).OfType<Criterion>().MinBy(criterion => Place.GetValueOrDefault(criterion.Name, int.MaxValue));
+        foot.Select(column => stops(column, ground)).OfType<Criterion>().MinBy(criterion => (Complains(criterion), Place.GetValueOrDefault(criterion.Name, int.MaxValue)));
+
+    private static bool Complains(Criterion criterion) => criterion.Verdict != Severity.Decline;
 
     private static int? GroundAt(IReadOnlyDictionary<Column, int> surface, Column column) =>
         surface.TryGetValue(column, out var ground) ? ground
