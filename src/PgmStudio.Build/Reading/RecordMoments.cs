@@ -60,6 +60,16 @@ public static class RecordMoments
         return new RecordAnswer(answer, names, world, log);
     }
 
+    /// <summary>Whether every mask holds for a block of the finished <paramref name="world"/>.</summary>
+    /// <param name="source">The record and what the masks look at.</param>
+    /// <param name="world">The world as built.</param>
+    /// <param name="masks">The masks asked.</param>
+    public static Func<int, int, int, bool> Holding(RecordSource source, VoxelWorld world, IReadOnlyList<Mask> masks)
+    {
+        var moment = new Moment(source, world, source.Record, masks);
+        return (x, y, z) => moment.Passes(new Column(x, z), y);
+    }
+
     /// <summary>The blocks of the steps asked that stand after the last of them, each counted once.</summary>
     /// <param name="source">What is walked.</param>
     /// <param name="keeps">Which steps are asked about, or null for all.</param>
@@ -158,7 +168,7 @@ public static class RecordMoments
             return kept;
         }
 
-        private bool Passes(Column cell, int y)
+        public bool Passes(Column cell, int y)
         {
             if (masks.Count == 0) return true;
             var top = TopAt(cell);

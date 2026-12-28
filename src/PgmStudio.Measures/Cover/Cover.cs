@@ -68,6 +68,12 @@ public static class Cover
     public static FreeCourses Below(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? passes = null, int within = VoxelWorld.MaxHeight) =>
         Free(world, x, y, z, new(0, -1, 0), passes, within);
 
+    /// <summary>How many courses of air lie under <paramref name="blocks"/> before a column of theirs meets something, 0 where none does.</summary>
+    public static int AirUnder(IBlockSource world, IReadOnlyList<BlockPlace> blocks) =>
+        blocks.GroupBy(block => (block.X, block.Z))
+            .Select(column => Below(world, column.Key.X, column.Min(block => block.Y), column.Key.Z))
+            .Where(below => below.Until is not null).Select(below => below.Count).DefaultIfEmpty(0).Min();
+
     /// <summary>The lowest course of a column where a player stands with room for the whole body, or null.</summary>
     public static int? LowestStanding(IBlockSource world, int x, int z)
     {

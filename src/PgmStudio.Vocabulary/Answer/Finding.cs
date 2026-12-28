@@ -65,9 +65,14 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(CriteriaGroups))]
     public string? Group { get; init; } = RuleNames.GroupOf(Rule);
 
-    /// <summary>The stage of the build that found it; absent for a fault of a document or of the finished map.</summary>
+    /// <summary>The stage of the build that brought it in; absent for a fault of a document and for one about the whole map.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(BuildStages))]
     public string? Stage { get; init; }
+
+    /// <summary>The step of the build record that brought it in, numbered as the record read numbers them; absent where
+    /// none did.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Step { get; init; }
 
     /// <summary>The blocks it is about; absent where it names none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -91,7 +96,14 @@ public sealed record Finding(
 
     /// <summary>The finding on one line: the verdict, the name with the id after it, the message and the field.</summary>
     [JsonIgnore]
-    public string Line => $"{Verdict} {Name}{(Rule is null || Rule == Name ? "" : $" ({Rule})")}: {Told}{(Field is null ? "" : $" ({Field})")}";
+    public string Line => $"{Verdict} {Name}{(Rule is null || Rule == Name ? "" : $" ({Rule})")}: {Told}{(Field is null ? "" : $" ({Field})")}{Introduced}";
+
+    private string Introduced => (Step, Stage) switch
+    {
+        ({ } step, var stage) => $" [{stage}, step {step}]",
+        (null, { } stage) => $" [{stage}]",
+        _ => "",
+    };
 
     private string Told => Message.StartsWith($"{Name} fails ", StringComparison.Ordinal) ? Message[(Name.Length + 1)..] : Message;
 

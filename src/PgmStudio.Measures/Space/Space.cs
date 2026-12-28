@@ -64,6 +64,14 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         Once(nameof(TakenAt), () => Lost.Values.SelectMany(losses => losses).Where(loss => loss.How != Taken.Coloured).ToLookup(loss => loss.Cell))[place.Column]
             .Where(loss => loss.Courses.Contains(place.Y)).MaxBy(loss => loss.By.Index);
 
+    /// <summary>The last step to lay or take away the block at <paramref name="place"/>, or null.</summary>
+    public BuildStep? LastStepAt(BlockPlace place)
+    {
+        var laid = Record.BlockAt(place.X, place.Y, place.Z)?.Laid;
+        var taken = TakenAt(place)?.By;
+        return taken is null || laid?.Index >= taken.Index ? laid : taken;
+    }
+
     /// <summary>What the intent states about building.</summary>
     public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
 

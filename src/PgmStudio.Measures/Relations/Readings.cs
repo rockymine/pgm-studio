@@ -233,7 +233,9 @@ internal static class Readings
             .Where(group => !Distance.RestsOnLiquid(world, record, group.Blocks))
             .Where(group => !OnTheWay(space, group.Blocks))
             .Where(group => group.Touches == touching && !Joined.Beside(space, map.Apart, group.Blocks[0])).OrderByDescending(group => group.Blocks.Count)
-            .Select(group => new Reading(false, Where: group.Blocks,
+            .Select(group => (group.Blocks, Air: touching ? 0 : Cover.AirUnder(world, group.Blocks)))
+            .Select(group => new Reading(false, Where: group.Blocks, Air: group.Air > 0 ? group.Air : null,
+                Says: group.Air > 0 ? $"{Wording.Count(group.Air, "block")} of air under it" : null,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }
 
