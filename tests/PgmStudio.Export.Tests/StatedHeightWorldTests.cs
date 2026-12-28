@@ -98,6 +98,24 @@ public sealed class StatedHeightWorldTests
     }
 
     [Test]
+    public async Task A_marker_counts_from_the_ground_of_its_goals_layer_on_both_sides()
+    {
+        const string decked =
+            """
+            {"layers": [{"id": "ground", "base_y": 0, "layout": {"shapes": [{"id": "a", "type": "rectangle", "operation": "add", "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "height": 5}], "groups": []}},
+                        {"id": "deck", "base_y": 20, "layout": {"shapes": [{"id": "d", "type": "rectangle", "operation": "add", "min_x": -30, "min_z": -30, "max_x": 30, "max_z": 30, "height": 2}], "groups": []}}]}
+            """;
+        var intent = Intent(Watching(y: 40), new Height.Area(12));
+        intent = intent with { Destroyables = [intent.Destroyables![0] with { Layer = "ground" }] };
+
+        var built = WorldBuilder.Build(decked, intent);
+        var markers = built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Marker)
+            .Select(piece => built.Provenance.LaidBox(piece.Id, StampParts.Marker)!.Value.MinY).ToList();
+
+        await Assert.That(markers).IsEquivalentTo(new[] { 17, 17 });
+    }
+
+    [Test]
     public async Task A_stated_height_is_read_and_written_as_a_goals_is()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -105,6 +123,9 @@ public sealed class StatedHeightWorldTests
 
         await Assert.That(observer.Height).IsEqualTo(new Height.Area(2));
         await Assert.That(JsonSerializer.Serialize(Watching(), options)).DoesNotContain("height");
+        await Assert.That(JsonSerializer.Deserialize<ObserverIntent>("""{"height":null}""", options)!.Height).IsNull();
+        await Assert.That(JsonSerializer.Deserialize<DestroyableIntent>("""{"markerHeight":null}""", options)!.MarkerHeight).IsNull();
+        await Assert.That(() => JsonSerializer.Deserialize<DestroyableIntent>("""{"height":null}""", options)).Throws<JsonException>();
         await Assert.That(() => JsonSerializer.Deserialize<ObserverIntent>("""{"height":{"each":2}}""", options)).Throws<JsonException>();
     }
 

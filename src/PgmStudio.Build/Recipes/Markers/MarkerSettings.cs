@@ -4,6 +4,8 @@ using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
+using PgmStudio.Build.Place;
+
 namespace PgmStudio.Build.Recipes.Markers;
 
 /// <summary>What a goal's sky marker states.</summary>
@@ -11,4 +13,5 @@ namespace PgmStudio.Build.Recipes.Markers;
 /// <param name="Width">Its columns along x.</param>
 /// <param name="Depth">Its columns along z.</param>
 /// <param name="Stated">Whether its goal states where it hangs.</param>
-public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size, bool Stated = false);
+/// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
+public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size, bool Stated = false, string? Layer = null) : IOnLayer;

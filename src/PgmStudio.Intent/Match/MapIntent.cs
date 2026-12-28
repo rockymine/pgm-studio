@@ -457,7 +457,7 @@ public sealed record ObserverIntent
     public double Yaw { get; init; }
 
     /// <summary>The pad's height, <c>over</c> the ground or <c>at</c> a course; null takes the course of <see cref="Point"/>.</summary>
-    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
 
@@ -482,7 +482,7 @@ public sealed record WoolIntent
     public string[]? StampsOff { get; init; }
 
     /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
-    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
@@ -707,7 +707,7 @@ public sealed record DestroyableIntent
     public string[]? StampsOff { get; init; }
 
     /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
-    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
@@ -787,7 +787,7 @@ public sealed record CoreIntent
     public string[]? StampsOff { get; init; }
 
     /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
-    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
@@ -856,7 +856,7 @@ public sealed record ControlPointIntent
     public string[]? StampsOff { get; init; }
 
     /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
-    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
@@ -1337,7 +1337,7 @@ public static class ObjectiveModes
 }
 
 /// <summary>The height of a goal, a marker or the observer stand: <c>over</c> the ground or <c>at</c> a course, never over each column's ground.</summary>
-public sealed class GoalHeightJson : JsonConverter<Height>
+public class GoalHeightJson : JsonConverter<Height>
 {
     private static readonly HeightJson Stored = new();
 
@@ -1352,6 +1352,13 @@ public sealed class GoalHeightJson : JsonConverter<Height>
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);
+}
+
+/// <summary>A <see cref="GoalHeightJson"/> that may be left out or null.</summary>
+public sealed class OptionalHeightJson : GoalHeightJson
+{
+    /// <inheritdoc/>
+    public override bool HandleNull => false;
 }
 
 /// <summary>A world point (spawn location).</summary>

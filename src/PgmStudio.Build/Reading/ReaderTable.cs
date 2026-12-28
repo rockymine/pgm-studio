@@ -248,16 +248,16 @@ public static class ReaderTable
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers((map.Intent.Wools ?? []).Select(wool =>
-        new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight)));
+        new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight, wool.Layer)));
 
     private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Markers(Monuments(map).Select(goal =>
-        new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp, goal.MarkerHeight)));
+        new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp, goal.MarkerHeight, goal.Layer)));
 
     private static IEnumerable<Piece> CoreMarkers(ReadMap map) => Markers((map.Intent.Cores ?? []).Select(core =>
-        new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp, core.MarkerHeight)));
+        new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp, core.MarkerHeight, core.Layer)));
 
     private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => Markers((map.Intent.ControlPoints ?? []).Select(point =>
-        new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp, point.MarkerHeight)));
+        new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp, point.MarkerHeight, point.Layer)));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
         Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
@@ -311,13 +311,13 @@ public static class ReaderTable
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
     }
 
-    private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent, Height? Stated);
+    private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent, Height? Stated, string? Layer);
 
     private static IEnumerable<Piece> Markers(IEnumerable<MarkedGoal> marked) =>
         marked.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
         {
             var marker = MarkerSeat.Over(goal.Footprint);
             return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(new Frame(marker.Middle), goal.Stated ?? new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
-                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null));
+                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null, goal.Layer));
         });
 }
