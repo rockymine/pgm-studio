@@ -164,7 +164,7 @@ await page.waitForSelector(".lib-card", { timeout: 20000 });
 await page.locator(".lib-card", { hasText: "E2E control walls" }).locator(".lib-card-fig").click();
 await page.waitForSelector(".stack-row", { timeout: 20000 });
 await page.locator(".stack-row", { hasText: "walls" }).click();
-await page.waitForSelector(".lib-bind", { timeout: 20000 });
+await page.waitForSelector(".lib-bind-swatch, .block-picker-row .block-chip, .material-editor-head .action-btn--icon", { timeout: 20000 });
 await measureRows("house paint editor");
 
 // ── the icon scale ───────────────────────────────────────────────────────────────────────────────
