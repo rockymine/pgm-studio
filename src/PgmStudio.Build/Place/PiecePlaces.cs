@@ -13,7 +13,7 @@ namespace PgmStudio.Build.Place;
 /// <summary>Which blocks an id names, off the log, the halls and the stacked water.</summary>
 public static class PiecePlaces
 {
-    private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
+    private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid, PieceKinds.Flora];
 
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="log">The log as it stands.</param>

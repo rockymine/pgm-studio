@@ -47,11 +47,11 @@ public static class SketchPaintRuleSet
     /// <summary>How far one step of a number field moves for a kind of mask.</summary>
     public static string MaskStep(string kind) => kind == MaskKinds.Cell || kind == MaskKinds.Stripes || MaskKinds.Noises.Contains(kind) ? "0.05" : "1";
 
-    /// <summary>The settings of the field a mask reads, each with its label and what it is unset.</summary>
-    public static IReadOnlyList<(string Field, string Label, double Unset)> FieldsOf(string kind) =>
-        MaskKinds.Noises.Contains(kind) ? [(Scale, "Patch size", 8), (Octaves, "Octaves", 2), (Seed, "Seed", 1), (Rise, "Rise", 0)]
-        : kind == MaskKinds.Cell ? [(CellSize, "Cell size", 4), (Jitter, "Jitter", 100), (Warp, "Edge wander", 0), (Seed, "Seed", 1), (Rise, "Rise", 0)]
-        : kind == MaskKinds.Voronoi ? [(CellSize, "Cell size", 4), (Seed, "Seed", 1), (Rise, "Rise", 0)]
+    /// <summary>The settings of a mask's field, each with its label and its value unset, null where that depends.</summary>
+    public static IReadOnlyList<(string Field, string Label, double? Unset)> FieldsOf(string kind) =>
+        MaskKinds.Noises.Contains(kind) ? [(Scale, "Patch size", 8), (Octaves, "Octaves", 2), (Seed, "Seed", null), (Rise, "Rise", 0)]
+        : kind == MaskKinds.Cell ? [(CellSize, "Cell size", 1), (Jitter, "Jitter", null), (Warp, "Edge wander", 0), (Seed, "Seed", null), (Rise, "Rise", 0)]
+        : kind == MaskKinds.Voronoi ? [(CellSize, "Cell size", 4), (Seed, "Seed", null), (Rise, "Rise", 0)]
         : kind == MaskKinds.Checker ? [(CellSize, "Square side", 4)]
         : kind == MaskKinds.Stripes ? [(CellSize, "Stripe and gap", 8), (Angle, "Angle", 0)]
         : [];

@@ -17,10 +17,17 @@ public static class MaskReader
         name?.Trim().ToLowerInvariant() is BlockGroups.Water or BlockGroups.Lava ? BlockGroups.Named(name.Trim().ToLowerInvariant())!.Blocks
         : name is not null && Blocks.Named(name) is { } block ? [(block.Id, Blocks.HasKinds(block.Id) && block.Data >= 0 ? block.Data : null)] : [];
 
+    /// <summary>The masks of the rule or line <paramref name="owner"/>, those of an unknown kind left out.</summary>
+    public static IEnumerable<Mask> MasksOf(IReadOnlyList<MaskJson?>? masks, string? owner) =>
+        (masks ?? []).Select((mask, index) => mask is null ? null : MaskOf(mask, owner ?? "", index)).OfType<Mask>();
+
     /// <summary>One mask as stated, or null for a kind there is none of.</summary>
-    public static Mask? MaskOf(MaskJson mask)
+    /// <param name="mask">The stated mask.</param>
+    /// <param name="owner">The id of the rule or line that states it.</param>
+    /// <param name="index">Its place in the list.</param>
+    public static Mask? MaskOf(MaskJson mask, string owner, int index)
     {
-        var (seed, cellSize, scale, octaves, rise) = (mask.Seed ?? 1, Math.Max(1, mask.CellSize ?? 1), Math.Max(1, mask.Scale ?? 1), mask.Octaves ?? 2, mask.Rise ?? 0);
+        var (seed, cellSize, scale, octaves, rise) = (mask.Seed ?? SeedOf(owner, index), Math.Max(1, mask.CellSize ?? 1), Math.Max(1, mask.Scale ?? 1), mask.Octaves ?? 2, mask.Rise ?? 0);
         FieldMask Noise(PatternNoise.NoiseShape shape) => new(new NoiseField(seed, scale, octaves, shape, rise).At, mask.From, mask.To);
         int? from = mask.From is { } least ? (int)Math.Ceiling(least) : null, to = mask.To is { } most ? (int)Math.Floor(most) : null;
         switch (mask.Kind)
@@ -31,7 +38,7 @@ public static class MaskReader
             case MaskKinds.Blocks:
                 return new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
                     mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
-            case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? 100, mask.Warp ?? 0, rise).At, mask.From, mask.To);
+            case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? (mask.CellSize is null ? 0 : 100), mask.Warp ?? 0, rise).At, mask.From, mask.To);
             case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);
             case MaskKinds.Checker: return new FieldMask(new CheckerField(cellSize).At, mask.From, mask.To);
             case MaskKinds.Stripes: return new FieldMask(new StripesField(cellSize, mask.Angle ?? 0).At, mask.From, mask.To);
@@ -40,5 +47,12 @@ public static class MaskReader
             case MaskKinds.Electric: return Noise(PatternNoise.NoiseShape.Ridge);
             default: return null;
         }
+    }
+
+    private static uint SeedOf(string owner, int index)
+    {
+        var seed = (uint)index;
+        foreach (var letter in owner) seed = PatternNoise.Hash(letter, index, seed);
+        return seed;
     }
 }

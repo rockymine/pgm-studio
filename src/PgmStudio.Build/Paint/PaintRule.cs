@@ -27,6 +27,9 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     /// <summary>Whether it is laid after everything stands: it is, or comes after, a rule that names a placed piece.</summary>
     public bool Late { get; init; }
 
+    /// <summary>Whether it is laid into the air, after everything else stands.</summary>
+    public bool Grows { get; init; }
+
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
     public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }
         or BlockMask { Not: false, Side: MaskSides.At, Of: PieceKinds.Ground, Parts: not null }) && !Masks.Any(mask => mask is DepthMask);
@@ -54,7 +57,7 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     public IEnumerable<Column> Covered => Masks.OfType<CellsMask>().SelectMany(mask => mask.Cells);
 
     /// <summary>The id of what it paints on an image.</summary>
-    public PieceId PieceOn(int image) => Label is null ? new(PieceKinds.Paint, TerrainThemeScope.RuleName(Id), image) : new(Label, Id, image);
+    public PieceId PieceOn(int image) => Grows ? new(PieceKinds.Flora, Id, image) : Label is null ? new(PieceKinds.Paint, TerrainThemeScope.RuleName(Id), image) : new(Label, Id, image);
 
     /// <summary>The part its blocks are painted as, or null for a finish.</summary>
     public string? Part => Label == PaintLabels.Path ? StampParts.Paving : null;

@@ -117,6 +117,12 @@ public sealed record CellsMask(IReadOnlySet<Column> Cells) : Mask
 /// <param name="Parts">The parts of <paramref name="Of"/> that count, or null for all of it.</param>
 public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false, IReadOnlyList<string>? Parts = null) : Mask
 {
+    /// <summary>Whether the mask passes where air stands at the position itself.</summary>
+    public bool TakesAir => this is { Not: false, Side: MaskSides.At } && Blocks.Any(block => block.Id == Palette.Air);
+
+    /// <summary>Whether the mask looks on one side for a block that is not air.</summary>
+    public bool FindsSupport => !Not && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
+
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch
     {
