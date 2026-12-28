@@ -72,7 +72,7 @@ public sealed class UnreadableBodyTests
         var body = await resp.Content.ReadFromJsonAsync<Refusal>();
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(body!.Findings.Select(f => f.Field)).Contains("roomStyles.wool.style.roof.gableWindows");
+        await Assert.That(body!.Findings.Select(f => f.Field)).Contains("style.roof.gableWindows");
     }
 
     /// <summary>A misspelled discriminator is refused by name like a misspelled *field*, rather than crashing while the field

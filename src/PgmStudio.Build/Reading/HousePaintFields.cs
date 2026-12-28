@@ -42,7 +42,7 @@ public static class HousePaintFields
     /// <summary>What a rule of a house paints, in words.</summary>
     public static string PaintsOf(PaintRuleJson rule)
     {
-        var masks = (rule.Masks ?? []).OfType<MaskJson>().ToList();
+        var masks = (rule.Masks ?? []).ToList();
         var parts = masks.Where(mask => !mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var left = masks.Where(mask => mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var said = parts.Count > 0 ? $"house: {string.Join(", ", parts)}" : "house";
@@ -64,7 +64,7 @@ public static class HousePaintFields
     {
         var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
         (rule.Outline, rule.Label, rule.PatchFloor) = (null, null, null);
-        foreach (var mask in (rule.Masks ?? []).OfType<MaskJson>())
+        foreach (var mask in (rule.Masks ?? []))
             (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
         rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];
         return rule;

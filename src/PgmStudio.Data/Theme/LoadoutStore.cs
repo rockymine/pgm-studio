@@ -11,7 +11,7 @@ public sealed class LoadoutStore(PgmDb db)
         => db.ChestLoadouts.OrderBy(r => r.Id).ToListAsync(ct);
 
     public Task<ChestLoadoutRow?> GetAsync(long id, CancellationToken ct = default)
-        => db.ChestLoadouts.FirstOrDefaultAsync(r => r.Id == id, ct);
+        => Stored.Row(db.ChestLoadouts.FirstOrDefaultAsync(r => r.Id == id, ct), "chest loadout");
 
     public Task<long> CreateAsync(ChestLoadoutRow loadout, CancellationToken ct = default) => db.InsertMadeAsync(loadout, ct);
 

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
@@ -243,18 +244,15 @@ public readonly record struct WallStructure(
         Corners().SequenceEqual(other.Corners()) || Corners().SequenceEqual(other.Corners().Reverse());
 }
 
-/// <summary>A defence chest standing on the ground at one block, fronting <see cref="Facing"/>: the supply an
-/// approach wall's attackers or defenders take building blocks from (ST4).</summary>
-/// <param name="X">The block it stands in, east–west.</param>
-/// <param name="Z">That block, north–south.</param>
-/// <param name="Facing">The way its lid opens toward, as an edge word (<c>-z</c>, <c>+z</c>, <c>-x</c>,
-/// <c>+x</c>).</param>
+/// <summary>A defence chest on the ground at one block, the supply of building blocks at an approach wall (ST4).</summary>
+/// <param name="X">The block it stands in, east to west.</param>
+/// <param name="Z">That block, north to south.</param>
+/// <param name="Facing">The edge word its lid opens toward, south where empty.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
-/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
-/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+/// <param name="Layer">The layer it stands on, <c>enclosure &lt;id&gt;</c> for a hall.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct ChestMarker(int X, int Z, [property: WordSet(typeof(EdgeWords))] string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.
@@ -380,6 +378,7 @@ public sealed record TeamDef
     public string Name { get; init; } = "";
 
     /// <summary>The colour it plays in.</summary>
+    [WordSet(typeof(TeamPalette), nameof(TeamPalette.Spellings), AnyCase = true)]
     public string Color { get; init; } = "";
 }
 
@@ -464,7 +463,7 @@ public sealed record ObserverIntent
 
 /// <summary>Two blocks of bedrock side by side with two signs on them, the map's name on the left and its authors on the right.</summary>
 /// <param name="Point">The middle of the edge between blocks and signs, <c>y</c> its course.</param>
-/// <param name="Facing">The side its signs face.</param>
+/// <param name="Facing">The side its signs face, south where empty.</param>
 public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
 
 /// <summary>One goal wool: its owner, room, spawn and monuments.</summary>
@@ -490,7 +489,8 @@ public sealed record WoolIntent
 
     /// <summary>The team that defends this wool, by id.</summary>
     public string Owner { get; init; } = "";
-    /// <summary>Dye colour (slug, e.g. <c>light_blue</c>). Empty → defaults to the owner team's colour.</summary>
+    /// <summary>Dye colour as a slug such as <c>light_blue</c>, the owner team's colour where empty.</summary>
+    [WordSet(typeof(WoolColors), nameof(WoolColors.Spellings), AnyCase = true)]
     public string Color { get; init; } = "";
     /// <summary>The region the wool room owns and stands on, as rings unioned; empty until it is drawn.</summary>
     public List<RegionRing> Protection { get; init; } = new();
@@ -713,6 +713,7 @@ public sealed record DestroyableIntent
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
     /// <summary>The preset: pillar-1|2|3 · cube-3 · cube-4 · block.</summary>
+    [WordSet(typeof(DestroyableStyles), AnyCase = true)]
     public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
 
     /// <summary>The cuboid the monument is, in blocks along each axis, centred on <see cref="Anchor"/>. Absent is
@@ -867,8 +868,8 @@ public sealed record ControlPointIntent
     /// <summary>What holding it pays its owner, per second.</summary>
     public double Points { get; init; } = ObjectiveDefaults.ControlPointPoints;
 
-    /// <summary>How long a team must hold it alone to take it, as a PGM duration. A touch point is taken in
-    /// <see cref="ObjectiveDefaults.TouchCaptureTime"/> whatever this says.</summary>
+    /// <summary>How long a team holds it alone to take it, as a PGM duration; unused by a touch point.</summary>
+    [RegularExpression(PgmWordings.Duration)]
     public string CaptureTime { get; init; } = ObjectiveDefaults.ControlPointCaptureTime;
 
     /// <summary>How it is taken (<see cref="CaptureModes"/>): held alone for the capture time, or touched.</summary>
@@ -879,8 +880,8 @@ public sealed record ControlPointIntent
 /// <summary>How long a match runs, and what decides it when the clock runs out (<c>docs/pgm/match.md</c>).</summary>
 public sealed record TimeLimitIntent
 {
-    /// <summary>How long the match runs, as PGM writes a duration: <c>10m</c>, <c>8m30s</c>. Empty states no
-    /// time limit.</summary>
+    /// <summary>The match length as a PGM duration such as <c>8m30s</c>, empty for no limit.</summary>
+    [RegularExpression(PgmWordings.Duration)]
     public string Duration { get; init; } = "";
 
     /// <summary>What decides the match when the time runs out (<see cref="TimeResults"/>).</summary>
@@ -892,6 +893,7 @@ public sealed record TimeLimitIntent
 public sealed record RespawnIntent
 {
     /// <summary>The least wait after death, as PGM writes a duration; empty for PGM's two seconds.</summary>
+    [RegularExpression(PgmWordings.Duration)]
     public string Delay { get; init; } = "";
 
     /// <summary>Whether the dead come back on their own once the wait is over, rather than on a click.</summary>
@@ -916,6 +918,7 @@ public sealed record FlagIntent
     public string Team { get; init; } = "";
 
     /// <summary>The banner's dye, and the flag's colour; null for its team's colour, or white.</summary>
+    [WordSet(typeof(WoolColors), nameof(WoolColors.Spellings), AnyCase = true)]
     public string? Color { get; init; }
 
     /// <summary>The places it stands at, the first where it starts. At least one, and every one walkable to.</summary>
@@ -935,8 +938,8 @@ public sealed record FlagIntent
     /// this above ten.</summary>
     public int CarrierHearts { get; init; } = ObjectiveDefaults.FlagCarrierHearts;
 
-    /// <summary>How long it lies where it was dropped before it goes home, as PGM writes a duration; null for
-    /// <see cref="ObjectiveDefaults.FlagRecoverTime"/> on a team's flag and PGM's 30 seconds on nobody's.</summary>
+    /// <summary>How long a dropped flag lies before it goes home, as a PGM duration, null for the default.</summary>
+    [RegularExpression(PgmWordings.Duration)]
     public string? RecoverTime { get; init; }
 
     /// <summary>On a team's flag, the blocks its team brings another team's flag into to capture it, inclusive;
@@ -1113,7 +1116,8 @@ public sealed record ShopCategoryIntent
 /// <param name="Color">The chat colour the price is drawn in, as a colour <b>name</b>. Empty takes PGM's
 /// gold, which is what 581 of the corpus's 907 icons leave it at.</param>
 [method: JsonConstructor]
-public readonly record struct ShopPaymentIntent(int Price, string Currency, string Color = "");
+public readonly record struct ShopPaymentIntent(int Price, string Currency,
+    [property: WordSet(typeof(ChatColorWords), nameof(ChatColorWords.Spellings), AnyCase = true)] string Color = "");
 
 /// <summary>
 /// One thing to buy: the stack, what it costs, and what buying it does.
@@ -1198,7 +1202,7 @@ public sealed record StartIntent
 /// <param name="Material">The block or item name, optionally <c>:data</c>. Required.</param>
 /// <param name="Amount">How many of it lands per drop.</param>
 [method: JsonConstructor]
-public readonly record struct SpawnerDrop(string Material, int Amount = 1);
+public readonly record struct SpawnerDrop([property: RegularExpression(PgmWordings.Material)] string Material, int Amount = 1);
 
 /// <summary>
 /// A generator: a place that drops items on a clock while somebody is near enough to collect them, and the
@@ -1230,6 +1234,7 @@ public sealed record SpawnerIntent
     public int Protect { get; init; } = TypicalProtection;
 
     /// <summary>How long between drops, as a PGM duration (<c>30s</c>, <c>1m</c>).</summary>
+    [RegularExpression(PgmWordings.Duration)]
     public string Delay { get; init; } = MedianDelay;
 
     /// <summary>How many of its drops may lie uncollected at once — what stops an unattended generator
@@ -1279,7 +1284,8 @@ public sealed record SpawnerIntent
 /// <param name="Material">What every opted-in goal becomes: a block name, optionally <c>:data</c>.</param>
 /// <param name="Name">The name on the boss bar and announcement; empty for PGM's own.</param>
 [method: JsonConstructor]
-public readonly record struct ModeIntent(string After, string Material, string Name = "");
+public readonly record struct ModeIntent([property: RegularExpression(PgmWordings.Duration)] string After,
+    [property: RegularExpression(PgmWordings.Material)] string Material, string Name = "");
 
 /// <summary>
 /// The ladder a destroy map takes when it states none of its own — the corpus's modal answer, measured over

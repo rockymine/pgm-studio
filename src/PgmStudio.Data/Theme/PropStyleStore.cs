@@ -13,7 +13,7 @@ public sealed class PropStyleStore(PgmDb db)
         => db.TreeStyles.OrderByDescending(r => r.Id).ToListAsync(ct);
 
     public Task<TreeStyleRow?> GetTreeAsync(long id, CancellationToken ct = default)
-        => db.TreeStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
+        => Stored.Row(db.TreeStyles.FirstOrDefaultAsync(r => r.Id == id, ct), "tree style");
 
     public Task<long> CreateTreeAsync(TreeStyleRow tree, CancellationToken ct = default) => db.InsertMadeAsync(tree, ct);
 
@@ -40,7 +40,7 @@ public sealed class PropStyleStore(PgmDb db)
         => db.BoulderStyles.OrderByDescending(r => r.Id).ToListAsync(ct);
 
     public Task<BoulderStyleRow?> GetBoulderAsync(long id, CancellationToken ct = default)
-        => db.BoulderStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
+        => Stored.Row(db.BoulderStyles.FirstOrDefaultAsync(r => r.Id == id, ct), "boulder style");
 
     public Task<long> CreateBoulderAsync(BoulderStyleRow boulder, CancellationToken ct = default) => db.InsertMadeAsync(boulder, ct);
 

@@ -63,7 +63,6 @@ public sealed class PreviewEndpointTests
     [Test]
     [Arguments("""{"styles":{"s":{"kind":"boulder"}},"dressing":{"props":[{"kind":"boulder","id":"a","x":0,"z":0,"style":"s"}]}}""")]
     [Arguments("""{"dressing":{"styles":{"s":{"kind":"boulder"}},"props":[{"kind":"boulder","id":"a","x":0,"z":0,"style":"t"}]}}""")]
-    [Arguments("""{"dressing":{"props":[{"kind":"recipe","id":"a","x":0,"z":0,"style":{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[0,0,0,1,0]]}]}}]}}""")]
     public async Task A_recipe_that_is_not_in_the_documents_styles_is_refused_by_name(string body)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -73,6 +72,18 @@ public sealed class PreviewEndpointTests
 
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity).Because(text);
         await Assert.That(text).Contains("DR-DOC");
+    }
+
+    [Test]
+    public async Task A_placement_stating_a_recipe_where_a_name_goes_is_refused_at_its_field()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var answer = await PreviewAsync(client, """{"dressing":{"props":[{"kind":"recipe","id":"a","x":0,"z":0,"style":{"kind":"recipe","label":"object"}}]}}""");
+        var text = await answer.Content.ReadAsStringAsync();
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(text);
+        await Assert.That(text).Contains("dressing.props[0].style");
     }
 
     [Test]

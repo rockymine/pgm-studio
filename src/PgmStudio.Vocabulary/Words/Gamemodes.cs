@@ -26,6 +26,9 @@ public static class Gamemodes
         "skywars", "sg",
     };
 
+    /// <summary>Every id PGM knows.</summary>
+    public static readonly string[] All = [.. KnownIds];
+
     public static bool IsKnownId(string id) => KnownIds.Contains(id);
 
     /// <summary>

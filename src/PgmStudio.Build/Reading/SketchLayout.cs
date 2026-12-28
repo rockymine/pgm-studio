@@ -193,6 +193,7 @@ public sealed class SketchLayer
     public string? Piece { get; set; }
 
     /// <summary><c>ground</c> takes every layer of its piece down onto the ground; absent, floors are absolute heights.</summary>
+    [WordSet(typeof(LayerSeats))]
     [JsonPropertyName("seat")]   public string? Seat { get; set; }
 
     /// <summary>The rock hanging under this layer's ground; absent, every column is the slab its shapes state.</summary>
@@ -208,7 +209,7 @@ public sealed class SketchLayer
     [JsonIgnore] public bool SeatsOnGround => string.Equals(Seat, GroundSeat, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The word <see cref="Seat"/> takes.</summary>
-    public const string GroundSeat = "ground";
+    public const string GroundSeat = LayerSeats.Ground;
 
     /// <summary>The shapes drawn on it, and the groups they group into.</summary>
     [JsonPropertyName("layout")] public SketchShapes? Layout { get; set; }
@@ -460,11 +461,8 @@ public sealed class SketchShape : StatedOutline
     /// author rather than given by whatever wrote the layout. Never set by the compiler.</summary>
     [JsonPropertyName("height_authored")] public bool? HeightAuthored { get; set; }
 
-    /// <summary>Which sides of a structural room its doors stand on (<c>-z</c>, <c>+z</c>, <c>-x</c>,
-    /// <c>+x</c>) — one for a spawn, one or more for a wool room, whose entries are every land seam and
-    /// frontline edge the room presents. A room is a level rectangle and can never slope, so this says nothing
-    /// about the room; it says which ground the room has to be level <em>with</em>, which is the ground a
-    /// player crosses on the way in or out.</summary>
+    /// <summary>The sides a structural room's doors stand on, whose ground the room must be level with.</summary>
+    [WordSet(typeof(EdgeWords))]
     [JsonPropertyName("doors")] public string[]? Doors { get; set; }
 
     // Terrain-paint theme override: the id (into SketchLayout.Themes) of the theme this
@@ -512,6 +510,7 @@ public sealed class SketchEntry
     public int? Place { get; set; }
 
     /// <summary>The form of the cheek walls beside a flight, one of <see cref="Lay.Enclosure.CheekForms"/>.</summary>
+    [WordSet(typeof(Lay.Enclosure), nameof(Lay.Enclosure.CheekForms))]
     [JsonPropertyName("cheeks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cheeks { get; set; }
 

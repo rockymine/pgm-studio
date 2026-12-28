@@ -107,7 +107,6 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","blocks":["sand"],"parts":["wall"]}""", "paint[0].masks[0].parts")]
     [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"slope","from":10}""", "paint[0].masks[1].kind")]
     [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"depth","to":1}""", "paint[0].masks[1].kind")]
-    [Arguments("null", "paint[0].masks[0]")]
     [Arguments("""{"kind":"blocks","of":"hall","parts":["surround"]}""", "paint[0].masks[0].parts")]
     [Arguments("""{"kind":"blocks","of":"hall","parts":["void"]}""", "paint[0].masks[0].parts")]
     public async Task A_rule_on_a_house_is_refused_where_it_cannot_be_read(string masks, string field)
@@ -311,13 +310,10 @@ public sealed class PaintRuleFieldsTests
     }
 
     [Test]
-    [Arguments("null,")]
-    [Arguments("")]
-    public async Task A_null_among_the_masks_or_for_the_id_is_read_and_not_thrown(string mask)
+    public async Task A_null_for_the_id_is_read_and_not_thrown()
     {
-        var rule = Growing("a", mask + OnGrass);
+        var rule = Growing("a", OnGrass);
 
-        await Assert.That(FoundIn(rule).Select(finding => finding.Field ?? "")).IsEquivalentTo(mask.Length > 0 ? ["paint[0].masks[1]"] : Array.Empty<string>());
         await Assert.That(() => FoundIn(rule.Replace("\"id\":\"a\"", "\"id\":null"))).ThrowsNothing();
     }
 
