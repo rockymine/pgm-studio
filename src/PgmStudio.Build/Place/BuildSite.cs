@@ -115,7 +115,7 @@ public sealed class BuildSite
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
 
-    /// <summary>Which line keeps the plants or water <paramref name="id"/> off a column of <paramref name="ground"/>, and every line that only complains of it.</summary>
+    /// <summary>The line barring plants or water <paramref name="id"/> from a column of <paramref name="ground"/>, and each line complaining.</summary>
     public (Func<Column, int?, string?> Bars, Func<Column, int?, IReadOnlyList<string>> Warns) Barred(string kind, string id, IReadOnlyDictionary<Column, int> ground)
     {
         var lines = PlacementRules.ForCover(kind, id, Lines);
