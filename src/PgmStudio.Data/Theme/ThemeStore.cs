@@ -24,7 +24,7 @@ public sealed class ThemeStore(PgmDb db)
     public Task<StyleRow?> GetStyleAsync(long id, CancellationToken ct = default)
         => Stored.Row(db.Styles.FirstOrDefaultAsync(s => s.Id == id, ct), "library style");
 
-    /// <summary>The styles behind a set of ids, in one read — what composing a theme's bindings needs.</summary>
+    /// <summary>The styles behind a set of ids, in one read, for composing a theme's bindings.</summary>
     public async Task<List<StyleRow>> GetStylesAsync(IEnumerable<long> ids, CancellationToken ct = default)
     {
         var wanted = ids.Distinct().ToArray();

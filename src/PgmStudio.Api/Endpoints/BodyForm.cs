@@ -6,15 +6,12 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>Reads a posted JSON document against the published schema of the route it was sent to.</summary>
-/// <remarks>What is read: an empty entry (<c>null</c>), a value of the wrong kind, a word that is not on the list and a
-/// kind of a form that does not exist. A field nothing declares is left to the reader.</remarks>
 internal sealed class BodyForm
 {
     private readonly JsonObject _schemas;
     private readonly Dictionary<string, Form> _named = new(StringComparer.Ordinal);
     private readonly Lock _compiling = new();
 
-    /// <summary>The body form of each route that declares a JSON body, keyed by <see cref="Key"/>.</summary>
     private readonly Dictionary<string, Form> _routes = new(StringComparer.Ordinal);
 
     private BodyForm(JsonObject schemas) => _schemas = schemas;
@@ -39,16 +36,13 @@ internal sealed class BodyForm
     /// <summary>Whether the route declares a JSON body.</summary>
     public bool Declares(string key) => _routes.ContainsKey(key);
 
-    /// <summary>Every place where <paramref name="body"/> differs from the form of the route. A patch may take a
-    /// field away with <c>null</c>.</summary>
+    /// <summary>Every place where <paramref name="body"/> differs from the route's form; a patch may take a field away.</summary>
     public IReadOnlyList<Finding> Faults(string key, JsonElement body, bool patch)
     {
         var found = new List<Finding>();
         if (_routes.TryGetValue(key, out var form)) Walk(form, body, "", patch, Holder.Body, found);
         return found;
     }
-
-    // ----- the compiled form -----
 
     private enum Kind { Any, Object, Array, Text, Integer, Number, Flag, Union, Forms }
 
@@ -128,7 +122,6 @@ internal sealed class BodyForm
         if (schema["items"] is JsonObject items) form.Items = Compile(items);
         if (schema["additionalProperties"] is JsonObject values) form.Values = Compile(values);
 
-        // A leaf is allOf its base and its own fields; the base's choice of leaves is not the leaf's to make.
         foreach (var part in (schema["allOf"] as JsonArray)?.OfType<JsonObject>() ?? [])
         {
             var inherited = part["$ref"] is { } parent
@@ -163,8 +156,6 @@ internal sealed class BodyForm
 
     private static bool Flag(JsonObject schema, string name) => schema[name]?.GetValueKind() == JsonValueKind.True;
 
-    // ----- the walk -----
-
     private enum Holder { Body, Field, Entry }
 
     private static Form Resolve(Form form, ref bool nullable)
@@ -189,18 +180,14 @@ internal sealed class BodyForm
         var nullable = false;
         var form = Resolve(stated, ref nullable);
         names |= form.Names;
-        // A statement's `use` and `library` stand for a value its reader fills in; what is written beside them lies over
-        // that value, so it is read as a patch is.
         if (names && value.ValueKind == JsonValueKind.Object
             && value.EnumerateObject().Any(property => property.Name is StatedName.UseKey or StatedName.LibraryKey))
         {
-            // Where a list or a word stands, the name is all there is to say.
             if (!Matches(form, value)) return;
             patch = true;
         }
         if (value.ValueKind == JsonValueKind.Null)
         {
-            // A body of literal null is a statement some routes make; the route's reader judges it.
             if (holder == Holder.Body && path.Length == 0) return;
             if (nullable || holder == Holder.Field && (patch || form.Kind == Kind.Any)) return;
             found.Add(Fault(path, holder == Holder.Entry
@@ -223,7 +210,6 @@ internal sealed class BodyForm
 
         if (form.Kind == Kind.Union)
         {
-            // The branches of the value's own kind are the ones that say what is wrong inside it.
             List<Finding>? fewest = null;
             foreach (var branch in form.Branches!.Where(branch => Matches(Resolve(branch), value)))
             {
@@ -286,7 +272,6 @@ internal sealed class BodyForm
         }
         if (stated.ValueKind == JsonValueKind.Undefined)
         {
-            // A patch states only what it changes, so it may name no kind; a base that is a form itself needs none.
             if (patch) Walk(AnyLeaf(form), value, path, patch, Holder.Body, found, names);
             else if (form.Abstract) found.Add(Fault(at, $"{Said(at)} is not stated; it takes {OneOf(form.Mapping!.Keys)}"));
             else Walk(new Form { Kind = Kind.Object, Fields = form.Fields, Values = form.Values }, value, path, patch, Holder.Body, found, names);
@@ -295,7 +280,6 @@ internal sealed class BodyForm
         found.Add(Fault(at, $"{Said(at)} is {stated.GetRawText()}; it takes {OneOf(form.Mapping!.Keys)}"));
     }
 
-    /// <summary>Every field any leaf has, each taking what any leaf declaring it takes.</summary>
     private static Form AnyLeaf(Form form)
     {
         var merged = new Form { Kind = Kind.Object, Fields = new(form.Fields, StringComparer.OrdinalIgnoreCase) };

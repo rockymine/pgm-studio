@@ -244,16 +244,13 @@ public readonly record struct WallStructure(
         Corners().SequenceEqual(other.Corners()) || Corners().SequenceEqual(other.Corners().Reverse());
 }
 
-/// <summary>A defence chest standing on the ground at one block, fronting <see cref="Facing"/>: the supply an
-/// approach wall's attackers or defenders take building blocks from (ST4).</summary>
-/// <param name="X">The block it stands in, east–west.</param>
-/// <param name="Z">That block, north–south.</param>
-/// <param name="Facing">The way its lid opens toward, as an edge word (<c>north</c>, <c>south</c>, <c>west</c>,
-/// <c>east</c>).</param>
+/// <summary>A defence chest on the ground at one block, the supply of building blocks at an approach wall (ST4).</summary>
+/// <param name="X">The block it stands in, east to west.</param>
+/// <param name="Z">That block, north to south.</param>
+/// <param name="Facing">The edge word its lid opens toward.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
-/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
-/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+/// <param name="Layer">The layer it stands on, <c>enclosure &lt;id&gt;</c> for a hall.</param>
 [method: JsonConstructor]
 public readonly record struct ChestMarker(int X, int Z, [property: WordSet(typeof(EdgeWords))] string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
 
@@ -492,7 +489,7 @@ public sealed record WoolIntent
 
     /// <summary>The team that defends this wool, by id.</summary>
     public string Owner { get; init; } = "";
-    /// <summary>Dye colour (slug, e.g. <c>light_blue</c>). Empty → defaults to the owner team's colour.</summary>
+    /// <summary>Dye colour as a slug such as <c>light_blue</c>, the owner team's colour where empty.</summary>
     [WordSet(typeof(WoolColors), nameof(WoolColors.Spellings), AnyCase = true)]
     public string Color { get; init; } = "";
     /// <summary>The region the wool room owns and stands on, as rings unioned; empty until it is drawn.</summary>
@@ -871,8 +868,7 @@ public sealed record ControlPointIntent
     /// <summary>What holding it pays its owner, per second.</summary>
     public double Points { get; init; } = ObjectiveDefaults.ControlPointPoints;
 
-    /// <summary>How long a team must hold it alone to take it, as a PGM duration. A touch point is taken in
-    /// <see cref="ObjectiveDefaults.TouchCaptureTime"/> whatever this says.</summary>
+    /// <summary>How long a team holds it alone to take it, as a PGM duration; unused by a touch point.</summary>
     [RegularExpression(PgmWordings.Duration)]
     public string CaptureTime { get; init; } = ObjectiveDefaults.ControlPointCaptureTime;
 
@@ -884,8 +880,7 @@ public sealed record ControlPointIntent
 /// <summary>How long a match runs, and what decides it when the clock runs out (<c>docs/pgm/match.md</c>).</summary>
 public sealed record TimeLimitIntent
 {
-    /// <summary>How long the match runs, as PGM writes a duration: <c>10m</c>, <c>8m30s</c>. Empty states no
-    /// time limit.</summary>
+    /// <summary>The match length as a PGM duration such as <c>8m30s</c>, empty for no limit.</summary>
     [RegularExpression(PgmWordings.Duration)]
     public string Duration { get; init; } = "";
 
@@ -943,8 +938,7 @@ public sealed record FlagIntent
     /// this above ten.</summary>
     public int CarrierHearts { get; init; } = ObjectiveDefaults.FlagCarrierHearts;
 
-    /// <summary>How long it lies where it was dropped before it goes home, as PGM writes a duration; null for
-    /// <see cref="ObjectiveDefaults.FlagRecoverTime"/> on a team's flag and PGM's 30 seconds on nobody's.</summary>
+    /// <summary>How long a dropped flag lies before it goes home, as a PGM duration, null for the default.</summary>
     [RegularExpression(PgmWordings.Duration)]
     public string? RecoverTime { get; init; }
 

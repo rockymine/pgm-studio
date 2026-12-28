@@ -195,6 +195,15 @@ schema at `/api/openapi/v1.json` carries them.
 **Every failure under `/api` answers this envelope.** `Refusals` writes all of them, the binder's included: a
 request that will not read answers `RQ1` per field, named as the wire spells it. A caller writes one parser.
 
+**A JSON body is read against the form its route publishes, before any reader meets it.** An empty entry, a value
+of the wrong kind, a word that is not on the list and a kind of a form that does not exist each answer 400 `RQ1`, with
+the place in `field` and what the field takes in the message. `BodyForm` reads the forms from the API document. A field
+the document does not declare goes to the route's reader. A `PATCH` may take a field away with `null`, and an empty
+text in a field of words counts as not stated.
+
+**A stored document with an empty entry answers 422 `RQ6`.** The store checks layouts, intents and library rows as it
+hands them out.
+
 **A request no route takes answers it too.** `UnroutedRequest` answers 404 for a path the studio does not have, 405 with
 the verbs the path takes in `Allow`, and 415 for a content type the route does not read.
 

@@ -461,11 +461,7 @@ public sealed class SketchShape : StatedOutline
     /// author rather than given by whatever wrote the layout. Never set by the compiler.</summary>
     [JsonPropertyName("height_authored")] public bool? HeightAuthored { get; set; }
 
-    /// <summary>Which sides of a structural room its doors stand on (<c>north</c>, <c>south</c>, <c>west</c>,
-    /// <c>east</c>) — one for a spawn, one or more for a wool room, whose entries are every land seam and
-    /// frontline edge the room presents. A room is a level rectangle and can never slope, so this says nothing
-    /// about the room; it says which ground the room has to be level <em>with</em>, which is the ground a
-    /// player crosses on the way in or out.</summary>
+    /// <summary>The sides a structural room's doors stand on, whose ground the room must be level with.</summary>
     [WordSet(typeof(EdgeWords))]
     [JsonPropertyName("doors")] public string[]? Doors { get; set; }
 

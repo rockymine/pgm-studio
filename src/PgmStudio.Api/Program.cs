@@ -355,7 +355,6 @@ app.UseAuthentication();
 app.Use(PgmStudio.Api.Access.Callers.HideAgentMapsAsync);
 app.UseAuthorization();
 app.Use(PgmStudio.Api.Access.Callers.StampWritesAsync);
-// A body that differs from the form of its route is refused here, so no reader behind it meets one.
 app.Use(PgmStudio.Api.Endpoints.StatedForm.RefuseAsync);
 app.Use(PgmStudio.Api.Services.BuildQueue.QueueAsync);
 

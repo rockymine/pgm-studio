@@ -60,7 +60,6 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(MetaIntent), nameof(MetaIntent.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 
-        // An author of a map is a record or a name; a placement may state its recipe inline, which the reader names.
         new(typeof(MapMetadataRequest), nameof(MapMetadataRequest.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)], Null: true),
         new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string), typeof(HouseStyle)]),
         new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string), typeof(List<PaintRuleJson>)], Null: true),
@@ -116,7 +115,6 @@ internal sealed class CarriedShapes : ISchemaProcessor
         // The processors also see every schema that only points at a type already generated; the fields are
         // on the one it points at.
         if (context.Schema.HasReference) return;
-        // An unset stamp is written with no kind and no unit.
         if (context.ContextualType.Type == typeof(PieceId))
             foreach (var name in (string[])["kind", "unit"])
                 if (context.Schema.Properties.TryGetValue(name, out var unset)) unset.IsNullableRaw = true;

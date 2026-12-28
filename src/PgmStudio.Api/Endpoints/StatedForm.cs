@@ -47,7 +47,6 @@ internal static class StatedForm
         await Refusals.WriteAsync(http, 400, Refusals.Unbound, faults, http.RequestAborted);
     }
 
-    /// <summary>What a body that reads as JSON gets wrong; a body that does not is left to the route's reader.</summary>
     private static IReadOnlyList<Finding> Read(BodyForm forms, string key, ReadOnlyMemory<byte> body, bool patch)
     {
         try
