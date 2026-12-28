@@ -241,7 +241,8 @@ without masks lets the boulder stand. A boulder on a stated height is not asked.
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
 kind, a use, the id of a prop or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
 row, a line without masks exempts (`piece held` and `piece meets by face` among them, for what floats on purpose), and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
-the match is played on cannot be replaced. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
+the match is played on cannot be replaced. `verdict` is `decline` or `complaint`, `decline` if absent: a line that only
+complains lets the thing stand and says what failed. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
@@ -249,7 +250,7 @@ id, a drawn thing's id or a style.
 
 **A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
 of it, and the masks are then asked at the place of each of those blocks. `share` is how many of them must pass, 1 if
-absent, and `verdict` is `decline` or `complaint`. A mask `of` `other pieces` or `ground` with `not` says how much of the
+absent. A mask `of` `other pieces` or `ground` with `not` says how much of the
 part may be lost. Those masks make the same judgements as the studio's rules on a lost crown, trunk, foot or block, before
 the thing is laid and on the finished map, so a line with their `id` takes their place. Any other mask is counted when the
 thing is placed, and the finding says how many blocks passed.

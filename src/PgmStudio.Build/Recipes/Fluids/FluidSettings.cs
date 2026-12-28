@@ -27,4 +27,7 @@ public sealed record FluidSettings(IReadOnlyList<FluidColumn> Columns, BlockStat
 {
     /// <summary>The blocks under the fluid that lose their grass.</summary>
     public IReadOnlyList<LaidBlock> Bared { get; init; } = [];
+
+    /// <summary>The map columns of its bed that it fills where a line that only complains does not hold.</summary>
+    public IReadOnlyList<(Column Cell, string Line)> Warned { get; init; } = [];
 }

@@ -23,7 +23,8 @@ public sealed class FluidSite
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
-    private readonly Func<Column, int?, string?> lines;
+    private readonly (Func<Column, int?, string?> Bars, Func<Column, int?, string?> Warns) lines;
+    private readonly List<(Column Cell, string Line)> warned = [];
 
     private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
     {
@@ -44,6 +45,7 @@ public sealed class FluidSite
         return new FluidSettings([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], fluid.FluidBlock, [], dry)
         {
             Bared = [.. here.Bared(columns, here.carry.ToMap, drawn.ToLocal)],
+            Warned = here.warned,
         };
     }
 
@@ -80,10 +82,14 @@ public sealed class FluidSite
         {
             if (over is not { } top) continue;
             var (level, map) = (line(at), carry.ToMap(at));
-            var barring = lines(map, null);
+            var barring = lines.Bars(map, null);
             var kept = barring is not null;
             if (kept && !Pours(map, top, level)) dry.Add((map, barring!));
-            else columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
+            else
+            {
+                if (lines.Warns(map, null) is { } said) warned.Add((map, said));
+                columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
+            }
         }
         return (columns, dry);
     }

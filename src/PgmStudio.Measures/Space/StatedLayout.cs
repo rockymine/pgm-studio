@@ -51,7 +51,7 @@ public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks)
 /// <param name="Name">The line's id.</param>
 /// <param name="Against">What it is measured to.</param>
 /// <param name="Least">The fewest blocks.</param>
-public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least);
+public sealed record StatedDistance(PieceId Piece, string Name, Other Against, int Least, bool Declines = true);
 
 /// <summary>What a line of the map lets a piece lose of a part.</summary>
 /// <param name="Piece">The piece asked.</param>

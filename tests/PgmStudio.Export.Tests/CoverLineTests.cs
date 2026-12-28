@@ -44,6 +44,17 @@ public sealed class CoverLineTests
     }
 
     [Test]
+    public async Task A_line_that_only_complains_lets_grass_grow_and_says_so()
+    {
+        var free = Built(Map);
+        var warned = Built(With(Verge.TrimEnd('}') + ",\"verdict\":\"complaint\"}"));
+
+        await Assert.That(Planted(warned, _ => true)).IsEqualTo(Planted(free, _ => true));
+        var said = warned.Dressing.Declines.Single(finding => finding.Name == "bare verge");
+        await Assert.That(said.Severity).IsEqualTo(Severity.Complaint);
+    }
+
+    [Test]
     public async Task A_line_without_masks_lets_grass_onto_kept_ground_only_where_the_studio_line_may_be_replaced()
     {
         var built = Built(With("""{"id":"prop off kept clear","for":["flora"]}"""));

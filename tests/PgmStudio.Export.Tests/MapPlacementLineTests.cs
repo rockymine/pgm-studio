@@ -97,6 +97,25 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    [Arguments("low ground only")]
+    [Arguments("wide of the path")]
+    public async Task A_line_that_only_complains_speaks_and_the_thing_stands(string id)
+    {
+        var line = (id == "low ground only" ? Low : OffPath.Replace("\"elm\"", "\"oak\"")).TrimEnd('}') + ",\"verdict\":\"complaint\"}";
+        var map = With(Tree("oak", 6, 8), line);
+        var built = Built(map);
+        var projected = ProjectedLayout.Of(Without(map), new MapIntent());
+        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "oak", null, null, null)!;
+        var answer = PlacementQuestion.Ask(BuiltWorlds.Of(projected, new MapIntent(), pastRefusals: true), projected, thing);
+
+        await Assert.That(Refusal(built)).IsNull();
+        await Assert.That(built.Provenance.Pieces.Any(piece => piece.Id.Kind == PieceKinds.Tree)).IsTrue();
+        await Assert.That(built.Dressing.Declines.Where(finding => finding.Name == id).Select(finding => finding.Severity)).Contains(Severity.Complaint);
+        await Assert.That(answer.Lines.Single(said => said.Rule == id).Declines).IsFalse();
+        await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_line_a_map_may_not_replace_leaves_the_studio_line_counting()
     {
         var counting = PlacementRules.For(PieceKinds.Tree, null, "t", "oak",
@@ -118,7 +137,6 @@ public sealed class MapPlacementLineTests
     [Arguments("""{"id":"mine","for":["tree"],"parts":["root"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].parts")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9},{"kind":"height","from":2}],"share":0.5}""", "dressing.placement[0].share")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9}],"verdict":"maybe"}""", "dressing.placement[0].verdict")]
-    [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"height","to":9}],"verdict":"complaint"}""", "dressing.placement[0].verdict")]
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].masks")]
     [Arguments("""{"id":"mine","for":["flora"],"parts":["whole"],"masks":[{"kind":"height","to":9}]}""", "dressing.placement[0].parts")]
     public async Task A_line_that_states_what_no_field_takes_is_refused_by_name(string line, string field)

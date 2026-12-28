@@ -115,18 +115,20 @@ public static class Questions
         foreach (var (piece, foot, ground, courses) in standing)
         {
             masks ??= new AskedMasks(aloft ? counting.Aloft : counting.Masked, ground, site.Around);
-            if (Masked(masks, piece, foot, ground, courses) is { } stopped
+            var (columns, from, to, raised) = Under(piece, foot, ground, courses);
+            remarks.AddRange(masks.Complaints(columns, piece.Id, from, to, raised).Where(said => !remarks.Any(before => before.Key == said.Key && before.SubjectIds.SequenceEqual(said.SubjectIds))));
+            if (masks.Declines(columns, piece.Id, from, to, raised) is { } stopped
                 && (stopped.Rule == DressingRules.PlacementLine || TurnsAway(stopped, remarks, out _))) return stopped;
         }
         return null;
     }
 
-    private static Finding? Masked(AskedMasks masks, Piece piece, IEnumerable<Column> foot, IReadOnlyDictionary<Column, int> ground, IEnumerable<int> courses)
+    private static (IReadOnlyList<Column> Columns, int From, int To, bool Raised) Under(Piece piece, IEnumerable<Column> foot, IReadOnlyDictionary<Column, int> ground, IEnumerable<int> courses)
     {
         var columns = foot.ToList();
         var raised = piece.Settings is IStatedHeight { Height.Raised: true };
         var from = raised ? courses.DefaultIfEmpty(0).Min() : columns.Select(cell => ground.GetValueOrDefault(cell)).DefaultIfEmpty(0).Min();
-        return masks.Declines(columns, piece.Id, from, courses.DefaultIfEmpty(from).Max(), raised);
+        return (columns, from, courses.DefaultIfEmpty(from).Max(), raised);
     }
 
     private static bool KeepsItsBlocks(Placing asked)
