@@ -14,6 +14,7 @@ public static class HouseStyleValidation
     /// <summary>Every fault its own sizes and parts can name.</summary>
     public static Findings Check(HouseStyle style)
     {
+        if (FieldCheck.Of(HouseStyleFields.Sizes, style) is { Refuses: true } sizes) return sizes;
         List<Finding> findings = [.. CheckRoofForm(style.Roof.Form, "roof.form")];
         if (style.Porch is { } porch) findings.AddRange(CheckRoofForm(porch.Roof, "porch.roof"));
         findings.AddRange(DoorHeight(style.Doorway));

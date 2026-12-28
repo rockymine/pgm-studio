@@ -21,7 +21,7 @@ public static class HouseSplit
 
     private sealed record Coat(List<string> Parts, int? From, int? To, string? Only, JsonNode Material);
 
-    private sealed record Level(int Floor, int Clear, bool Topmost, JsonObject Wall, JsonNode? Post, JsonNode? Head, JsonObject Windows, JsonNode? Surface, JsonNode? Deck, JsonObject? Bays)
+    private sealed record Level(int Floor, int Clear, bool Topmost, JsonObject Wall, JsonNode? Post, JsonNode? Head, JsonObject Windows, JsonObject? Surface, JsonNode? Deck, JsonObject? Bays)
     {
         public int Courses => Clear + (Topmost && Head is null ? 0 : 1);
 
@@ -54,7 +54,7 @@ public static class HouseSplit
     {
         var (wall, foundation) = (Part(style["wall"], Solid(5, 1), 5), style["foundation"] as JsonObject);
         var (post, head) = (style.ContainsKey("post") ? style["post"] : Solid(Blocks.Log, 0), style["head"]);
-        var (windows, surface, deck) = (Object(style["windows"]), foundation?["surface"], Course(Plate(style), 0));
+        var (windows, surface, deck) = (Object(style["windows"]), foundation?["surface"] as JsonObject, Course(Plate(style), 0));
         var stated = (style["storeys"] as JsonArray ?? []).Select(Object).ToList();
         if (stated.Count == 0) stated.Add(new JsonObject { ["clear"] = Number(wall["extent"], 1) });
 
@@ -63,7 +63,7 @@ public static class HouseSplit
         {
             var level = new Level(floor, Math.Max(3, Number(storey["clear"], 3)), at == stated.Count - 1,
                 storey["wall"] is JsonObject own ? Part(own, Solid(5, 1), 5) : wall, storey["post"] ?? post, storey["head"] ?? head,
-                storey["windows"] as JsonObject ?? windows, at == 0 ? surface : storey["surface"] ?? surface, at == 0 ? deck : storey["deck"] ?? deck,
+                storey["windows"] as JsonObject ?? windows, at == 0 ? surface : storey["surface"] as JsonObject ?? surface, at == 0 ? deck : storey["deck"] ?? deck,
                 storey["bays"] as JsonObject);
             levels.Add(level);
             floor += level.Courses;
@@ -130,7 +130,7 @@ public static class HouseSplit
             var behind = Course(wall, Math.Max(1, Number(windows["sill"], 2)) - 1);
             if (!Lays(behind, host, Number(windows["hostData"], 0))) form = "none";
             else if (Word(behind, "kind") == "wallRun" && behind["runs"] is JsonArray runs)
-                spacing = Math.Max(spacing, 2 * runs.Sum(run => Number(run?["length"], 1)) - width);
+                spacing = Math.Max(spacing, 2 * runs.Sum(run => Number(Object(run)["length"], 1)) - width);
         }
         return new JsonObject { ["form"] = form, ["sill"] = Number(windows["sill"], 2), ["width"] = width, ["height"] = Number(windows["height"], 2), ["spacing"] = spacing };
     }
@@ -372,7 +372,7 @@ public static class HouseSplit
 
     private static (JsonNode? Material, int Into) At(JsonNode? stack, int step)
     {
-        List<(JsonNode? Material, int Thickness)> bands = [.. (stack?["bands"] as JsonArray ?? []).Select(band => (band?["material"], Number(band?["thickness"], 1)))];
+        List<(JsonNode? Material, int Thickness)> bands = [.. (Object(stack)["bands"] as JsonArray ?? []).Select(Object).Select(band => (band["material"], Number(band["thickness"], 1)))];
         var (ending, remaining) = (stack is null ? "hold" : Word(stack, "ending") ?? "hold", Math.Max(0, step));
         if (ending == "cycle" && bands.Sum(band => Math.Max(0, band.Thickness)) is > 0 and var span) remaining %= span;
         foreach (var (material, thickness) in bands)

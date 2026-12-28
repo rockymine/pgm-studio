@@ -107,6 +107,8 @@ public sealed class HousesAreAFormAndAPaintMigrationTests
     [Arguments("{}")]
     [Arguments("""{"wall":null,"roof":null,"storeys":null,"windows":null,"doorway":null}""")]
     [Arguments("""{"wall":"brick","roof":4,"storeys":[null,"one"],"foundation":[],"porch":7,"paint":"red"}""")]
+    [Arguments("""{"wall":{"stack":4,"extent":3},"foundation":{"surface":7},"storeys":[{"surface":2}]}""")]
+    [Arguments("""{"wall":{"stack":{"bands":["brick",3]}}}""")]
     [Arguments("""{"wall":{"stack":{"bands":[null,{"thickness":2.5}]},"extent":2.5},"beams":{"block":null}}""")]
     public async Task A_style_with_parts_missing_or_unreadable_still_becomes_a_form(string style)
     {

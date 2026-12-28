@@ -50,6 +50,14 @@ public sealed class HousePaintCheckTests
     }
 
     [Test]
+    public async Task Beam_ends_left_in_oak_are_held_to_the_wall_they_come_out_of()
+    {
+        var found = Said(HouseStyleRules.BeamsWithoutTimber, TwoStoreys, LaidHouse.Paint(Masonry, StampParts.Wall));
+
+        await Assert.That(found.Select(finding => finding.Field ?? "")).IsEquivalentTo(["paint[0].material"]);
+    }
+
+    [Test]
     public async Task A_head_course_in_a_laid_log_is_the_timber_of_the_beam_ends()
     {
         var headed = TwoStoreys with { Storeys = [.. TwoStoreys.Storeys.Select(storey => storey with { Head = true })] };

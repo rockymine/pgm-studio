@@ -39,40 +39,40 @@ public static class HousePaintCheck
             var post = storey.Posts ? On(paint, StampParts.Post, floor + 1) : null;
             if (level == 0 && walls[0] is { Material: LaidLogMaterial } foot)
                 findings.Add(Said(HouseStyleRules.LogAtTheFoot, $"the ground storey of the house has a laid log of {foot.Said} as its first course", foot));
-            if (post is { IsPost: true } && walls.OfType<Coat>().FirstOrDefault(wall => ChecksIn(wall.Material, post.Block!.Value)) is { } checkered)
+            if (post is { IsPost: true } && walls.FirstOrDefault(wall => ChecksIn(wall.Material, post.Block!.Value)) is { } checkered)
                 findings.Add(Said(HouseStyleRules.CheckerInPostWood, $"storey {level} of the house has a wall checkered in {post.Said} log, the same log as its corner posts", checkered));
             if (style.Beams > 0 && level < last) findings.AddRange(Beams(level, On(paint, StampParts.Beam, floor + walls.Count), post, walls[^1]));
             if (level > 0 && On(paint, StampParts.Floor, floor) is { Block.Id: Blocks.Air } bare)
                 findings.Add(Said(HouseStyleRules.FloorlessStorey, $"storey {level} of the house has air for its floor", bare));
-            findings.AddRange(new[] { StampParts.Floor, StampParts.Border, StampParts.Inlay }.Select(part => On(paint, part, floor)).OfType<Coat>()
+            findings.AddRange(new[] { StampParts.Floor, StampParts.Border, StampParts.Inlay }.Select(part => On(paint, part, floor))
                 .Where(coat => Materials.Within(coat.Material).Any(IsDirtAndCobble)).DistinctBy(coat => coat.Field)
                 .Select(coat => Said(HouseStyleRules.DirtAndCobbleFloor, $"the floor of storey {level} of the house is a checker of a dirt block and cobblestone", coat)));
         }
         if (style.Roof.Form is not (RoofForm.Hip or RoofForm.Flat)
-            && On(paint, StampParts.Gable, style.WallCourses + 1) is { Block: { } face } gable && On(paint, StampParts.Verge, style.WallCourses + 1)?.Block == face)
+            && On(paint, StampParts.Gable, style.WallCourses + 1) is { Block: { } face } gable && On(paint, StampParts.Verge, style.WallCourses + 1).Block == face)
             findings.Add(Said(HouseStyleRules.GableAsVerge, $"the gable of the house is {gable.Said}, the same block as its verge", gable));
         return findings;
     }
 
-    private static IEnumerable<Finding> Beams(int level, Coat? beam, Coat? post, Coat? seam)
+    private static IEnumerable<Finding> Beams(int level, Coat beam, Coat? post, Coat seam)
     {
-        if (beam is null) yield break;
-        if (seam is null or { Material: not LaidLogMaterial })
-            yield return Said(HouseStyleRules.BeamsWithoutTimber, $"storey {level} of the house has beam ends of {beam.Said} on a top course that is {seam?.Said ?? "bare"}, not a laid log", seam ?? beam);
+        if (seam.Material is not LaidLogMaterial)
+            yield return Said(HouseStyleRules.BeamsWithoutTimber, $"storey {level} of the house has beam ends of {beam.Said} on a top course that is {seam.Said}, not a laid log", seam);
         if (post is { IsPost: false })
             yield return Said(HouseStyleRules.BeamsWithoutPosts, $"storey {level} of the house has beam ends of {beam.Said} on corners that are {post.Said}, not log posts", post);
-        foreach (var timber in new[] { post is { IsPost: true } ? post : null, seam is { Material: LaidLogMaterial } ? seam : null }.OfType<Coat>().Where(timber => timber.Said != beam.Said))
+        foreach (var timber in new[] { post is { IsPost: true } ? post : null, seam.Material is LaidLogMaterial ? seam : null }.OfType<Coat>().Where(timber => timber.Said != beam.Said))
             yield return Said(HouseStyleRules.PartMaterial, $"the beams of the house are {beam.Said} and storey {level} has a frame of {timber.Said}, a different material", timber);
     }
 
     private static Finding Said(string rule, string message, Coat coat) => new(rule, message, Severity.Complaint, Field: coat.Field);
 
-    private static Coat? On(IReadOnlyList<PaintRuleJson> paint, string part, int course)
+    private static Coat On(IReadOnlyList<PaintRuleJson> paint, string part, int course)
     {
         foreach (var (at, rule) in paint.Index().Reverse())
             if (!rule.Off && rule.Material is { } material && (rule.Masks ?? []).OfType<MaskJson>().All(mask => Holds(mask, part, course)))
                 if (AtCourse(TerrainThemeJson.DeserializeMaterial(material.GetRawText()), course) is { } laid) return new Coat(laid, $"paint[{at}].material");
-        return null;
+        var oak = part is StampParts.Post or StampParts.Beam ? HouseOak.Post : HouseOak.Plank;
+        return new Coat(new SolidMaterial(oak.Id, oak.Data), "paint");
     }
 
     private static TerrainMaterial? AtCourse(TerrainMaterial? material, int course) =>

@@ -27,6 +27,28 @@ public sealed class HouseStyleValidationTests
             await Assert.That(HouseStyleValidation.Check(HouseStyle.Spawn with { Storeys = [HouseStyle.Spawn.Storeys[0] with { Windows = windows }] })).IsEmpty();
     }
 
+    [Test]
+    [Arguments("""{"storeys":[{"clear":17}]}""", "storeys[0].clear")]
+    [Arguments("""{"storeys":[{"clear":2}]}""", "storeys[0].clear")]
+    [Arguments("""{"storeys":[{"windows":{"spacing":-1}}]}""", "storeys[0].windows.spacing")]
+    [Arguments("""{"roof":{"overhang":20000}}""", "roof.overhang")]
+    [Arguments("""{"roof":{"gableWindows":{"width":9}}}""", "roof.gableWindows.width")]
+    [Arguments("""{"porch":{"depth":9}}""", "porch.depth")]
+    [Arguments("""{"doorway":{"width":0}}""", "doorway.width")]
+    [Arguments("""{"beams":-5}""", "beams")]
+    [Arguments("""{"foundation":{"depth":17}}""", "foundation.depth")]
+    public async Task A_size_beyond_its_limits_is_refused(string form, string field)
+    {
+        var findings = HouseStyleValidation.Check(HouseStyleJson.Deserialize(form));
+
+        await Assert.That(findings.Refuses).IsTrue();
+        await Assert.That(findings.Select(finding => finding.Field ?? "")).IsEquivalentTo([field]);
+    }
+
+    [Test]
+    public async Task A_door_stated_as_a_number_is_no_form() =>
+        await Assert.That(() => HouseStyleJson.Deserialize("""{"doorway":{"door":99}}""")).Throws<System.Text.Json.JsonException>();
+
     // ── a door's clear height ────────────────────────────────────────────────────────────────────────
 
     [Test]

@@ -39,6 +39,38 @@ public static class HouseStyleFields
             new WordOf(RoofForms.Offered), form => [new(form.Field, form.Part.ToString().ToLowerInvariant(), $"`{form.Field}`")]),
     ];
 
+    /// <summary>The numbers of a form.</summary>
+    public static IReadOnlyList<FieldRow<HouseStyle>> Sizes { get; } =
+    [
+        Size("storeys", "storeys", "storeys", 1, 8, style => [("storeys", style.Storeys.Count)]),
+        Size("storeys[].clear", "clear height", "blocks", Storey.LeastHeadroom, 16, OnEach(storey => storey.Clear, "clear")),
+        Size("storeys[].bays", "distance between bays", "blocks", 0, 16, OnEach(storey => storey.Bays, "bays")),
+        Size("storeys[].border", "border", "blocks", 0, 4, OnEach(storey => storey.Border, "border")),
+        Size("storeys[].inlay", "inlay", "blocks", 0, 8, OnEach(storey => storey.Inlay, "inlay")),
+        Size("windows.sill", "window sill", "courses", 1, 16, OnWindows(windows => windows.Sill, "sill")),
+        Size("windows.width", "window width", "blocks", 1, 8, OnWindows(windows => windows.Width, "width")),
+        Size("windows.height", "window height", "blocks", 1, 8, OnWindows(windows => windows.Height, "height")),
+        Size("windows.spacing", "distance between windows", "blocks", 0, 16, OnWindows(windows => windows.Spacing, "spacing")),
+        Size("roof.pitch", "pitch", "courses", 0, 4, style => [("roof.pitch", style.Roof.Pitch)]),
+        Size("roof.overhang", "overhang", "blocks", 0, 4, style => [("roof.overhang", style.Roof.Overhang)]),
+        Size("foundation.depth", "depth", "courses", 0, 16, style => [("foundation.depth", style.Foundation.Depth)]),
+        Size("porch.depth", "porch depth", "blocks", 0, 8, style => style.Porch is { } porch ? [("porch.depth", porch.Depth)] : []),
+        Size("porch.inset", "porch inset", "blocks", 0, 8, style => style.Porch is { } porch ? [("porch.inset", porch.Inset)] : []),
+        Size("beams", "beam length", "blocks", 0, 4, style => [("beams", style.Beams)]),
+        Size("doorway.width", "door width", "blocks", 1, 16, style => [("doorway.width", style.Doorway.Width)]),
+        Size("doorway.height", "door height", "blocks", 1, 16, style => [("doorway.height", style.Doorway.Height)]),
+    ];
+
+    private static FieldRow<HouseStyle> Size(string field, string noun, string unit, int least, int most, Func<HouseStyle, IEnumerable<(string Field, int? Number)>> places) =>
+        new FieldRow<HouseStyle, double?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new NumberIn(unit, least, most),
+            style => places(style).Select(place => new FieldPlace<double?>(place.Field, place.Number, "the house")));
+
+    private static Func<HouseStyle, IEnumerable<(string, int?)>> OnEach(Func<Storey, int> read, string field) =>
+        style => style.Storeys.Select((storey, level) => ($"storeys[{level}].{field}", (int?)read(storey)));
+
+    private static Func<HouseStyle, IEnumerable<(string, int?)>> OnWindows(Func<WindowStyle, int> read, string field) =>
+        style => [.. OnEach(storey => read(storey.Windows), $"windows.{field}")(style), ($"roof.gableWindows.{field}", read(style.Roof.GableWindows))];
+
     /// <summary>The name a library keeps a style under.</summary>
     public static IReadOnlyList<FieldRow<string>> Name { get; } =
     [
