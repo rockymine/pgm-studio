@@ -1089,15 +1089,7 @@ public sealed record FlagPostIntent
     public double? Yaw { get; init; }
 }
 
-/// <summary>
-/// One shop the board sells from: a menu with at least one category in it, and the keeper that opens it.
-///
-/// <para><b>It has no position, and that is deliberate.</b> Every other thing on this intent says where it
-/// goes; a shop is a catalogue rather than a place, and where it is <em>opened</em> is the keeper's answer —
-/// which the studio derives from the spawns rather than taking from the author
-/// (<see cref="ShopkeeperIntent"/>). An author who wants a keeper somewhere else has no way to say so yet,
-/// and the board on `BACKLOG.md` says which task that is.</para>
-/// </summary>
+/// <summary>One shop the board sells from: a menu of at least one category, and the keeper that opens it.</summary>
 public sealed record ShopIntent
 {
     /// <summary>The id every reference to this shop uses — a keeper's <c>shop</c>, and an

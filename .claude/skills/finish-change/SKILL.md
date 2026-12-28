@@ -27,7 +27,7 @@ Where the change adds a reading, the pull request says which existing one was lo
 ## 3. Update the document
 
 Search `docs/` for the name of whatever was changed or removed, and correct what is now false. A generation type also
-has a row in `docs/generator/vocabulary.md`. A closed task leaves `BACKLOG.md` (skill `backlog`).
+has a row in `docs/generator/vocabulary.md`.
 
 ## 4. Run the checks
 
