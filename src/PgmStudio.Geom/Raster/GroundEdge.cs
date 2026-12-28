@@ -1,15 +1,13 @@
-using PgmStudio.Geom;
+namespace PgmStudio.Geom;
 
-namespace PgmStudio.Build.Paint;
-
-/// <summary>Where a column lies by the outer edge of its ground.</summary>
-/// <param name="Arc">Its place round the edge, or -1 off it.</param>
+/// <summary>Where a column lies by the outer edge of a set of columns.</summary>
+/// <param name="Arc">Its place round the edge, clockwise, or -1 off it.</param>
 /// <param name="Turn">How sharply the edge turns there, in degrees.</param>
-/// <param name="Run">The axis the edge runs along, 0 off it.</param>
-/// <param name="Inset">Steps in from the edge, or -1 off the ground.</param>
+/// <param name="Run">The axis the edge runs along (<see cref="GridBoundary.RunAlongX"/>), 0 off it.</param>
+/// <param name="Inset">Steps in from the edge, or -1 off the columns.</param>
 public readonly record struct EdgePlace(int Arc = -1, int Turn = 0, int Run = 0, int Inset = -1)
 {
-    /// <summary>A column off the ground.</summary>
+    /// <summary>A column off the set.</summary>
     public static EdgePlace None { get; } = new(-1, 0, 0, -1);
 }
 
