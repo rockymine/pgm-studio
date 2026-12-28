@@ -113,8 +113,7 @@ public sealed class TerrainLibraryClient(HttpClient http)
     public Task<TDetail?> UpdateAsync<TDetail>(LibraryKind kind, long id, object request)
         => PutOrNull<TDetail>($"api/{kind.Route}/{id}", request);
 
-    /// <summary>Forget a row, or report the compositions that still bind it — a style, a roof, a storey and a
-    /// porch are each refused while something composes them, and the caller shows which.</summary>
+    /// <summary>Deletes a row, or answers what still binds it.</summary>
     public async Task<LibraryDelete> DeleteAsync(LibraryKind kind, long id)
     {
         HttpResponseMessage response;
@@ -126,10 +125,7 @@ public sealed class TerrainLibraryClient(HttpClient http)
         return new LibraryDelete(false, [.. refusal?.Findings.SelectMany(finding => finding.SubjectIds) ?? []]);
     }
 
-    /// <summary>The document form of a row — the painter's theme JSON, or the stamper's house JSON — which is
-    /// what a map snapshots when it binds one. Only the two kinds that <see cref="LibraryKind.Composed"/>
-    /// marks answer it, and both wrap it in a one-field envelope, so the field is taken by shape rather than
-    /// by name.</summary>
+    /// <summary>The document a map copies from a row of a <see cref="LibraryKind.Composed"/> kind.</summary>
     public async Task<string?> DocumentAsync(LibraryKind kind, long id)
     {
         var envelope = await GetOrDefault<Dictionary<string, string>>($"api/{kind.Route}/{id}/json");
@@ -140,7 +136,7 @@ public sealed class TerrainLibraryClient(HttpClient http)
     /// <summary>The doors a house may be stamped with. Served, never restated here: the authoritative list is
     /// the table the wool-room block filter is built from.</summary>
     public async Task<IReadOnlyList<DoorOptionDto>> RoomDoorsAsync()
-        => await GetOrDefault<List<DoorOptionDto>>("api/room-styles/doors") ?? [];
+        => await GetOrDefault<List<DoorOptionDto>>("api/house-styles/doors") ?? [];
 
     /// <summary>Lift a whole theme JSON into the library as one style per bucket plus a theme binding them.
     /// Returns the new theme's id, or null when the JSON was refused.</summary>

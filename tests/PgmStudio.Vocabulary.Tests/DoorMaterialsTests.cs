@@ -55,12 +55,11 @@ public sealed class DoorMaterialsTests
 
     /// <summary>A wooden door is opened by hand, so it is a leaf and the wool-room filter has nothing to permit.</summary>
     [Test]
-    public async Task The_wooden_doors_are_leaves_that_need_no_filter()
+    public async Task The_wooden_door_is_a_leaf_that_needs_no_filter()
     {
         var leaves = DoorMaterials.All.Where(choice => choice.Opens).Select(choice => choice.Material);
-        await Assert.That(leaves).IsEquivalentTo(new[] { DoorMaterial.OakDoor, DoorMaterial.SpruceDoor, DoorMaterial.DarkOakDoor });
+        await Assert.That(leaves).IsEquivalentTo(new[] { DoorMaterial.OakDoor });
         await Assert.That(DoorMaterials.Breakable.Any(choice => choice.Opens)).IsFalse();
-        await Assert.That(DoorMaterials.TryParse("spruce-door", out var spruce)).IsTrue();
-        await Assert.That(spruce).IsEqualTo(DoorMaterial.SpruceDoor);
+        await Assert.That(DoorMaterials.IsKnown("spruce-door")).IsFalse();
     }
 }

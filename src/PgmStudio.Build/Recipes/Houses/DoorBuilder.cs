@@ -21,7 +21,7 @@ public static class DoorBuilder
                 for (var step = 0; step < door.Width; step++)
                 {
                     var (at, y) = (door.Wall[door.Lo + step], house.FloorY + course);
-                    if (headed && course == height) blocks.SetOak(StampParts.Door, at, y, head.Piece(door.Wall.AlongX, step, door.Width));
+                    if (headed && course == height) blocks.Set(StampParts.Door, at, y, head.Piece(door.Wall.AlongX, step, door.Width));
                     else if (Filling(fill, door, step, course, house.Color) is { } block)
                         blocks.Set(StampParts.Door, at, y, block);
                 }

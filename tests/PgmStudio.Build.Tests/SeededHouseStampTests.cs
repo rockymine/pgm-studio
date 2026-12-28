@@ -1,14 +1,15 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Houses;
 
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// Every seeded house, stamped over one footprint, pinned block for block: a style that states none of a
-/// storey's bays, jetty, setback or eave and no chimney builds exactly the house it built before those
-/// statements existed. A deliberate change to how an existing style stamps re-records the digests here.
+/// Every seeded house in its paint, stamped over one footprint, pinned block for block. A deliberate change to
+/// how an existing one stamps re-records the digests here.
 /// </summary>
 public sealed class SeededHouseStampTests
 {
@@ -29,11 +30,11 @@ public sealed class SeededHouseStampTests
     };
 
     /// <summary>An FNV-1a digest of every block in the box a stamp can reach, position and block both.</summary>
-    internal static ulong Digest(HouseStyle style)
+    internal static ulong Digest(HouseStyle style, IReadOnlyList<PaintRuleJson> paint)
     {
         var world = new VoxelWorld();
         LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, Width, Depth)), FloorY, style,
-                           doors: [new RoomDoor(Side.North, Width / 2, 1)]);
+                           doors: [new RoomDoor(Side.North, Width / 2, 1)], paint: paint);
         var hash = 14695981039346656037UL;
         void Mix(int value)
         {
@@ -55,9 +56,9 @@ public sealed class SeededHouseStampTests
     public async Task Every_seeded_house_stamps_the_blocks_it_always_did()
     {
         var moved = SeededHouses.All
-            .Append((Name: "wool-shell", Style: HouseStyle.Wool))
-            .Append((Name: "spawn-shell", Style: HouseStyle.Spawn))
-            .Select(house => (house.Name, Digest: Digest(house.Style)))
+            .Select(house => (house.Name, Digest: Digest(house.Style, SeedFolder.HousePaint(house.Name))))
+            .Append((Name: "wool-shell", Digest: Digest(RoomShell.Wool.Style, RoomShell.Wool.Paint)))
+            .Append((Name: "spawn-shell", Digest: Digest(RoomShell.Spawn.Style, RoomShell.Spawn.Paint)))
             .Where(house => Pinned[house.Name] != house.Digest)
             .Select(house => $"{house.Name} = 0x{house.Digest:X16}UL")
             .ToList();

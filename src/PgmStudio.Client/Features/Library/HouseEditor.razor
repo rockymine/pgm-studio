@@ -1,371 +1,183 @@
 @namespace PgmStudio.Client.Features.Library
-@inherits BandEditor
+@inherits DraftEditor
+@using System.Text.Json.Nodes
 @inject TerrainLibraryClient Library
 @inject NavigationManager Nav
-
-@* One whole building, on a page of its own. A house is a stack of storeys under a roof, with a porch, a
-   doorway and the foundation it stands on; the outline is those pieces and the inspector holds the one the
-   outline has picked. The picture is the sample shell, turned in 3-D. *@
 
 <LibraryEditor Kind="LibraryKinds.Houses" Name="@draftName" NameChanged="SetName"
                Outline="Outline" Selected="@selected" OnSelect="Pick"
                Footnote="@Footnote" Note="@note">
   <Dock>
-    @* A style states nothing about the rectangle it is stamped over, and a ridge follows that rectangle, so
-       the proportion the house is judged at is the library row's: its card is drawn on the shell picked here. *@
     @foreach (var (id, width, depth) in HouseFootprints.All)
     {
-      <DockChoice Active="@(id == Footprint)" @key="id"
-                  OnClick="() => SetFootprint(id)">@width × @depth</DockChoice>
+      <DockChoice Active="@(id == footprint)" @key="id" OnClick="() => SetFootprint(id)">@width × @depth</DockChoice>
     }
   </Dock>
   <Preview>
     <TurnableView Preview="preview" />
   </Preview>
   <Fields>
-    @* No draft, no fields — a refused read nulls the draft and words the refusal into `note`, which the
-       header carries, so there is nothing for this space to draw. Branching on the draft alone is also what
-       lets every branch below dereference it.
-
-       Inside that, the one thing the header cannot say: that there is nothing here YET. A failure worded into
-       the space a load has not filled is the failure wearing the loading state's clothes, and a cold client
-       wears them for seconds on the way to a house that reads perfectly well. *@
-    @if (draft is null) { @if (note is null) { <StatusLine /> } }
-    else if (selected == ComposedPart)
+    @if (form is null) { @if (note is null) { <StatusLine /> } }
+    else if (selected == FoundationPart)
     {
-      <Section Description="Picking a saved roof, porch or storey replaces this house's own settings for that part. A clear height of 0 keeps the storey's own.">
-        <Field Label="Roof">
-          <Select Options="@Parts(roofs.Select(part => (part.Id, part.Name)))" Value="@((draft.RoofStyleId ?? 0).ToString())"
-                  Placeholder="Own roof" PlaceholderValue="0" ValueChanged="BindRoofStyle" />
+      <Section Description="A house form is its parts and their sizes, shown in oak. A house paint gives them their blocks.">
+        <Field Label="Plate depth" Unit="blocks" Help="Counted down from the floor players stand on, so a deeper plate digs into the ground.">
+          <NumberField Slim Min="0" Max="16" Value="Number(Foundation, DepthField)" ValueChanged="value => Set(Foundation, DepthField, (int)value)" />
         </Field>
-        <Field Label="Porch" Term="porch">
-          <Select Options="@Parts(porches.Select(part => (part.Id, part.Name)))" Value="@((draft.PorchStyleId ?? 0).ToString())"
-                  Placeholder="Own porch" PlaceholderValue="0" ValueChanged="BindPorchStyle" />
+        <Field Label="Footing" Term="footing">
+          <YesNo On="Flag(Foundation, FootingField)" OnSet="on => Set(Foundation, FootingField, on)" />
         </Field>
-
-        @* The stack is an order, so it is a list with the ground at the top and no ordinal to type: moving a
-           row is moving a storey. *@
-        <Field Label="StoreyCount" Term="storey">
-          <Badge Kind="dim">@(draft.Storeys.Count == 0
-            ? "Own walls" : $"{draft.Storeys.Count} set")</Badge>
+        <Field Label="Beam ends" Unit="blocks" Term="beam ends" Note="At 0 there are none.">
+          <NumberField Slim Min="0" Max="16" Value="Number(form, BeamsField)" ValueChanged="value => Set(form, BeamsField, (int)value)" />
         </Field>
-        @for (var at = 0; at < draft.Storeys.Count; at++)
-        {
-          var index = at;
-          var storey = draft.Storeys[index];
-          <div class="lib-bind" @key="@($"storey-{index}")">
-            <Select Options="@Parts(storeys.Select(part => (part.Id, part.Name)))"
-                    Value="@storey.StoreyStyleId.ToString()" ValueChanged="id => BindStorey(index, id)" />
-            <NumberField Slim Min="0" Max="16" Value="storey.Clear" ValueChanged="value => SetStoreysClear(index, value)"
-                         aria-label="Clear height in blocks" />
-            <Button Variant="icon" Icon="chevron-up" Title="Move up"
-                    Disabled="@(index == 0)" OnClick="() => MoveStorey(index, -1)" />
-            <Button Variant="icon" Icon="chevron-down" Title="Move down"
-                    Disabled="@(index == draft.Storeys.Count - 1)" OnClick="() => MoveStorey(index, 1)" />
-            <Button Variant="icon" Icon="trash-2" Title="Delete this storey"
-                    OnClick="() => RemoveStorey(index)" />
-          </div>
-        }
-        @if (draft.Storeys.Count > 0)
-        {
-          <Readout>Ground floor first. @StackBands blocks of wall, with a ladder on the door wall between floors.</Readout>
-        }
-        <div class="panel-actions">
-          <Button Icon="plus" Disabled="@(storeys.Count == 0)" OnClick="AddStorey">Add a storey</Button>
-          @if (storeys.Count == 0)
-          {
-            <Button Href="/library/storeys/new" Icon="blocks" Writes>Add a storey</Button>
-          }
-        </div>
       </Section>
     }
-    else if (Piece is { } part)
+    else if (PickedStorey is { } storey)
     {
-      @* A part that takes one material takes one picker. Offering a stack for the roof offered an author
-         bands the stamper reads the first of and drops the rest — a knob whose preview never moved. *@
-      @if (!part.Stacked)
-      {
-        <Field Label="@part.Title" Term="@part.Term" Help="@part.Help" Note="@part.Note">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@Single(part.Id).StyleId" Block="Single(part.Id).Block"
-                      ValueChanged="fill => BindSingle(part.Id, fill)" />
+      <Section>
+        <Field Label="Clear height" Unit="blocks" Help="The air between this floor and what is over it.">
+          <NumberField Slim Min="3" Max="16" Value="Number(storey, ClearField)" ValueChanged="value => Set(storey, ClearField, (int)value)" />
         </Field>
-      }
-
-      @if (part.Stacked)
-      {
-      <Field Label="@part.ExtentLabel" Unit="blocks" Help="@part.Help">
-        <NumberField Slim Min="1" Value="Extent(part.Id)" ValueChanged="value => SetExtent(part.Id, value)" />
-      </Field>
-
-      @foreach (var band in Bands(part.Id))
-      {
-        <div @key="@($"{part.Id}-{band.Ordinal}")">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@band.StyleId" Block="band.Block"
-                      ValueChanged="fill => BindBand(part.Id, band.Ordinal, fill)">
-            <Trailing>
-              <NumberField Slim Min="1" Value="band.Thickness" ValueChanged="value => SetBandHeight(part.Id, band.Ordinal, value)"
-                           aria-label="Band height in blocks" />
-              @* Icon variant: the button carries a glyph and no label, which is what that variant is —
-                 as a plain action-btn it kept the text padding and drew a wide box in a row of square ones. *@
-              <Button Variant="icon" Icon="trash-2" Title="Delete this band"
-                      OnClick="() => RemoveBand(part.Id, band.Ordinal)" />
-            </Trailing>
-          </SlotSelect>
-        </div>
-      }
-
-      @if (Bands(part.Id).Count == 0)
-      {
-        <EmptyState>No bands yet. Add one to replace the default look.</EmptyState>
-      }
-
+        <Field Label="Corner posts">
+          <YesNo On="Flag(storey, PostsField)" OnSet="on => Set(storey, PostsField, on)" />
+        </Field>
+        <Field Label="Bay" Unit="blocks" Help="How far apart posts stand between the corners. At 0 there are none.">
+          <NumberField Slim Min="0" Max="16" Value="Number(storey, BaysField)" ValueChanged="value => Set(storey, BaysField, (int)value)" />
+        </Field>
+        <Field Label="Head course" Term="head course">
+          <YesNo On="Flag(storey, HeadField)" OnSet="on => Set(storey, HeadField, on)" />
+        </Field>
+        <Field Label="Open courses" Help="Courses of the wall left open, counted from 1 over the floor.">
+          <YesNo On="@(storey[OpenField] is JsonObject)" OnSet="on => SetOpen(storey, on)" />
+        </Field>
+        @if (storey[OpenField] is JsonObject open)
+        {
+          <Field Label="First open course">
+            <NumberField Slim Min="1" Max="16" Value="Number(open, FromField)" ValueChanged="value => Set(open, FromField, (int)value)" />
+          </Field>
+          <Field Label="Last open course">
+            <NumberField Slim Min="1" Max="16" Value="Number(open, ToField)" ValueChanged="value => Set(open, ToField, (int)value)" />
+          </Field>
+        }
+      </Section>
+      <Section Title="Windows">
+        <WindowFields Windows="Child(storey, WindowsField)" OnEdit="edit => Set(Child(storey, WindowsField), edit.Field, edit.Value)" />
+      </Section>
+      <Section Title="Floor">
+        <Field Label="Border" Unit="blocks" Help="How far in from the walls a ring of the floor is its own part. At 0 there is none.">
+          <NumberField Slim Min="0" Max="8" Value="Number(storey, BorderField)" ValueChanged="value => Set(storey, BorderField, (int)value)" />
+        </Field>
+        <Field Label="Inlay" Unit="blocks" Help="How far in from the walls an inner plate of the floor starts. At 0 there is none.">
+          <NumberField Slim Min="0" Max="8" Value="Number(storey, InlayField)" ValueChanged="value => Set(storey, InlayField, (int)value)" />
+        </Field>
+      </Section>
       <div class="panel-actions">
-        <Button Icon="plus" Disabled="@(styles.Count == 0)" OnClick="() => AddBand(part.Id)">Add a band</Button>
+        <Button Icon="plus" OnClick="AddStorey">Add a storey above</Button>
+        <Button Icon="trash-2" Disabled="@(Storeys.Count <= 1)" OnClick="RemoveStorey">Delete this storey</Button>
       </div>
-      }
-
-      @* A part's non-material knobs belong to that part, so they sit in its own section rather than in
-         a second one competing for the same heading. *@
-      @if (part.Id == RoomParts.Floor)
-      {
-        @* The floor's top course, divided across the room. A zone is a plan division and its stack is a
-           depth one, which is why these are parts beside the floor rather than bands inside it. *@
-        @foreach (var zone in RoomPartInfo.FloorZones)
-        {
-          <Field Label="@zone.Title" Help="@zone.Help" @key="zone.Id">
-            <SlotSelect Styles="styles" Blocks="blocks" Value="@Single(zone.Id).StyleId" Block="Single(zone.Id).Block"
-                        Unbound="Bare floor" ValueChanged="fill => BindSingle(zone.Id, fill)" />
-          </Field>
-        }
-        <Field Label="Edge width" Unit="blocks" Help="How far the edge ring reaches in from the walls.">
-          <NumberField Slim Min="1" Max="4" Value="draft.BorderWidth" ValueChanged="SetBorderWidth" />
-        </Field>
-        <Field Label="Inlay inset" Unit="blocks" Help="How far in from the walls the inlay starts.">
-          <NumberField Slim Min="1" Max="8" Value="draft.InlayInset" ValueChanged="SetInlayInset" />
-        </Field>
-      }
-
-      @if (part.Id == RoomParts.Wall)
-      {
-        @* Windows are cut out of the wall the bands above just built, so they are the wall's knob. *@
-        <WindowFields Window="Windows" WindowChanged="SetWindows" Blocks="blocks" />
-
-        @* Beams are the wall's timber frame: posts and a plate the bands are laid between, so they belong
-           to the wall rather than to the trim the corners are finished in. *@
-        <Field Label="Timber frame" Term="timber frame">
-          <div class="chip-row">
-            <Chip Active="@(!Beamed)" OnClick="() => SetBeams(false)">None</Chip>
-            <Chip Active="@Beamed" OnClick="() => SetBeams(true)">Framed</Chip>
-          </div>
-        </Field>
-        @if (draft.Beams is { } beams)
-        {
-          <Field Label="Beam material" Note="Logs only, or the house can't be saved.">
-            <BlockPicker Blocks="blocks" Id="beams.Block" Data="beams.Data" OnPick="PickBeamBlock" />
-          </Field>
-          <Field Label="Beam length" Unit="blocks" Help="How far a beam runs along the wall from each corner." Note="At 0 only the corner posts stand.">
-            <NumberField Slim Min="0" Max="16" Value="beams.Reach" ValueChanged="SetBeamReach" />
-          </Field>
-        }
-      }
-
-      @if (part.Id == RoomParts.Wall)
-      {
-        @* StoreyCount belong to the wall: they are how the wall is divided up, and the bands each one
-           spends come out of the same height. *@
-        <Field Label="Storey count" Help="How many floors stand inside the walls. Every floor but the top has a ceiling and a ladder.">
-          <NumberField Slim Min="1" Max="8" Value="draft.StoreyCount" ValueChanged="SetStoreys" />
-        </Field>
-        @if (draft.StoreyCount > 1)
-        {
-          <Field Label="Clear height" Unit="blocks" Help="The open space a player stands in, between this floor and whatever is above it, not counting walls or floors."
-                 Note="At 0 each storey takes the wall height, and never less than 3.">
-            <NumberField Slim Min="0" Max="16" Value="draft.StoreyClear" ValueChanged="SetStoreyClear" />
-          </Field>
-          <Readout>The walls stand @StoreyBands blocks tall and hold @draft.StoreyCount storeys of @EffectiveClear blocks clear.</Readout>
-        }
-      }
-
-      @if (part.Id == RoomParts.Roof)
-      {
+    }
+    else if (selected == RoofPart)
+    {
+      <Section>
         <Field Label="Roof form" Term="roof form">
           <Select Options="@Select.Words(RoofForms.Offered, RoofForms.Name, RoofForms.Describe)"
-                  Value="@draft.RoofForm" ValueChanged="SetForm" />
+                  Value="@RoofForms.Canonical(Word(Roof, FormField))" ValueChanged="picked => Set(Roof, FormField, picked)" />
         </Field>
-        @if (Sloped)
-        {
-          <Field Label="Pitch" Term="pitch" Note="At 1 the roof climbs at 45 degrees.">
-            <NumberField Slim Min="1" Max="4" Value="draft.Pitch" ValueChanged="SetPitch" />
-          </Field>
-        }
         <Field Label="Overhang" Unit="blocks" Note="At 0 the roof ends flush with the walls.">
-          <NumberField Slim Min="0" Max="4" Value="draft.Overhang" ValueChanged="SetOverhang" />
+          <NumberField Slim Min="0" Max="4" Value="Number(Roof, OverhangField)" ValueChanged="value => Set(Roof, OverhangField, (int)value)" />
         </Field>
         @if (Sloped)
         {
-          <Field Label="Roof ridge" Term="roof ridge">
+          <Field Label="Pitch" Term="pitch">
+            <NumberField Slim Min="1" Max="4" Value="Number(Roof, PitchField)" ValueChanged="value => Set(Roof, PitchField, (int)value)" />
+          </Field>
+          <Field Label="Laid in">
             <div class="chip-row">
-              <Chip Active="@(!draft.RidgeCap)" OnClick="() => SetRidgeCap(false)">Roof material</Chip>
-              <Chip Active="draft.RidgeCap" OnClick="() => SetRidgeCap(true)">Verge material</Chip>
+              @foreach (var (id, title) in LaidWays)
+              {
+                <Chip Active="@(Word(Roof, LaidField) == id)" @key="id" OnClick="() => Set(Roof, LaidField, id)">@title</Chip>
+              }
             </div>
           </Field>
-          @* A slab halves the rise per block travelled inward, so a roof laid in slabs stands half as tall at
-             the same pitch and the body fills the cubes between. *@
-          <Field Label="Steps in">
-            <div class="chip-row">
-              <Chip Active="@(!Slabbed && !Staired)" OnClick="StepInBlocks">Whole blocks</Chip>
-              <Chip Active="@Staired" OnClick="StepInStairs">Stairs</Chip>
-              <Chip Active="@Slabbed" OnClick="StepInSlabs">Slabs</Chip>
-            </div>
+          <Field Label="Ridge cap" Help="The top row of the roof belongs to the verge and takes its paint.">
+            <YesNo On="Flag(Roof, RidgeCapField)" OnSet="on => Set(Roof, RidgeCapField, on)" />
           </Field>
-          @if (Slabbed)
+          @if (Word(Roof, LaidField) == Stairs)
           {
-            <Field Label="Slab" Note="The roof body's own material, or the house can't be saved.">
-              <BlockPicker Blocks="blocks" Id="draft.RoofSlab" Data="draft.RoofSlabData"
-                           OnPick="PickRoofSlab" />
+            <Field Label="Ridge slab" Help="The stairs meet under a slab at the top of the roof.">
+              <YesNo On="Flag(Roof, RidgeSlabField)" OnSet="on => Set(Roof, RidgeSlabField, on)" />
             </Field>
-          }
-          @if (Staired)
-          {
-            <Field Label="Stair" Note="The roof body's own material. Along the sloped edges it lies upside down.">
-              <BlockPicker Blocks="blocks" Id="draft.RoofStair" Data="0" OnPick="PickRoofStair" />
-            </Field>
-          }
-          @* The gable is the triangle above the wall's own top, so what is cut into it is its own opening. *@
-          <Field Label="Gable windows">
-            <div class="chip-row">
-              <Chip Active="@(!Gabled)" OnClick="() => SetGableWindowsOn(false)">None</Chip>
-              <Chip Active="@Gabled" OnClick="() => SetGableWindowsOn(true)">Cut in</Chip>
-            </div>
-          </Field>
-          @if (draft.GableWindows is { } gable)
-          {
-            <WindowFields Window="gable" WindowChanged="SetGableWindows" Blocks="blocks"
-                          SillHelp="Measured up from the top of the wall to where the window starts." />
           }
         }
         else
         {
-          <Field Label="Roof hole" Note="@(draft.RoofHole ? null : "A closed roof leaves the room unlit.")">
-            <div class="chip-row">
-              <Chip Active="@(!draft.RoofHole)" OnClick="() => SetHole(false)">Closed</Chip>
-              <Chip Active="draft.RoofHole" OnClick="() => SetHole(true)">Open centre</Chip>
-            </div>
+          <Field Label="Roof hole" Note="@(Flag(Roof, HoleField) ? null : "A closed roof leaves the room unlit.")">
+            <YesNo On="Flag(Roof, HoleField)" OnSet="on => Set(Roof, HoleField, on)" />
           </Field>
         }
-      }
-    }
-    else if (selected == TrimPart)
-    {
-      @foreach (var trim in RoomPartInfo.Trim.Where(part => part.Id != RoomParts.Sill || Single(part.Id).Bound))
+      </Section>
+      @if (Sloped)
       {
-        <Field Label="@trim.Title" Term="@trim.Term" Help="@trim.Help" Note="@trim.Note" @key="trim.Id">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@Single(trim.Id).StyleId" Block="Single(trim.Id).Block"
-                      ValueChanged="fill => BindSingle(trim.Id, fill)" />
-        </Field>
+        <Section Title="Gable windows">
+          <WindowFields Windows="Child(Roof, GableWindowsField)" SillHelp="Measured up from the top of the wall to where the window starts."
+                        OnEdit="edit => Set(Child(Roof, GableWindowsField), edit.Field, edit.Value)" />
+        </Section>
       }
     }
     else if (selected == PorchPart)
     {
-      <Field Label="Porch" Term="porch">
-        <div class="chip-row">
-          <Chip Active="@(Porch is null)" OnClick="() => SetPorchOn(false)">None</Chip>
-          <Chip Active="@(Porch is not null)" OnClick="() => SetPorchOn(true)">Deck</Chip>
-        </div>
-      </Field>
-      @if (Porch is { } deck)
-      {
-        <Field Label="Porch depth" Unit="blocks" Help="How far the walls step back from the porch side. The room keeps at least 3 blocks.">
-          <NumberField Slim Min="1" Max="8" Value="deck.Depth" ValueChanged="SetPorchDepth" />
+      <Section>
+        <Field Label="Porch" Term="porch">
+          <YesNo On="@(form[PorchField] is JsonObject)" OnSet="SetPorch" />
         </Field>
-        <Field Label="Porch inset" Unit="blocks" Help="How far the deck stops short of each end of its wall." Note="At 0 the deck runs the wall's full width.">
-          <NumberField Slim Min="0" Max="8" Value="deck.Inset" ValueChanged="SetPorchInset" />
-        </Field>
-        <Field Label="Porch wall">
-          <Select Options="@Select.Words(PorchEdges.All, PorchEdges.Name, PorchEdges.Describe)"
-                  Value="@deck.Edge" ValueChanged="SetPorchEdge" />
-        </Field>
-        <Field Label="Canopy form">
-          <Select Options="@Select.Words(RoofForms.Offered, RoofForms.Name, RoofForms.Describe)"
-                  Value="@deck.Roof" ValueChanged="SetPorchRoof" />
-        </Field>
-        <Field Label="@RoomPartInfo.Canopy.Title" Help="@RoomPartInfo.Canopy.Help">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@Single(RoomParts.Canopy).StyleId"
-                      Block="Single(RoomParts.Canopy).Block"
-                      Unbound="House roof" ValueChanged="fill => BindSingle(RoomParts.Canopy, fill)" />
-        </Field>
-        <Field Label="Rail">
-          <div class="chip-row">
-            <Chip Active="@(deck.RailBlock <= 0)" OnClick="() => SetRail(false)">None</Chip>
-            <Chip Active="@(deck.RailBlock > 0)" OnClick="() => SetRail(true)">Open edges</Chip>
-          </div>
-        </Field>
-        @if (deck.RailBlock > 0)
+        @if (form[PorchField] is JsonObject porch)
         {
-          <Field Label="Rail material">
-            <BlockPicker Blocks="blocks" Id="deck.RailBlock" Data="0" ShowColors="false"
-                         OnPick="PickRailBlock" />
+          <Field Label="Porch depth" Unit="blocks" Help="How far the walls step back from the porch side. The room keeps at least 3 blocks.">
+            <NumberField Slim Min="1" Max="8" Value="Number(porch, DepthField)" ValueChanged="value => Set(porch, DepthField, (int)value)" />
+          </Field>
+          <Field Label="Porch inset" Unit="blocks" Help="How far the deck stops short of each end of its wall." Note="At 0 the deck runs the wall's full width.">
+            <NumberField Slim Min="0" Max="8" Value="Number(porch, InsetField)" ValueChanged="value => Set(porch, InsetField, (int)value)" />
+          </Field>
+          <Field Label="Porch wall">
+            <Select Options="@Select.Words(PorchEdges.All, PorchEdges.Name, PorchEdges.Describe)"
+                    Value="@PorchEdges.Canonical(Word(porch, EdgeField))"
+                    ValueChanged="edge => Set(porch, EdgeField, edge == PorchEdges.Front ? null : edge)" />
+          </Field>
+          <Field Label="Canopy form">
+            <Select Options="@Select.Words(RoofForms.Offered, RoofForms.Name, RoofForms.Describe)"
+                    Value="@RoofForms.Canonical(Word(porch, RoofPart))" ValueChanged="picked => Set(porch, RoofPart, picked)" />
+          </Field>
+          <Field Label="Rail">
+            <YesNo On="Flag(porch, RailField)" OnSet="on => Set(porch, RailField, on)" />
           </Field>
         }
-      }
+      </Section>
     }
     else if (selected == DoorPart)
     {
       <Section Description="Attackers break glass and cobweb, and open a wooden door by hand, to enter a wool room. A spawn's door is always open.">
         <Field Label="Door">
-          <Select Options="@Doors" Value="@draft.Door" ValueChanged="SetDoor" />
+          <Select Options="@Doors" Value="@Word(Doorway, DoorField)" ValueChanged="door => Set(Doorway, DoorField, door)" />
         </Field>
         <Field Label="Door height" Unit="blocks">
-          <NumberField Slim Min="1" Value="draft.DoorHeight" ValueChanged="SetDoorHeight" />
+          <NumberField Slim Min="1" Max="16" Value="Number(Doorway, HeightField)" ValueChanged="value => Set(Doorway, HeightField, (int)value)" />
         </Field>
-        <Field Label="Door width" Note="A room's door follows its wall, a house's is 2 wide. 1 wide holds a wooden door.">
-          <div class="chip-row">
-            <Chip Active="@(draft.DoorWidth is null)" OnClick="() => SetDoorWidthStated(false)">Default</Chip>
-            <Chip Active="@(draft.DoorWidth is not null)" OnClick="() => SetDoorWidthStated(true)">Stated</Chip>
-          </div>
+        <Field Label="Door width" Unit="blocks" Note="Empty, a room's door follows its wall and a house's is 2 wide. 1 wide holds a wooden door.">
+          <NumberField Slim Min="1" Max="8" Value="Number(Doorway, WidthField)" placeholder="Own"
+                       ValueChanged="value => Set(Doorway, WidthField, (int)value)" OnCleared="() => Set(Doorway, WidthField, null)" />
         </Field>
-        @if (draft.DoorWidth is { } doorWidth)
-        {
-          <Field Label="Width" Unit="blocks">
-            <NumberField Slim Min="1" Max="8" Value="doorWidth" ValueChanged="SetDoorWidth" />
-          </Field>
-        }
       </Section>
-
-      @if (paints is { Count: > 0 })
-      {
-        <Section Title="Paint" Description="The house's own paint rules, in the order they lie. They are changed through the API.">
-          @for (var at = 0; at < paints.Count; at++)
-          {
-            <Field Label="@($"Rule {at + 1}")" Note="@paints[at]" />
-          }
-        </Section>
-      }
-
       <Section Title="Door head" Term="door head">
-        <Field Label="Over the door">
-          <div class="chip-row">
-            <Chip Active="@(!Headed)" OnClick="() => SetDoorHeadOn(false)">None</Chip>
-            <Chip Active="@Headed" OnClick="() => SetDoorHeadOn(true)">Door head</Chip>
-          </div>
+        <Field Label="Head form">
+          <Select Options="@DoorHeadFormOptions" Value="@DoorHeadForms.Canonical(Word(DoorHead, FormField))"
+                  ValueChanged="picked => Set(DoorHead, FormField, picked)" />
         </Field>
-        @if (draft.DoorHead is { } head)
+        @if (DoorHeadForms.Canonical(Word(DoorHead, FormField)) == DoorHeadForms.Arched)
         {
-          <Field Label="Head form">
-            <Select Options="@DoorHeadFormOptions" Value="@head.Form" ValueChanged="SetDoorHeadForm" />
-          </Field>
-          <Field Label="Head stairs" Note="The centre's own material, or the house can't be saved.">
-            <BlockPicker Blocks="blocks" Id="head.Block" Data="0" OnPick="PickDoorHeadBlock" />
-          </Field>
           <Field Label="Head centre">
-            <Select Options="@DoorHeadFillOptions" Value="@head.Fill" ValueChanged="SetDoorHeadFill" />
+            <Select Options="@DoorHeadFillOptions" Value="@DoorHeadFills.Canonical(Word(DoorHead, FillField))"
+                    ValueChanged="picked => Set(DoorHead, FillField, picked)" />
           </Field>
-          @if (DoorHeadFilled)
-          {
-            <Field Label="Centre material">
-              <BlockPicker Blocks="blocks" Id="head.FillBlock" Data="head.FillData" OnPick="PickDoorHeadFill" />
-            </Field>
-          }
         }
       </Section>
     }

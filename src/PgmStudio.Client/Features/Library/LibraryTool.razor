@@ -3,10 +3,6 @@
 @page "/library/{Kind}/{Entry}"
 @layout StudioLayout
 
-@* The library: where a material is authored once and reused. Six kinds on the rail, in the order they
-   compose; /library chooses between them, /library/{kind} browses one, and /library/{kind}/{id} — or
-   /new — edits an entry on a page of its own. The host owns only the shell and which route is showing. *@
-
 <PageTitle>@PageName · PGM Studio</PageTitle>
 
 <StudioShell>
@@ -74,9 +70,9 @@
     {
       <PropRecipeEditor Kind="Open" Entry="@Entry" OnSaved="OnSaved" OnName="OnEntryName" />
     }
-    else
+    else if (Open.Slug == LibraryKinds.HousePaintsSlug)
     {
-      <HousePartEditor Part="PartKindInfo.Of(Open.Slug)" Entry="@Entry" OnSaved="OnSaved" OnName="OnEntryName" />
+      <HousePaintEditor Entry="@Entry" OnSaved="OnSaved" OnName="OnEntryName" />
     }
   </ChildContent>
 </StudioShell>

@@ -168,10 +168,7 @@ builder.Services.AddHostedService<PgmStudio.Api.Services.NotePictureSweep>();
 builder.Services.AddScoped<PgmStudio.Data.Compose.ComposedBoardStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.ThemeStore>();
 builder.Services.AddScoped<PgmStudio.Api.Services.ThemeLibrary>();
-builder.Services.AddScoped<PgmStudio.Data.Theme.RoomStyleStore>();
-builder.Services.AddScoped<PgmStudio.Data.Theme.HousePartStore>();
-builder.Services.AddScoped<PgmStudio.Api.Services.RoomStyleLibrary>();
-builder.Services.AddScoped<PgmStudio.Api.Services.HousePartLibrary>();
+builder.Services.AddScoped<PgmStudio.Data.Theme.HouseStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.PropStyleStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.LoadoutStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.SeedKeyStore>();
@@ -415,10 +412,10 @@ await using (var seeding = app.Services.CreateAsyncScope())
     {
         var tally = await seeding.ServiceProvider.GetRequiredService<PgmStudio.Api.Services.LibrarySeed>().SeedAsync();
         app.Logger.LogInformation(
-            "library seeded: {Patterns} pattern(s), {Parts} part(s), {Houses} house(s), {Themes} theme(s), "
+            "library seeded: {Patterns} pattern(s), {Houses} house(s), {Paints} house paint(s), {Themes} theme(s), "
             + "{Recipes} recipe(s) and {Loadouts} loadout(s) added; {Retired} row(s) retired and {Released} handed "
             + "to their authors",
-            tally.PatternsAdded, tally.PartsAdded, tally.HousesAdded, tally.ThemesAdded, tally.RecipesAdded,
+            tally.PatternsAdded, tally.HouseStylesAdded, tally.HousePaintsAdded, tally.ThemesAdded, tally.RecipesAdded,
             tally.LoadoutsAdded,
             tally.Retired, tally.Released);
     }

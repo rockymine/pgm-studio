@@ -126,6 +126,16 @@
             <Button Variant="icon" Icon="library" Href="/library/houses" Title="Open the house library" />
           </div>
         </Field>
+        @if (BoundRoom(kind.Id) is not null)
+        {
+          <Field Label="@kind.PaintTitle">
+            <div class="lib-bind">
+              <Select Options="PaintOptions" Value="@PaintChoice(kind.Id)" ValueChanged="choice => BindPaint(kind.Id, choice)"
+                      Placeholder="@(PaintChoice(kind.Id) != UnnamedPaint ? null : loaded ? "Not in library" : Loading)" PlaceholderValue="@UnnamedPaint" />
+              <Button Variant="icon" Icon="library" Href="/library/house-paints" Title="Open the house paint library" />
+            </div>
+          </Field>
+        }
       }
     </Section>
   }

@@ -11,17 +11,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// The prop recipes a placement names: trees and boulders, row ⇄ recipe ⇄ request.
-///
-/// <para><see cref="HousePartLibrary"/>'s sibling. The clamps live here rather than on the record, so a row
-/// hand-edited into the database still draws something — the recipe's own <c>Reach</c> and <c>Shape</c> hold
-/// their ranges again downstream, and holding twice is cheaper than one caller forgetting.</para>
-///
-/// <para>A recipe's card is drawn through the pass that builds it (<see cref="DressingPreview"/>), so a library
-/// is browsed by what its entries look like rather than by their numbers — which for a tree is the whole point,
-/// since seven woods differ in colour and seven species differ in shape.</para>
-/// </summary>
+/// <summary>The trees and boulders of the library: row to recipe to request, and their cards.</summary>
 public sealed class PropStyleLibrary(PropStyleStore store)
 {
     /// <summary>The theme a card is grown on. A recipe has no map behind it, so the sample ground is the one

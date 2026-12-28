@@ -63,7 +63,7 @@ public sealed class LibraryCardEndpointsTests
 
         await Assert.That(counts.Keys).IsEquivalentTo(new[]
         {
-            "styles", "themes", "biome-patterns", "room-styles", "roof-styles", "storey-styles", "porch-styles",
+            "styles", "themes", "biome-patterns", "house-styles", "house-paints",
             "tree-styles", "boulder-styles",
         });
         await Assert.That(counts["styles"].Count).IsEqualTo(styles!.Count);

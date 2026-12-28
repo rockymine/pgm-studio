@@ -17,10 +17,10 @@ public readonly record struct Wing(ColumnRect Rect, WingSpec Spec = default)
     /// <inheritdoc cref="WingSpec.Projects"/>
     public bool Projects => Spec.Projects;
 
-    /// <summary>The roof this wing wears: the building's, with the form, pitch and slab it states itself.</summary>
+    /// <summary>The roof this wing wears: the building's, with the form and pitch it states itself.</summary>
     public RoofStyle RoofOver(RoofStyle roof) => roof with
     {
-        Form = Spec.Form ?? roof.Form, Pitch = Math.Max(1, Spec.Pitch > 0 ? Spec.Pitch : roof.Pitch), Slab = Spec.RoofSlab ?? roof.Slab,
+        Form = Spec.Form ?? roof.Form, Pitch = Math.Max(1, Spec.Pitch > 0 ? Spec.Pitch : roof.Pitch),
     };
 
     /// <summary>Whether this wing still stands at a storey, counted from 0 at the ground.</summary>

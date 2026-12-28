@@ -12,7 +12,7 @@ public static class PieceReader
     public static ReadMap Read(string layoutJson, MapIntent intent, string? placesJson = null)
     {
         var woolStyle = RoomStyleScope.StylesOf(layoutJson).Wool;
-        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle));
+        layoutJson = ProjectedLayout.Of(layoutJson, intent, wool => RoomFraming.ShellClearance(wool, woolStyle?.Style));
         return Read(intent, BuildOptions.OfSketch(layoutJson, placesJson) with { DoorsOf = WoolDoors.Over(layoutJson, intent) }, BuildGround.OfSketch(layoutJson));
     }
 

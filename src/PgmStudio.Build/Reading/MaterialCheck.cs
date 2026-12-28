@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
@@ -20,16 +21,18 @@ public static class MaterialCheck
 
         var findings = new List<Finding>();
         findings.AddRange(UnreadableRooms(layoutJson));
-        if (styles.Wool is { } wool)
-            findings.AddRange(HouseStyleValidation.Check(wool).Under("roomStyles.wool"));
-        if (styles.Spawn is { } spawn)
-            findings.AddRange(HouseStyleValidation.Check(spawn).Under("roomStyles.spawn"));
+        foreach (var (shell, kind) in new[] { (styles.Wool, "wool"), (styles.Spawn, "spawn") })
+            if (shell is not null)
+            {
+                findings.AddRange(HouseStyleValidation.Check(shell.Style).Under($"roomStyles.{kind}.style"));
+                findings.AddRange(HousePaintCheck.Check(shell.Style, shell.Paint).Under($"roomStyles.{kind}"));
+            }
         findings.AddRange(Buildings(layoutJson));
         findings.AddRange(Loadouts(layoutJson));
         // And what neither can answer about itself: a shell too tall to stand under the map's build ceiling,
         // which is a fact about the pair of numbers rather than about the style's own materials.
-        findings.AddRange(RoomStyleScope.Check(styles.Wool, "roomStyles.wool"));
-        findings.AddRange(RoomStyleScope.Check(styles.Spawn, "roomStyles.spawn"));
+        findings.AddRange(RoomStyleScope.Check(styles.Wool?.Style, "roomStyles.wool.style"));
+        findings.AddRange(RoomStyleScope.Check(styles.Spawn?.Style, "roomStyles.spawn.style"));
         findings.AddRange(Themes(layoutJson));
         if (Unreadable(SketchLayout.Parse(layoutJson)?.Biome, "biome", json => TerrainThemeJson.DeserializeBiome(json)) is { } biome)
             findings.Add(biome);
@@ -38,23 +41,22 @@ public static class MaterialCheck
         return findings;
     }
 
-    /// <summary>A bound room style holding a part the record cannot — a null where it has none, or a part
-    /// written without its courses — refused by its path (<c>RQ1</c>), because the export's reader falls back to the bedrock box on a snapshot it
-    /// cannot read and would stamp a building the author did not describe.</summary>
     private static Findings UnreadableRooms(string layoutJson)
     {
         var bound = SketchLayout.Parse(layoutJson)?.RoomStyles;
-        var findings = new List<Finding>();
-        foreach (var (kind, snapshot) in new[] { ("wool", bound?.Wool), ("spawn", bound?.Spawn) })
-        {
-            if (snapshot is not { ValueKind: JsonValueKind.Object } style) continue;
-            var node = System.Text.Json.Nodes.JsonNode.Parse(style.GetRawText());
-            HouseStyleJson.Upgrade(node);
-            if (HouseStyleJson.Unreadable(node, $"roomStyles.{kind}") is { } unreadable)
-                findings.Add(new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}",
-                    Field: unreadable.Field, Suggestions: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable) is { } none ? [none] : null));
-        }
-        return findings;
+        return new Findings(new[] { ("wool", bound?.Wool), ("spawn", bound?.Spawn) }.SelectMany(entry => UnreadableRoom($"roomStyles.{entry.Item1}", entry.Item2)));
+    }
+
+    private static IEnumerable<Finding> UnreadableRoom(string field, JsonElement? bound)
+    {
+        if (bound is not { ValueKind: JsonValueKind.Object } stated || JsonNode.Parse(stated.GetRawText()) is not JsonObject room) yield break;
+        foreach (var (name, _) in room.Where(member => member.Key is not ("style" or "paint")))
+            yield return new Finding(RequestRules.Unread, $"`{field}.{name}` is not read: a room is a `style` and a `paint`", Severity.Complaint, Field: $"{field}.{name}");
+        if (HouseStyleJson.Unreadable(room["style"], $"{field}.style") is { } unreadable)
+            yield return new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}",
+                Field: unreadable.Field, Suggestions: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable) is { } none ? [none] : null);
+        if (room["paint"] is not null && RoomStyleScope.PaintIn(stated.GetProperty("paint")) is null)
+            foreach (var fault in HousePaintFields.Refused(stated.GetProperty("paint"), $"{field}.paint")) yield return fault;
     }
 
     private static Findings Themes(string layoutJson)
@@ -142,6 +144,7 @@ public static class MaterialCheck
                 var subject = house.Id.Length > 0 ? house.Id : $"props[{at}]";
                 findings.AddRange(HouseStyleValidation.Check(house.Style)
                     .Under($"dressing.props[{at}].style")
+                    .Concat(HousePaintCheck.Check(house.Style, house.Paint).Under($"dressing.props[{at}]"))
                     .Select(finding => finding with { Subjects = [subject] }));
                 for (var wing = 0; wing < house.Wings.Count; wing++)
                     if (house.Wings[wing]?.Spec.Form is { } form)

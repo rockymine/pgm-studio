@@ -26,6 +26,10 @@ public sealed record DressingDoc
     /// what the placements carry (<see cref="PropStyle"/>).</summary>
     public Dictionary<string, PropStyle> Styles { get; init; } = [];
 
+    /// <summary>The paints of its houses, by the key a house names one by.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? Paints { get; init; }
+
     /// <summary>The map's placement lines, laid over the studio's; null for none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<PlacementRuleJson>? Placement { get; init; }
@@ -110,7 +114,25 @@ public static class DressingJson
             }
             props.Add(keyed(key));
         }
-        return doc with { Props = props, Styles = styles };
+        return Painted(doc with { Props = props, Styles = styles });
+    }
+
+    private static DressingDoc Painted(DressingDoc doc)
+    {
+        var paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>>(doc.Paints ?? new Dictionary<string, IReadOnlyList<PaintRuleJson>>(), StringComparer.Ordinal);
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, paint) in paints) keys.TryAdd(JsonSerializer.Serialize(paint), key);
+        List<PlacedProp> props = [.. doc.Props.Select(prop => prop is HouseProp { Paint.Count: > 0 } house ? house with { PaintKey = KeyOf(house) } : prop)];
+        return doc with { Props = props, Paints = paints.Count == 0 ? null : paints };
+
+        string KeyOf(HouseProp house)
+        {
+            var body = JsonSerializer.Serialize(house.Paint);
+            if (keys.TryGetValue(body, out var key)) return key;
+            key = FreeName.For(house.StyleKey, paints.Keys.ToHashSet());
+            (keys[body], paints[key]) = (key, house.Paint);
+            return key;
+        }
     }
 
     private static string Body(PropStyle style) => JsonSerializer.Serialize(style, Options);
@@ -151,11 +173,12 @@ public static class DressingJson
             throw new DressingParseException("the document", "props", $"is {Describe(propsNode)}, not a list");
 
         var styles = ParseStyles(root["styles"]);
+        var paints = ParsePaints(root["paints"]);
         var props = new List<PlacedProp>(propsArray.Count);
         for (var index = 0; index < propsArray.Count; index++)
             props.Add(Resolved(ParseProp(propsArray[index], Label(propsArray[index], index)),
-                               styles, Label(propsArray[index], index)));
-        return new DressingDoc { Props = props, Styles = styles, Placement = placement };
+                               styles, paints, Label(propsArray[index], index)));
+        return new DressingDoc { Props = props, Styles = styles, Paints = paints, Placement = placement };
     }
 
     private static IReadOnlyList<PlacementRuleJson>? ParsePlacement(JsonNode? node)
@@ -168,6 +191,18 @@ public static class DressingJson
             try { read.Add(lines[index]?.Deserialize<PlacementRuleJson>(Options) ?? throw new JsonException("a line is null")); }
             catch (JsonException ex) { throw Fault($"placement[{index}]", ex); }
         return read.Count == 0 ? null : read;
+    }
+
+    private static Dictionary<string, IReadOnlyList<PaintRuleJson>>? ParsePaints(JsonNode? node)
+    {
+        if (node is null) return null;
+        if (node is not JsonObject entries)
+            throw new DressingParseException("the document", "paints", $"is {Describe(node)}, not a table of paints");
+        var paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>>(StringComparer.Ordinal);
+        foreach (var (key, rules) in entries)
+            try { paints[key] = rules.Deserialize<List<PaintRuleJson>>() ?? throw new JsonException("is null"); }
+            catch (JsonException fault) { throw Fault($"paint '{key}'", fault); }
+        return paints;
     }
 
     /// <summary>The document's recipe registry. Absent is a document whose placements name nothing, which is
@@ -232,7 +267,7 @@ public static class DressingJson
     /// than a default: a tree built as a stock oak because its recipe was dropped is a map that differs from
     /// the one an author drew, and nothing downstream could tell.</summary>
     private static PlacedProp Resolved(
-        PlacedProp prop, Dictionary<string, PropStyle> styles, string subject) => prop switch
+        PlacedProp prop, Dictionary<string, PropStyle> styles, IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string subject) => prop switch
     {
         IPointPlacement { Turn: var turn } when !IPointPlacement.Turns.Contains(turn) => throw Unturnable(subject, turn),
         IPointPlacement { Height: Height.Area { Difference: not 0 } over } and not RecipeProp =>
@@ -245,13 +280,17 @@ public static class DressingJson
             throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedProp.PieceOf(prop)} is built on the ground only"),
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
-        HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
+        HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell, Paint = PaintNamed(paints, house.PaintKey, subject) },
         RecipeProp stated => ForARoom(stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) }, subject),
         ChestProp chest => Checked(chest, subject),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         FluidProp when PropOutlineFields.Fault(prop, subject) is { } fault => throw new DressingParseException(fault),
         _ => prop,
     };
+
+    private static IReadOnlyList<PaintRuleJson> PaintNamed(IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string? key, string subject) =>
+        string.IsNullOrEmpty(key) ? []
+        : paints?.GetValueOrDefault(key) ?? throw new DressingParseException(subject, "paint", $"names paint '{key}', which the document does not state");
 
     private static RecipeProp ForARoom(RecipeProp stated, string subject) => stated is not { Room: { } room, Style.Label: not PieceKinds.House } ? stated
         : throw new DressingParseException(subject, "room", $"names '{room}', and its recipe is labelled '{stated.Style.Label}', not '{PieceKinds.House}'");
@@ -333,19 +372,15 @@ public static class DressingJson
     /// <summary>A chest's stacks as the JSON a chest states its items in.</summary>
     public static string SerializeItems(IReadOnlyList<ChestItem> items) => JsonSerializer.Serialize(items, Options);
 
-    /// <summary>One prop, parsed and upgraded, carrying the recipe its <c>style</c> names — out of
-    /// <paramref name="registry"/>, the registry of the document it is joining, or out of the recipe it states
-    /// inline, which the lift puts in a registry of its own. Throws <see cref="DressingParseException"/> naming
-    /// the field that did not parse, and for a key neither registry states, rather than returning null for
-    /// every kind of failure alike.</summary>
-    public static PlacedProp DeserializeProp(string json, IReadOnlyDictionary<string, PropStyle>? registry = null)
+    /// <summary>One prop with the recipe its <c>style</c> names; throws <see cref="DressingParseException"/> naming what did not parse.</summary>
+    public static PlacedProp DeserializeProp(string json, DressingDoc? doc = null)
     {
         var node = ParseNode(json, "the prop");
         var subject = Label(node, index: null);
-        var styles = new Dictionary<string, PropStyle>(registry ?? new Dictionary<string, PropStyle>(), StringComparer.Ordinal);
+        var styles = new Dictionary<string, PropStyle>(doc?.Styles ?? [], StringComparer.Ordinal);
         if (node is JsonObject bare)
             foreach (var (key, style) in ParseStyles(bare["styles"])) styles[key] = style;
-        return Resolved(ParseProp(node, subject), styles, subject);
+        return Resolved(ParseProp(node, subject), styles, doc?.Paints, subject);
     }
 
     private static JsonNode? ParseNode(string json, string subject)
@@ -479,6 +514,25 @@ public static class DressingJson
         }
 
         if (styles is not null) document["styles"] = styles;
+        PaintsLifted(document, props);
+    }
+
+    private static void PaintsLifted(JsonObject document, JsonArray props)
+    {
+        var paints = document["paints"] as JsonObject;
+        var minted = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var house in props.OfType<JsonObject>().Where(prop => prop["paint"] is JsonArray))
+        {
+            var paint = house["paint"]!.DeepClone();
+            if (!minted.TryGetValue(paint.ToJsonString(), out var key))
+            {
+                key = Unique(house["style"].Word() is { Length: > 0 } style ? style : "paint", paints, minted.Values);
+                (minted[paint.ToJsonString()], paints) = (key, paints ?? []);
+                paints[key] = paint;
+            }
+            house["paint"] = key;
+        }
+        if (paints is not null) document["paints"] = paints;
     }
 
     /// <summary>One placement's inline recipe, taken off it — the fields that say what it is made of, leaving
@@ -561,10 +615,6 @@ public static class DressingJson
             for (var index = 0; index < wings.Count; index++)
                 if (wings[index] is JsonArray corners)
                     wings[index] = new JsonObject { ["corners"] = corners.DeepClone() };
-
-        // A house prop carries a whole style, so it is the second place a style is stored and has to be read
-        // forward by the same walk the standalone snapshot is.
-        if (kind == "house") HouseStyleJson.Upgrade(prop["style"]);
     }
 
     private static JsonObject Solid(JsonNode? id, JsonNode? data) => new()

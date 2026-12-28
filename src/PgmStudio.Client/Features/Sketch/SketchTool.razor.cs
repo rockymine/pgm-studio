@@ -901,6 +901,11 @@ public partial class SketchTool
         paintRuleId = id;
     }
 
+    private Func<string, Task<string?>>? SendPaint => handle is { } bridge
+        ? rules => bridge.InvokeAsync<string?>("setPaint", rules).AsTask() : null;
+
+    private Task TintPaintRule(string? id) => handle?.InvokeVoidAsync("tintPaintRule", id).AsTask() ?? Task.CompletedTask;
+
     /// <summary>Whether the picked rule is still on the board — an undo can take it away.</summary>
     private bool PaintRuleOpen => paintRuleId is { } id
         && SketchPaintRuleSet.Parse(themes.PaintJson).Any(rule => SketchPaintRuleSet.IdOf(rule) == id);

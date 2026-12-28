@@ -9,12 +9,10 @@ public static class GableBuilder
     /// <summary>Lays every gable face up to the roof over it, then cuts the windows.</summary>
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
-        var topWall = house.TopWall;
         foreach (var roof in house.Roof.Wings)
             foreach (var at in roof.Walls.Cells().Where(house.TopStoreyOf(roof.Wing).Plan.Walls.Contains))
                 for (var y = house.Roof.Wings.Where(wing => wing.Walls.Contains(at)).Max(wing => wing.WallTop) + 1; y < roof.Field.At(at).Underside; y++)
-                    if (house.Style.Roof.Gable is { } gable) blocks.Put(StampParts.Gable, at, y, gable, house.Body);
-                    else blocks.PutCourse(StampParts.Gable, at, y, topWall, topWall.Extent - 1, house.Body);
+                    blocks.Set(StampParts.Gable, at, y);
 
         var windows = house.Style.Roof.GableWindows;
         foreach (var roof in house.Roof.Wings)

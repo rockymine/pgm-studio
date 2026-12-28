@@ -20,8 +20,11 @@ public static class SeedFolder
     /// <summary>The terrain finishes, by name.</summary>
     public static IReadOnlyList<(string Name, TerrainTheme Theme)> Themes => themes.Value;
 
-    /// <summary>The house styles, by name.</summary>
+    /// <summary>The forms of houses, by name.</summary>
     public static IReadOnlyList<(string Name, HouseStyle Style)> Houses => houses.Value;
+
+    /// <summary>The paints of houses, by name.</summary>
+    public static IReadOnlyList<(string Name, IReadOnlyList<PaintRuleJson> Rules)> HousePaints => housePaints.Value;
 
     /// <summary>The boulder recipes, by name.</summary>
     public static IReadOnlyList<(string Name, BoulderStyle Style)> Boulders => boulders.Value;
@@ -41,6 +44,9 @@ public static class SeedFolder
     /// <summary>One theme by name; throws for a name the folder does not hold.</summary>
     public static TerrainTheme Theme(string name) => Themes.Single(theme => theme.Name == name).Theme;
 
+    /// <summary>One paint of a house by name; throws for a name the folder does not hold.</summary>
+    public static IReadOnlyList<PaintRuleJson> HousePaint(string name) => HousePaints.Single(paint => paint.Name == name).Rules;
+
     /// <summary>One house by name; throws for a name the folder does not hold.</summary>
     public static HouseStyle House(string name) => Houses.Single(house => house.Name == name).Style;
 
@@ -52,6 +58,9 @@ public static class SeedFolder
 
     private static readonly Lazy<IReadOnlyList<(string, HouseStyle)>> houses = new(() =>
         [.. Files("houses/").Select(file => (file.Name, HouseStyleJson.Deserialize(file.Json)))]);
+
+    private static readonly Lazy<IReadOnlyList<(string, IReadOnlyList<PaintRuleJson>)>> housePaints = new(() =>
+        [.. Files("house-paints/").Select(file => (file.Name, (IReadOnlyList<PaintRuleJson>)System.Text.Json.JsonSerializer.Deserialize<List<PaintRuleJson>>(file.Json)!))]);
 
     private static readonly Lazy<IReadOnlyList<(string, BoulderStyle)>> boulders = new(() =>
         [.. Named(Read("boulders.json")).Select(entry => (entry.Name, (BoulderStyle)Style(entry.Json)))]);

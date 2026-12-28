@@ -81,18 +81,12 @@ public sealed class PgmDb : DataConnection
     public ITable<StyleRow> Styles => this.GetTable<StyleRow>();
     public ITable<ThemeRow> Themes => this.GetTable<ThemeRow>();
     public ITable<ThemeBucketRow> ThemeBuckets => this.GetTable<ThemeBucketRow>();
-    public ITable<RoomStyleRow> RoomStyles => this.GetTable<RoomStyleRow>();
-    public ITable<RoomStyleBandRow> RoomStyleBands => this.GetTable<RoomStyleBandRow>();
-    public ITable<RoofStyleRow> RoofStyles => this.GetTable<RoofStyleRow>();
-    public ITable<RoofStyleBandRow> RoofStyleBands => this.GetTable<RoofStyleBandRow>();
-    public ITable<StoreyStyleRow> StoreyStyles => this.GetTable<StoreyStyleRow>();
-    public ITable<StoreyStyleBandRow> StoreyStyleBands => this.GetTable<StoreyStyleBandRow>();
-    public ITable<PorchStyleRow> PorchStyles => this.GetTable<PorchStyleRow>();
+    public ITable<HouseStyleRow> HouseStyles => this.GetTable<HouseStyleRow>();
+    public ITable<HousePaintRow> HousePaints => this.GetTable<HousePaintRow>();
     public ITable<TreeStyleRow> TreeStyles => this.GetTable<TreeStyleRow>();
     public ITable<BoulderStyleRow> BoulderStyles => this.GetTable<BoulderStyleRow>();
     public ITable<ChestLoadoutRow> ChestLoadouts => this.GetTable<ChestLoadoutRow>();
     public ITable<BiomePatternRow> BiomePatterns => this.GetTable<BiomePatternRow>();
-    public ITable<RoomStyleStoreyRow> RoomStyleStoreys => this.GetTable<RoomStyleStoreyRow>();
 
     /// <summary>Runs <paramref name="write"/> in one transaction, up to three times on a deadlock.</summary>
     public async Task InOneWriteAsync(Func<Task> write, CancellationToken ct = default)

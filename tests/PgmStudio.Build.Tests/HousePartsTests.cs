@@ -1,4 +1,5 @@
 using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -18,37 +19,24 @@ public sealed class HousePartsTests
 
     private static readonly PieceId Hall = new(PieceKinds.House, "hall", 0);
 
-    // Every part in a block of its own, so a block says which part it should be under.
     private static readonly HouseStyle Whole = new()
     {
-        Foundation = new Foundation
-        {
-            Plate = RoomPart.Of(new SolidMaterial(Blocks.Cobblestone), 1),
-            Surface = new FloorSurface
-            {
-                Field = new SolidMaterial(Blocks.Wool), Border = new SolidMaterial(Blocks.Clay), Inlay = new SolidMaterial(Blocks.GoldBlock), InlayInset = 4,
-            },
-            Footing = new SolidMaterial(Blocks.Gravel),
-        },
-        Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), 4),
-        Post = new SolidMaterial(Blocks.Log2),
-        Head = new SolidMaterial(Blocks.Netherrack),
-        Beams = new BeamStyle { Block = Blocks.Log, Reach = 1 },
-        Storeys = [new Storey { Clear = 3, Bays = new BayStyle { Period = 4, Post = new SolidMaterial(Blocks.NetherBricks) } }, new Storey { Clear = 3, Deck = new SolidMaterial(Blocks.Wool) }],
-        Windows = WindowStyle.Glazed,
+        Foundation = new Foundation { Depth = 1, Footing = true },
+        Storeys =
+        [
+            new Storey { Clear = 3, Bays = 4, Head = true, Windows = WindowStyle.Glazed, Border = 1, Inlay = 4 },
+            new Storey { Clear = 3, Head = true, Windows = WindowStyle.Glazed },
+        ],
+        Beams = 1,
         Doorway = new Doorway { Door = DoorMaterial.OakDoor },
-        Porch = new PorchStyle { Depth = 3, Edge = Side.North, RailBlock = Blocks.OakFence },
-        Roof = new RoofStyle
-        {
-            Form = RoofForm.Gable, Body = new SolidMaterial(Blocks.Bricks), Verge = new SolidMaterial(Blocks.QuartzBlock),
-            Gable = new SolidMaterial(Blocks.Sandstone), GableWindows = new WindowStyle { Form = WindowForm.Pane, Block = Blocks.StainedGlassPane, Width = 1, Height = 1, Sill = 1 },
-        },
+        Porch = new PorchStyle { Depth = 3, Edge = Side.North },
+        Roof = new RoofStyle { Form = RoofForm.Gable, GableWindows = new WindowStyle { Form = WindowForm.Pane, Width = 1, Height = 1, Sill = 1 } },
     };
 
-    private static (VoxelWorld World, Stamp House) Stamped(HouseStyle style)
+    private static (VoxelWorld World, Stamp House) Stamped(HouseStyle style, params PaintRuleJson[] paint)
     {
         var world = new VoxelWorld();
-        return (world, LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 13, 13)), FloorY, style));
+        return (world, LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 13, 13)), FloorY, style, paint: paint));
     }
 
     [Test]
@@ -65,32 +53,39 @@ public sealed class HousePartsTests
     }
 
     [Test]
-    [Arguments(StampParts.Foundation, Blocks.Cobblestone)]
-    [Arguments(StampParts.Floor, Blocks.Wool)]
-    [Arguments(StampParts.Wall, Blocks.Planks)]
-    [Arguments(StampParts.Footing, Blocks.Gravel)]
-    [Arguments(StampParts.Border, Blocks.Clay)]
-    [Arguments(StampParts.Inlay, Blocks.GoldBlock)]
-    [Arguments(StampParts.Head, Blocks.Netherrack)]
-    [Arguments(StampParts.Post, Blocks.Log2)]
-    [Arguments(StampParts.Bay, Blocks.NetherBricks)]
-    [Arguments(StampParts.Beam, Blocks.Log)]
-    [Arguments(StampParts.Window, Blocks.GlassPane)]
-    [Arguments(StampParts.Door, Blocks.OakDoor)]
-    [Arguments(StampParts.WayUp, Blocks.Ladder)]
-    [Arguments(StampParts.Roof, Blocks.Bricks)]
-    [Arguments(StampParts.Verge, Blocks.QuartzBlock)]
-    [Arguments(StampParts.GableWindow, Blocks.StainedGlassPane)]
-    [Arguments(StampParts.Gable, Blocks.Sandstone)]
-    [Arguments(StampParts.Rail, Blocks.OakFence)]
-    public async Task A_part_holds_the_blocks_its_style_names(string part, int block)
+    [Arguments(StampParts.Foundation)]
+    [Arguments(StampParts.Floor)]
+    [Arguments(StampParts.Wall)]
+    [Arguments(StampParts.Footing)]
+    [Arguments(StampParts.Border)]
+    [Arguments(StampParts.Inlay)]
+    [Arguments(StampParts.Head)]
+    [Arguments(StampParts.Post)]
+    [Arguments(StampParts.Bay)]
+    [Arguments(StampParts.Beam)]
+    [Arguments(StampParts.Roof)]
+    [Arguments(StampParts.Verge)]
+    [Arguments(StampParts.Gable)]
+    [Arguments(StampParts.Canopy)]
+    [Arguments(StampParts.CanopyVerge)]
+    [Arguments(StampParts.PorchPost)]
+    public async Task A_rule_on_a_part_paints_every_block_of_it_and_no_other(string part)
     {
-        var (world, house) = Stamped(Whole);
-        var laid = house.Walk(Hall).Where(owned => owned.Part.Blocks.Any(set => world.GetBlock(set.X, set.Y, set.Z).Id == block)).Select(owned => owned.Part.Name).ToList();
+        var (world, house) = Stamped(Whole, LaidHouse.Paint(new SolidMaterial(Blocks.Wool), part));
+        var painted = house.Walk(Hall).SelectMany(owned => owned.Part.Blocks, (owned, block) => (owned.Part.Name, Wool: world.GetBlock(block.X, block.Y, block.Z).Id == Blocks.Wool)).ToList();
 
-        await Assert.That(laid).Contains(part);
-        await Assert.That(laid.Except([part, StampParts.Canopy, StampParts.CanopyVerge, StampParts.PorchPost])).IsEmpty().Because("only the porch borrows the material of another part");
+        await Assert.That(painted.Any(block => block.Name == part)).IsTrue();
+        await Assert.That(painted.Where(block => block.Wool != (block.Name == part))).IsEmpty();
     }
+
+    [Test]
+    [Arguments(StampParts.Window)]
+    [Arguments(StampParts.GableWindow)]
+    [Arguments(StampParts.Door)]
+    [Arguments(StampParts.WayUp)]
+    [Arguments(StampParts.Rail)]
+    public async Task The_house_has_the_part(string part) =>
+        await Assert.That(Stamped(Whole).House.Walk(Hall).Where(owned => owned.Part.Name == part).SelectMany(owned => owned.Part.Blocks)).IsNotEmpty();
 
     [Test]
     public async Task The_record_answers_a_part_of_the_house_and_the_house_whole()

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Components;
 using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
@@ -83,7 +84,8 @@ public partial class SketchThemeInspector
         var picked = biomePatterns.FirstOrDefault(pattern => pattern.Id == row);
         await Handle.InvokeAsync<string?>("setBiome", picked?.Params ?? "", picked?.Id ?? 0);
     }
-    private IReadOnlyList<RoomStyleSummary> rooms = [];
+    private IReadOnlyList<HouseStyleSummary> rooms = [];
+    private IReadOnlyList<HousePaintSummary> housePaints = [];
     private ThemePreviewDto? preview;
 
     /// <summary>What the swatch render and the library comparison were last taken of: the theme in hand, its
@@ -111,11 +113,12 @@ public partial class SketchThemeInspector
     protected override async Task OnInitializedAsync()
     {
         var themesRead = Library.ListAsync<ThemeSummary>(LibraryKinds.Themes);
-        var roomsRead = Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
+        var roomsRead = Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
+        var paintsRead = Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
         var biomesRead = Library.ListAsync<BiomePatternSummary>(LibraryKinds.Biomes);
-        await Task.WhenAll(themesRead, roomsRead, biomesRead);
-        (libraryThemes, rooms, biomePatterns) = (themesRead.Result, roomsRead.Result, biomesRead.Result);
-        roomOfSnapshot.Clear();
+        await Task.WhenAll(themesRead, roomsRead, paintsRead, biomesRead);
+        (libraryThemes, rooms, housePaints, biomePatterns) = (themesRead.Result, roomsRead.Result, paintsRead.Result, biomesRead.Result);
+        rowsOfHouse.Clear();
         loaded = true;
     }
 
@@ -246,6 +249,9 @@ public partial class SketchThemeInspector
         .. rooms.Select(room => new SelectOption(room.Id.ToString(), room.Name)),
     ];
 
+    private IReadOnlyList<SelectOption> PaintOptions =>
+        [new(PlainOak, "Plain oak"), .. housePaints.Select(paint => new SelectOption(paint.Id.ToString(), paint.Name))];
+
     private async Task ClearSelection()
     {
         if (Handle is null) return;
@@ -257,35 +263,37 @@ public partial class SketchThemeInspector
 
     private string? BoundRoom(string kind) => Themes.RoomStyles.GetValueOrDefault(kind);
 
-    /// <summary>The library row a kind's bound shell is, or null where the board binds nothing — or binds a
-    /// shell no row holds.
-    ///
-    /// <para>Matched on the snapshot's own <b>content</b>, because that is the only thing there is to match
-    /// on: the binding is a snapshot and records no row id, so a board read back after a reload, and one
-    /// written straight to <c>PUT …/sketch/room-styles/{part}</c>, would otherwise resolve to nothing.
-    /// Compared as parsed values rather than as text, since key order and whitespace are
-    /// serialization.</para></summary>
-    private RoomStyleSummary? HeldRoom(string kind)
+    private (long Form, long Paint) HeldRoom(string kind)
     {
-        if (Themes.RoomStyles.GetValueOrDefault(kind) is not { } snapshot) return null;
-        if (roomOfSnapshot.TryGetValue(snapshot, out var held)) return held;
-        return roomOfSnapshot[snapshot] = rooms.FirstOrDefault(room => SameDocument(room.Style, snapshot));
+        if (Themes.RoomStyles.GetValueOrDefault(kind) is not { } house) return default;
+        if (rowsOfHouse.TryGetValue(house, out var held)) return held;
+        var stated = JsonNode.Parse(house) as JsonObject;
+        return rowsOfHouse[house] = (
+            Row(rooms.Select(room => (room.Id, room.Style)), stated?["style"]),
+            Row(housePaints.Select(paint => (paint.Id, paint.Paint)), stated?["paint"]));
+
+        static long Row(IEnumerable<(long Id, string Document)> rows, JsonNode? stated) =>
+            stated is null ? 0 : rows.FirstOrDefault(row => SameDocument(row.Document, stated.ToJsonString())).Id;
     }
 
-    /// <summary>The row each snapshot resolves to, keyed by the snapshot itself so the match survives a
-    /// re-render without being re-derived: two selects are drawn per render and each row costs a parse of
-    /// both documents. The board's snapshot can arrive before the library list does, so the memo is cleared
-    /// when the list arrives; a match made against no rows is not kept.</summary>
-    private readonly Dictionary<string, RoomStyleSummary?> roomOfSnapshot = [];
+    private readonly Dictionary<string, (long Form, long Paint)> rowsOfHouse = [];
 
-    /// <summary>Whether the board binds a shell the library does not hold — what the select says instead of
-    /// claiming the room is on its bedrock box.</summary>
-    private bool RoomOffLibrary(string kind) => Themes.RoomStyles.ContainsKey(kind) && HeldRoom(kind) is null;
+    private bool RoomOffLibrary(string kind) => Themes.RoomStyles.ContainsKey(kind) && HeldRoom(kind).Form == 0;
+
+    private JsonNode? StatedPaint(string kind) => Themes.RoomStyles.GetValueOrDefault(kind) is { } house ? JsonNode.Parse(house)?["paint"] : null;
+
+    private const string PlainOak = "0", UnnamedPaint = "-1";
+
+    private string PaintChoice(string kind)
+    {
+        if (StatedPaint(kind) is not JsonArray { Count: > 0 }) return PlainOak;
+        return HeldRoom(kind).Paint is > 0 and var row ? row.ToString() : UnnamedPaint;
+    }
 
     /// <summary>What the select shows: a row id, <c>0</c> for the bedrock box, or
     /// <see cref="NoBuilding"/>.</summary>
     private string RoomChoice(string kind) =>
-        Themes.OpenRooms.Contains(kind) ? NoBuilding : (HeldRoom(kind)?.Id ?? 0).ToString();
+        Themes.OpenRooms.Contains(kind) ? NoBuilding : HeldRoom(kind).Form.ToString();
 
     /// <summary>What the select reads where it holds no row: the bedrock box every room stands in until one is
     /// bound, or a shell the library cannot name.</summary>
@@ -301,12 +309,24 @@ public partial class SketchThemeInspector
         if (choice == NoBuilding) { await OpenRoom(kind); return; }
         if (!long.TryParse(choice, out var id) || id == 0) { await ClearRoom(kind); return; }
 
-        // The snapshot is taken here: from now on the board holds the style, not a pointer at the row.
-        var styleJson = await Library.DocumentAsync(LibraryKinds.Houses, id);
-        if (styleJson is null) { note = "Couldn't read the house. Try again."; return; }
-
+        if (rooms.FirstOrDefault(room => room.Id == id) is not { } form) return;
         note = null;
-        if (Handle is not null) await Handle.InvokeVoidAsync("setRoomStyle", kind, styleJson);
+        var paint = housePaints.FirstOrDefault(paint => paint.Name == form.Name) is { } own ? JsonNode.Parse(own.Paint) : StatedPaint(kind)?.DeepClone();
+        await StateRoom(kind, JsonNode.Parse(form.Style), paint);
+    }
+
+    private async Task BindPaint(string kind, string choice)
+    {
+        if (Themes.RoomStyles.GetValueOrDefault(kind) is not { } house) return;
+        var picked = housePaints.FirstOrDefault(paint => paint.Id.ToString() == choice);
+        await StateRoom(kind, JsonNode.Parse(house)?["style"]?.DeepClone(), picked is null ? null : JsonNode.Parse(picked.Paint));
+    }
+
+    private async Task StateRoom(string kind, JsonNode? style, JsonNode? paint)
+    {
+        var house = new JsonObject { ["style"] = style };
+        house.SetOrRemove("paint", paint);
+        if (Handle is not null) await Handle.InvokeVoidAsync("setRoomStyle", kind, house.ToJsonString());
     }
 
     private async Task ClearRoom(string kind)
@@ -324,13 +344,12 @@ public partial class SketchThemeInspector
     }
 }
 
-/// <summary>The two kinds of room a board binds a shell for. The ids are the wire keys the sketch document
-/// holds them under; the words are what the inspector offers them as.</summary>
-public sealed record RoomKindInfo(string Id, string Title)
+/// <summary>A kind of room a map builds as a house: its key on the wire and its titles.</summary>
+public sealed record RoomKindInfo(string Id, string Title, string PaintTitle)
 {
     public static readonly IReadOnlyList<RoomKindInfo> All =
     [
-        new("wool", "Wool rooms"),
-        new("spawn", "Spawn rooms"),
+        new("wool", "Wool rooms", "Wool room paint"),
+        new("spawn", "Spawn rooms", "Spawn room paint"),
     ];
 }

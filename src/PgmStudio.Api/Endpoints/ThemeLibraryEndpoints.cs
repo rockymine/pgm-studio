@@ -136,12 +136,10 @@ public sealed class StyleUpdateEndpoint(ThemeStore store, BlockTextureStore text
     }
 }
 
-/// <summary>DELETE /api/styles/{id} — forget a pattern. Refused with 409 and the names of the themes, houses,
-/// roofs and storeys still binding it, since a pattern is shared by all four and its bindings are what the
-/// foreign key would otherwise complain about.</summary>
+/// <summary>Forgets a pattern; refused with 409 and the names of the themes still binding it.</summary>
 [OwnedRow]
 [Operation(Area.Library, "Delete a terrain style nothing binds")]
-public sealed class StyleDeleteEndpoint(ThemeStore store, RoomStyleStore rooms, HousePartStore parts) : EndpointWithoutRequest
+public sealed class StyleDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/styles/{id}"); Description(b => b.Refuses(409)); }
 
@@ -150,9 +148,7 @@ public sealed class StyleDeleteEndpoint(ThemeStore store, RoomStyleStore rooms, 
         if (await SeededRows.RefusedAsync(HttpContext, (await store.GetStyleAsync(Route<long>("id"), ct)), "pattern", ct))
             return;
         var id = Route<long>("id");
-        var users = (await store.ThemesUsingStyleAsync(id, ct))
-            .Concat(await rooms.UsingStyleAsync(id, ct))
-            .Concat(await parts.UsingStyleAsync(id, ct)).ToList();
+        var users = await store.ThemesUsingStyleAsync(id, ct);
         if (users.Count > 0)
         {
             await Refusals.InUseAsync(HttpContext, "style in use",

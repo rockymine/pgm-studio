@@ -27,9 +27,8 @@ public sealed class UnreadableBodyTests
     [Arguments("/api/themes")]
     [Arguments("/api/themes/preview")]
     [Arguments("/api/themes/import")]
-    [Arguments("/api/room-styles")]
-    [Arguments("/api/room-styles/preview")]
-    [Arguments("/api/roof-styles")]
+    [Arguments("/api/house-styles")]
+    [Arguments("/api/house-paints")]
     [Arguments("/api/styles")]
     [Arguments("/api/preview")]
     [Arguments("/api/terrain/material-preview")]
@@ -70,28 +69,11 @@ public sealed class UnreadableBodyTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var resp = await client.PutAsync(await ShellRouteAsync(client), Json("{\"roof\":{\"gableWindows\":null}}"));
+        var resp = await client.PutAsync(await ShellRouteAsync(client), Json("{\"style\":{\"roof\":{\"gableWindows\":null}}}"));
         var body = await resp.Content.ReadFromJsonAsync<Refusal>();
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(body!.Findings.Select(f => f.Field)).Contains("roof.gableWindows");
-    }
-
-    /// <summary>A style posted in the shape it had when its floor, ceiling and wall were each one block is refused
-    /// by the first part that holds a material instead of its courses, where it was answered with a 500.</summary>
-    [Test]
-    public async Task A_part_written_as_a_material_is_refused_by_its_path()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-
-        var resp = await client.PutAsync(await ShellRouteAsync(client), Json(
-            "{\"floor\":{\"kind\":\"solid\",\"id\":5},\"ceiling\":{\"kind\":\"solid\",\"id\":5},"
-            + "\"wall\":{\"kind\":\"solid\",\"id\":4}}"));
-        var body = await resp.Content.ReadFromJsonAsync<Refusal>();
-
-        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(body!.Findings.Select(f => f.Field)).Contains("wall");
+        await Assert.That(body!.Findings.Select(f => f.Field)).Contains("roomStyles.wool.style.roof.gableWindows");
     }
 
     /// <summary>A misspelled discriminator is refused by name like a misspelled *field*, rather than crashing while the field

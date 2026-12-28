@@ -1,0 +1,181 @@
+[
+ {
+  "id": "foundation",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "foundation",
+     "floor"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": 0
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 0
+  }
+ },
+ {
+  "id": "border",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "border",
+     "post"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 1,
+   "data": 6
+  }
+ },
+ {
+  "id": "inlay",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "inlay"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 3
+  }
+ },
+ {
+  "id": "wall",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "banded",
+   "stack": {
+    "bands": [
+     {
+      "material": {
+       "kind": "solid",
+       "id": 1,
+       "data": 6
+      },
+      "thickness": 1
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 98,
+       "data": 0
+      },
+      "thickness": 3
+     }
+    ],
+    "ending": "cycle"
+   },
+   "axis": "height",
+   "from": 1
+  }
+ },
+ {
+  "id": "window",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "window",
+     "gable",
+     "door"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 0
+  }
+ },
+ {
+  "id": "roof",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ },
+ {
+  "id": "verge",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge"
+    ]
+   },
+   {
+    "kind": "blocks",
+    "groups": [
+     "slabs"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ },
+ {
+  "id": "verge-2",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 1,
+   "data": 6
+  }
+ },
+ {
+  "id": "beam",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "beam"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 17,
+   "data": 1
+  }
+ }
+]

@@ -73,43 +73,12 @@ public static class WindowFormWords
     };
 }
 
-/// <summary>
-/// The windows a house wears: which form, what they are made of, how big, how high off the floor, and how far
-/// apart. Size is the form's as much as the author's — a stair lattice is 2×2 because the four missing quarters
-/// are the whole trick, and a slab band is three courses because a sill and a lintel with nothing between them
-/// is not a window — so <see cref="Normalized"/> is what the stamper reads rather than the raw numbers.
-/// </summary>
+/// <summary>The windows of a storey: their form, their size, their height and how far apart.</summary>
 public sealed record WindowStyle
 {
     /// <summary>Which window it is — what the opening is dressed as, or none for a wall with no openings
     /// cut in it.</summary>
     public WindowForm Form { get; init; } = WindowForm.None;
-
-    /// <summary>The block the opening is dressed with. A block id rather than a material because the
-    /// metadata is <b>geometry</b> here — which way a stair climbs, which half a slab fills — and a material
-    /// resolves its data from where the cell sits, which would turn every stair in the wall the same way.</summary>
-    public int Block { get; init; } = Blocks.GlassPane;
-
-    /// <summary>The block a window may be cut <em>into</em>, or -1 to cut wherever one fits.
-    ///
-    /// <para><b>A window belongs to a material, not only to a wall.</b> Where the wall is one thing the two
-    /// questions are the same and spacing alone seats a window well. Where it bands — a run of acacia against
-    /// a run of planks — they come apart: a seat chosen by spacing lands half in one band and half in the
-    /// other, and an opening cut across that seam reads as damage rather than as a window. Naming the block
-    /// the wall has to resolve to lets the panel decide, and the wall answers by being asked rather than by
-    /// the seater knowing which patterns exist.</para>
-    ///
-    /// <para>Matched against what the wall <em>resolves</em> to at the cell, so it works for any pattern that
-    /// puts the block there — a stripe, a checker, a noise stop — without naming the pattern.</para></summary>
-    public int HostBlock { get; init; } = -1;
-
-    /// <summary>The variant of <see cref="HostBlock"/> the wall has to resolve to, since a block id alone
-    /// does not tell one wood from another where a family shares one.</summary>
-    public int HostData { get; init; }
-
-    /// <summary>The block's own variant nibble — which wood, which stone, which dye. The geometry bits are the
-    /// stamper's and are added to this.</summary>
-    public int Data { get; init; }
 
     /// <summary>The course above the floor the opening starts at, so a sill of two puts the light at standing
     /// eye level whatever the wall's height becomes.</summary>
@@ -139,22 +108,22 @@ public sealed record WindowStyle
         _ => (Math.Max(1, Width), Math.Max(1, Height)),
     };
 
-    /// <summary>A 2×2 stair lattice in oak.</summary>
+    /// <summary>A 2×2 stair lattice.</summary>
     public static WindowStyle Lattice { get; } = new()
     {
-        Form = WindowForm.StairLattice, Block = Blocks.OakStairs, Sill = 2, Spacing = 3,
+        Form = WindowForm.StairLattice, Sill = 2, Spacing = 3,
     };
 
-    /// <summary>A three-course slab band, two wide, in oak.</summary>
+    /// <summary>A three-course slab band, two wide.</summary>
     public static WindowStyle Band { get; } = new()
     {
-        Form = WindowForm.SlabBanded, Block = Blocks.WoodenSlab, Width = 2, Sill = 2, Spacing = 3,
+        Form = WindowForm.SlabBanded, Width = 2, Sill = 2, Spacing = 3,
     };
 
     /// <summary>A glazed 2×2 pane window.</summary>
     public static WindowStyle Glazed { get; } = new()
     {
-        Form = WindowForm.Pane, Block = Blocks.GlassPane, Width = 2, Height = 2, Sill = 2, Spacing = 3,
+        Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 2, Spacing = 3,
     };
 }
 
@@ -189,19 +158,8 @@ public sealed record DoorHeadStyle
     /// rectangular top.</summary>
     public DoorHeadForm Form { get; init; } = DoorHeadForm.None;
 
-    /// <summary>The stair at each corner of the head. Which wood it is, is which block it is — a stair's data
-    /// value is entirely geometry, so it carries no variant of its own.</summary>
-    public int Block { get; init; } = Blocks.OakStairs;
-
     /// <summary>What spans the middle where the opening is wider than two.</summary>
     public DoorHeadFill Fill { get; init; } = DoorHeadFill.UpperSlab;
-
-    /// <summary>The block the middle is spanned with, where the fill names one.</summary>
-    public int FillBlock { get; init; } = Blocks.WoodenSlab;
-
-    /// <summary>That block's variant — which wood a slab is cut from, since a slab's low bits are its
-    /// material and only its top bit is geometry.</summary>
-    public int FillData { get; init; }
 
     /// <inheritdoc cref="Arch.LeastWidth"/>
     public const int LeastWidth = Arch.LeastWidth;
@@ -216,11 +174,7 @@ public sealed record DoorHeadStyle
 
     /// <summary>The block of one cell of the head, counted from the low end of the opening.</summary>
     public BlockState Piece(bool alongX, int step, int width) =>
-        Arch.Piece(alongX, step, width, Block, Spans);
-
-    private BlockState Spans => Fill == DoorHeadFill.Solid
-        ? new BlockState(FillBlock, FillData & 0xF)
-        : new BlockState(FillBlock, BlockGeometry.Slab(FillData, upper: true));
+        Arch.Piece(alongX, step, width, Fill == DoorHeadFill.Solid ? HouseOak.Plank : HouseOak.Slab(upper: true));
 }
 
 /// <summary>The rounded top of an opening: a stair turned over in each corner, and a span between them.</summary>
@@ -230,10 +184,10 @@ public static class Arch
     public const int LeastWidth = 2;
 
     /// <summary>The block of one cell of an arch, counted from the low end of the opening.</summary>
-    public static BlockState Piece(bool alongX, int step, int width, int cornerBlock, BlockState span)
+    public static BlockState Piece(bool alongX, int step, int width, BlockState span)
         => step > 0 && step < width - 1
             ? span
-            : new BlockState(cornerBlock, BlockGeometry.CornerStair(alongX, atLowEnd: step == 0));
+            : HouseOak.Stair(BlockGeometry.CornerStair(alongX, atLowEnd: step == 0));
 }
 
 /// <summary>One window's place in a wall: the <see cref="Wall"/> it is cut through, the low along-axis block
@@ -260,12 +214,11 @@ public static class HouseWindows
     /// <param name="walls">The runs of wall.</param>
     /// <param name="wallExtent">How many courses of wall they have.</param>
     /// <param name="doors">The doorways on them, if any.</param>
-    /// <param name="hosts">Whether a cell may be cut, null for any.</param>
     /// <param name="keepOff">Whether a cell is kept clear, null for none.</param>
     public static List<WindowSeat> Seats(
         WindowStyle style, IReadOnlyList<WallSegment> walls,
         int wallExtent, IReadOnlyList<WallOpening>? doors,
-        Func<WallSegment, int, bool>? hosts = null, Func<WallSegment, int, bool>? keepOff = null)
+        Func<WallSegment, int, bool>? keepOff = null)
     {
         var seats = new List<WindowSeat>();
         if (style.Form == WindowForm.None) return seats;
@@ -278,11 +231,8 @@ public static class HouseWindows
         {
             var seat = wall.Seat;
             int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected: false, seat.Min, seat.Last, fromLeft, span);
-            var hosted = style.HostBlock >= 0 && hosts is not null;
-            var placed = hosted || keepOff is not null
-                ? Panels(seat, width, Math.Max(0, style.Spacing),
-                         along => (!hosted || hosts!(wall, Axis(along))) && keepOff?.Invoke(wall, Axis(along)) != true)
-                : Spread(seat, width, Math.Max(0, style.Spacing));
+            var placed = keepOff is null ? Spread(seat, width, Math.Max(0, style.Spacing))
+                : Panels(seat, width, Math.Max(0, style.Spacing), along => !keepOff(wall, Axis(along)));
             foreach (var lo in placed.Select(fromLeft => Axis(fromLeft, width)).Order())
                 if (!MeetsDoor(doors, wall, lo, width))
                     seats.Add(new WindowSeat(wall, lo, width, sill, height));
@@ -343,30 +293,12 @@ public static class HouseWindows
             }
     }
 
-    private static BlockState Piece(
-        WindowStyle style, WindowSeat seat, bool alongX, int step, int course)
+    private static BlockState Piece(WindowStyle style, WindowSeat seat, bool alongX, int step, int course) => style.Form switch
     {
-        var variant = style.Data & 0x7;
-        switch (style.Form)
-        {
-            case WindowForm.StairLattice:
-                return new BlockState(style.Block,
-                    BlockGeometry.CornerStair(alongX, atLowEnd: step == 0, upsideDown: course > 0));
-            case WindowForm.SlabBanded:
-                return course switch
-                {
-                    0 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: false)),
-                    WindowStyle.BandCourses - 1 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: true)),
-                    _ => BlockState.Air,
-                };
-            case WindowForm.Arched:
-                return course != seat.Height - 1
-                    ? BlockState.Air
-                    : Arch.Piece(alongX, step, seat.Width, style.Block, BlockState.Air);
-            case WindowForm.Pane:
-                return new BlockState(style.Block, style.Data & 0xF);
-            default:
-                return BlockState.Air;
-        }
-    }
+        WindowForm.StairLattice => HouseOak.Stair(BlockGeometry.CornerStair(alongX, atLowEnd: step == 0, upsideDown: course > 0)),
+        WindowForm.SlabBanded when course is 0 or WindowStyle.BandCourses - 1 => HouseOak.Slab(upper: course > 0),
+        WindowForm.Arched when course == seat.Height - 1 => Arch.Piece(alongX, step, seat.Width, BlockState.Air),
+        WindowForm.Pane => HouseOak.Pane,
+        _ => BlockState.Air,
+    };
 }

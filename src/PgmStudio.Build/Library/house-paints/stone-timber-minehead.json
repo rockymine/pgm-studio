@@ -1,0 +1,182 @@
+[
+ {
+  "id": "foundation",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "foundation",
+     "floor"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": 0
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ },
+ {
+  "id": "wall",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "banded",
+   "stack": {
+    "bands": [
+     {
+      "material": {
+       "kind": "solid",
+       "id": 98,
+       "data": 0
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 1,
+       "data": 5
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "laidLog",
+       "id": 17,
+       "data": 1
+      },
+      "thickness": 1
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 5,
+       "data": 1
+      },
+      "thickness": 3
+     },
+     {
+      "material": {
+       "kind": "laidLog",
+       "id": 17,
+       "data": 1
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 5,
+       "data": 1
+      },
+      "thickness": 3
+     },
+     {
+      "material": {
+       "kind": "laidLog",
+       "id": 17,
+       "data": 1
+      },
+      "thickness": 1
+     }
+    ],
+    "ending": "hold"
+   },
+   "axis": "height",
+   "from": 1
+  }
+ },
+ {
+  "id": "post",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "post",
+     "beam"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 17,
+   "data": 1
+  }
+ },
+ {
+  "id": "window",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "window",
+     "gable"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ },
+ {
+  "id": "roof",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 112,
+   "data": 0
+  }
+ },
+ {
+  "id": "verge",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 5
+  }
+ },
+ {
+  "id": "door",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "door"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 0
+  }
+ }
+]

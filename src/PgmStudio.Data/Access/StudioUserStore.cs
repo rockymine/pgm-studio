@@ -108,10 +108,8 @@ public sealed class StudioUserStore(PgmDb db)
         await MoveOwnedAsync(db.Styles, from, to, ct);
         await MoveOwnedAsync(db.BiomePatterns, from, to, ct);
         await MoveOwnedAsync(db.Themes, from, to, ct);
-        await MoveOwnedAsync(db.RoomStyles, from, to, ct);
-        await MoveOwnedAsync(db.RoofStyles, from, to, ct);
-        await MoveOwnedAsync(db.StoreyStyles, from, to, ct);
-        await MoveOwnedAsync(db.PorchStyles, from, to, ct);
+        await MoveOwnedAsync(db.HouseStyles, from, to, ct);
+        await MoveOwnedAsync(db.HousePaints, from, to, ct);
         await MoveOwnedAsync(db.TreeStyles, from, to, ct);
         await MoveOwnedAsync(db.BoulderStyles, from, to, ct);
         await MoveOwnedAsync(db.ChestLoadouts, from, to, ct);

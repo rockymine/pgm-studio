@@ -167,9 +167,9 @@ public static class DressingScope
         var rects = new List<ColumnRect>();
 
         foreach (var spawn in intent.Spawns)
-            AddFrontages(rects, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame, SpawnApproach);
+            AddFrontages(rects, RoomFraming.SpawnRoom(spawn, shells.Spawn?.Style).Frame, SpawnApproach);
         foreach (var wool in intent.Wools ?? [])
-            AddFrontages(rects, RoomFraming.WoolFrame(wool, shells.Wool, standing.DoorsOf(wool)), WoolApproach);
+            AddFrontages(rects, RoomFraming.WoolFrame(wool, shells.Wool?.Style, standing.DoorsOf(wool)), WoolApproach);
 
         return Columns.Of(rects);
     }

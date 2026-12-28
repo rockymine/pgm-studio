@@ -72,19 +72,19 @@ public static class PaintRuleReader
         return wrong.Count > 0 ? ([], wrong) : ([.. MaskReader.MasksOf(layout!.Paint![0].Masks, layout.Paint[0].Id)], []);
     }
 
-    /// <summary>The rules a house style states that are switched on, in order.</summary>
-    /// <param name="paint">The style's rules, or null.</param>
+    /// <summary>The rules of a house's paint that are switched on, in order.</summary>
+    /// <param name="paint">The paint, or null.</param>
     /// <param name="house">The house they paint.</param>
-    public static IReadOnlyList<PaintRule> OfStyle(IReadOnlyList<PaintRuleJson>? paint, string house)
+    public static IReadOnlyList<PaintRule> OfHouse(IReadOnlyList<PaintRuleJson>? paint, string house)
     {
         var rules = new List<PaintRule>();
         foreach (var rule in paint ?? [])
         {
-            if (rule is null || rule.Off || rule.Material is not { } json || !StylePaintFields.OnItsHouse(rule)) continue;
+            if (rule is null || rule.Off || rule.Material is not { } json || !HousePaintFields.OnItsHouse(rule)) continue;
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(StylePaintFields.Named(rule, house).Masks, rule.Id)], rule.Id));
+            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(HousePaintFields.Named(rule, house).Masks, rule.Id)], rule.Id));
         }
         return rules;
     }

@@ -19,7 +19,7 @@ public sealed class CarriedShapesTests
     [Test]
     [Arguments("SketchLayout", "dressing", "DressingDoc")]
     [Arguments("SketchLayout", "biome", "BiomeField")]
-    [Arguments("SketchRoomStyles", "wool", "HouseStyle")]
+    [Arguments("HouseStyleSaveRequest", "style", "HouseStyle")]
     [Arguments("SketchShape", "material", "TerrainMaterial")]
     [Arguments("MapSourceDto", "intent", "MapIntent")]
     [Arguments("MapChangeDocumentsDto", "refinement", "Refinement")]

@@ -16,23 +16,21 @@ public static class SketchFinishWrite
     /// vocabulary: these two routes are the only consumers, so the set is their constant.</summary>
     public static readonly string[] RoomParts = ["wool", "spawn"];
 
-    /// <summary>What a body states as a house style, or null where it states none. A body that is literally
-    /// <c>null</c> is <b>not</b> nothing — it is the author asking for open ground — so it answers
-    /// <see cref="StatedStyle.OpenGround"/> rather than a failure.</summary>
-    public static StatedStyle StyleStated(string json)
+    /// <summary>Whether a body states the house of a room: a form and a paint, or <c>null</c> for open ground.</summary>
+    /// <param name="json">The body.</param>
+    /// <param name="room">What it states.</param>
+    /// <param name="unread">The fields of the form that are dropped.</param>
+    public static bool RoomStated(string json, out JsonNode? room, out IReadOnlyList<string> unread)
     {
-        JsonNode? node;
-        try { node = JsonNode.Parse(json); }
-        catch (JsonException) { return StatedStyle.Unreadable; }
-        if (node is null) return StatedStyle.OpenGround;
-
-        try
-        {
-            return JsonSerializer.Deserialize<HouseStyle>(json, HouseStyleJson.Options) is { } style
-                ? new StatedStyle(style, node)
-                : StatedStyle.OpenGround;
-        }
-        catch (JsonException) { return StatedStyle.Unreadable; }
+        (room, unread) = (null, []);
+        try { room = JsonNode.Parse(json); }
+        catch (JsonException) { return false; }
+        if (room is null) return true;
+        if (room is not JsonObject stated || stated["style"] is not JsonObject form) return false;
+        try { HouseStyleJson.Deserialize(form.ToJsonString(), out unread); }
+        catch (JsonException) { return true; }
+        unread = [.. unread.Select(field => $"style.{field}")];
+        return true;
     }
 
     /// <summary>What a body states as a biome field, or null where it states none.</summary>
@@ -71,13 +69,4 @@ public static class SketchFinishWrite
         if (biome is not null) root["biome"] = biome;
         return root.ToJsonString();
     }
-}
-
-/// <summary>What a body said about a room's shell — the three answers the binding has. <see cref="Style"/> is
-/// the parsed shell where one was stated; <see cref="Node"/> is the JSON to store, so a snapshot keeps
-/// whatever the reader has no field for rather than losing it to a round trip.</summary>
-public readonly record struct StatedStyle(HouseStyle? Style, JsonNode? Node, bool Readable = true)
-{
-    public static StatedStyle Unreadable => new(null, null, false);
-    public static StatedStyle OpenGround => new(null, null);
 }

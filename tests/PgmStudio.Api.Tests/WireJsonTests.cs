@@ -37,19 +37,19 @@ public sealed class WireJsonTests
                              "wall":{"kind":"solid","id":1},"fill":{"kind":"solid","id":1}}},
           "mapTheme":"heath",
           "biome":{"kind":"solid","id":4},
-          "roomStyles":{"wool":{},"spawn":{}},
+          "roomStyles":{"wool":{"style":{},"paint":[]},"spawn":{"style":{}}},
           "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":13},
                     "outline":{"type":"polyline","vertices":[[-20,-20],[-10,-20]],"radius":1.5}}],
           "dressing":{"props":[
             {"id":"beck","kind":"fluid","shape":"channel","fluid":"water",
              "outline":{"type":"polyline","vertices":[[-25,10],[25,12]],"radius":2,"rough":{"cell":5,"share":0.4,"seed":2}},"depth":1},
-            {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft",
+            {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft","paint":"clay",
              "wings":[{"corners":[[10,-25],[17,-19]],"spec":{"storeysHigh":1,"form":"gable","ridge":"alongX"}}]},
             {"id":"chest","kind":"chest","seed":4,"x":0,"z":0,"turn":0},
             {"id":"tree-1","kind":"tree","seed":5,"x":20,"z":20,"style":"oak"},
             {"id":"stone-1","kind":"boulder","seed":6,"x":-20,"z":20,"style":"stone"}],
            "styles":{"oak":{"kind":"tree"},"stone":{"kind":"boulder","form":"round"},
-                     "croft":{"kind":"house","shell":{}}}}},
+                     "croft":{"kind":"house","shell":{}}},"paints":{"clay":[{"id":"wall","material":{"kind":"solid","id":159},"masks":[{"kind":"blocks","parts":["wall"]}]}]}}},
          "intent":{"meta":{"name":"Wire","authors":[],"contributors":[]}},
          "name":"Wire"}
         """;

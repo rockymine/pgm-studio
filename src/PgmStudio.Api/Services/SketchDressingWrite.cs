@@ -59,10 +59,7 @@ public static class SketchDressingWrite
         catch (JsonException) { return false; }
     }
 
-    /// <summary>The placement a body states, read as it will stand in <paramref name="doc"/>: a recipe it
-    /// states inline is lifted into the registry, and a <c>style</c> key is the recipe
-    /// <paramref name="doc"/>'s registry holds under it. A key naming no recipe throws
-    /// <see cref="DressingParseException"/> naming the field, the refusal every read of the document gives.</summary>
-    public static PlacedProp Stated(string json, DressingDoc doc) => DressingJson.DeserializeProp(json, doc.Styles);
+    /// <summary>The placement a body states, with the recipe it names.</summary>
+    public static PlacedProp Stated(string json, DressingDoc doc) => DressingJson.DeserializeProp(json, doc);
 
 }

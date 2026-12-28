@@ -1235,6 +1235,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       // The recipes travel with the state, because a placement names one and a preview of a placement has no
       // document behind it: what the inspector posts has to carry both halves or the key resolves to nothing.
       styles: canvas.dressing.styles,
+      paints: canvas.dressing.paints,
       note: note ?? null,
     });
   }
@@ -1628,8 +1629,6 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
     // ── terrain-paint themes ──
     getThemes() { return themesState(); },
-    // A snapshot as its JSON text, the text "null" for no building at all, or null/"" to fall back to that
-    // kind's bedrock box.
     setRoomStyle(kind, styleJson) {
       if (kind !== "wool" && kind !== "spawn") return;
       let parsed = undefined;
@@ -1776,6 +1775,13 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     pullRecipe(name, recipeJson) {
       let recipe; try { recipe = JSON.parse(recipeJson); } catch { return null; }
       const key = canvas.dressing?.pull(name, recipe) ?? null;
+      if (key) markDirty();
+      return key;
+    },
+    /** Put a house paint in the document's registry and answer its key, as `pullRecipe` does for a recipe. */
+    pullPaint(name, rulesJson) {
+      let rules; try { rules = JSON.parse(rulesJson); } catch { return null; }
+      const key = canvas.dressing?.pullPaint(name, rules) ?? null;
       if (key) markDirty();
       return key;
     },
@@ -1991,7 +1997,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     "setRoomStyle", "defineTheme", "deleteTheme", "setThemeJson", "setMapTheme",
     "setThemeSource", "setBiome", "setPaint",
     "assignShape", "assignGroup",
-    "deleteProp", "deleteWing", "updateWing", "pullRecipe", "updateProp",
+    "deleteProp", "deleteWing", "updateWing", "pullRecipe", "pullPaint", "updateProp",
     "updateModifier", "deleteModifier", "moveModifier",
   ];
   for (const verb of MUTATORS) {

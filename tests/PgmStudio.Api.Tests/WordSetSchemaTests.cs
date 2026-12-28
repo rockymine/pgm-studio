@@ -29,10 +29,9 @@ public sealed class WordSetSchemaTests
     private static readonly Type[] Sets =
     [
         typeof(MapProgress), typeof(MaterialKind), typeof(ThemeBuckets), typeof(RimEdgeModes),
-        typeof(RoomParts), typeof(RoofForms), typeof(PorchEdges), typeof(WindowForms),
-        typeof(DoorHeadForms), typeof(DoorHeadFills), typeof(EditZone),
+        typeof(EditZone),
         typeof(WoolColors), typeof(TreeForms), typeof(TreeSpeciesNames),
-        typeof(BoulderForms), typeof(BlockKinds), typeof(BiomeKinds), typeof(PieceParts), typeof(EdgeWords),
+        typeof(BoulderForms), typeof(BiomeKinds), typeof(PieceParts), typeof(EdgeWords),
         typeof(SizeBands), typeof(AccessModes), typeof(StudioRoles),
         typeof(NoteStatuses), typeof(NoteAnchors), typeof(DocumentNames), typeof(SymmetryModes),
         typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PieceKinds), typeof(PieceSettings), typeof(OutlineKinds), typeof(PlaceKinds), typeof(PlaceVerdicts),

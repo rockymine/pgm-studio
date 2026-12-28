@@ -95,62 +95,22 @@ public static class RimEdgeModes
     public static string Canonical(string? mode) => All.Contains(mode) ? mode! : Drop;
 }
 
-/// <summary>The parts of a room shell a style binds courses to (the pad and the doorway are stamped over them
-/// and are never a part). Same reasoning as <see cref="ThemeBuckets"/>: the <c>room_style_band.part</c>
-/// column, the courses on the wire and the client's editor all name the same set.</summary>
+/// <summary>The parts of a house a preview may be cut to.</summary>
 public static class RoomParts
 {
+    /// <summary>The floor plate.</summary>
     public const string Floor = "floor";
+
+    /// <summary>The walls.</summary>
     public const string Wall = "wall";
+
+    /// <summary>Everything over the walls.</summary>
     public const string Roof = "roof";
 
-    /// <summary>The three a house has that a plain shell does not: the corner columns that frame it, the
-    /// footing it meets the ground on, and the trim along its roof's edge. Each takes one material rather
-    /// than a stack — a post is a post all the way up — so only the first course of theirs is read.</summary>
-    public const string Post = "post";
-    public const string Sill = "sill";
-    public const string Verge = "verge";
+    /// <summary>The three, bottom up.</summary>
+    public static readonly string[] All = [Floor, Wall, Roof];
 
-    /// <summary>The triangle of wall a sloped roof leaves standing at each end — the face a timbered or
-    /// shingled gable is made of. It is a part rather than a course of the wall because it is the one piece of
-    /// wall the <em>roof</em> decides the shape of, and because a wall that bands as it rises has no band left
-    /// to give it: the courses run out at the wall's top and the gable is whatever the last one was.</summary>
-    public const string Gable = "gable";
-
-    /// <summary>The three zones of the floor's <em>top</em> course — the ring hugging the walls, the open
-    /// floor across the rest, and a plate centred in it. They are parts rather than courses of the floor
-    /// because they divide it in plan and the floor's own stack divides it in depth; each takes one material,
-    /// so only the first course bound to one is read.</summary>
-    public const string Border = "border";
-    public const string Field = "field";
-    public const string Inlay = "inlay";
-
-    /// <summary>The slab laid across a storey's interior to carry the one above it — the ceiling of this room
-    /// seen from below and the floor of that one seen from above. A storey's rather than a house's, because a
-    /// building may close its ground floor in one thing and the storey over it in another, and the top storey
-    /// has none at all: the roof is what closes that one. Unbound it is the house floor's own top material,
-    /// which is what every storey stack was before the slab had a name.
-    ///
-    /// <para>One material rather than a stack, and the plan zones are why: what a player actually stands on
-    /// up there is the slab's top course, and that is already divided by the storey <em>above</em>'s border,
-    /// field and inlay. A stack here would be a second answer to a question the zones have settled.</para></summary>
-    public const string Deck = "deck";
-
-    /// <summary>The ring course laid over a storey's clear — the floor line between two storeys, and the eave
-    /// line under the roof. One material, like a post: a laid log is a laid log all the way round.</summary>
-    public const string Head = "head";
-
-    /// <summary>The roof over a porch's deck, rim and all, in one material. Unbound, the canopy is the house
-    /// roof's own body under its verge; bound, it is a roof of its own — a stone brick canopy on a house whose
-    /// verge is trimmed in andesite.</summary>
-    public const string Canopy = "canopy";
-
-    /// <summary>The parts bottom-up, the order a shell is stamped in.</summary>
-    public static readonly string[] All =
-        [Floor, Field, Border, Inlay, Wall, Head, Deck, Gable, Roof, Post, Sill, Verge, Canopy];
-
-    /// <summary>The part a name means, or an empty string for one that names none — what a preview asked to
-    /// cut to an unknown part falls back to, which is the whole building.</summary>
+    /// <summary>The part a name means, or an empty string for the whole house.</summary>
     public static string Canonical(string? part) => All.Contains(part) ? part! : "";
 }
 

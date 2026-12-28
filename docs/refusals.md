@@ -1,6 +1,6 @@
 # How the studio says no
 
-Every check in the studio answers in one shape, the **finding**. A plan refused for its structure, a house style
+Every check in the studio answers in one shape, the **finding**. A plan refused for its structure, a house paint
 refused for its blocks and a map refused at export for its gamemode all answer findings, so a client reads a
 refusal the same way whichever check raised it. This document says what a finding, a refusal, a complaint and a
 rule are. The rules themselves are served by the studio: `GET /api/rules` lists every one, and this document
@@ -139,9 +139,9 @@ A refusal is a label, one sentence, and the findings:
 
 ```json
 {
-  "error": "invalid house style",
-  "message": "`doorway.head.block` is block 5, which is not a stair",
-  "findings": [ { "rule": "HS1", "message": "…", "severity": "refusal", "field": "doorway.head.block" } ]
+  "error": "invalid house",
+  "message": "`paint` is not a list of paint rules",
+  "findings": [ { "rule": "RQ1", "message": "…", "severity": "refusal", "field": "paint" } ]
 }
 ```
 

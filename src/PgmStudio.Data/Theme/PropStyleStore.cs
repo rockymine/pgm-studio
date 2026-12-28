@@ -5,16 +5,7 @@ using PgmStudio.Data.Schema;
 
 namespace PgmStudio.Data.Theme;
 
-/// <summary>
-/// Persistence for the prop recipes a placement names (the M0030 tables): trees and boulders.
-///
-/// <para><see cref="HousePartStore"/>'s sibling, and deliberately row-level for the same reason — turning a row
-/// into the recipe the pass consumes needs the dressing model, so that happens a layer up.</para>
-///
-/// <para><b>Nothing binds these rows.</b> A room style holds a roof's id, so deleting a roof has to ask who is
-/// using it; a placement names a recipe by a key in its <em>own document's</em> registry, which is a copy the
-/// pull made. So a recipe is deleted without a question, and no map changes when it goes.</para>
-/// </summary>
+/// <summary>Stores the tree and boulder recipes of the library.</summary>
 public sealed class PropStyleStore(PgmDb db)
 {
     // ── trees ─────────────────────────────────────────────────────────────────────────────────────────

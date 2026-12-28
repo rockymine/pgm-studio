@@ -26,32 +26,37 @@
   </div>
 </Field>
 
+@if (House["style"] is System.Text.Json.Nodes.JsonObject)
+{
+  <SketchHousePaints Paints="Paints" OnOak="@(House["paint"] is null)" OnPick="OnPaint"
+                     Worn="@(paint => JsonNode.DeepEquals(House["paint"], JsonNode.Parse(paint.Paint)))" />
+}
+
 @if (House["wings"] is JsonArray wings)
 {
   <SketchHouseWings Wings="wings" Picked="Picked" KeepsFirst OnPick="OnPick" OnDelete="OnDelete" OnSpec="OnSpec" />
 }
 
 @code {
-    /// <summary>The house, <c>{wings, style?}</c>, as the intent states it.</summary>
     [Parameter, EditorRequired] public JsonObject House { get; set; } = default!;
 
-    [Parameter] public IReadOnlyList<RoomStyleSummary> Shells { get; set; } = [];
+    [Parameter] public IReadOnlyList<HouseStyleSummary> Shells { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<HousePaintSummary> Paints { get; set; } = [];
 
     /// <summary>Which wing is picked, counted from 0 — the room's own.</summary>
     [Parameter] public int Picked { get; set; }
 
     [Parameter] public EventCallback<Choice> OnStyle { get; set; }
+    [Parameter] public EventCallback<HousePaintSummary?> OnPaint { get; set; }
     [Parameter] public EventCallback<int> OnPick { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
     [Parameter] public EventCallback<(int Wing, JsonObject Spec)> OnSpec { get; set; }
 
-    /// <summary>A style picked: a library shell, open ground, or neither — the map's.</summary>
-    public readonly record struct Choice(RoomStyleSummary? Shell, bool OpenGround);
+    public readonly record struct Choice(HouseStyleSummary? Shell, bool OpenGround);
 
     private const string MapStyle = "", OpenGround = "\0open";
 
-    /// <summary>What the house wears: the map's where it states no style, open ground where it states null, else the
-    /// name of the shell whose style it holds, or none of them where it holds one no listed shell has.</summary>
     private string? Worn => !House.TryGetPropertyValue("style", out var style) ? MapStyle
         : style is null ? OpenGround
         : Shells.FirstOrDefault(shell => JsonNode.DeepEquals(style, JsonNode.Parse(shell.Style)))?.Name;

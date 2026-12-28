@@ -459,6 +459,18 @@ public static class PaintRuleFields
             yield return new FieldRow<SketchLayout, IReadOnlyList<(int Id, int Data)>?>(Layout, "paint[].material", "block", rule, Severity.Complaint, takes,
                 layout => OnThings(layout).Where(entry => entry.Kind == PieceKinds.House && (parts is null || Reaches(entry.Rule, entry.Thing, parts)))
                     .Select(entry => new FieldPlace<IReadOnlyList<(int Id, int Data)>?>($"paint[{entry.At}].material", LaidBy(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
+
+        yield return new FieldRow<SketchLayout, IReadOnlyList<(int Id, int Data)>?>(Layout, "paint[].material", "block", HouseStyleRules.RoofMaterial, Severity.Complaint, HouseStyleFields.NoRoofing,
+            layout => OnRoofs(layout).Select(entry => new FieldPlace<IReadOnlyList<(int Id, int Data)>?>($"paint[{entry.At}].material",
+                MaterialOf(entry.Rule) is LaidLogMaterial ? null : LaidBy(entry.Rule), $"paint rule '{entry.Rule.Id}' on a roof", [entry.Rule.Id])));
+
+        yield return new FieldRow<SketchLayout, string?>(Layout, "paint[].material.kind", "material kind", HouseStyleRules.RoofMaterial, Severity.Complaint,
+            new WordOf([MaterialKind.Solid, MaterialKind.LaidLog]),
+            layout => OnRoofs(layout).Select(entry => new FieldPlace<string?>($"paint[{entry.At}].material.kind",
+                MaterialOf(entry.Rule) is { } material ? TerrainThemeParts.KindOf(material) : null, $"paint rule '{entry.Rule.Id}' on a roof", [entry.Rule.Id])));
+
+        IEnumerable<(PaintRuleJson Rule, int At, string Thing, string Kind)> OnRoofs(SketchLayout layout) => OnThings(layout)
+            .Where(entry => entry.Kind == PieceKinds.House && Reaches(entry.Rule, entry.Thing, [StampParts.Roof, StampParts.Verge, StampParts.Canopy, StampParts.CanopyVerge]));
     }
 
     private static bool Reaches(PaintRuleJson rule, string house, string[] parts)
@@ -469,12 +481,9 @@ public static class PaintRuleFields
         return named.Except(left).Any(parts.Contains);
     }
 
-    private static IReadOnlyList<(int Id, int Data)>? LaidBy(PaintRuleJson rule)
-    {
-        if (rule.Material is not { } json) return null;
-        try { return [.. Materials.Laid(TerrainThemeJson.DeserializeMaterial(json.GetRawText()))]; }
-        catch (System.Text.Json.JsonException) { return null; }
-    }
+    private static IReadOnlyList<(int Id, int Data)>? LaidBy(PaintRuleJson rule) => MaterialOf(rule) is { } material ? [.. Materials.Laid(material)] : null;
+
+    private static TerrainMaterial? MaterialOf(PaintRuleJson rule) => TerrainThemeScope.MaterialIn(rule.Material);
 
     private static IEnumerable<string> PropIds(SketchLayout layout, bool fluids) =>
         LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == PieceKinds.Fluid == fluids).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>();

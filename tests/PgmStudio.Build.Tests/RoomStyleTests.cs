@@ -1,4 +1,5 @@
 using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.World;
 using PgmStudio.Tests;
@@ -14,10 +15,8 @@ using PgmStudio.Geom;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// The room style — a course stack per part. Two things have to hold:
-/// the shipped styles rebuild the shell that shipped, block for block, so no existing map moves; and an
-/// extent moves freely, because that is what a stack indexed from the part's own base buys over the fixed
-/// layer indices it replaces.
+/// The two built-in rooms, form and paint: they stay the shell they always were, block for block, and a taller
+/// wall or a deeper plate moves nothing else.
 /// </summary>
 public sealed class RoomStyleTests
 {
@@ -26,9 +25,9 @@ public sealed class RoomStyleTests
     /// <summary>The room this style describes: the shell as the flat-roofed house it is, and the pad the
     /// structure stampers lay over it. The shell lays no pad of its own — a spawn point and a wool are
     /// their own stampers — so the room is two calls, and these tests are about both.</summary>
-    private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style)
+    private static void Shell(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style, params PaintRuleJson[] paint)
     {
-        LaidHouse.Into(world, frame, floorY, style, Red);
+        LaidHouse.Into(world, frame, floorY, style, Red, paint);
         Placer.Place(world, new WorldProvenance(), PadRecipe.Build(new(frame.Pad.Size, "red"), null), new Placement(new Frame(frame.Pad.Footprint.Centre), new Height.Absolute(floorY)), RecordFixtures.Built);
     }
 
@@ -41,18 +40,16 @@ public sealed class RoomStyleTests
     [Test]
     public async Task The_shipped_styles_rebuild_the_shell_that_shipped()
     {
-        // A golden over the whole volume rather than a handful of probes: the point of stage one is that a
-        // course stack is a re-description of the hard-coded stamper, so every cell it writes must match what the
-        // hard-coded layers write — the pad, the band, the slit, the hole and the doors included.
-        foreach (var (style, door, doorHeight) in ((HouseStyle Style, int Door, int Height)[])
-                 [(HouseStyle.Wool, Blocks.StainedGlassPane, 3), (HouseStyle.Spawn, Blocks.Air, 4)])
+        // Every cell of the volume: the pad, the band, the slit, the hole and the doors included.
+        foreach (var (shell, door, doorHeight) in ((RoomShell Shell, int Door, int Height)[])
+                 [(RoomShell.Wool, Blocks.StainedGlassPane, 3), (RoomShell.Spawn, Blocks.Air, 4)])
         {
-            var spawnDoor = style == HouseStyle.Spawn ? Side.North : (Side?)null;
+            var spawnDoor = shell == RoomShell.Spawn ? Side.North : (Side?)null;
             var frame = Baseline(spawnDoor);
             var world = new VoxelWorld();
-            Shell(world, frame, 64, style);
+            Shell(world, frame, 64, shell.Style, [.. shell.Paint]);
 
-            var band = style == HouseStyle.Wool ? Blocks.Wool : Blocks.StainedClay;
+            var band = shell == RoomShell.Wool ? Blocks.Wool : Blocks.StainedClay;
             for (var x = frame.MinX; x < frame.MaxX; x++)
             for (var z = frame.MinZ; z < frame.MaxZ; z++)
             for (var layer = 0; layer <= 8; layer++)
@@ -107,29 +104,15 @@ public sealed class RoomStyleTests
         return x >= minX && x < minX + holeW && z >= minZ && z < minZ + holeD;
     }
 
-    // ── the stack itself ───────────────────────────────────────────────────────────────────────────
     [Test]
-    public async Task A_stack_is_read_from_the_parts_own_base_and_its_last_course_holds()
-    {
-        var part = new RoomPart(new BandStack(
-            [new Band(new SolidMaterial(Blocks.Stone), 2), new Band(new SolidMaterial(Blocks.Dirt))]), 6);
-
-        await Assert.That(part.At(0).Material).IsEqualTo(new SolidMaterial(Blocks.Stone));
-        await Assert.That(part.At(1)).IsEqualTo(((TerrainMaterial)new SolidMaterial(Blocks.Stone), 1));
-        await Assert.That(part.At(2).Material).IsEqualTo(new SolidMaterial(Blocks.Dirt));
-        // Past the stack: the last course carries on, so a taller part needs no re-authoring.
-        await Assert.That(part.At(5).Material).IsEqualTo(new SolidMaterial(Blocks.Dirt));
-    }
-
-    [Test]
-    public async Task A_taller_wall_grows_in_its_top_course_and_leaves_the_band_where_it_was()
+    public async Task A_taller_wall_grows_at_its_top_and_leaves_the_band_where_it_was()
     {
         // Height is the knob the fixed layer indices could not have: a band written at the fourth course is a
         // band at eye level, and it has to stay there when the room gets taller rather than slide with it.
         var frame = Baseline();
         var world = new VoxelWorld();
-        var tall = HouseStyle.Wool with { Wall = HouseStyle.Wool.Wall with { Extent = 11 } };
-        Shell(world, frame, 64, tall);
+        var tall = HouseStyle.Wool with { Storeys = [HouseStyle.Wool.Storeys[0] with { Clear = 11 }] };
+        Shell(world, frame, 64, tall, [.. RoomShell.Wool.Paint]);
 
         await Assert.That(world.GetBlock(-4, 68, -1)).IsEqualTo((Blocks.Wool, Red));    // band still at layer 4
         await Assert.That(world.GetBlock(-4, 70, -3)).IsEqualTo((Blocks.Air, 0));       // slit still at layer 6
@@ -143,7 +126,8 @@ public sealed class RoomStyleTests
     {
         // The pad is the exported point (WX5). A thicker floor that lifted it would move the spawn.
         var world = new VoxelWorld();
-        Shell(world, Baseline(), 64, HouseStyle.Wool with { Foundation = new Foundation { Plate = RoomPart.Of(new SolidMaterial(Blocks.Stone), 3) } });
+        Shell(world, Baseline(), 64, HouseStyle.Wool with { Foundation = new Foundation { Depth = 3 } },
+            LaidHouse.Paint(new SolidMaterial(Blocks.Stone), StampParts.Foundation, StampParts.Floor));
 
         await Assert.That(world.GetBlock(-1, 64, -1)).IsEqualTo((Blocks.Wool, Red));     // pad, unmoved
         await Assert.That(world.GetBlock(-4, 64, -4)).IsEqualTo((Blocks.Stone, 0));
@@ -160,7 +144,7 @@ public sealed class RoomStyleTests
         // number: flush is none, overlap is one.
         var frame = Baseline();
         var world = new VoxelWorld();
-        Shell(world, frame, 64, HouseStyle.Wool with { Roof = HouseStyle.Wool.Roof with { Overhang = 1 } });
+        Shell(world, frame, 64, HouseStyle.Wool with { Roof = HouseStyle.Wool.Roof with { Overhang = 1 } }, [.. RoomShell.Wool.Paint]);
 
         await Assert.That(world.GetBlock(frame.MinX - 1, 72, frame.MinZ - 1)).IsEqualTo((Blocks.Bedrock, 0));
         await Assert.That(world.GetBlock(frame.MaxX, 72, frame.MaxZ)).IsEqualTo((Blocks.Bedrock, 0));
@@ -170,23 +154,10 @@ public sealed class RoomStyleTests
     }
 
     [Test]
-    public async Task A_roof_is_one_course_however_thick_its_part_is_written()
-    {
-        // A lid is one course, the way a slope's tread is: a roof is a material now, not a stack, so there is
-        // no thickness left to ask for and nothing stands where a second course would have been.
-        var world = new VoxelWorld();
-        Shell(world, Baseline(), 64, HouseStyle.Wool with { Roof = HouseStyle.Wool.Roof with { Body = new SolidMaterial(Blocks.Bedrock) } });
-
-        await Assert.That(world.GetBlock(-4, 72, -4)).IsEqualTo((Blocks.Bedrock, 0));
-        await Assert.That(world.GetBlock(-4, 73, -4)).IsEqualTo((Blocks.Air, 0));
-        await Assert.That(world.GetBlock(-1, 72, -1)).IsEqualTo((Blocks.Air, 0));   // the hole is still open
-    }
-
-    [Test]
     public async Task A_style_may_close_the_roof()
     {
         var world = new VoxelWorld();
-        Shell(world, Baseline(), 64, HouseStyle.Wool with { Roof = HouseStyle.Wool.Roof with { Hole = false } });
+        Shell(world, Baseline(), 64, HouseStyle.Wool with { Roof = HouseStyle.Wool.Roof with { Hole = false } }, [.. RoomShell.Wool.Paint]);
 
         await Assert.That(world.GetBlock(-1, 72, -1)).IsEqualTo((Blocks.Bedrock, 0));
     }
@@ -198,12 +169,7 @@ public sealed class RoomStyleTests
         // Both are contract, not finish: the pad is the exported point (WX5) and the doorway is the entry
         // (WX6). A style that could take either would make the world disagree with the XML, or seal the room.
         var world = new VoxelWorld();
-        Shell(world, Baseline(), 64, new HouseStyle
-        {
-            Foundation = new Foundation { Plate = RoomPart.Of(new SolidMaterial(Blocks.Obsidian)) },
-            Wall = RoomPart.Of(new SolidMaterial(Blocks.Obsidian), 7),
-            Doorway = new Doorway { Door = DoorMaterial.Air },
-        });
+        Shell(world, Baseline(), 64, new HouseStyle(), LaidHouse.Paint(new SolidMaterial(Blocks.Obsidian), StampParts.Foundation, StampParts.Floor, StampParts.Wall));
 
         await Assert.That(world.GetBlock(-1, 64, -1)).IsEqualTo((Blocks.Wool, Red));   // pad survives the floor
         await Assert.That(world.GetBlock(-4, 64, -4)).IsEqualTo((Blocks.Obsidian, 0));
@@ -229,11 +195,8 @@ public sealed class RoomStyleTests
         // A room wall is a closed ring, so the perimeter arc a wall-run pattern reads is defined all the way
         // round it — which is what lets one material serve terrain edges and room walls alike.
         var world = new VoxelWorld();
-        Shell(world, Baseline(), 64, HouseStyle.Wool with
-        {
-            Wall = RoomPart.Of(new WallRunMaterial(
-                [new WallStripe(new SolidMaterial(Blocks.Stone), 1), new WallStripe(new SolidMaterial(Blocks.Dirt), 1)]), 7),
-        });
+        Shell(world, Baseline(), 64, HouseStyle.Wool, LaidHouse.Paint(new WallRunMaterial(
+            [new WallStripe(new SolidMaterial(Blocks.Stone), 1), new WallStripe(new SolidMaterial(Blocks.Dirt), 1)]), StampParts.Wall));
 
         // Adjacent cells along the −z wall alternate, and the alternation carries round the corner.
         await Assert.That(world.GetBlock(-4, 66, -4).Id).IsNotEqualTo(world.GetBlock(-3, 66, -4).Id);
