@@ -72,7 +72,7 @@ public static class Boulder
             for (var course = ground - Bed; course < underside; course++) courses.Add(course);
             laid.AddRange(courses.Select(course => (x, course, z, course < ground)));
         }
-        var kept = BlockMass.Largest(laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)));
+        var kept = BlockMass.Trimmed(BlockMass.Largest(laid.Select(block => new BlockPlace(block.X, block.Y, block.Z))));
         return [.. laid.Where(block => kept.Contains((block.X, block.Y, block.Z)))
             .OrderBy(block => block.Y).ThenBy(block => block.Z).ThenBy(block => block.X)];
     }

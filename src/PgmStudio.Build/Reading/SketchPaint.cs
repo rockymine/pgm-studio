@@ -38,10 +38,6 @@ public sealed class PaintRuleJson
     [WordSet(typeof(PaintLabels)), JsonPropertyName("label"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Label { get; set; }
 
-    /// <summary>Whether no prop is placed on the ground the outline covers.</summary>
-    [JsonPropertyName("keepClear"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool KeepClear { get; set; }
-
     /// <summary>The fewest connected columns it lays on: a smaller patch of it stays unpainted; absent, it keeps every patch.</summary>
     [JsonPropertyName("patchFloor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? PatchFloor { get; set; }

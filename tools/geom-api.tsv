@@ -54,6 +54,7 @@ BlockEdge.Side	O8	The side of the inner column the edge lies on.
 BlockMass	O4	Blocks that hang together by their faces.	
 BlockMass.Components(IEnumerable<BlockPlace>)	O4	The masses of a body in the order it first names a block of each, a mass from that block outward.	
 BlockMass.Largest(IEnumerable<BlockPlace>)	O4	The largest mass of a body; every block touching it by no face is dropped.	
+BlockMass.Trimmed(IEnumerable<BlockPlace>)	O4	The body less every block touching it by one face only, until there is none.	
 BlockMass.Reached(IEnumerable<BlockPlace>,Func<BlockPlace,bool>)	O4	The seeds and every block reached face by face, breadth first; join marks what it accepts.	
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	

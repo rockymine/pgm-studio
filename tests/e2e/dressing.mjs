@@ -47,7 +47,7 @@ checks.section("every option is drawn by the pass");
 const forms = await api("/terrain/boulder-forms");
 const species = await api("/terrain/species");
 
-checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.startsWith("<img")),
+checks.add("three boulder forms, each drawn", forms.length === 3 && forms.every(f => f.svg?.startsWith("<img")),
   forms.map(f => f.key).join(" "));
 checks.add("every species drawn, and carrying its own proportions",
   species.length >= 6 && species.every(s => s.svg?.startsWith("<img") && s.defaults?.includes("height")),

@@ -18,6 +18,14 @@ public static class BlockMass
     public static HashSet<BlockPlace> Largest(IEnumerable<BlockPlace> body) =>
         Components(body.OrderBy(cell => cell.X).ThenBy(cell => cell.Y).ThenBy(cell => cell.Z)).MaxBy(mass => mass.Count)?.ToHashSet() ?? [];
 
+    /// <summary>The body less every block that touches it by one face only, until there is none.</summary>
+    public static HashSet<BlockPlace> Trimmed(IEnumerable<BlockPlace> body)
+    {
+        var kept = body.ToHashSet();
+        while (kept.RemoveWhere(block => BlockStep.Faces.Count(step => kept.Contains(step.From(block))) == 1) > 0) { }
+        return kept;
+    }
+
     /// <summary>The seeds and every block reached from them face by face, breadth first, as the answer is read.</summary>
     /// <param name="seeds">The blocks the walk starts from, already marked by the caller.</param>
     /// <param name="join">Asked at every face, so it must mark what it accepts.</param>
