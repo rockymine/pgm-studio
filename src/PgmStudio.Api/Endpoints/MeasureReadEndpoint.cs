@@ -43,7 +43,7 @@ internal sealed class MeasureReadEndpoint(MapRepository repo, MapReader reader, 
             var rule = words is null ? null : CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Reads?.ToString() == words);
             await Refusals.UnreadableAsync(HttpContext, "no such measure", rule is not null
                 ? $"`{words}` is not measured from one thing to another, and `GET /map/{{slug}}/criteria?met=1` gives it under `{rule.Name}`"
-                : $"{(words is null ? "the request names no `measure`; it" : $"`measure={words}`")} is {(words is null ? "" : "not ")}one of {string.Join(" / ", near.Count > 0 ? near : Question.Asked.Keys)}", ct, field: "measure");
+                : $"{(words is null ? "the request names no `measure`, which is" : $"`measure={words}` is not")} one of {string.Join(" / ", near.Count > 0 ? near : Question.Asked.Keys)}", ct, field: "measure");
             return;
         }
         if (against is null && Question.NeedsOther(words))
