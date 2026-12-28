@@ -68,10 +68,7 @@ public sealed class TerrainProfile
     private readonly record struct CellFacts(int Top, bool IsStructure, int Plateau, bool Covered);
 
     private readonly Dictionary<Column, CellFacts> _facts;
-    private readonly Dictionary<Column, int> _perimeterArc = [];
-    private readonly Dictionary<Column, int> _perimeterTurn = [];
-    private readonly Dictionary<Column, int> _perimeterRun = [];
-    private readonly Dictionary<Column, int> _inset = [];
+    private readonly GroundEdge _edge;
     private readonly Dictionary<Column, ColumnProfile> _columns = [];
 
     private readonly IReadOnlyDictionary<Column, int>? _base;
@@ -130,14 +127,7 @@ public sealed class TerrainProfile
             _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
         }
 
-        LabelPerimeter(surfaceTop, sampleOf ?? ((x, z) => (x, z)));
-
-        // How far in from the void-facing edge each column stands, over the *whole* footprint — the same set
-        // the perimeter is traced over, so the two axes are measured against one landmass. Running it over the
-        // footprint rather than over one plateau is what carries the count across an elevation step and across
-        // a stamped structure, which is the author's reading: bands run up a staircase rather than restarting
-        // on every tread.
-        foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys).StepsIn(Neighbours.Eight)) _inset[cell] = step;
+        _edge = new GroundEdge(Geom.Columns.Of(surfaceTop.Keys), sampleOf ?? ((x, z) => (x, z)));
 
         foreach (var (cell, facts) in _facts)
             _columns[cell] = Classify(cell, facts);
@@ -175,11 +165,9 @@ public sealed class TerrainProfile
             if (n.IsStructure || n.Covered) continue;
             if (n.Top < self.Top) terrainDrop = terrainDrop < 0 ? n.Top : Math.Min(terrainDrop, n.Top);
         }
+        var edge = _edge.At(cell);
         return new ColumnProfile(self.Top, voidEdge, openEdge, closedEdge, voidDrop, terrainDrop,
-            _perimeterArc.GetValueOrDefault(cell, -1),
-            _perimeterTurn.GetValueOrDefault(cell, 0),
-            _perimeterRun.GetValueOrDefault(cell, 0),
-            _inset.GetValueOrDefault(cell, -1),
+            edge.Arc, edge.Turn, edge.Run, edge.Inset,
             _base?.GetValueOrDefault(cell, 0) ?? 0,
             Slope(cell, self), self.IsStructure, self.Covered);
     }
@@ -225,23 +213,5 @@ public sealed class TerrainProfile
         for (var id = 0; id < components.Count; id++)
             foreach (var cell in components[id]) plateaus[cell] = id;
         return plateaus;
-    }
-
-    private void LabelPerimeter(IReadOnlyDictionary<Column, int> surfaceTop, Func<int, int, Column> sampleOf)
-    {
-        var traced = new Dictionary<Column, int>();
-        foreach (var landmass in Geom.Columns.Of(surfaceTop.Keys).Components())
-        {
-            var ring = GridBoundary.TracePerimeter(landmass);
-            foreach (var (cell, arc) in ring) traced[cell] = arc;
-            foreach (var (cell, turn) in GridBoundary.Turns(ring, GridBoundary.CornerWindow))
-                _perimeterTurn[cell] = (int)Math.Round(turn);
-            // Which way the face is going as well as how sharply it bends — what a block with a direction of
-            // its own is laid along, measured over the same window so the two agree about the same stretch.
-            foreach (var (cell, run) in GridBoundary.Runs(ring, GridBoundary.CornerWindow))
-                _perimeterRun[cell] = run;
-        }
-        foreach (var (cell, arc) in traced)
-            _perimeterArc[cell] = traced.GetValueOrDefault(sampleOf(cell.X, cell.Z), arc);
     }
 }

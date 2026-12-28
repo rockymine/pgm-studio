@@ -42,6 +42,7 @@ public sealed class RuledGround
     private readonly MaskSurroundings around;
     private readonly IReadOnlyList<Frame> images;
     private readonly SmoothedGround smoothed;
+    private readonly Lazy<GroundEdge> edge;
     private readonly Dictionary<Column, int> slopes = [];
     private readonly Dictionary<Column, CourseSet> stood = [];
 
@@ -49,9 +50,11 @@ public sealed class RuledGround
     /// <param name="columns">Every column of the ground.</param>
     /// <param name="around">What the masks look at.</param>
     /// <param name="images">The frame of each image.</param>
-    public RuledGround(IReadOnlyDictionary<Column, RuledColumn> columns, MaskSurroundings around, IReadOnlyList<Frame> images)
+    /// <param name="edge">The edge of the drawn ground, or null for the columns.</param>
+    public RuledGround(IReadOnlyDictionary<Column, RuledColumn> columns, MaskSurroundings around, IReadOnlyList<Frame> images, Lazy<GroundEdge>? edge = null)
     {
         (this.columns, this.around, this.images) = (columns, around, images);
+        this.edge = edge ?? new(() => new GroundEdge(Columns.Of(columns.Keys), around.SampleOf));
         smoothed = new SmoothedGround(columns.ToDictionary(column => column.Key, column => column.Value.Top + 1));
     }
 
@@ -64,7 +67,7 @@ public sealed class RuledGround
         var columns = new Dictionary<Column, RuledColumn>(site.Terrain.SurfaceTop.Count);
         foreach (var cell in site.Terrain.SurfaceTop.Keys)
             if (ColumnOf(site, cell, depth) is { } column) columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
-        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
+        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images, site.Edge);
     }
 
     /// <summary>The floor, roof or other parts of a hall, as far down as <paramref name="depth"/> reaches.</summary>
@@ -81,7 +84,7 @@ public sealed class RuledGround
             if (!ground.IsEmpty && ColumnOf(site, cell, depth, ground, ground.Highest + 1) is { } column)
                 columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
         }
-        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
+        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images, site.Edge);
     }
 
     /// <summary>The blocks <paramref name="rule"/> lays by the image they lie on, decided before one of them is laid.</summary>
@@ -92,13 +95,14 @@ public sealed class RuledGround
         foreach (var (cell, column, courses) in rule.Grows ? OpenTo(rule) : columns.Select(column => (column.Key, column.Value, column.Value.For(rule))))
         {
             if (courses.IsEmpty) continue;
-            var (sample, slope) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top));
+            var (sample, slope, kept) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top), default(CourseSet));
             foreach (var y in courses.Courses())
             {
                 var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
-                if (!Mask.AllHold(masks, in position)) continue;
-                laid.Add((ImageOf(rule, cell), Block(rule, cell, y, column.Top)));
+                if (Mask.AllHold(masks, in position)) kept = kept.With(y);
             }
+            foreach (var (floor, top) in kept.Runs())
+                for (var y = floor; y <= top; y++) laid.Add((ImageOf(rule, cell), Block(rule, cell, y, column.Top, floor)));
         }
         if (rule.PatchFloor > 1)
         {
@@ -180,17 +184,19 @@ public sealed class RuledGround
             foreach (var cell in rule.Areas.SelectMany(area => area.Ground).Distinct().Where(cell => !held.Contains(cell)))
                 if (surface.TryGetValue(cell, out var over) && over > 1
                     && Mask.AllHold(masks, new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), over - 1, Slope: SlopeAt(cell, over - 1), Around: around).At(over - 1)))
-                    wanted.Add((ImageOf(rule, cell), Block(rule, cell, over - 1, over - 1)));
+                    wanted.Add((ImageOf(rule, cell), Block(rule, cell, over - 1, over - 1, over - 1)));
         }
         return wanted.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
     private int ImageOf(PaintRule rule, Column cell) => (rule.Label is null ? null : rule.ImageOf(cell)) ?? columns.GetValueOrDefault(cell).Image;
 
-    private LaidBlock Block(PaintRule rule, Column cell, int y, int top)
+    private LaidBlock Block(PaintRule rule, Column cell, int y, int top, int floor)
     {
         var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
-        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, Math.Max(0, top - y), column.Team, SlopeDegrees: SlopeAt(cell, top))
+        var place = edge.Value.At(cell);
+        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, Math.Max(0, top - y), column.Team, place.Arc, y - floor,
+                place.Turn, place.Run, place.Inset, SlopeAt(cell, top))
             { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });
         return new LaidBlock(cell.X, y, cell.Z, id, data);
     }
