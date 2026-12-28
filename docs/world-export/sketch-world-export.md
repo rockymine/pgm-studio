@@ -255,6 +255,13 @@ column at that moment. Add `{"kind":"depth","to":1}` to a paint rule tried as a 
 speaks of the top, since a shore under a deck is lost by it. The answer names the three
 most frequent blocks of each step, and a picture of `stands` draws them in their colours on white ground.
 
+**One thing can be measured without a rule.** `GET /api/map/{slug}/measure` takes `piece`, `measure`, `against` and `within`
+and answers one finding for each piece named. The measures are those a rule asks of a piece, spelled as
+`GET …/criteria?format=text` prints them in brackets; one read of a block group is not offered. `against` is a kind, a
+use, a region or an id, several with a comma, after `own` or `enemy`. A distance looks `within` blocks, 16 where unstated
+and at most 64. A question without an answer is 400 (`RQ1`) naming the word at fault. Numbers of the whole map or of a
+region are under `GET …/criteria?met=1`, and what a piece is made of under `GET …/record`.
+
 ---
 
 ## 1. Terrain
