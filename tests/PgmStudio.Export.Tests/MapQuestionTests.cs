@@ -102,6 +102,17 @@ public sealed class MapQuestionTests
     }
 
     [Test]
+    public async Task Every_word_a_refusal_names_is_accepted()
+    {
+        var space = Built();
+
+        var refused = Question.Asked.Keys.SelectMany(words => Question.Others(words)
+            .Where(stated => Question.Called(space, words, stated, out _) is null).Select(stated => $"{words}: {stated}"));
+
+        await Assert.That(refused).IsEmpty();
+    }
+
+    [Test]
     public async Task A_measure_of_a_block_group_is_not_offered()
     {
         await Assert.That(Question.Asked.Keys).DoesNotContain("cover, neighbours, ratio");
