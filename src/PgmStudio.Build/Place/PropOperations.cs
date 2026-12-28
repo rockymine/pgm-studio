@@ -20,7 +20,7 @@ public static class PropOperations
         if (prop is RecipeProp { Style: var stated }) Credit(stated.Label == PieceKinds.Tree ? placed.TreeBuilders : placed.ObjectBuilders, stated.Builder);
     }
 
-    private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House;
+    private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House or PieceKinds.Object;
 
     private static PropLanding Landed(BuildSite site, PropSite seat)
     {

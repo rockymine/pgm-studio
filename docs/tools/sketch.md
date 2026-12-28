@@ -2773,12 +2773,16 @@ cloud with no course each refuse the document (`DR-DOC`).
 for it, on its own side only, and the first line names the ids of the record that the name stands for. An id with its `#`, as the record prints it, is that one piece. A thing that lies on its
 own image is whole: what the image laid is where it stands.
 
-**A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so
+**A clipped tree names every block it did not land.** A body is written wherever it meets air, so
 a block meeting terrain, a boulder or another prop is skipped. The decoration reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
-or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole, and the
-criterion *prop stands whole* reports each block the finished map lacks of them.
+or more inside something standing, is a `DR-CUT` report. A building, a boulder and an object are stated whole: the
+criteria *prop stands whole* and *object stands whole* report each block the finished map lacks of them.
+
+**An object reports its first lost block and names who holds it.** *object stands whole* is a complaint, and it also
+counts a block another piece holds where both state the same block. The observer's platform does not count. A line with
+`"id": "object stands whole"` and no masks lets a named object be, one that is meant to stand in the ground.
 
 **A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
 `crown`, the leaves with the wood that branches among them. A stated recipe names its own parts. On a copied tree the trunk is

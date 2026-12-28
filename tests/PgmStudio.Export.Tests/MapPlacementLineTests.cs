@@ -116,6 +116,23 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task An_object_that_stands_into_another_is_named_and_a_line_with_the_rules_id_lets_it_be()
+    {
+        const string cart = """{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[4,0,0,5,0],[0,1,0,5,0],[1,1,0,5,0],[2,1,0,5,0],[3,1,0,5,0],[4,1,0,5,0]]}]}""";
+        var carts = Map.Replace("\"elm\":", $"\"cart\":{cart},\"elm\":");
+        string Lost(params string[] lines) => string.Join("; ", Judged(With(carts, Cart("asked", 4), [Cart("other", 0), .. lines]))
+            .Where(one => !one.Met && one.Criterion.Name == "object stands whole").Select(one => one.Subject.Stated));
+
+        await Assert.That(Lost()).IsEqualTo("object:asked");
+        await Assert.That(Lost("""{"id":"object stands whole","for":["asked"]}""")).IsEqualTo("");
+    }
+
+    private static string Cart(string id, int x) => $$"""{"kind":"recipe","id":"{{id}}","style":"cart","x":{{x}},"z":0}""";
+
+    private static IReadOnlyList<Judgement> Judged(string map) => CriteriaCatalogue.Judge(
+        MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!);
+
+    [Test]
     public async Task A_line_a_map_may_not_replace_leaves_the_studio_line_counting()
     {
         var counting = PlacementRules.For(PieceKinds.Tree, null, "t", "oak",
@@ -260,9 +277,11 @@ public sealed class MapPlacementLineTests
 
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
 
-    private static string With(string prop, params string[] lines)
+    private static string With(string prop, params string[] lines) => With(Map, prop, lines);
+
+    private static string With(string map, string prop, IReadOnlyList<string> lines)
     {
-        var layout = JsonNode.Parse(Map)!;
+        var layout = JsonNode.Parse(map)!;
         layout["dressing"]!["props"]!.AsArray().Add(JsonNode.Parse(prop));
         foreach (var line in lines)
         {

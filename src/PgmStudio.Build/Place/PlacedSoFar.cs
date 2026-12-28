@@ -40,7 +40,7 @@ public sealed class PlacedSoFar
     /// <summary>The paved cells of each road copy laid so far, by the road's id.</summary>
     public List<(PieceId Piece, IReadOnlyList<Column> Cells)> Roads { get; } = [];
 
-    /// <summary>Every block of each building and boulder placed.</summary>
+    /// <summary>Every block of each building, boulder and object placed.</summary>
     public List<StatedPiece> Stamps { get; } = [];
 
     /// <summary>Every block of a prop that did not land.</summary>
@@ -129,7 +129,7 @@ public readonly record struct DressingPlacement(
     /// <summary>Every block of a prop that did not land.</summary>
     public IReadOnlyList<PropClip> Clips => Clipped ?? [];
 
-    /// <summary>Every building and boulder placed, with every block of each.</summary>
+    /// <summary>Every building, boulder and object placed, with every block of each.</summary>
     public IReadOnlyList<StatedPiece> WholeStamps => Stamped ?? [];
 
     /// <summary>Every tree placed, with the blocks it owns.</summary>

@@ -162,7 +162,7 @@ public static class PlacementRules
     }
 
     /// <summary>The name of every studio row a line without masks exempts from.</summary>
-    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
+    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(LossCriteria.ObjectStandsWhole).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
 
     /// <summary>The losses a line on parts states, or none where it asks other masks.</summary>
     public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>

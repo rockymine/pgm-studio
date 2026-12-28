@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -85,10 +86,22 @@ internal static class Readings
         : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Takes(space.Record, stated.Piece)), against)
         : from stated in pieces
           where map.Takes(space.Record, stated.Piece)
-          let missing = Contents.Missing(world, stated)
+          let missing = Lacked(space, world, stated)
           where missing.Count > 0
+          let held = missing.GroupBy(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece.Stated).OrderByDescending(each => each.Count()).ThenBy(each => each.Key, StringComparer.Ordinal)
           select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
-              Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})");
+              Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing: {string.Join(", ", held.Select(each => each.Key is { } by ? $"{each.Count()} held by {by}" : $"{each.Count()} left as air"))}");
+
+    // An object lacks a block another piece holds, alike or not, the observer's platform left out; a house or boulder lacks only a different block.
+    private static List<BlockPlace> Lacked(Space space, VoxelWorld world, StatedPiece stated)
+    {
+        var whole = stated.Piece.Kind == PieceKinds.Object;
+        var differing = Contents.Missing(world, stated).ToHashSet();
+        return [.. stated.Blocks.Select(block => new BlockPlace(block.X, block.Y, block.Z)).Distinct()
+            .Where(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece is var holder && holder != stated.Piece
+                && (!whole || holder?.Kind != PieceKinds.Observer)
+                && (differing.Contains(at) || (whole && holder is not null)))];
+    }
 
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
