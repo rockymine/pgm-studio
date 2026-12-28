@@ -8,10 +8,9 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>What the operations of placed props have placed so far, and the claims and answers that go with it.</summary>
+/// <summary>What the operations of placed props have placed so far, and the answers that go with it.</summary>
 public sealed class PlacedSoFar
 {
-    private readonly GroundClaims claims;
     private readonly List<PieceId> owners = [];
     private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
     private readonly Lazy<WayThrough?> ways;
@@ -20,8 +19,6 @@ public sealed class PlacedSoFar
     public PlacedSoFar(BuildSite site)
     {
         Site = site;
-        claims = new GroundClaims(site.Log, layer => layer.Length > 0 ? site.Terrain.SurfaceByLayer.GetValueOrDefault(layer) : site.Terrain.Ground,
-            RulePolicy.Minimal ? 0 : PropLimits.StructureClearance, site.Ground.DrawnPieceIds);
         ways = new(site.Ways);
         Answers.AddRange(PropAnswers.Stranded(site));
         foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
@@ -77,9 +74,6 @@ public sealed class PlacedSoFar
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
-
-    /// <summary>Who holds which ground, as <paramref name="prop"/> sees it.</summary>
-    public GroundClaims.LayerClaims Claims(PlacedProp prop) => claims.On(prop.Layer);
 
     /// <summary>Counts the columns an overlay covered, and keeps those of a road.</summary>
     public void Cover(Piece piece, IReadOnlyList<Column> covered)

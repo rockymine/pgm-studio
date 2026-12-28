@@ -367,7 +367,7 @@ public sealed record Refinement
             }
             foreach (var prop in props.Where(prop => prop["id"].Word() == id))
             {
-                if (prop["kind"].Word() is var kind && kind is not (PieceKinds.Fluid or PieceKinds.Flora))
+                if (prop["kind"].Word() is var kind && kind is not PieceKinds.Fluid)
                 { unread.Add($"a {kind} prop"); continue; }
                 if (prop["outline"] is JsonObject line && line["type"].Word() == OutlineKinds.Polyline) line["vertices"] = Points(ring);
                 else prop["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };

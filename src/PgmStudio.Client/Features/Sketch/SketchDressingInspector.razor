@@ -74,39 +74,6 @@
                  ValueChanged="value => Draft(PropFields.Depth, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
         <RoughFields Value="Rough" ValueChanged="SetRough" />
       }
-      else if (kind == PieceKinds.Flora)
-      {
-        @* How much grows, then what: each plant a share of what grows, two to a row. *@
-        <div class="field-grid">
-          @ShareRow("Density", SpecFields.Coverage, 0.45)
-          <Field Label="Patch size" Unit="blocks" Half>
-            <LabelEnd><strong>@($"{Spec(SpecFields.Scale, 12):0}")</strong></LabelEnd>
-            <ChildContent><RangeField Min="4" Max="30" Value="@((int)Spec(SpecFields.Scale, 12))"
-                   ValueChanged="value => DraftSpec(SpecFields.Scale, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent>
-          </Field>
-        </div>
-        <div class="section-header section-header--ruled"><h2 class="section-title">Plants</h2></div>
-        <div class="field-grid">
-          @ShareRow("Ferns", SpecFields.FernShare, 0.25)
-          @ShareRow("Flowers", SpecFields.FlowerShare, 0.18)
-          @ShareRow("Tall grass", SpecFields.TallShare, 0)
-          @ShareRow("Dead bushes", SpecFields.DeadBushShare, 0, note: "Grows on sand and clay, and a little on dirt.")
-          @ShareRow("Cacti", SpecFields.CactusShare, 0, note: "Grows on sand only, one to four blocks tall.")
-          @ShareRow("Mushrooms", SpecFields.MushroomShare, 0, note: "Grows on podzol and mycelium only.")
-          @ShareRow("Lily pads", SpecFields.LilyShare, 0, note: "Grows on still water, in clusters where the density is high.")
-          @ShareRow("Crops", SpecFields.CropShare, 0, note: "Grows on farmland only, one crop to a plot.")
-        </div>
-        @if (Spec(SpecFields.CropShare, 0) > 0)
-        {
-          <Field Label="Sown"><ChildContent><div class="chip-row">
-            @foreach (var crop in CropKinds.All)
-            {
-              <Chip Active="Crops().Contains(crop)" @key="crop" OnClick="() => ToggleCrop(crop)">@Wording.Capitalised(crop)</Chip>
-            }
-          </div></ChildContent></Field>
-          @ShareRow("Ripeness", SpecFields.Ripeness, 1, note: "From just sown to ready, varying a little from plot to plot.", half: false)
-        }
-      }
       else if (kind == PieceKinds.Chest)
       {
         <Field Label="Stands">
@@ -293,17 +260,6 @@
 </Inspector>
 
 @code {
-    /// <summary>One share of the ground cover: its label, its percentage, and a slider that previews while dragged
-    /// and writes on release.</summary>
-    private RenderFragment ShareRow(string label, string field, double fallback, string? note = null, bool half = true) => __builder =>
-    {
-        <Field Label="@label" Note="@note" Half="half">
-          <LabelEnd><strong>@($"{Spec(field, fallback) * 100:0}%")</strong></LabelEnd>
-          <ChildContent><RangeField Min="0" Max="100" Value="@((int)(Spec(field, fallback) * 100))"
-                 ValueChanged="value => DraftSpec(field, JsonValue.Create(Share(value)))" OnCommit="Commit" /></ChildContent>
-        </Field>
-    };
-
     /// <summary>A tree's card in the picker, marked where the prop wears it; the <paramref name="inUse"/> copy at
     /// the picker's head shows the tree rather than marking a pick, so the grid holds the one mark.</summary>
     private RenderFragment TreeCard(TreeStyleSummary tree, bool inUse = false) => __builder =>

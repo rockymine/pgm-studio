@@ -288,7 +288,7 @@ stated through `PUT …/intent`.
 
 **Breaking out there is a second rule, and it is not the same rule.** `block-break=block-break-void-filter`
 allows what placing allows, and over the void additionally admits what the decoration stage leaves hanging
-there — a tree's log and leaves, and every plant the flora overlay scatters. Without it a canopy reaching
+there — a tree's log and leaves, and every plant a paint rule lays. Without it a canopy reaching
 past a coast is sealed for the whole match, since no column out there has a block at y=0. Terrain materials
 are deliberately not in that list: a crag is a shape the author built, and a team may not mine it away.
 

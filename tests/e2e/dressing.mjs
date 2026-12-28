@@ -23,7 +23,6 @@ const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const dressed = structuredClone(layout);
 dressed.dressing = {
   props: [
-    { kind: "flora", id: "f1", outline: { type: "polygon", vertices: [[0, 0], [20, 0], [20, 20]] }, spec: { coverage: 0.8 }, seed: 7 },
     { kind: "tree", id: "t1", x: 10, z: 12, species: "birch", height: 22, seed: 9 },
     { kind: "boulder", id: "b1", x: -8, z: 4, form: "cairn", size: 4, seed: 11 },
   ],
@@ -34,13 +33,13 @@ await api(`/map/${seed.sketchSlug}/sketch`, { method: "PUT", body: dressed });
 
 const back = await api(`/map/${seed.sketchSlug}/sketch`);
 const props = back.dressing?.props ?? [];
-checks.add("every prop persisted", props.length === 3, `${props.length} props`);
-checks.add("each kept its kind", props.map(p => p.kind).join(",") === "flora,tree,boulder",
+checks.add("every prop persisted", props.length === 2, `${props.length} props`);
+checks.add("each kept its kind", props.map(p => p.kind).join(",") === "tree,boulder",
   props.map(p => p.kind).join(","));
 checks.add("a path kept its line, width and label",
   back.paint?.[0]?.outline?.vertices?.length === 3 && back.paint[0].outline.radius === 3 && back.paint[0].label === "path",
   JSON.stringify(back.paint ?? null));
-checks.add("a marker kept its cell", props[1]?.x === 10 && props[1]?.z === 12, JSON.stringify(props[1] ?? null));
+checks.add("a marker kept its cell", props[0]?.x === 10 && props[0]?.z === 12, JSON.stringify(props[0] ?? null));
 
 // ── 2. the pickers are drawn ──────────────────────────────────────────────────────────────────────────
 checks.section("every option is drawn by the pass");
@@ -238,7 +237,7 @@ try {
     await page.locator("text=Depth").count() > 0 && await page.locator("text=Rough edge").count() > 0);
   await shot("dressing-fluid.png");
 
-  // Trace a ground cover: a ring, stored as the polygon of its outline.
+  // Trace a ground cover: a ring, stored as a paint rule that lays into the air.
   await page.click('button[aria-label^="Ground cover"]');
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.6);
   await page.mouse.down();
@@ -248,10 +247,10 @@ try {
   }
   await page.mouse.up();
   const covers = await until(
-    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.props ?? []).filter(prop => prop.kind === "flora"),
-    found => found.length === 2);
-  checks.add("a traced ground cover is stored with a polygon as its outline",
-    covers.length === 2 && covers.at(-1).outline?.type === "polygon" && covers.at(-1).outline.vertices.length >= 3 && covers.at(-1).points === undefined, JSON.stringify(covers.at(-1)?.outline));
+    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).paint ?? []).filter(rule => rule.id.startsWith("cover")),
+    found => found.length === 1);
+  checks.add("a traced ground cover is stored as a paint rule with a polygon as its outline",
+    covers.length === 1 && covers[0].masks?.[0]?.blocks?.[0] === "air" && covers.at(-1).outline?.type === "polygon" && covers.at(-1).outline.vertices.length >= 3 && covers.at(-1).points === undefined, JSON.stringify(covers.at(-1)?.outline));
 
   // Drop a chest with a click on ground of its own and give it a stack: the inspector lists what it holds, and the stack is what
   // the stored board carries.

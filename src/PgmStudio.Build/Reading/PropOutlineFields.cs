@@ -8,26 +8,23 @@ namespace PgmStudio.Build.Reading;
 /// <param name="Named">Its id and its place in the list, in words.</param>
 public sealed record StatedProp(PlacedProp Prop, string Named);
 
-/// <summary>The checked fields of the outline a ground cover or a fluid is drawn with.</summary>
+/// <summary>The checked fields of the outline a fluid is drawn with.</summary>
 public static class PropOutlineFields
 {
     private const string Dressing = "dressing", Field = "props[].outline", Shallows = "props[].shallows";
 
     private static readonly string[] Line = [OutlineKinds.Polyline], Areas = [OutlineKinds.Rectangle, OutlineKinds.Polygon, OutlineKinds.Ellipse],
-        Cover = [OutlineKinds.Point, .. Areas], Flat = [OutlineKinds.Point, OutlineKinds.Polygon, OutlineKinds.Polyline];
+        Flat = [OutlineKinds.Polygon, OutlineKinds.Polyline];
 
     /// <summary>Every checked field.</summary>
     public static IReadOnlyList<FieldRow<StatedProp>> Rows { get; } =
     [
         new FieldRow<StatedProp, object?>(Dressing, Field, "`outline`", DressingRules.UnreadableField, Severity.Refusal, new AnyValue(),
-            stated => stated.Prop is FloraProp or FluidProp ? [new FieldPlace<object?>("outline", OutlineOf(stated.Prop), stated.Named, [stated.Named])] : [], MustState: true),
+            stated => stated.Prop is FluidProp ? [new FieldPlace<object?>("outline", OutlineOf(stated.Prop), stated.Named, [stated.Named])] : [], MustState: true),
         TypeOf(Line, prop => prop is FluidProp { Shape: FluidShape.Channel }),
         TypeOf(Areas, prop => prop is FluidProp { Shape: not FluidShape.Channel }),
-        TypeOf(Cover, prop => prop is FloraProp),
-        .. OutlineFields.Rows<StatedProp>(new OutlineUse(Dressing, Field, [.. Cover, .. Line], DressingRules.UnreadableField, DressingRules.UnreadableField,
+        .. OutlineFields.Rows<StatedProp>(new OutlineUse(Dressing, Field, [.. Areas, .. Line], DressingRules.UnreadableField, DressingRules.UnreadableField,
             Severity.Refusal, Flat, ["square", "round", "tapered"]) { Rough = [.. Areas, .. Line] }, Outlined),
-        new FieldRow<StatedProp, string?>(Dressing, $"{Field}.rough", "`rough` on a", DressingRules.UnreadableField, Severity.Refusal, new WordOf(["fluid"]),
-            stated => stated.Prop is FloraProp { Outline.Rough: not null } ? [new FieldPlace<string?>("outline.rough", "flora", stated.Named, [stated.Named])] : []),
         new FieldRow<StatedProp, double?>(Dressing, Shallows, "`shallows`", DressingRules.UnreadableField, Severity.Refusal, new NumberIn("blocks", Least: 0),
             stated => ShallowsOf(stated, (fluid, _) => fluid.Shallows)),
         new FieldRow<StatedProp, string?>(Dressing, Shallows, "`shallows` on a", DressingRules.UnreadableField, Severity.Refusal, new WordOf(["pool"]),
@@ -57,7 +54,7 @@ public static class PropOutlineFields
         new(Dressing, $"{Field}.type", "kind", DressingRules.UnreadableField, Severity.Refusal, new WordOf(kinds), stated =>
             drawn(stated.Prop) ? Outlined(stated).Select(at => new FieldPlace<string?>("outline.type", at.Outline.Type, at.Named, at.Subjects)) : []);
 
-    private static StatedOutline? OutlineOf(PlacedProp prop) => (prop as FloraProp)?.Outline ?? (prop as FluidProp)?.Outline;
+    private static StatedOutline? OutlineOf(PlacedProp prop) => (prop as FluidProp)?.Outline;
 
     private static IEnumerable<OutlineAt> Outlined(StatedProp stated) =>
         OutlineOf(stated.Prop) is { } outline ? [new OutlineAt(outline, "outline", stated.Named, [stated.Named])] : [];

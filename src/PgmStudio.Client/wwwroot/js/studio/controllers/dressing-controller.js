@@ -545,7 +545,7 @@ export class DressingController {
 
     const { radius, rough, ...settings } = this.#settings[kind];
     const outline = openLine ? { type: "polyline", vertices: simplified, radius, ...(rough && { rough }) } : { type: "polygon", vertices: simplified };
-    const placed = this.#doc.add({ ...settings, outline, ...(["paint", "fluid"].includes(kind) ? {} : { seed: this.#nextSeed(kind) }) });
+    const placed = this.#doc.add({ ...settings, outline, ...(["paint", "fluid", "flora"].includes(kind) ? {} : { seed: this.#nextSeed(kind) }) });
     this.select(placed.id);
     this.#callbacks.onChanged?.();
     this.#callbacks.onPlaced?.();
@@ -583,7 +583,7 @@ export class DressingController {
 }
 
 // A distinct starting seed per kind, so a map's first path and its first tree do not share a field.
-function seedFor(kind) { return { paint: 5, fluid: 11, flora: 7, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
+function seedFor(kind) { return { paint: 5, fluid: 11, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
 
 // How far an area prop reaches from its own middle — its bounding radius, which is what a click is measured
 // against. Coarse on purpose: picking is about reaching the thing, not about its exact edge.

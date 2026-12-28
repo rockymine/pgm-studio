@@ -45,8 +45,8 @@ enclosures, as bedrock and stone.
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-zone outline, the goals with their sky markers, the
 control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
-each carve and one to its decoration, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
-decoration places, the snow a theme states, the observer platform and the soil under all of it.
+each carve and one to its decoration, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects and clouds the
+decoration places, the plants its paint rules lay, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
@@ -602,7 +602,7 @@ their grass, `fluid` the water or lava, and `fall` the water that runs off the e
 columns and the level off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own. The water of the
 modifier stack is one piece over the whole map.
 
-**Flora and snow are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
+**Snow is a cover.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
 piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
 goes down from the top block.

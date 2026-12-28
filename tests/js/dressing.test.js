@@ -38,7 +38,7 @@ test("a fresh prop of each kind starts at the same numbers the server does", () 
   assert.equal(defaultProp("tree").style, "");
   assert.equal(defaultProp("boulder").style, "");
   assert.equal(defaultProp("tree").x, 0);
-  assert.equal(defaultProp("flora").spec.coverage, 0.45);
+  assert.deepEqual(defaultProp("flora").masks.map(mask => mask.to ?? mask.blocks?.[0] ?? mask.of), ["air", "grass block", 0.45, "tree"]);
   assert.throws(() => defaultProp("unicorn"));
 });
 
@@ -140,10 +140,24 @@ test("a route keeps its direction; an area is simplified as an outline", () => {
   assert.deepEqual(route.at(-1), [30, 0]);
 
   drag(tools, "dress:flora", [[0, 0], [10, 0], [10, 10], [0, 10], [0, 5]]);
-  assert.equal(doc.props[0].kind, "flora");
-  assert.equal(doc.props[0].outline.type, "polygon");
-  assert.ok(doc.props[0].outline.vertices.length >= 3);
-  assert.equal(doc.props[0].points, undefined);
+  const cover = doc.paint[1];
+  assert.equal(cover.outline.type, "polygon");
+  assert.ok(cover.outline.vertices.length >= 3);
+  assert.equal(cover.points, undefined);
+});
+
+test("a traced ground cover is a paint rule with an id of its own, while it takes air", () => {
+  const { doc, tools } = controller();
+  drag(tools, "dress:flora", [[0, 0], [10, 0], [10, 10], [0, 10]]);
+  assert.equal(doc.props.length, 0);
+  assert.deepEqual([doc.paint[0].id, doc.paint[0].kind, doc.byId("cover-1").kind], ["cover-1", undefined, "flora"]);
+
+  doc.setPaint([{ ...doc.paint[0], masks: doc.paint[0].masks.slice(0, 2) }]);
+  assert.equal(doc.byId("cover-1").kind, "flora", "it still takes air");
+  doc.setPaint([{ ...doc.paint[0], masks: doc.paint[0].masks.slice(1) }]);
+  assert.equal(doc.byId("cover-1").kind, "paint");
+  drag(tools, "dress:flora", [[40, 0], [50, 0], [50, 10], [40, 10]]);
+  assert.equal(doc.paint[1].id, "cover-2");
 });
 
 test("a drag too short to be anything places nothing", () => {
@@ -259,7 +273,7 @@ test("an area's outline is reshaped the same way, so a ground cover can be corre
 });
 
 const ROUND = { kind: "fluid", id: "pond", shape: "pool", outline: { type: "ellipse", center_x: 10, center_z: 4, radius: 6 } };
-const CURVED = { kind: "flora", id: "bed", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10], [0, 10]],
+const CURVED = { kind: "fluid", shape: "pool", id: "bed", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10], [0, 10]],
   controls: { 1: { out: [14, 4] }, 3: { in: [2, 14] } } } };
 
 test("an area reads by its outline whatever that is drawn as, and moves whole", () => {

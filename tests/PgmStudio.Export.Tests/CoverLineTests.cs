@@ -15,9 +15,10 @@ public sealed class CoverLineTests
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
           {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"max_x":24,"min_z":-24,"max_z":24,"height":10},
           {"id":"yard","type":"rectangle","operation":"add","min_x":10,"max_x":20,"min_z":10,"max_z":20,"height":10,"keepClear":true}],"groups":[]}}],
-         "paint":[{"id":"g","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":2}}],
-         "dressing":{"props":[{"kind":"flora","id":"meadow","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},
-           "spec":{"coverage":1}}],"placement":[]}}
+         "paint":[{"id":"g","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":2}},
+          {"id":"meadow","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":31,"data":1},
+           "masks":[{"kind":"blocks","blocks":["air"]},{"kind":"blocks","blocks":["grass block"],"side":"below"}]}],
+         "dressing":{"props":[],"placement":[]}}
         """;
 
     private const string Verge = """{"id":"bare verge","for":["flora"],"masks":[{"kind":"blocks","of":"spawn ground","side":"across","within":2,"not":true}]}""";

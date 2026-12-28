@@ -44,7 +44,7 @@ public static class BuildGenerator
     private const string BreakVoidLeaf = "__bvf-void-break";
 
     /// <summary>What the dressing stage puts over the void and a player must still be able to cut down: a
-    /// tree's own two materials and every plant the flora overlay scatters. A canopy reaching past a coast
+    /// tree's own two materials and every plant a paint rule lays. A canopy reaching past a coast
     /// lands in columns with nothing at y=0, and a void rule that covers breaking as well as placing seals
     /// it there for the rest of the match — ground a player stands beside and cannot clear.
     ///

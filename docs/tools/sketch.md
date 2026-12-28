@@ -214,7 +214,7 @@ them out is refused:
 | `polyline` | `vertices`, an open line, and `radius`, its reach to each side |
 | `box`, `cylinder`, `sphere` | the footprint of a rectangle or a circle, standing in the block grid (*Solids*, below) |
 
-These are the fields of `StatedOutline`, which places, the areas of modifiers, ground covers, pools and basins are read through as well. Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
+These are the fields of `StatedOutline`, which places, the areas of modifiers, paint rules, pools and basins are read through as well. Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
 override-adds overwrite whatever column they land on, then override-subtracts remove theirs last. An override add states no relative height: `raise`, `sink` and `drape` measure from the ground it clears, so the gate refuses either with it (`SK38`).
 
@@ -257,12 +257,11 @@ thing is placed, and the finding says how many blocks passed.
 **The ground under a house is asked by two criteria.** `site not level` refuses a house whose ground rises as far as the
 house stands high, and `site dug` complains where it rises more than three blocks.
 
-**Plants and water are asked lines too, column by column.** Neither is laid on kept-clear ground or on what the match
+**Plants and water are asked lines too, block by block.** Neither is laid on kept-clear ground or on what the match
 is played on, and no water in front of a door. Grass and flowers are walked through, so they grow everywhere else they
-can stand, up to the walls and in front of the doors. A column a line bars is left as it was.
-Water
-that would have stood under its level is named once for each line (`DR-HELD`). Plants are named only where the lines
-leave a whole area without one (`DR-PLACE`). A map
+can stand, up to the walls and in front of the doors. What a line bars is left as it was.
+Water that would have stood under its level is named once for each line (`DR-HELD`). Plants are named only where the lines
+leave a whole rule without one (`DR-PLACE`). A map
 states `flora` or `fluid` in `for` to ask more; the `bare verge` line of `GET /api/examples` keeps water off the walls.
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
@@ -2389,8 +2388,8 @@ board, no "fill this group with forest". Within a drawn area the individual blad
 nobody places nine hundred of them by hand — but the area itself was drawn.
 
 **One piece of ground answers back.** A monument and a core keep the ground they cover, grown by four
-blocks, clear of anything that hides them: ground cover grows across it and under a floating monument, and
-tall grass does not (`OB19`). Every prop is then fanned across
+blocks, clear of anything that hides them (`OB19`). Grass may grow across it and under a floating monument. A rule for tall
+plants keeps off by a mask of its own, `of: goal`, `side: across`, `within: 4`, `not: true`. Every prop is then fanned across
 the symmetry orbit, so one half of a map is dressed and both halves match. Each carries a `seed`, so two props
 of the same kind and knobs differ from each other while any one prop re-exports identically.
 
@@ -2404,15 +2403,14 @@ Seven things can be placed, in three placement geometries.
 |---|---|---|---|
 | Painted path | a paint rule | tracing a line | gravel, 5 blocks wide, labelled `path` |
 | Fluid | `fluid` | tracing a line | water, radius 3 with a straight edge, cut 2 deep; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
-| Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
+| Ground cover | a paint rule | tracing a ring | grass and ferns on 45 % of the grass blocks, none under a tree's crown |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a round boulder of size 4, until it is tuned |
 | Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
 
-**A ground cover and a fluid state an `outline`, the words a shape is drawn with.** A channel's is a `polyline`. A
-ground cover's, a pool's and a basin's is a `rectangle`, a `polygon`, whose edges may curve, or an `ellipse`, and for a
-ground cover also a `point`, its one column. One without an outline, or drawn as anything else, is refused `DR-DOC`.
+**A fluid states an `outline`, the words a shape is drawn with.** A channel's is a `polyline`. A
+pool's and a basin's is a `rectangle`, a `polygon`, whose edges may curve, or an `ellipse`. One without an outline, or drawn as anything else, is refused `DR-DOC`.
 Tracing a ring in the editor stores a polygon.
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A painted outline, a fluid or a ground cover
@@ -2530,16 +2528,14 @@ A rock's material resolves in the
 **boulder's own frame** rather than the map's, so a mottled stone carries the same mottling to every image of
 its orbit instead of sampling whatever the world pattern says where each image happened to land.
 
-**Ground cover** is a drawn ring of which `coverage` is the share that grows, cell by cell, so a low
-coverage is tufts across the whole ring rather than one shrinking patch; `scale` and `octaves` shape the field
-that gathers it into thicker and thinner patches (**Patch size**), and the cover is split by `fernShare`,
-`flowerShare` (with its own `flowerScale`) and `tallShare`.
+**Ground cover is a paint rule that lays into the air.** The tool draws its ring and gives it the first setting above, under
+the id `cover-1` or the next free number. The rule's own inspector changes the plants, the ground they grow on and how
+much of it they take, as for any other rule.
 
 **The inspector draws no picture of the prop.** Every kind is picked from cards that are pictures of the thing
 itself — a tree's, a boulder's form, a channel's form, a building's shell —
 so the inspector shows the card in use instead: a tree's picker opens on an *In use* card, or an empty *No tree
-picked* one. Ground cover's knobs are two groups: *Density* and *Patch size*, then *Plants*, each plant's share
-two to a row. The inspector still asks `POST /preview` about the prop as it changes — one request in flight, the
+picked* one. The inspector still asks `POST /preview` about the prop as it changes — one request in flight, the
 newest asked when it lands — because its answer carries the refusal the build would raise.
 
 **A slider moves its readout and waits to move the board.** While a knob is dragged its readout follows it, and the
@@ -2679,7 +2675,7 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 Example: [`dressing-one-of-each`](../examples/recipe/dressing-one-of-each.json).
 
 The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced prop carries
-`points` for a channel's line or an `outline` for a pool, a basin or ground cover — and a building carries its
+`points` for a channel's line or an `outline` for a pool or a basin — and a building carries its
 wings, each the two opposite corners of a rectangle.
 
 **What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry

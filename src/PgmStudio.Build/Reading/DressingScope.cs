@@ -119,13 +119,6 @@ public static class DressingScope
         return [.. cells.Distinct()];
     }
 
-    /// <summary>How many blocks round a goal's structure stay free of cover.</summary>
-    public const int GoalClearance = PropCriteria.GoalLeast - 1;
-
-    /// <summary>The columns of every goal's structure and the <see cref="GoalClearance"/> round it, where no cover hides a player.</summary>
-    public static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
-        regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight).Contains;
-
     private static Columns GoalStructures(Standing standing, Func<DestroyableIntent, bool> among)
     {
         var intent = standing.Intent;
