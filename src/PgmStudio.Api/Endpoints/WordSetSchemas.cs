@@ -29,6 +29,7 @@ internal sealed class WordSetSchemas : ISchemaProcessor
             context.Schema.Enumeration.Clear();
             foreach (var member in Enum.GetValues(set))
                 context.Schema.Enumeration.Add(JsonSerializer.SerializeToElement(member, set, WireJson.Options).GetString());
+            (context.Schema.ExtensionData ??= new Dictionary<string, object?>())[BodyForm.AnyCaseKey] = true;
         }
         var fields = context.Schema.ActualTypeSchema.Properties;
         foreach (var property in context.ContextualType.Type
@@ -41,6 +42,7 @@ internal sealed class WordSetSchemas : ISchemaProcessor
             var takes = schema.Type.HasFlag(JsonObjectType.Array) && schema.Item is { } item ? item : schema;
             takes.Enumeration.Clear();
             foreach (var word in declared.Words) takes.Enumeration.Add(word);
+            if (declared.AnyCase) (takes.ExtensionData ??= new Dictionary<string, object?>())[BodyForm.AnyCaseKey] = true;
         }
         if (typeof(IPointPlacement).IsAssignableFrom(context.ContextualType.Type)
             && context.ContextualType.Type.GetProperty(nameof(IPointPlacement.Turn)) is { } turned

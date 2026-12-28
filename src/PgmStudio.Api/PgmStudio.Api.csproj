@@ -14,6 +14,10 @@
     <ProjectReference Include="..\PgmStudio.Client\PgmStudio.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PgmStudio.Api.Tests" />
+  </ItemGroup>
+
   <!-- The worked examples the API publishes (WorkedExamples), carried in the assembly so a running studio hands
        out the ones its own build was tested against. -->
   <ItemGroup>

@@ -60,6 +60,12 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(MetaIntent), nameof(MetaIntent.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 
+        new(typeof(MapMetadataRequest), nameof(MapMetadataRequest.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)], Null: true),
+        new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string), typeof(HouseStyle)]),
+        new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string), typeof(List<PaintRuleJson>)], Null: true),
+        new(typeof(HouseProp), nameof(HouseProp.Wings), CarriedForm.Items, [typeof(AuthoredWing), typeof(List<double[]>)]),
+        new(typeof(TreeProp), nameof(TreeProp.Height), CarriedForm.Whole, [typeof(PgmStudio.World.Height), typeof(double)], Null: true),
+
         // A region's numbers: each a number, or the infinity map.xml spells as a word.
         new(typeof(RegionExtentDto), nameof(RegionExtentDto.MinX), CarriedForm.Whole, [typeof(double), typeof(string)]),
         new(typeof(RegionExtentDto), nameof(RegionExtentDto.MinZ), CarriedForm.Whole, [typeof(double), typeof(string)]),
@@ -79,6 +85,14 @@ internal sealed class CarriedShapes : ISchemaProcessor
             MaxItems = 4,
             Description = "A rectangle of cells as `[x, z, w, h]`: its min-corner cell, then how many cells it spans "
                           + "along x and along z.",
+        },
+        [typeof(BedDip)] = () => new JsonSchema
+        {
+            Type = JsonObjectType.Array,
+            Item = new JsonSchema { Type = JsonObjectType.Number },
+            MinItems = 2,
+            MaxItems = 2,
+            Description = "A lean as `[east, south]`: blocks of lift per block east and per block south.",
         },
         [typeof(Height)] = () =>
         {
@@ -101,6 +115,9 @@ internal sealed class CarriedShapes : ISchemaProcessor
         // The processors also see every schema that only points at a type already generated; the fields are
         // on the one it points at.
         if (context.Schema.HasReference) return;
+        if (context.ContextualType.Type == typeof(PieceId))
+            foreach (var name in (string[])["kind", "unit"])
+                if (context.Schema.Properties.TryGetValue(name, out var unset)) unset.IsNullableRaw = true;
         if (Written.TryGetValue(context.ContextualType.Type, out var written))
         {
             var shape = written();
@@ -123,7 +140,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
             var property = carried.Declaring.GetProperty(carried.Property)
                            ?? throw new InvalidOperationException(
                                $"{carried.Declaring.Name} declares no {carried.Property}");
-            if (!context.Schema.Properties.TryGetValue(SchemaFields.OnTheWire(property), out var field))
+            if (!context.Schema.ActualProperties.TryGetValue(SchemaFields.OnTheWire(property), out var field))
                 throw new InvalidOperationException(
                     $"{carried.Declaring.Name}.{carried.Property} is not in the published schema");
 

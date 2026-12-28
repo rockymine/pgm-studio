@@ -24,7 +24,7 @@ public static class PropOutlineFields
         TypeOf(Line, prop => prop is FluidProp { Shape: FluidShape.Channel }),
         TypeOf(Areas, prop => prop is FluidProp { Shape: not FluidShape.Channel }),
         .. OutlineFields.Rows<StatedProp>(new OutlineUse(Dressing, Field, [.. Areas, .. Line], DressingRules.UnreadableField, DressingRules.UnreadableField,
-            Severity.Refusal, Flat, ["square", "round", "tapered"]) { Rough = [.. Areas, .. Line] }, Outlined),
+            Severity.Refusal, Flat, [LineEndWords.Square, LineEndWords.Round, LineEndWords.Tapered]) { Rough = [.. Areas, .. Line] }, Outlined),
         new FieldRow<StatedProp, double?>(Dressing, Shallows, "`shallows`", DressingRules.UnreadableField, Severity.Refusal, new NumberIn("blocks", Least: 0),
             stated => ShallowsOf(stated, (fluid, _) => fluid.Shallows)),
         new FieldRow<StatedProp, string?>(Dressing, Shallows, "`shallows` on a", DressingRules.UnreadableField, Severity.Refusal, new WordOf(["pool"]),

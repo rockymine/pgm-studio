@@ -26,9 +26,6 @@ internal static class PaintListFields
         Func<IReadOnlyList<PaintRuleJson>, SketchLayout> onAMap)
     {
         if (paint is not { Count: > 0 }) return Findings.None;
-        List<Finding> missing = [.. paint.Index().Where(rule => rule.Item is null)
-            .Select(rule => new Finding(RequestRules.Unreadable, $"`paint[{rule.Index}]` is null, not a paint rule", Field: $"paint[{rule.Index}]"))];
-        if (missing.Count > 0) return missing;
         var findings = new List<Finding>(FieldCheck.Of(rows, paint));
         for (var at = 0; at < paint.Count; at++)
             if (paint[at].Material is { } material)
@@ -41,7 +38,7 @@ internal static class PaintListFields
     public static FieldRow<IReadOnlyList<PaintRuleJson>> Refused(string document, string field, string noun, string wanted, Func<MaskJson, string?> read) =>
         new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
             paint => paint.SelectMany((rule, at) => (rule.Masks ?? []).Select((mask, index) => new FieldPlace<string?>(
-                $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", mask is null ? null : read(mask), $"a mask of paint rule '{rule.Id}'"))));
+                $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", read(mask), $"a mask of paint rule '{rule.Id}'"))));
 
     /// <summary>A row that refuses a field of a rule, saying what to state in its place.</summary>
     public static FieldRow<IReadOnlyList<PaintRuleJson>> RefusedRule(string document, string field, string noun, string wanted, Func<PaintRuleJson, string?> read) =>

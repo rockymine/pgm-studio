@@ -126,7 +126,7 @@ internal static class Refusals
     public static Task UnboundAsync(HttpContext http, IEnumerable<ValidationFailure> failures, CancellationToken ct) =>
         WriteAsync(http, 400, Unbound, Failed(failures), ct);
 
-    private const string Unbound = "request will not read";
+    internal const string Unbound = "request will not read";
 
     private static IEnumerable<Finding> Failed(IEnumerable<ValidationFailure> failures) =>
         failures.Select(failure => new Finding(

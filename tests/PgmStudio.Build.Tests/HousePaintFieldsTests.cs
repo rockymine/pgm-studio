@@ -31,7 +31,6 @@ public sealed class HousePaintFieldsTests
     [Arguments("""{"kind":"blocks","parts":[]}""")]
     [Arguments("""{"kind":"slope","to":30}""")]
     [Arguments("""{"kind":"depth","to":1}""")]
-    [Arguments("null")]
     public async Task A_mask_a_house_cannot_read_is_refused(string mask) =>
         await Assert.That(Found(Rule(mask)).Any(finding => finding.Severity == Severity.Refusal)).IsTrue();
 

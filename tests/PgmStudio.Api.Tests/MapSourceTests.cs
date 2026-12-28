@@ -105,10 +105,10 @@ public sealed class MapSourceTests
         {
             var refused = await client.PutAsJsonAsync(route, body);
             var text = await refused.Content.ReadAsStringAsync();
-            await Assert.That((int)refused.StatusCode).IsEqualTo(422).Because(text);
-            var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray()
-                .Single(found => found.GetProperty("rule").GetString() == SketchRules.ThingKindUnknown);
-            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("things[0].kind");
+            await Assert.That((int)refused.StatusCode).IsEqualTo(400).Because(text);
+            var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray().Single();
+            await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo(RequestRules.Unreadable);
+            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("layout.things[0].kind");
         }
     }
 

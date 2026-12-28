@@ -15,7 +15,7 @@ public sealed class ThemeStore(PgmDb db)
             .OrderByDescending(s => s.Id).ToListAsync(ct);
 
     public Task<StyleRow?> GetStyleAsync(long id, CancellationToken ct = default)
-        => db.Styles.FirstOrDefaultAsync(s => s.Id == id, ct);
+        => Stored.Row(db.Styles.FirstOrDefaultAsync(s => s.Id == id, ct), "library style");
 
     public Task<long> CreateStyleAsync(StyleRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
 
@@ -36,7 +36,7 @@ public sealed class ThemeStore(PgmDb db)
             .OrderByDescending(b => b.Id).ToListAsync(ct);
 
     public Task<BiomePatternRow?> GetBiomeAsync(long id, CancellationToken ct = default)
-        => db.BiomePatterns.FirstOrDefaultAsync(b => b.Id == id, ct);
+        => Stored.Row(db.BiomePatterns.FirstOrDefaultAsync(b => b.Id == id, ct), "biome pattern");
 
     public Task<long> CreateBiomeAsync(BiomePatternRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
 
@@ -53,7 +53,8 @@ public sealed class ThemeStore(PgmDb db)
     public Task<List<ThemeRow>> ListThemesAsync(CancellationToken ct = default) => db.Themes.OrderByDescending(row => row.Id).ToListAsync(ct);
 
     /// <summary>One theme, or null.</summary>
-    public Task<ThemeRow?> GetThemeAsync(long id, CancellationToken ct = default) => db.Themes.FirstOrDefaultAsync(row => row.Id == id, ct);
+    public Task<ThemeRow?> GetThemeAsync(long id, CancellationToken ct = default) =>
+        Stored.Row(db.Themes.FirstOrDefaultAsync(row => row.Id == id, ct), "theme");
 
     /// <summary>Stores a new theme and answers its id.</summary>
     public Task<long> CreateThemeAsync(ThemeRow theme, CancellationToken ct = default) => db.InsertMadeAsync(theme, ct);

@@ -35,8 +35,11 @@ public sealed class MapArtifactStore(PgmDb db)
     public ChangeStamp Stamp { get; set; } = ChangeStamp.Unknown;
 
     /// <summary>The artifact's raw bytes, or null when the map holds none of that kind.</summary>
-    public async Task<byte[]?> LoadAsync(long mapId, string kind, CancellationToken ct = default)
-        => (await RowAsync(mapId, kind, ct))?.Data;
+    public async Task<byte[]?> LoadAsync(long mapId, string kind, CancellationToken ct = default) =>
+        (await RowAsync(mapId, kind, ct))?.Data is not { } data ? null
+        : kind is ArtifactKind.SketchLayoutJson or ArtifactKind.MapIntentJson
+            ? Stored.Document(data, kind == ArtifactKind.MapIntentJson ? "intent" : "layout")
+            : data;
 
     /// <summary>The artifact deserialized, or null when the map holds none of that kind.</summary>
     public async Task<T?> LoadJsonAsync<T>(long mapId, string kind, CancellationToken ct = default)

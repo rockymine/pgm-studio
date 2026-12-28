@@ -19,6 +19,10 @@ public static class WoolColors
         "silver", "cyan", "purple", "blue", "brown", "green", "red", "black",
     ];
 
+    /// <summary>Every dye by each spelling PGM reads.</summary>
+    public static readonly string[] Spellings =
+        [.. All.Append("light_gray").SelectMany(dye => new[] { dye, dye.Replace('_', ' ') }).Distinct()];
+
     /// <summary>Each dye's swatch, from Bukkit's own <c>DyeColor</c> table, so a wool draws as the block a
     /// player will stand in front of rather than as an approximation of it.</summary>
     public static readonly Dictionary<string, string> Swatch = new()
