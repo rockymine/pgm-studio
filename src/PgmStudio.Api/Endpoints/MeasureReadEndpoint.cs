@@ -40,10 +40,10 @@ internal sealed class MeasureReadEndpoint(MapRepository repo, MapReader reader, 
         {
             var first = words?.Split(',')[0];
             var near = Question.Asked.Keys.Where(key => key.Split(',')[0] == first).ToList();
-            var rule = CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Reads?.ToString() == words);
+            var rule = words is null ? null : CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Reads?.ToString() == words);
             await Refusals.UnreadableAsync(HttpContext, "no such measure", rule is not null
                 ? $"`{words}` is not measured from one thing to another, and `GET /map/{{slug}}/criteria?met=1` gives it under `{rule.Name}`"
-                : $"`measure={words}` is not one of {string.Join(" / ", near.Count > 0 ? near : Question.Asked.Keys)}", ct, field: "measure");
+                : $"{(words is null ? "the request names no `measure`; it" : $"`measure={words}`")} is {(words is null ? "" : "not ")}one of {string.Join(" / ", near.Count > 0 ? near : Question.Asked.Keys)}", ct, field: "measure");
             return;
         }
         if (against is null && Question.NeedsOther(words))
@@ -63,6 +63,13 @@ internal sealed class MeasureReadEndpoint(MapRepository repo, MapReader reader, 
         if (await StepWords.ReadAsync(HttpContext, () => Task.FromResult(documents.Intent), record, new(() => new Dictionary<string, int>()), [], documents.LayoutJson, refusesUnknown: true, ct) is not { } asked) return;
         if (asked.Pieces is not { } named) { await Refusals.UnreadableAsync(HttpContext, "no piece named", "state the thing measured as `piece`", ct, field: "piece"); return; }
         var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc, new MapDocuments(documents.Intent, documents.LayoutJson, null)).Space!;
+        if (against is not null && !Question.SideFits(words, against))
+        {
+            await Refusals.UnreadableAsync(HttpContext, "side of the other thing", Question.Sided(words)
+                ? $"`against={against}` names no side, and `{words}` is measured to {string.Join(" / ", Question.Others(words))}"
+                : $"`against={against}` names a side, and `{words}` reads no `own` or `enemy`", ct, field: "against");
+            return;
+        }
         Other? other = null;
         if (against is not null && (other = Question.Called(space, words, against, out var unnamed)) is null)
         {
