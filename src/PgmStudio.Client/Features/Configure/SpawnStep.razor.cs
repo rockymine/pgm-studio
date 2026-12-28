@@ -241,10 +241,13 @@ public partial class SpawnStep
     // they share the same height (propagate across the group); the observer owns its own Y.
     private void SetY(Spawn s, int y)
     {
+        if (IsObserver(s)) DropObserverHeight();
         if (IsObserver(s) || IsStart(s)) s.Y = y;
         else foreach (var sp in spawns) sp.Y = y;
         WriteIntent();
     }
+
+    private void DropObserverHeight() => (Wizard.Intent["observer"] as JsonObject)?.Remove("height");
 
     /// <summary>Write one coordinate of a placed spawn. A move across the ground <b>re-seats</b> it on the
     /// column it lands in, the way the point tool places one: a spawn that keeps the height of the column it
@@ -259,6 +262,7 @@ public partial class SpawnStep
 
         if (IsObserver(s))
         {
+            if (axis == "y") DropObserverHeight();
             switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "yaw": s.Yaw = v; break; }
             if (axis is "x" or "z")
             {

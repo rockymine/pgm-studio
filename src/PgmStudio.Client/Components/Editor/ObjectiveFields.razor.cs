@@ -8,7 +8,7 @@ namespace PgmStudio.Client.Components;
 public sealed record ObjectiveFieldValues(
     string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Height = null, int? At = null,
     int? Lava = null, int? LavaHeight = null, bool? OpenTop = null, int? Leak = null, string? Shape = null,
-    int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null);
+    int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null, int? MarkerOver = null, int? MarkerAt = null);
 
 /// <summary>One setting an author changed: its <see cref="PieceSettings"/> key, and the value, null where it goes
 /// back to its default.</summary>
@@ -37,6 +37,9 @@ public partial class ObjectiveFields
     private Task SetOver(int value, int fallback) => Set(PieceSettings.Height, value == fallback ? null : new GoalHeightDto(Over: value));
 
     private Task SetAt(int course) => Set(PieceSettings.Height, new GoalHeightDto(At: course));
+
+    private Task SetMarker(string? typed, bool atCourse) => Set(PieceSettings.MarkerHeight,
+        int.TryParse(typed, out var blocks) ? (atCourse ? new GoalHeightDto(At: blocks) : new GoalHeightDto(Over: blocks)) : null);
 
     /// <summary>Parse a picked number, keeping the current value when the pick is unreadable.</summary>
     private static int Num(object? value, int fallback)

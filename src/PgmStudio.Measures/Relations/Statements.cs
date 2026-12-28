@@ -21,6 +21,9 @@ internal static class Statements
     {
         if (space is not { World: not null, Standing: { Intent.Observer: { } stated, Observer: { } stands } }) return null;
         var (x, z) = ((int)stands.Point.X, (int)stands.Point.Z);
+        if (stated.Height is { } height)
+            return [new(height.OverGround is null || HeightDifference.Ground(space.Record, x, z) is not null, Where: [(x, (int)stands.Point.Y - 1, z)],
+                Says: $"stated {height.OverGround} over the ground, and there is no ground under ({x}, {z})")];
         var (wanted, floor) = (Math.Max(1, (int)Math.Round(stated.Point.Y, MidpointRounding.AwayFromZero)), (int)stands.Point.Y - 1);
         return [new(floor <= wanted, Where: [(x, floor, z)], Says: $"stated at y{wanted} and built at y{floor} at ({x}, {z})")];
     }

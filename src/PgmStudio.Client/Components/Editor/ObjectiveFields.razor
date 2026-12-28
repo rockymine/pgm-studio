@@ -146,3 +146,21 @@ else if (Kind == "core")
     <Readout>@CoreDigReadout</Readout>
   }
 }
+@if (Values.MarkerAt is { } markerCourse)
+{
+  <Field Label="Marker base" Unit="world y" Note="Empty hangs it over the build ceiling.">
+    <ChildContent>
+      <input type="number" class="field-input" min="0" max="255" value="@markerCourse"
+             @onchange="@(e => SetMarker(e.Value?.ToString(), atCourse: true))" />
+    </ChildContent>
+  </Field>
+}
+else
+{
+  <Field Label="Marker height" Unit="blocks" Note="Over the ground. Empty hangs it over the build ceiling.">
+    <ChildContent>
+      <input type="number" class="field-input" min="0" max="64" placeholder="Auto" value="@Values.MarkerOver"
+             @onchange="@(e => SetMarker(e.Value?.ToString(), atCourse: false))" />
+    </ChildContent>
+  </Field>
+}

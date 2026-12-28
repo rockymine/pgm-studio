@@ -274,8 +274,9 @@ public static class Relations
     /// <summary>Whether nothing is built into the courses a player spawns in.</summary>
     public static Reading? PointClear(Space space, Subject spawn)
     {
-        if (space.SpawnOf(spawn.Piece) is not { } stated) return null;
-        var (x, y, z) = Space.BlockHolding(space.Standing!.PointOf(stated));
+        var point = space.SpawnOf(spawn.Piece) is { } stated ? space.Standing!.PointOf(stated) : space.Standing?.ObserverOf(spawn.Piece)?.Point;
+        if (point is not { } stands) return null;
+        var (x, y, z) = Space.BlockHolding(stands);
         var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Walk.Headroom - 1)).Courses()
             .Select(course => new BlockPlace(x, course, z)).ToList();
         return new Reading(built.Count == 0, Where: built);

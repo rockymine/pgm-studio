@@ -65,7 +65,8 @@ public partial class SketchTool
                         Height(entry, "over"), Height(entry, "at"), Number(entry, "lava"), Number(entry, "lavaHeight"),
                         entry.TryGetProperty("openTop", out var open) && open.ValueKind == JsonValueKind.True,
                         Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
-                        Seconds(Text(entry, "captureTime")), Text(entry, "captureMode"));
+                        Seconds(Text(entry, "captureTime")), Text(entry, "captureMode"),
+                        Height(entry, "over", "markerHeight"), Height(entry, "at", "markerHeight"));
             }
         }
         catch (HttpRequestException) { }
@@ -79,8 +80,8 @@ public partial class SketchTool
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
         && value.GetString() is { Length: > 0 } text ? text : null;
 
-    private static int? Height(JsonElement entry, string member) =>
-        entry.TryGetProperty("height", out var height) && height.ValueKind == JsonValueKind.Object ? Number(height, member) : null;
+    private static int? Height(JsonElement entry, string member, string field = "height") =>
+        entry.TryGetProperty(field, out var height) && height.ValueKind == JsonValueKind.Object ? Number(height, member) : null;
 
     private static int? Number(JsonElement entry, string key) =>
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number

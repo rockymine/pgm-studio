@@ -11,8 +11,12 @@ public static class ObserverCriteria
         "An observer stand over the ground's extent carries at least two sign holders.", Subject.Each(PieceKinds.Observer), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Parts),
         Limit.Least(nameof(OverMapHolders), OverMapHolders, MeasureUnit.Count, "parts")) with { Against = StampParts.Holders };
 
+    /// <summary>No piece owns a block in the two courses observers spawn into.</summary>
+    public static readonly Criterion ObserverPointClear = Criterion.Complaint("observer point clear", CriteriaGroups.Pieces,
+        "No piece owns a block in the two courses observers spawn into.", Subject.Each(PieceKinds.Observer), "pointClear");
+
     /// <summary>Every observer criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [ObserverHoldersOverMap];
+    public static readonly IReadOnlyList<Criterion> All = [ObserverHoldersOverMap, ObserverPointClear];
 
     /// <summary>The fewest sign holders a stand over the ground's extent carries.</summary>
     public const int OverMapHolders = 2;

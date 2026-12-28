@@ -31,6 +31,11 @@ public static class PlayPieceSettings
 
         if ((intent.Wools ?? []).FindIndex(wool => wool.Id == id) is var woolAt and >= 0)
         {
+            if (key == PieceSettings.MarkerHeight)
+            {
+                if (!MarkerAt(stated, out var marker)) return Unreadable(key, HeightTakes);
+                return (intent with { Wools = Unit(intent.Wools!, woolAt, wool => wool.Stamp, alone, wool => wool with { MarkerHeight = marker }) }, Findings.None);
+            }
             if (key != PieceSettings.Color) return NotOf(key, "a wool");
             var color = Text(stated);
             if (color.Length > 0 && !WoolColors.IsColor(color)) return Unreadable(key, "a wool colour");
@@ -44,6 +49,11 @@ public static class PlayPieceSettings
             if (key == PieceSettings.Name)
                 return (intent with { Destroyables = Named(goals, goalAt, goals[goalAt] with { Name = Text(stated) }) },
                         Findings.None);
+            if (key == PieceSettings.MarkerHeight)
+            {
+                if (!MarkerAt(stated, out var marker)) return Unreadable(key, HeightTakes);
+                return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, goal => goal with { MarkerHeight = marker }) }, Findings.None);
+            }
             Func<DestroyableIntent, DestroyableIntent>? set = key switch
             {
                 PieceSettings.Style when stated is null => goal => goal with { Style = DestroyableStyles.Slug(ObjectiveDefaults.Style) },
@@ -68,6 +78,11 @@ public static class PlayPieceSettings
             var cores = intent.Cores!;
             if (key == PieceSettings.Name)
                 return (intent with { Cores = Named(cores, coreAt, cores[coreAt] with { Name = Text(stated) }) }, Findings.None);
+            if (key == PieceSettings.MarkerHeight)
+            {
+                if (!MarkerAt(stated, out var marker)) return Unreadable(key, HeightTakes);
+                return (intent with { Cores = Unit(cores, coreAt, core => core.Stamp, alone, core => core with { MarkerHeight = marker }) }, Findings.None);
+            }
             Func<CoreIntent, CoreIntent>? set = key switch
             {
                 PieceSettings.Lava when Ranged(stated, ObjectiveDefaults.CoreLava, ObjectiveDefaults.MinCoreLava,
@@ -96,6 +111,11 @@ public static class PlayPieceSettings
             if (key == PieceSettings.Name)
                 return (intent with { ControlPoints = Named(points, pointAt, points[pointAt] with { Name = Text(stated) }) },
                         Findings.None);
+            if (key == PieceSettings.MarkerHeight)
+            {
+                if (!MarkerAt(stated, out var marker)) return Unreadable(key, HeightTakes);
+                return (intent with { ControlPoints = Unit(points, pointAt, point => point.Stamp, alone, point => point with { MarkerHeight = marker }) }, Findings.None);
+            }
             Func<ControlPointIntent, ControlPointIntent>? set = key switch
             {
                 PieceSettings.Shape when stated is null => point => point with { Shape = ControlPointShapes.Square },
@@ -202,6 +222,12 @@ public static class PlayPieceSettings
             Height.Absolute absolute when absolute.Y is >= 0 and < CourseSet.Height => absolute,
             _ => null,
         };
+
+    private static bool MarkerAt(PieceValue? value, out Height? height)
+    {
+        height = value is null ? null : Raised(value, 0);
+        return value is null || height is not null;
+    }
 
     private static int? Ranged(PieceValue? value, int fallback, int min, int max) =>
         value is null ? fallback

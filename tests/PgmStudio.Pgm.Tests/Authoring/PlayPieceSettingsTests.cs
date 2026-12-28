@@ -73,6 +73,23 @@ public sealed class PlayPieceSettingsTests
     }
 
     [Test]
+    public async Task A_markers_height_is_set_on_every_image_and_cleared_by_null()
+    {
+        foreach (var id in new[] { "destroyable-red", "core-red", "wool-red" })
+        {
+            var (set, _) = PlayPieceSettings.Apply(Board(), id, PieceSettings.MarkerHeight, new PieceValue(Height: new Height.Area(12)));
+            var (reset, _) = PlayPieceSettings.Apply(set!, id, PieceSettings.MarkerHeight, default);
+
+            await Assert.That(Heights(set!).Count(height => height == new Height.Area(12))).IsEqualTo(2);
+            await Assert.That(Heights(reset!).All(height => height is null)).IsTrue();
+        }
+
+        static IEnumerable<Height?> Heights(MapIntent intent) =>
+            intent.Destroyables!.Select(goal => goal.MarkerHeight).Concat(intent.Cores!.Select(core => core.MarkerHeight))
+                .Concat(intent.Wools!.Select(wool => wool.MarkerHeight));
+    }
+
+    [Test]
     public async Task A_goals_height_stated_as_a_number_is_refused()
     {
         var (set, why) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Number: 9));
