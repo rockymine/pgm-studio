@@ -175,7 +175,7 @@ public partial class PropRecipeEditor
     private async Task Delete()
     {
         if (editingId is not { } id) return;
-        if (await Library.DeleteAsync(Kind, id) is { Deleted: false }) { note = "Couldn't delete the recipe. Try again."; return; }
+        if (!await Library.DeleteAsync(Kind, id)) { note = "Couldn't delete the recipe. Try again."; return; }
         Nav.NavigateTo($"/library/{Kind.Slug}");
     }
 }

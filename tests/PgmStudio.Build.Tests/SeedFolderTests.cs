@@ -1,6 +1,7 @@
 using PgmStudio.Build.Place;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Paint;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Tests;
 
@@ -53,12 +54,11 @@ public sealed class SeedFolderTests
             .IsEmpty();
 
     [Test]
-    public async Task Meadow_is_not_the_default()
+    public async Task Every_theme_lays_something_besides_stone()
     {
-        // Rim and Surface, not Wall or Fill: those two are what an author actually sees change when they pick
-        // Meadow over painting nothing, so a silent re-convergence would show here first.
-        await Assert.That(SeedFolder.Meadow.Rim.Material).IsNotEqualTo(TerrainTheme.Default.Rim.Material);
-        await Assert.That(SeedFolder.Meadow.Surface.Material).IsNotEqualTo(TerrainTheme.Default.Surface.Material);
+        foreach (var entry in SeedFolder.Themes)
+            await Assert.That(entry.Theme.Paint.Any(rule => rule.Material is { } material
+                && TerrainThemeJson.DeserializeMaterial(material.GetRawText()) != new SolidMaterial(Blocks.Stone))).IsTrue().Because(entry.Name);
     }
 
     private static string Seedless(TerrainMaterial material)

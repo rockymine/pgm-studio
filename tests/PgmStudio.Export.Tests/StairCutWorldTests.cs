@@ -24,7 +24,16 @@ public sealed class StairCutWorldTests
 
     private const string Template =
         """
-        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}},"flags":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+        {"mapTheme":"turf","themes":{"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]},
+         "flags":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":4},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "modifiers":[MODIFIERS],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":4},

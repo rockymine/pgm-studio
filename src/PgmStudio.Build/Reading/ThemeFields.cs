@@ -1,25 +1,31 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The checked fields of a palette.</summary>
+/// <summary>The checked fields of a theme.</summary>
 public static class ThemeFields
 {
-    /// <summary>The material of every entry of every pattern; a wall that is off is not asked.</summary>
-    public static IReadOnlyList<FieldRow<TerrainTheme>> Rows { get; } =
+    private const string Document = "theme";
+
+    private static readonly IReadOnlyList<FieldRow<IReadOnlyList<PaintRuleJson>>> Left =
     [
-        new FieldRow<TerrainTheme, object?>("theme", "rim, surface, fill, wall and every entry of a pattern", "material",
-            TerrainThemeRules.MaterialMissing, Severity.Refusal, new AnyValue(),
-            theme => Buckets(theme).SelectMany(bucket => TerrainThemeValidation.Nodes(bucket.Material, bucket.Field))
-                .Select(node => new FieldPlace<object?>(node.Path, node.Material, $"the entry at `{node.Path}`")), MustState: true),
+        PaintListFields.Refused(Document, "paint[].masks[].of", "id", $"`{ThingWords.Void}` or left out: a theme is laid before the things of a map", mask => mask.Of == ThingWords.Void ? null : mask.Of),
+        PaintListFields.Refused(Document, "paint[].masks[].parts", "part", "left out: a theme paints ground without parts", mask => mask.Parts is null ? null : "parts"),
+        PaintListFields.RefusedRule(Document, "paint[].masks", "masks", "masks that take ground: a theme lays nothing into the air", rule => PaintRuleFields.TakesAir(rule) ? "air" : null),
+        PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a theme paints the ground of its shape or map", rule => rule.Outline is null ? null : "outline"),
+        PaintListFields.RefusedRule(Document, "paint[].label", "label", "left out: a theme is no path", rule => rule.Label),
+        PaintListFields.RefusedRule(Document, "paint[].biome", "field", "left out: a theme paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
+        PaintListFields.RefusedRule(Document, "paint[].patchFloor", "number", "left out: a theme has one smallest patch for every rule", rule => rule.PatchFloor?.ToString()),
+        .. PaintListFields.Rows(Document),
     ];
 
-    private static IEnumerable<(string Field, TerrainMaterial? Material)> Buckets(TerrainTheme theme)
+    /// <summary>Every fault in the rules of a theme, by their paths.</summary>
+    public static Findings Check(IReadOnlyList<PaintRuleJson> paint)
     {
-        yield return ("rim", theme.Rim.Material);
-        yield return ("surface", theme.Surface.Material);
-        yield return ("fill", theme.Fill);
-        if (theme.WallEnabled) yield return ("wall", theme.Wall);
+        var stated = PaintListFields.Check(paint, Left, rules => new SketchLayout { Paint = [.. rules] });
+        return stated.Refuses ? stated : new Findings(stated.Concat(PaintRuleReader.OfTheme(new TerrainTheme { Paint = paint }).Zip(paint.Index().Where(rule => !rule.Item.Off))
+            .SelectMany(rule => TerrainThemeValidation.Check(rule.First.Material!, $"paint[{rule.Second.Index}].material", onAFace: !rule.First.Masks.Any(mask => mask is DepthMask)))));
     }
 }

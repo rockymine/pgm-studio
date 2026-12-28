@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
@@ -35,10 +36,8 @@ public static class DressingPreview
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
-    /// <summary>A placed prop as the volume it stands as, for a picture that looks at it from outside: the
-    /// dressed sample patch and the box round whatever the pass put above the ground — the prop with a
-    /// <see cref="StandingRing"/> of ground about it and <see cref="GroundShown"/> courses of ground under it.</summary>
-    public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedProp prop, TerrainTheme theme)
+    /// <summary>A placed prop with the ground about it, and the box round both.</summary>
+    public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedProp prop, ThemePaint theme)
     {
         var span = SpanFor(prop);
         var (world, _, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
@@ -56,15 +55,14 @@ public static class DressingPreview
         return (world, extent.Grown(StandingRing).Intersect(ground)!.Value.Box(GroundFrom, maxY));
     }
 
-    /// <summary>The ground a textured card stands a prop on: one course of grass over dirt, with nothing the
-    /// prop did not bring, so the picture is of the prop and not of a theme's ground cover.</summary>
-    public static TerrainTheme GrassGround { get; } = new()
-    {
-        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
-        Rim = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
-        Wall = new SolidMaterial(Blocks.Dirt),
-        Fill = new SolidMaterial(Blocks.Dirt),
-    };
+    /// <summary>The theme a prop is shown on: one course of grass over dirt.</summary>
+    public const string GrassTheme = """
+        {"paint": [{"id": "fill", "material": {"kind": "solid", "id": 3}},
+                   {"id": "surface", "material": {"kind": "solid", "id": 2}, "masks": [{"kind": "depth", "to": 1}]}]}
+        """;
+
+    /// <summary>The paint of <see cref="GrassTheme"/>.</summary>
+    public static ThemePaint GrassGround { get; } = PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(GrassTheme), ThemePaint.Plain);
 
     /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
@@ -169,7 +167,7 @@ public static class DressingPreview
     }
 
     private static (VoxelWorld World, DressingPlacement Placed, ColumnRect Ground) Dressed(
-        IReadOnlyList<PlacedProp> props, TerrainTheme theme, int span = Span)
+        IReadOnlyList<PlacedProp> props, ThemePaint theme, int span = Span)
     {
         var world = new VoxelWorld();
         var patch = ColumnRect.FromSize(0, 0, span, span);
@@ -177,7 +175,7 @@ public static class DressingPreview
 
         var record = new WorldProvenance();
         PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
-        TerrainPainter.Paint(world, record, surface, ThemePaint.Of(theme));
+        TerrainPainter.Paint(world, record, surface, theme);
         return (world, Decorator.Decorate(Decorator.Site(world, surface, props, record: record)), patch.Grown(-Edge));
     }
 }

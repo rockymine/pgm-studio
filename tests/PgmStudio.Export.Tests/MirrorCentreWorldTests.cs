@@ -135,7 +135,7 @@ public sealed class MirrorCentreWorldTests
     }
 
     private const string HayFloor = """
-        { "surface": { "material": { "kind": "solid", "id": 170, "data": 4 } } }
+        { "paint": [{ "id": "surface", "material": { "kind": "solid", "id": 170, "data": 4 }, "masks": [{ "kind": "depth", "to": 1 }] }] }
         """;
 
     /// <summary>An object holding a door with its hinge right, a vine on one side, a lever, a trapdoor, a rail and a bed's head.</summary>

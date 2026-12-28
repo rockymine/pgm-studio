@@ -1,4 +1,4 @@
-﻿using PgmStudio.Build.Reading;
+using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -23,7 +23,7 @@ public static class TerrainThemeRules
         Name = "pattern too fine", Group = CriteriaGroups.Ground)]
     public const string BrushTooFine = "PT3";
 
-    /// <summary>The rise of a sampled pattern in the wall or fill of a theme is less than 1 block.</summary>
+    /// <summary>The rise of a sampled pattern on a face of the ground is less than 1 block.</summary>
     /// <remarks>Either set the <c>rise</c> of the pattern to at least 1 block, or change the <c>kind</c> of the
     /// pattern to <c>solid</c> or <c>checker</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain,
@@ -40,7 +40,7 @@ public static class TerrainThemeRules
 
     /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build
     /// turned it to dirt.</summary>
-    /// <remarks>Change the <c>surface</c> of the theme under the pieces the finding names in <c>themes</c> to a
+    /// <remarks>Change the rule that paints the top of the ground under the pieces the finding names to a
     /// material without grass, only where dirt is unwanted.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World,
         Name = "grass turned to dirt", Group = CriteriaGroups.Blocks, Verdict = Verdicts.Report)]
@@ -51,59 +51,44 @@ public static class TerrainThemeRules
     public const int BrushFloor = 2;
 }
 
-/// <summary>What a terrain theme's own materials cannot do, whatever ground they are painted on.</summary>
+/// <summary>What a terrain material cannot do, whatever ground it is painted on.</summary>
 public static class TerrainThemeValidation
 {
-    /// <summary>Every fault a theme's own materials can name.</summary>
-    public static Findings Check(TerrainTheme theme)
+    private static readonly IReadOnlyList<FieldRow<(TerrainMaterial Material, string Path)>> Rows =
+    [
+        new FieldRow<(TerrainMaterial Material, string Path), object?>("material", "every entry of a pattern", "material",
+            TerrainThemeRules.MaterialMissing, Severity.Refusal, new AnyValue(),
+            stated => Nodes(stated.Material, stated.Path).Select(node => new FieldPlace<object?>(node.Path, node.Material, $"the entry at `{node.Path}`")), MustState: true),
+    ];
+
+    /// <summary>Every fault of a material.</summary>
+    /// <param name="material">The material.</param>
+    /// <param name="path">Where it is stated.</param>
+    /// <param name="onAFace">Whether it paints the side of the ground.</param>
+    public static Findings Check(TerrainMaterial material, string path, bool onAFace)
     {
-        var findings = new List<Finding>();
-        findings.AddRange(FieldCheck.Of(ThemeFields.Rows, theme));
-        CheckBrush("rim", theme.Rim.Material, findings);
-        CheckBrush("surface", theme.Surface.Material, findings);
-        CheckBrush("fill", theme.Fill, findings);
-
-        // The wall is asked only where it paints. A theme built from one material binds that material to
-        // every bucket and disables the ones it does not want (TerrainTheme.OfMaterial), so a wall nothing
-        // writes would answer a second time for the fill's own fault.
-        if (theme.WallEnabled)
-        {
-            CheckBrush("wall", theme.Wall, findings);
-            CheckRise("wall", theme.Wall, findings);
-        }
-
-        // The fill is asked as the wall is. Ground is cut wherever a board has a cliff, a tunnel or a void
-        // edge, and the face that cut leaves is the fill — so a field flat through it stripes exactly where a
-        // player is closest to it (author).
-        CheckRise("fill", theme.Fill, findings);
+        var findings = new List<Finding>(FieldCheck.Of(Rows, (material, path)));
+        CheckBrush(path, material, findings);
+        if (onAFace) CheckRise(path, material, findings);
         return findings;
     }
 
-    /// <summary>Every sampled field in a bucket read from the side that states no vertical period. A face is
-    /// met edge-on, so a field of the plane gives each of its columns one answer and it comes out striped.
-    ///
-    /// <para>Every field in the tree is asked, a band of a stack included and whatever that band's thickness:
-    /// a course sits against the courses around it, so a field flat through one still meets its neighbours in
-    /// a straight seam. A rise is never nought on a face (author).</para></summary>
-    private static void CheckRise(string bucket, TerrainMaterial? material, List<Finding> findings)
+    private static void CheckRise(string path, TerrainMaterial? material, List<Finding> findings)
     {
         if (material is null) return;
 
         if (material.Sampled() is { Rise: <= 0 } field)
             findings.Add(new Finding(TerrainThemeRules.FlatFieldOnAFace,
-                $"the pattern at `{bucket}` has a rise of {field.Rise} blocks, less than 1 block", Severity.Complaint,
-                Field: $"{bucket}.rise"));
+                $"the pattern at `{path}` has a rise of {field.Rise} blocks, less than 1 block", Severity.Complaint,
+                Field: $"{path}.rise"));
 
         foreach (var entry in material.Entries().Where(entry => !entry.Fallback || material is BandedMaterial))
-            CheckRise($"{bucket}.{entry.Field}", entry.Material, findings);
+            CheckRise($"{path}.{entry.Field}", entry.Material, findings);
     }
 
-    /// <summary>Every sampled pattern in a bucket whose period is under
-    /// <see cref="TerrainThemeRules.BrushFloor"/>, nested ones included — a field inside a voronoi's band
-    /// paints at its own scale and is as fine as it says it is.</summary>
-    private static void CheckBrush(string bucket, TerrainMaterial? material, List<Finding> findings)
+    private static void CheckBrush(string root, TerrainMaterial? material, List<Finding> findings)
     {
-        foreach (var (node, path) in Nodes(material, bucket))
+        foreach (var (node, path) in Nodes(material, root))
         {
             if (node?.Sampled() is not { } brush || brush.Period >= TerrainThemeRules.BrushFloor) continue;
             findings.Add(new Finding(TerrainThemeRules.BrushTooFine,
@@ -113,8 +98,7 @@ public static class TerrainThemeValidation
         }
     }
 
-    /// <summary>Every material in a tree with its path, the root included.</summary>
-    internal static IEnumerable<(TerrainMaterial? Material, string Path)> Nodes(TerrainMaterial? material, string path)
+    private static IEnumerable<(TerrainMaterial? Material, string Path)> Nodes(TerrainMaterial? material, string path)
     {
         yield return (material, path);
         if (material is null) yield break;

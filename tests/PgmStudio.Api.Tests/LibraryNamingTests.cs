@@ -4,6 +4,7 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -46,7 +47,7 @@ public sealed class LibraryNamingTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var refused = await client.PostAsJsonAsync("/api/themes",
-            new ThemeSaveRequest("dusk & dawn", false, 1, RimEdgeModes.Drop, true, []));
+            new PaintSaveRequest("dusk & dawn", SampleTheme.Stone.Element.GetProperty("paint")));
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var why = await refused.Content.ReadFromJsonAsync<RefusalDto>();
         await Assert.That(why!.Findings.Single().Rule).IsEqualTo("LB4");
@@ -59,37 +60,23 @@ public sealed class LibraryNamingTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var first = await (await client.PostAsJsonAsync("/api/themes",
-            new ThemeSaveRequest("Frost night", false, 1, RimEdgeModes.Drop, true, [])))
-            .Content.ReadFromJsonAsync<ThemeDetail>();
+            new PaintSaveRequest("Frost night", SampleTheme.Stone.Element.GetProperty("paint"))))
+            .Content.ReadFromJsonAsync<PaintDetail>();
 
         var taken = await client.PostAsJsonAsync("/api/themes",
-            new ThemeSaveRequest("frost NIGHT", false, 1, RimEdgeModes.Drop, true, []));
+            new PaintSaveRequest("frost NIGHT", SampleTheme.Stone.Element.GetProperty("paint")));
         await Assert.That(taken.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
         var why = await taken.Content.ReadFromJsonAsync<RefusalDto>();
         await Assert.That(why!.Findings.Single().Rule).IsEqualTo("LB5");
         await Assert.That(why.Findings.Single().SubjectIds).Contains("Frost night");
 
         var kept = await client.PutAsJsonAsync($"/api/themes/{first!.Id}",
-            new ThemeSaveRequest("Frost night", true, 2, RimEdgeModes.Drop, true, []));
+            new PaintSaveRequest("Frost night", SampleTheme.Stone.Element.GetProperty("paint")));
         await Assert.That(kept.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
         // One name is one row of its kind: another kind may carry it.
         var pattern = await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest("Frost night", MaterialKind.Noise,
             TerrainThemeJson.Serialize(new PlainStops(3, 2, 1, [new SolidMaterial(80), new SolidMaterial(79)]))));
         await Assert.That(pattern.StatusCode).IsEqualTo(HttpStatusCode.OK);
-    }
-
-    [Test]
-    public async Task An_unnamed_import_counts_on_from_the_one_the_library_holds()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-
-        var themeJson = TerrainThemeJson.Serialize(TerrainTheme.Default);
-        foreach (var _ in Enumerable.Range(0, 2))
-            await Assert.That((await client.PostAsJsonAsync("/api/themes/import", new ThemeImportRequest(null, themeJson)))
-                .StatusCode).IsEqualTo(HttpStatusCode.OK);
-        var names = (await client.GetFromJsonAsync<List<ThemeSummary>>("/api/themes"))!.Select(theme => theme.Name);
-        await Assert.That(names).IsEquivalentTo(["Imported theme", "Imported theme-2"]);
     }
 }

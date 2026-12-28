@@ -9,6 +9,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -24,11 +25,10 @@ public sealed class SketchPaintCellsTests
     private const int Grass = 2, Sandstone = 24, Quartz = 155;
 
     // A theme whose surface is one solid block, so a cell's block names the theme that painted it.
-    private static JsonElement Surface(int id) => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with
+    private static JsonElement Surface(int id) => (SampleTheme.Stone with
         {
-            Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(id) },
-        }));
+            Surface = SampleTheme.Stone.Surface! with { Material = new SolidMaterial(id) },
+        }).Element;
 
     private static SketchShape Rect(string id, double minX, double minZ, double maxX, double maxZ, string? theme) =>
         new()
@@ -154,13 +154,13 @@ public sealed class SketchPaintCellsTests
     [Test]
     public async Task A_copy_shows_the_pattern_of_the_half_it_is_a_copy_of()
     {
-        var pattern = TerrainTheme.Default.Surface with
+        var pattern = SampleTheme.Stone.Surface! with
         {
             Material = new CellPalette(7, 3, 100, 0, [new SolidMaterial(Grass), new SolidMaterial(Sandstone)]),
         };
         var themes = new Dictionary<string, JsonElement>
         {
-            ["patterned"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(TerrainTheme.Default with { Surface = pattern })),
+            ["patterned"] = (SampleTheme.Stone with { Surface = pattern }).Element,
         };
         var layout = new SketchLayout
         {

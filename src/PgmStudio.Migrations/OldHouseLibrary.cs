@@ -128,19 +128,19 @@ internal static class OldHouseLibrary
 
     private static string Camel(string slug) => string.Concat(slug.Split('-').Select((word, at) => at == 0 || word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..]));
 
-    private static JsonNode? Parsed(string? json)
+    internal static JsonNode? Parsed(string? json)
     {
         try { return json is null ? null : JsonNode.Parse(json); }
         catch (JsonException) { return null; }
     }
 
-    private static long Id(Dictionary<string, object?> row) => Convert.ToInt64(row["id"]);
+    internal static long Id(Dictionary<string, object?> row) => Convert.ToInt64(row["id"]);
 
-    private static int Number(Dictionary<string, object?> row, string column) => Convert.ToInt32(row[column] ?? 0);
+    internal static int Number(Dictionary<string, object?> row, string column) => Convert.ToInt32(row[column] ?? 0);
 
-    private static string? Text(Dictionary<string, object?> row, string column) => row[column]?.ToString();
+    internal static string? Text(Dictionary<string, object?> row, string column) => row[column]?.ToString();
 
-    private static List<Dictionary<string, object?>> Rows(IDbConnection conn, IDbTransaction tx, string sql)
+    internal static List<Dictionary<string, object?>> Rows(IDbConnection conn, IDbTransaction tx, string sql)
     {
         using var select = StoredJson.Command(conn, tx, sql, []);
         using var reader = select.ExecuteReader();

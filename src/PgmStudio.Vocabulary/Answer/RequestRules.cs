@@ -110,14 +110,6 @@ public static class RequestRules
         RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string StaleRevision = "RQ13";
 
-    /// <summary>A request deletes a library entry, and another entry or a map still uses it.</summary>
-    /// <remarks>Change the entries the finding names until none uses the entry, then send the request
-    /// again.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read,
-        Name = "entry in use", Group = CriteriaGroups.Request,
-        RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
-    public const string InUse = "RQ14";
-
     /// <summary>The straight-down view of a map may not be deleted.</summary>
     /// <remarks>Send the request again with <c>id</c> set to another view.</remarks>
     [Rule(RuleCategory.Forbidden, RuleConcern.Request, Stops = RuleStop.Read,

@@ -20,6 +20,7 @@
        migrations, which only the two database-touching test projects reference. -->
   <ItemGroup>
     <Compile Include="..\TestSchema.cs" Link="TestSchema.cs" />
+    <Compile Include="..\SampleTheme.cs" Link="SampleTheme.cs" />
   </ItemGroup>
 
   <ItemGroup>

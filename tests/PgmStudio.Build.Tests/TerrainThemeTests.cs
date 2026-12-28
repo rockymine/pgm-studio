@@ -1,26 +1,24 @@
 using PgmStudio.Geom;
+using PgmStudio.Build.Masks;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>
-/// The built-in theme: unthemed ground states no finish, so every
-/// themeable bucket resolves to stone, the same block the fill already claims whatever no bucket paints.
-/// </summary>
+/// <summary>How themes lie over each other, and how the materials they lay turn, dip and fold.</summary>
 public sealed class TerrainThemeTests
 {
     [Test]
-    [Arguments(TerrainBucket.Rim)]
-    [Arguments(TerrainBucket.Surface)]
-    [Arguments(TerrainBucket.Wall)]
-    [Arguments(TerrainBucket.Fill)]
-    public async Task The_default_resolves_every_themeable_bucket_to_stone(TerrainBucket bucket)
+    public async Task A_theme_lies_over_the_paint_of_its_ground()
     {
-        var material = TerrainTheme.Default.MaterialFor(bucket);
-        var ctx = new BucketContext(0, 0, 0, bucket, DepthFromTop: 0);
-        await Assert.That(material.Resolve(in ctx)).IsEqualTo((Blocks.Stone, 0));
+        var ground = ThemePaint.Of(new SolidMaterial(Blocks.Dirt));
+        var road = new PaintRule(new SolidMaterial(Blocks.Gravel), [new DepthMask(To: 1)], "road");
+        var stone = new PaintRule(new SolidMaterial(Blocks.Stone), [], "stone");
+
+        await Assert.That(new ThemePaint([road]).Over(ground).Rules.Select(rule => rule.Id)).IsEquivalentTo(new[] { ThemePaint.Everywhere, "road" });
+        await Assert.That(new ThemePaint([stone, road]).Over(ground).Rules.Select(rule => rule.Id)).IsEquivalentTo(new[] { "stone", "road" }).Because("a rule without a mask hides all under it");
     }
 
     /// <summary>
@@ -32,7 +30,7 @@ public sealed class TerrainThemeTests
     [Test]
     public async Task A_solid_turns_what_it_states_with_the_image_it_is_painted_on()
     {
-        var authored = new BucketContext(0, 0, 0, TerrainBucket.Fill, 0);
+        var authored = new MaterialContext(0, 0, 0, false, 0);
         var image = authored with { Turn = Turn.HalfTurn };
         const int LookingNorth = 2, LookingSouth = 3, ClimbingEast = 0, ClimbingWest = 1, UpsideDown = 4;
 
@@ -58,7 +56,7 @@ public sealed class TerrainThemeTests
     private static int BedStart(BandedMaterial beds, int bed, int x, int z)
     {
         for (var y = -150; y < 150; y++)
-            if (beds.Resolve(new BucketContext(x, y, z, TerrainBucket.Fill, 0)) == (Blocks.Wool, bed))
+            if (beds.Resolve(new MaterialContext(x, y, z, false, 0)) == (Blocks.Wool, bed))
                 return y;
         throw new InvalidOperationException($"bed {bed} is nowhere in column ({x}, {z})");
     }
@@ -89,7 +87,7 @@ public sealed class TerrainThemeTests
             for (var x = -60; x <= 60; x += 15)
             for (var y = 0; y < 30; y++)
             {
-                var ctx = new BucketContext(x, y, x / 3, TerrainBucket.Fill, 0);
+                var ctx = new MaterialContext(x, y, x / 3, false, 0);
                 await Assert.That(beds.Resolve(in ctx)).IsEqualTo(level.Resolve(in ctx));
                 await Assert.That(level.Resolve(in ctx))
                     .IsEqualTo(y < 5 ? (Blocks.Stone, 0) : level.Stack.At(y - 5).Material?.Resolve(in ctx) ?? (Blocks.Stone, 0));
@@ -134,8 +132,8 @@ public sealed class TerrainThemeTests
         var beds = Beds(dip: new BedDip(0.5, -0.25), fold: 5);
         for (var y = -20; y < 40; y++)
         {
-            var authored = new BucketContext(14, y, 9, TerrainBucket.Fill, 0);
-            var image = new BucketContext(-14, y, -9, TerrainBucket.Fill, 0) { Sample = (14, 9) };
+            var authored = new MaterialContext(14, y, 9, false, 0);
+            var image = new MaterialContext(-14, y, -9, false, 0) { Sample = (14, 9) };
             await Assert.That(beds.Resolve(in image)).IsEqualTo(beds.Resolve(in authored));
         }
     }

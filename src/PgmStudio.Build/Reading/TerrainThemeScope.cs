@@ -3,6 +3,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Masks;
 
 namespace PgmStudio.Build.Reading;
 
@@ -19,25 +20,24 @@ public static class TerrainThemeScope
     {
         var layout = SketchLayout.Parse(layoutJson);
 
-        var themes = new Dictionary<string, TerrainTheme>();
+        var themes = new Dictionary<string, ThemePaint>();
         foreach (var (id, json) in layout?.Themes ?? new())
-            themes[id] = TerrainThemeJson.Deserialize(json.GetRawText());
+            themes[id] = new ThemePaint(PaintRuleReader.OfTheme(TerrainThemeJson.Deserialize(json.GetRawText())));
 
-        var mapDefault = layout?.MapTheme is { } mt && themes.TryGetValue(mt, out var mapTheme)
-            ? mapTheme : TerrainTheme.Default;
+        var mapPaint = layout?.MapTheme is { } mt && themes.TryGetValue(mt, out var mapTheme) ? mapTheme.Over(ThemePaint.Plain) : ThemePaint.Plain;
+        foreach (var id in themes.Keys.Where(id => id != layout!.MapTheme).ToList()) themes[id] = themes[id].Over(mapPaint);
+        if (layout?.MapTheme is { } named && themes.ContainsKey(named)) themes[named] = mapPaint;
 
-        var shapeTheme = new Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)>();
+        var shapeTheme = new Dictionary<(string Layer, string Shape), (string Name, ThemePaint Theme)>();
+        var made = new Dictionary<TerrainMaterial, ThemePaint>();
         var layers = SketchLayout.Stack(layout);
         foreach (var layer in layers)
             foreach (var s in layer.Shapes)
                 if (MaterialOf(s) is { } material)
-                    shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
+                    shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), made.TryGetValue(material, out var known) ? known : made[material] = ThemePaint.Of(material));
                 else if (s.Theme is { } tid && themes.TryGetValue(tid, out var theme))
                     shapeTheme[(layer.Id!, s.Id)] = (tid, theme);
-        var paints = new Dictionary<TerrainTheme, ThemePaint> { [TerrainTheme.Default] = ThemePaint.Plain };
-        ThemePaint PaintBy(TerrainTheme theme) => paints.TryGetValue(theme, out var known) ? known : paints[theme] = ThemePaint.Of(theme);
-        IReadOnlyList<(string Name, ThemePaint Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)
-            .Select(theme => (theme.Item1, PaintBy(theme.Item2)))];
+        IReadOnlyList<(string Name, ThemePaint Theme)> painted = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapPaint)).DistinctBy(theme => theme.Item1)];
 
         var places = PlaceAreas.Of(placesJson);
         var rules = PaintRuleReader.Of(layout, places);
@@ -48,15 +48,15 @@ public static class TerrainThemeScope
         var cellToShape = shapeTheme.Count == 0 ? [] : SketchRasterizer.ShapeThemeOwners(layoutJson);
         if (shapeTheme.Count > 0) PaintEnclosures(layoutJson, shapeTheme, cellToShape);
 
-        var plain = new CellPaint(PaintBy(mapDefault), Name: MapThemeName(layout));
+        var plain = new CellPaint(mapPaint, Name: MapThemeName(layout));
         CellPaint Plain(string layer, int x, int z) =>
             images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
-        if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Rules = rules };
+        if (shapeTheme.Count == 0) return new MapPaint(painted, frames, Plain) { Rules = rules };
 
         var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
                 .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
                     .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
-                        new CellPaint(PaintBy(shapeTheme[(layer.Id!, shape.Id)].Theme), Name: MaterialName(shape.Id)),
+                        new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
                         shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
 
         CellPaint Painted(IReadOnlyList<(string Shape, int Image)> owners, string layer, int x, int z)
@@ -64,14 +64,14 @@ public static class TerrainThemeScope
             if (owners is not [var owner, ..] || !shapeTheme.TryGetValue((layer, owner.Shape), out var theme)) return Plain(layer, x, z);
             var stood = standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
                 ? new StoodOn(owner.Shape, Painted([.. owners.Where(under => !shapes.ContainsKey(under.Shape))], layer, x, z), shapes) : null;
-            return new CellPaint(PaintBy(TerrainTheme.OverGround(theme.Theme, mapDefault)), owner.Image, theme.Name, stood);
+            return new CellPaint(theme.Theme, owner.Image, theme.Name, stood);
         }
-        return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z)) { Rules = rules };
+        return new MapPaint(painted, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z)) { Rules = rules };
     }
 
     private static void PaintEnclosures(
         string layoutJson,
-        Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)> shapeTheme,
+        Dictionary<(string Layer, string Shape), (string Name, ThemePaint Theme)> shapeTheme,
         Dictionary<(string Layer, int X, int Z), IReadOnlyList<(string Shape, int Image)>> cellToShape)
     {
         foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
@@ -116,20 +116,7 @@ public static class TerrainThemeScope
             yield return finding;
     }
 
-    /// <summary>SK23 — every themed shape whose theme cannot show itself on it, because the shape has no
-    /// interior column and so is rim and wall the whole way. A theme decides which of its buckets a block
-    /// takes from whether that block's column is an edge; a shape every one of whose columns touches the void
-    /// is an edge under every <c>rimEdges</c> setting, so the surface and the fill are unreachable and the
-    /// pattern the theme was chosen for cannot appear at any size.
-    ///
-    /// <para>Only where the theme's <b>rim is enabled</b>: with it off the top course falls to the surface
-    /// and the theme shows exactly as it was written, which is the honest way to paint thin ground.
-    /// And only for a shape stating a <c>theme</c> — one stating a <c>material</c> has a single bucket and
-    /// nothing to hide.</para>
-    ///
-    /// <para>The footprint an interior is judged against is the <b>layer's</b>, not the shape's: a stilt in
-    /// the middle of a platform they share has interior columns and a stilt on a layer of its own does not,
-    /// and that difference is the whole of what makes the paint appear or not.</para></summary>
+    /// <summary>SK23: every themed shape without an inner column whose theme keeps a rule off the edge of the ground.</summary>
     public static Findings Check(string layoutJson)
     {
         var layout = SketchLayout.Parse(layoutJson);
@@ -139,12 +126,11 @@ public static class TerrainThemeScope
         foreach (var (id, theme) in ThemesOf(layoutJson)) themes[id] = theme;
         if (themes.Count == 0) return Findings.None;
 
-        // The shapes worth measuring: a stated theme, no material beside it, and a rim that paints.
         var watched = new Dictionary<(string Layer, string Shape), string>();
         foreach (var layer in SketchLayout.Stack(layout))
             foreach (var shape in layer.Shapes)
                 if (shape.Material is null && shape.Role is null && shape.Theme is { } id
-                    && themes.TryGetValue(id, out var theme) && theme.Rim.Enabled)
+                    && themes.TryGetValue(id, out var theme) && KeepsOffTheEdge(theme))
                     watched[(layer.Id ?? "", shape.Id)] = id;
         if (watched.Count == 0) return Findings.None;
 
@@ -199,6 +185,14 @@ public static class TerrainThemeScope
         return findings;
     }
 
+    private static bool KeepsOffTheEdge(TerrainTheme theme) =>
+        PaintRuleReader.OfTheme(theme).Any(rule => rule.Masks.Any(mask => mask is BlockMask { Not: true, Side: MaskSides.Beside } beside
+            && (beside.Of == ThingWords.Void || beside.Blocks.Any(block => block.Id == Minecraft.Palette.Blocks.Air))));
+
+    /// <summary>The ids of the rules that lay the ground of a map.</summary>
+    internal static HashSet<string> RulesOf(SketchLayout layout) =>
+        [ThemePaint.Everywhere, .. (layout.Themes ?? []).Values.SelectMany(theme => Readable(theme)?.Paint ?? []).Select(rule => rule?.Id).OfType<string>()];
+
     /// <summary>How many of a group's shapes are named in its finding, before the rest become an ellipsis. A
     /// handful is what an author needs to find the group on the canvas; the count is what says how big it
     /// is.</summary>
@@ -221,11 +215,13 @@ public static class TerrainThemeScope
         var layout = SketchLayout.Parse(layoutJson);
         foreach (var (id, json) in layout?.Themes ?? new())
         {
-            TerrainTheme theme;
-            try { theme = TerrainThemeJson.Deserialize(json.GetRawText()); }
-            catch (System.Text.Json.JsonException) { continue; }
-            yield return (id, theme);
+            if (Readable(json) is { } theme) yield return (id, theme);
         }
     }
 
+    private static TerrainTheme? Readable(System.Text.Json.JsonElement json)
+    {
+        try { return TerrainThemeJson.Deserialize(json.GetRawText()); }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
 }

@@ -5,6 +5,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -25,11 +26,11 @@ public sealed class SolidWorldTests
                "groups":[]} },
               { "id": "solids", "base_y": 0, "layout":{"shapes":[ {{{solids}}} ],"groups":[]} } ]}
             """)!.AsObject();
-        var theme = TerrainTheme.Default with
+        var theme = SampleTheme.Stone with
         {
-            Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(Quartz), Depth = 1 },
+            Surface = SampleTheme.Stone.Surface! with { Material = new SolidMaterial(Quartz), Depth = 1 },
         };
-        doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(theme))! };
+        doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(theme.Json)! };
         doc["mapTheme"] = "crest";
         return doc.ToJsonString();
     }

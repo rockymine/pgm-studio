@@ -6,6 +6,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
 
@@ -17,8 +18,8 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class TerrainPatternsTests
 {
-    private static BucketContext At(int x, int z, int arc = -1, int team = -1)
-        => new(x, 0, z, TerrainBucket.Wall, 0, team, arc);
+    private static MaterialContext At(int x, int z, int arc = -1, int team = -1)
+        => new(x, 0, z, false, 0, team, arc);
 
     // ── wall-runs: N materials, each its own width, wrapping the perimeter arc ────────────────────────────
 
@@ -382,8 +383,8 @@ public sealed class TerrainPatternsTests
     }
 
     /// <summary>A block at a real height, which is what every writer passes and what a risen pattern reads.</summary>
-    private static BucketContext Deep(int x, int y, int z)
-        => new(x, y, z, TerrainBucket.Fill, DepthFromTop: 0);
+    private static MaterialContext Deep(int x, int y, int z)
+        => new(x, y, z, false, DepthFromTop: 0);
 
     private static VoronoiBand Band(int id, int depth) => new(new SolidMaterial(id), depth);
 
@@ -445,11 +446,11 @@ public sealed class TerrainPatternsTests
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
-        var theme = TerrainTheme.Default with
+        var theme = SampleTheme.Stone with
         {
             Wall = new WallRunMaterial([new WallStripe(new SolidMaterial(Blocks.Wool, 0), 1), new WallStripe(new SolidMaterial(Blocks.Wool, 15), 1)]),
         };
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(theme));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, theme.Paint);
 
         // an edge column's riser is one of the two run blocks (white or black wool), never left as stone.
         var (wid, wdata) = terrain.World.GetBlock(0, 5, 2);
@@ -464,7 +465,7 @@ public sealed class TerrainPatternsTests
     {
         // The theme JSON is a hand-editable leaf, so a pattern whose entry list is simply absent is a thing an
         // author can write — and a preview or an export that reads one must answer, not fall over.
-        var context = new BucketContext(3, 4, 5, TerrainBucket.Surface, DepthFromTop: 0);
+        var context = new MaterialContext(3, 4, 5, true, DepthFromTop: 0);
         await Assert.That(new VoronoiBands(1, 8, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(new PlainStops(1, 16, 3, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(new WallRunMaterial(null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
@@ -485,7 +486,7 @@ public sealed class TerrainPatternsTests
             for (var arc = 0; arc < 8; arc++)
             {
                 var expected = ((arc + y) % 4) < 2 ? 10 : 11;
-                var cell = new BucketContext(0, y, 0, TerrainBucket.Wall, 0, -1, arc);
+                var cell = new MaterialContext(0, y, 0, false, 0, -1, arc);
                 await Assert.That(diagonal.Resolve(cell)).IsEqualTo((expected, 0));
             }
     }
@@ -500,7 +501,7 @@ public sealed class TerrainPatternsTests
         for (var y = 0; y < 4; y++)
             for (var arc = 0; arc < 10; arc++)
             {
-                var cell = new BucketContext(0, y, 0, TerrainBucket.Wall, 0, -1, arc);
+                var cell = new MaterialContext(0, y, 0, false, 0, -1, arc);
                 await Assert.That(flat.Resolve(cell)).IsEqualTo(run.Resolve(cell));
             }
     }
@@ -514,7 +515,7 @@ public sealed class TerrainPatternsTests
         for (var y = 0; y < 4; y++)
             for (var arc = 0; arc < 4; arc++)
             {
-                var cell = new BucketContext(0, y, 0, TerrainBucket.Wall, 0, -1, arc);
+                var cell = new MaterialContext(0, y, 0, false, 0, -1, arc);
                 await Assert.That(board.Resolve(cell)).IsEqualTo(((arc + y) % 2 == 0 ? 10 : 11, 0));
             }
     }
@@ -529,7 +530,7 @@ public sealed class TerrainPatternsTests
             for (var x = 0; x < 4; x++)
                 for (var z = 0; z < 4; z++)
                 {
-                    var cell = new BucketContext(x, y, z, TerrainBucket.Surface, 0);
+                    var cell = new MaterialContext(x, y, z, true, 0);
                     await Assert.That(board.Resolve(cell)).IsEqualTo(((x + z) % 2 == 0 ? 10 : 11, 0));
                 }
     }
@@ -542,7 +543,7 @@ public sealed class TerrainPatternsTests
         var board = new CheckerMaterial(2, new SolidMaterial(10), new SolidMaterial(11));
         var seen = new List<int>();
         for (var x = -6; x < 6; x++)
-            seen.Add(board.Resolve(new BucketContext(x, 0, 0, TerrainBucket.Surface, 0)).Id);
+            seen.Add(board.Resolve(new MaterialContext(x, 0, 0, true, 0)).Id);
 
         for (var i = 0; i < seen.Count; i += 2)
             await Assert.That(seen[i]).IsEqualTo(seen[i + 1]);          // squares are two wide
@@ -552,8 +553,8 @@ public sealed class TerrainPatternsTests
 
     // ── the wall frame: top, bottom and corners inked, panel between ─────────────────────────────────────
 
-    private static BucketContext Wall(int depthFromTop, int heightFromBottom, int turn) =>
-        new(0, 0, 0, TerrainBucket.Wall, depthFromTop, -1, 0, heightFromBottom, turn);
+    private static MaterialContext Wall(int depthFromTop, int heightFromBottom, int turn) =>
+        new(0, 0, 0, false, depthFromTop, -1, 0, heightFromBottom, turn);
 
     [Test]
     public async Task A_frame_inks_its_top_and_bottom_courses_and_fills_between()
@@ -659,7 +660,7 @@ public sealed class TerrainPatternsTests
             for (var arc = 0; arc < 4; arc++)
             {
                 var (id, data) = board.Resolve(
-                    new BucketContext(0, y, 0, TerrainBucket.Wall, 0, -1, arc,
+                    new MaterialContext(0, y, 0, false, 0, -1, arc,
                         PerimeterRun: GridBoundary.RunAlongX));
                 await Assert.That(id).IsEqualTo(Acacia);
                 await Assert.That(data).IsEqualTo((arc + y) % 2 == 0 ? Upright : AlongX);
@@ -674,7 +675,7 @@ public sealed class TerrainPatternsTests
         // The rule read off alpine_mining_ii: on a z-facing wall every horizontal log is axis-x and never
         // axis-z. A log laid across the wall instead points a sawn end straight at the viewer.
         var board = new LogCheckerMaterial(1, Acacia);
-        var odd = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, -1, PerimeterArc: 1, PerimeterRun: run);
+        var odd = new MaterialContext(0, 0, 0, false, 0, -1, PerimeterArc: 1, PerimeterRun: run);
         await Assert.That(board.Resolve(odd)).IsEqualTo((Acacia, expected));
     }
 
@@ -684,7 +685,7 @@ public sealed class TerrainPatternsTests
         // Data is the wood in the low two bits; the two above it are the axis and belong to the pattern.
         const int DarkOak = 1;
         var board = new LogCheckerMaterial(1, Acacia, DarkOak);
-        var even = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, -1, PerimeterArc: 0,
+        var even = new MaterialContext(0, 0, 0, false, 0, -1, PerimeterArc: 0,
                                      PerimeterRun: GridBoundary.RunAlongX);
         var odd = even with { PerimeterArc = 1 };
         await Assert.That(board.Resolve(even)).IsEqualTo((Acacia, DarkOak | Upright));
@@ -699,7 +700,7 @@ public sealed class TerrainPatternsTests
         int id, int data, int standing, int alongX, int alongZ)
     {
         var board = new LogCheckerMaterial(1, id, data);
-        BucketContext On(int arc, int run) => new(0, 0, 0, TerrainBucket.Wall, 0, -1, PerimeterArc: arc, PerimeterRun: run);
+        MaterialContext On(int arc, int run) => new(0, 0, 0, false, 0, -1, PerimeterArc: arc, PerimeterRun: run);
 
         await Assert.That(board.Resolve(On(0, GridBoundary.RunAlongX))).IsEqualTo((id, standing));
         await Assert.That(board.Resolve(On(1, GridBoundary.RunAlongX))).IsEqualTo((id, alongX));
@@ -715,7 +716,7 @@ public sealed class TerrainPatternsTests
         var board = new LogCheckerMaterial(1, Acacia);
         foreach (var arc in new[] { 0, 1 })
         {
-            var corner = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, -1, arc,
+            var corner = new MaterialContext(0, 0, 0, false, 0, -1, arc,
                                            PerimeterRun: GridBoundary.RunsBothWays);
             await Assert.That(board.Resolve(corner)).IsEqualTo((Acacia, Upright));
         }
@@ -729,7 +730,7 @@ public sealed class TerrainPatternsTests
         for (var x = 0; x < 4; x++)
             for (var z = 0; z < 4; z++)
             {
-                var (id, data) = board.Resolve(new BucketContext(x, 0, z, TerrainBucket.Surface, 0));
+                var (id, data) = board.Resolve(new MaterialContext(x, 0, z, true, 0));
                 await Assert.That(id).IsEqualTo(Acacia);
                 await Assert.That(data).IsEqualTo((x + z) % 2 == 0 ? Upright : AlongX);
             }
@@ -742,16 +743,16 @@ public sealed class TerrainPatternsTests
         // neighbours and only bark shows. At a corner there are faces on both axes and no lying log can show
         // bark to both, so it stands — the same answer the checkerboard gives.
         var beam = new LaidLogMaterial(Blocks.Log, 0);
-        await Assert.That(beam.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0,
+        await Assert.That(beam.Resolve(new MaterialContext(0, 0, 0, false, 0,
             PerimeterRun: GridBoundary.RunAlongX))).IsEqualTo((Blocks.Log, AlongX));
-        await Assert.That(beam.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0,
+        await Assert.That(beam.Resolve(new MaterialContext(0, 0, 0, false, 0,
             PerimeterRun: GridBoundary.RunAlongZ))).IsEqualTo((Blocks.Log, AlongZ));
-        await Assert.That(beam.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0,
+        await Assert.That(beam.Resolve(new MaterialContext(0, 0, 0, false, 0,
             PerimeterRun: GridBoundary.RunsBothWays))).IsEqualTo((Blocks.Log, Upright));
 
         // The species is the author's and the axis is the pattern's, as everywhere a block carries geometry.
         var spruce = new LaidLogMaterial(Blocks.Log, 1);
-        await Assert.That(spruce.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0,
+        await Assert.That(spruce.Resolve(new MaterialContext(0, 0, 0, false, 0,
             PerimeterRun: GridBoundary.RunAlongX))).IsEqualTo((Blocks.Log, 1 | AlongX));
     }
 
@@ -767,11 +768,11 @@ public sealed class TerrainPatternsTests
         var beam = new LaidLogMaterial(Blocks.Log, 0);
         foreach (var (run, axis) in new[] { (GridBoundary.RunAlongX, AlongX), (GridBoundary.RunAlongZ, AlongZ) })
         {
-            var wall = new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, PerimeterRun: run) { Turn = Turn.Clockwise };
+            var wall = new MaterialContext(0, 0, 0, false, 0, PerimeterRun: run) { Turn = Turn.Clockwise };
             await Assert.That((run, beam.Resolve(wall))).IsEqualTo((run, (Blocks.Log, axis)));
         }
 
-        var floor = new BucketContext(0, 0, 0, TerrainBucket.Surface, 0);
+        var floor = new MaterialContext(0, 0, 0, true, 0);
         await Assert.That(beam.Resolve(floor)).IsEqualTo((Blocks.Log, AlongX));
         await Assert.That(beam.Resolve(floor with { Turn = Turn.Clockwise })).IsEqualTo((Blocks.Log, AlongZ));
     }
@@ -780,9 +781,7 @@ public sealed class TerrainPatternsTests
     /// to the player on every side. Both log patterns stand it up there instead — upright, a log wears bark
     /// on all four sides a pillar has.</summary>
     [Test]
-    [Arguments(TerrainBucket.Wall)]
-    [Arguments(TerrainBucket.Fill)]
-    public async Task A_log_on_a_column_stands_rather_than_showing_its_cut_end(TerrainBucket bucket)
+    public async Task A_log_on_a_column_stands_rather_than_showing_its_cut_end()
     {
         var board = new LogCheckerMaterial(1, Acacia);
         var beam = new LaidLogMaterial(Blocks.Log, 0);
@@ -792,7 +791,7 @@ public sealed class TerrainPatternsTests
         for (var y = 0; y < 4; y++)
         for (var x = 0; x < 4; x++)
         {
-            var column = new BucketContext(x, y, 0, bucket, 0);
+            var column = new MaterialContext(x, y, 0, false, 0);
             await Assert.That(board.Resolve(column)).IsEqualTo((Acacia, Upright));
             await Assert.That(beam.Resolve(column)).IsEqualTo((Blocks.Log, Upright));
         }
@@ -801,13 +800,11 @@ public sealed class TerrainPatternsTests
     /// <summary>A floor is the other half of the same question and is unchanged: read from above, a laid log
     /// shows its bark upward, which is what the checkerboard is for on a surface.</summary>
     [Test]
-    [Arguments(TerrainBucket.Surface)]
-    [Arguments(TerrainBucket.Rim)]
-    public async Task A_log_on_a_floor_still_lies_down(TerrainBucket bucket)
+    public async Task A_log_on_a_floor_still_lies_down()
     {
         var board = new LogCheckerMaterial(1, Acacia);
-        await Assert.That(board.Resolve(new BucketContext(1, 0, 0, bucket, 0))).IsEqualTo((Acacia, AlongX));
-        await Assert.That(new LaidLogMaterial(Blocks.Log, 0).Resolve(new BucketContext(1, 0, 0, bucket, 0)))
+        await Assert.That(board.Resolve(new MaterialContext(1, 0, 0, true, 0))).IsEqualTo((Acacia, AlongX));
+        await Assert.That(new LaidLogMaterial(Blocks.Log, 0).Resolve(new MaterialContext(1, 0, 0, true, 0)))
             .IsEqualTo((Blocks.Log, AlongX));
     }
 
@@ -825,9 +822,9 @@ public sealed class TerrainPatternsTests
         return (terrain.World, terrain.SurfaceTop);
     }
 
-    private static TerrainTheme Patterned() => TerrainTheme.Default with
+    private static SampleTheme Patterned() => SampleTheme.Stone with
     {
-        Surface = TerrainTheme.Default.Surface with
+        Surface = SampleTheme.Stone.Surface! with
         {
             Material = new CellPalette(7, 3, 40, 2, [
                 new SolidMaterial(Blocks.Wool, 0), new SolidMaterial(Blocks.Wool, 4),
@@ -840,7 +837,7 @@ public sealed class TerrainPatternsTests
     {
         var (world, tops) = Board();
         Func<int, int, Column> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(Patterned()), sampleOf: fold);
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned().Paint, sampleOf: fold);
 
         for (var x = 0; x < 12; x++)
         for (var z = 0; z < 6; z++)
@@ -853,7 +850,7 @@ public sealed class TerrainPatternsTests
         // The other half of the previous test: a pattern is a function of position, so left to the world
         // coordinate it falls where its noise falls and the two halves disagree.
         var (world, tops) = Board();
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(Patterned()));
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned().Paint);
 
         var mismatched = 0;
         for (var x = 0; x < 12; x++)
@@ -879,7 +876,7 @@ public sealed class TerrainPatternsTests
         {
             var (world, tops) = Board();
             var fold = new Fold(mode, 6, 6);
-            TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(TerrainTheme.Default with { Wall = wall }), sampleOf: fold.Canonical);
+            TerrainPainter.Paint(world, new WorldProvenance(), tops, (SampleTheme.Stone with { Wall = wall }).Paint, sampleOf: fold.Canonical);
 
             var unlike = tops.Keys.Sum(cell => Enumerable.Range(1, fold.Order - 1).Sum(k => Enumerable.Range(1, 8).Count(y =>
             {
@@ -893,7 +890,7 @@ public sealed class TerrainPatternsTests
     [Test]
     public async Task A_context_with_no_fold_samples_its_own_cell()
     {
-        var plain = new BucketContext(3, 4, 5, TerrainBucket.Surface, 0);
+        var plain = new MaterialContext(3, 4, 5, true, 0);
         await Assert.That(plain.Sample).IsEqualTo((3, 5));
 
         var folded = plain with { Sample = (9, 1) };

@@ -217,7 +217,7 @@ public partial class HouseEditor
     private async Task Delete()
     {
         if (editingId is not { } id) return;
-        if (await Library.DeleteAsync(LibraryKinds.Houses, id) is { Deleted: false }) { note = "Couldn't delete the house. Try again."; return; }
+        if (!await Library.DeleteAsync(LibraryKinds.Houses, id)) { note = "Couldn't delete the house. Try again."; return; }
         Nav.NavigateTo($"/library/{LibraryKinds.HousesSlug}");
     }
 }

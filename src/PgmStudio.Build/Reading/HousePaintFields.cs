@@ -1,7 +1,6 @@
 using PgmStudio.Build.Masks;
 using System.Text.Json;
 using PgmStudio.Build.Recipes.Houses;
-using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -16,16 +15,13 @@ public static class HousePaintFields
 
     private static readonly IReadOnlyList<FieldRow<IReadOnlyList<PaintRuleJson>>> Left =
     [
-        Refused("paint[].masks[].of", "id", "left out: a house's rule paints its own house", mask => mask.Of),
-        Refused("paint[].masks[].side", "side", "left out: a house's rule reads its own blocks only", mask => mask.Side),
-        RefusedRule("paint[].outline", "outline", "left out: a house's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
-        RefusedRule("paint[].label", "label", "left out: a house is no path", rule => rule.Label),
-        RefusedRule("paint[].biome", "field", "left out: a house's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
-        RefusedRule("paint[].patchFloor", "number", "left out: a rule on a house is not held to a smallest patch", rule => rule.PatchFloor?.ToString()),
-        RefusedRule("paint[].material", "material", "a terrain material", rule => rule.Material is null ? "none" : null),
-        new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(Document, "paint[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal, new OwnId(),
-            paint => paint.Select((rule, at) => new FieldPlace<string?>($"paint[{at}].id", rule.Id, "a paint rule")),
-            MustState: true, Ids: paint => [.. paint.Select(rule => rule.Id)]),
+        PaintListFields.Refused(Document, "paint[].masks[].of", "id", "left out: a house's rule paints its own house", mask => mask.Of),
+        PaintListFields.Refused(Document, "paint[].masks[].side", "side", "left out: a house's rule reads its own blocks only", mask => mask.Side),
+        PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a house's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
+        PaintListFields.RefusedRule(Document, "paint[].label", "label", "left out: a house is no path", rule => rule.Label),
+        PaintListFields.RefusedRule(Document, "paint[].biome", "field", "left out: a house's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
+        PaintListFields.RefusedRule(Document, "paint[].patchFloor", "number", "left out: a rule on a house is not held to a smallest patch", rule => rule.PatchFloor?.ToString()),
+        .. PaintListFields.Rows(Document),
     ];
 
     /// <summary>What keeps a stated paint from being read or laid, by its path.</summary>
@@ -37,20 +33,7 @@ public static class HousePaintFields
     }
 
     /// <summary>Every fault in the rules of a paint, by their paths.</summary>
-    public static Findings Check(IReadOnlyList<PaintRuleJson>? paint)
-    {
-        if (paint is not { Count: > 0 }) return Findings.None;
-        List<Finding> missing = [.. paint.Index().Where(rule => rule.Item is null)
-            .Select(rule => new Finding(RequestRules.Unreadable, $"`paint[{rule.Index}]` is null, not a paint rule", Field: $"paint[{rule.Index}]"))];
-        if (missing.Count > 0) return missing;
-        var findings = new List<Finding>(FieldCheck.Of(Left, paint));
-        for (var at = 0; at < paint.Count; at++)
-            if (paint[at].Material is { } material)
-                try { TerrainThemeJson.DeserializeMaterial(material.GetRawText()); }
-                catch (Exception fault) when (fault is JsonException or NotSupportedException) { findings.Add(JsonFaults.Said(RequestRules.Unreadable, fault, $"paint[{at}].material")); }
-        findings.AddRange(FieldCheck.Of(PaintRuleFields.Rows, OnAHouse(paint)));
-        return findings;
-    }
+    public static Findings Check(IReadOnlyList<PaintRuleJson>? paint) => PaintListFields.Check(paint, Left, OnAHouse);
 
     /// <summary>Whether a rule reads nothing outside its own house.</summary>
     internal static bool OnItsHouse(PaintRuleJson rule) =>
@@ -86,14 +69,4 @@ public static class HousePaintFields
         rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];
         return rule;
     }
-
-    private static FieldRow<IReadOnlyList<PaintRuleJson>> Refused(string field, string noun, string wanted, Func<MaskJson, string?> read) =>
-        new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
-            paint => paint.SelectMany((rule, at) => (rule.Masks ?? []).Select((mask, index) => new FieldPlace<string?>(
-                $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", mask is null ? null : read(mask), $"a mask of paint rule '{rule.Id}'"))));
-
-    private static FieldRow<IReadOnlyList<PaintRuleJson>> RefusedRule(string field, string noun, string wanted, Func<PaintRuleJson, string?> read) =>
-        new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
-            paint => paint.Select((rule, at) =>
-                new FieldPlace<string?>($"paint[{at}].{field.Split('.')[^1]}", read(rule), $"paint rule '{rule.Id}'")));
 }

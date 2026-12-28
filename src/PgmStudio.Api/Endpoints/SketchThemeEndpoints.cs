@@ -17,12 +17,6 @@ namespace PgmStudio.Api.Endpoints;
 public sealed record SketchThemesDto(
     IReadOnlyDictionary<string, TerrainTheme> Themes, string? MapTheme);
 
-// ── the terrain themes, one registry entry at a time ────────────────────────────────
-//
-// The second part of the finish to get an address, on the reasoning the first one did: a theme is a place
-// rather than a board-wide blob, an author changes one without restating the other twelve, and a body typed
-// as TerrainTheme is what puts the buckets, the bands and every pattern in the published schema.
-
 /// <summary>GET /api/map/{slug}/sketch/themes: every theme that reads, and which is the map's default.</summary>
 [Operation(Area.Sketch, "List the map's themes and its default")]
 public sealed class SketchThemeListEndpoint(MapRepository repo, MapArtifactStore artifacts)

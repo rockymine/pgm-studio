@@ -37,64 +37,6 @@ public static class MaterialKind
     ];
 }
 
-/// <summary>The five buckets every paintable terrain block sorts into.
-/// <see cref="Fill"/> is the required base — it claims whatever no other bucket took.</summary>
-public enum TerrainBucket { Bedrock, Fill, Wall, Surface, Rim }
-
-/// <summary>The four themeable buckets a theme binds a style to (bedrock is fixed and never themed). Same
-/// reasoning as <see cref="MaterialKind"/>: the <c>theme_bucket.bucket</c> column, the bindings on the wire and
-/// the client's editor all name the same four.</summary>
-public static class ThemeBuckets
-{
-    public const string Rim = "rim";
-    public const string Surface = "surface";
-    public const string Wall = "wall";
-    public const string Fill = "fill";
-
-    /// <summary>The buckets top-down: the cap, the interior stack under it, the riser it sits on, then the body
-    /// everything else falls to.</summary>
-    public static readonly string[] All = [Rim, Surface, Wall, Fill];
-
-    /// <summary>Whether the bucket claims a configurable number of top courses — the rim and the surface do; the
-    /// wall's depth is the riser it finds and the fill takes what is left.</summary>
-    public static bool HasDepth(string bucket) => bucket is Rim or Surface;
-}
-
-/// <summary>Which edges a theme's rim caps — the wire words for the painter's <c>RimEdges</c>, shared by the
-/// <c>theme.rim_edges</c> column, the theme JSON a map snapshots, and both authoring surfaces.
-/// <see cref="Void"/> caps only where the ground borders the void, so a staircase of stacked plateaus takes
-/// one rim around its outside rather than a lip on every tread; <see cref="Drop"/> caps wherever the ground
-/// falls away; <see cref="Boundary"/> caps every plateau boundary, a face against a structure included.</summary>
-public static class RimEdgeModes
-{
-    public const string Void = "void";
-    public const string Drop = "drop";
-    public const string Boundary = "boundary";
-
-    /// <summary>The modes narrowest first — how many edges each one calls a rim.</summary>
-    public static readonly string[] All = [Void, Drop, Boundary];
-
-    /// <summary>The name an authoring surface offers each mode under.</summary>
-    public static string Name(string? mode) => Canonical(mode) switch
-    {
-        Void => "Void edges",
-        Boundary => "Every boundary",
-        _ => "Every drop",
-    };
-
-    /// <summary>What each mode caps, in one sentence under its name.</summary>
-    public static string Describe(string? mode) => Canonical(mode) switch
-    {
-        Void => "Only where the ground meets the void.",
-        Boundary => "Every plateau boundary, faces against structures included.",
-        _ => "Wherever the ground drops away.",
-    };
-
-    /// <summary>Fold an unknown or absent mode down to the default, so a hand-edited theme shows a rim rather
-    /// than throwing the editor.</summary>
-    public static string Canonical(string? mode) => All.Contains(mode) ? mode! : Drop;
-}
-
 /// <summary>The parts of a house a preview may be cut to.</summary>
 public static class RoomParts
 {
@@ -228,7 +170,7 @@ public static class BoulderForms
 
 public static class BandAxes
 {
-    /// <summary>Down from the top of the bucket: grass over two dirt.</summary>
+    /// <summary>Courses down in the blocks of the rule.</summary>
     public const string Depth = "depth";
 
     /// <summary>In from the landmass's void-facing edge: a cobble rim, two rings of stone brick, then a

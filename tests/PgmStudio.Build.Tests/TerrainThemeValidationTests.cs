@@ -1,5 +1,6 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Paint;
+using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -20,7 +21,7 @@ public sealed class TerrainThemeValidationTests
         var voronoi = new VoronoiBands(1, 7,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1), default], Rise: 3);
 
-        var findings = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = voronoi });
+        var findings = TerrainThemeValidation.Check(voronoi, "fill", onAFace: true);
 
         await Assert.That(findings.Single().Rule).IsEqualTo(TerrainThemeRules.MaterialMissing);
         await Assert.That(findings.Single().Field).IsEqualTo("fill.bands[1]");
@@ -32,17 +33,17 @@ public sealed class TerrainThemeValidationTests
     public async Task Every_member_that_holds_a_material_is_walked()
     {
         var stack = new BandedMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Stone), 1), default]));
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = stack })
+        await Assert.That(TerrainThemeValidation.Check(stack, "fill", onAFace: true)
             .Single().Field).IsEqualTo("fill.stack[1]");
 
         var run = new WallRunMaterial([new WallStripe(new SolidMaterial(Blocks.Stone), 2), default]);
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = run })
+        await Assert.That(TerrainThemeValidation.Check(run, "fill", onAFace: true)
             .Single().Field).IsEqualTo("fill.runs[1]");
 
         // Nested: the checker's odd side is a voronoi whose second band is empty.
         var nested = new CheckerMaterial(4, new SolidMaterial(Blocks.Stone),
             new VoronoiBands(1, 7, [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1), default], Rise: 3));
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = nested })
+        await Assert.That(TerrainThemeValidation.Check(nested, "fill", onAFace: true)
             .Single().Field).IsEqualTo("fill.odd.bands[1]");
     }
 
@@ -54,7 +55,7 @@ public sealed class TerrainThemeValidationTests
         var voronoi = new VoronoiBands(1, 7,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
              new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 2)], Rise: 3);
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = voronoi })).IsEmpty();
+        await Assert.That(TerrainThemeValidation.Check(voronoi, "fill", onAFace: true)).IsEmpty();
     }
 
     // ── PT3: a sampled pattern's brush against the blocks it paints ───────────────
@@ -132,7 +133,7 @@ public sealed class TerrainThemeValidationTests
     {
         foreach (var (name, theme) in SeedFolder.Themes)
         {
-            var findings = TerrainThemeValidation.Check(theme);
+            var findings = ThemeFields.Check(theme.Paint);
             await Assert.That(findings.Select(f => $"{name}: {f.Rule} {f.Field}")).IsEmpty();
         }
     }
@@ -149,7 +150,7 @@ public sealed class TerrainThemeValidationTests
     {
         var flat = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
-        var finding = TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = flat }).Single();
+        var finding = TerrainThemeValidation.Check(flat, "wall", onAFace: true).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(TerrainThemeRules.FlatFieldOnAFace);
         await Assert.That(finding.Field).IsEqualTo("wall.rise");
@@ -161,19 +162,14 @@ public sealed class TerrainThemeValidationTests
     {
         var risen = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)], Rise: 8);
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = risen })).IsEmpty();
+        await Assert.That(TerrainThemeValidation.Check(risen, "wall", onAFace: true)).IsEmpty();
     }
 
-    /// <summary>A wall that paints nothing is not asked. A theme built from one material binds it to every
-    /// bucket and disables the ones it does not want, so a disabled wall would answer a second time for the
-    /// fill's own fault.</summary>
     [Test]
-    public async Task A_disabled_wall_is_not_asked()
+    public async Task A_flat_field_met_from_above_is_not_asked()
     {
-        var flat = new PlainStops(1, 8, 2,
-            [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
-        await Assert.That(TerrainThemeValidation
-            .Check(TerrainTheme.Default with { Wall = flat, WallEnabled = false })).IsEmpty();
+        var flat = new PlainStops(1, 8, 2, [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
+        await Assert.That(TerrainThemeValidation.Check(flat, "surface", onAFace: false)).IsEmpty();
     }
 
     /// <summary>A fill is asked exactly as a wall is. Ground is cut wherever a board has a cliff, a tunnel or
@@ -184,22 +180,7 @@ public sealed class TerrainThemeValidationTests
         var flat = new VoronoiBands(1, 9,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
              new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 4)]);
-        var finding = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = flat }).Single();
-
-        await Assert.That(finding.Rule).IsEqualTo(TerrainThemeRules.FlatFieldOnAFace);
-        await Assert.That(finding.Field).IsEqualTo("fill.rise");
-    }
-
-    /// <summary>A shape stating a <c>material</c> reaches the gate as a theme carrying that material in its
-    /// fill, so a tunnel wall and a kerb are asked through the same bucket a board's body is.</summary>
-    [Test]
-    public async Task A_flat_field_on_a_made_thing_is_named()
-    {
-        var flat = new VoronoiBands(1, 9,
-            [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
-             new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 4)]);
-        var made = TerrainTheme.OfMaterial(flat, TerrainTheme.Default);
-        var finding = TerrainThemeValidation.Check(made).Single();
+        var finding = TerrainThemeValidation.Check(flat, "fill", onAFace: true).Single();
 
         await Assert.That(finding.Rule).IsEqualTo(TerrainThemeRules.FlatFieldOnAFace);
         await Assert.That(finding.Field).IsEqualTo("fill.rise");
@@ -217,7 +198,7 @@ public sealed class TerrainThemeValidationTests
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
 
         var stack = new BandedMaterial(new BandStack([new Band(turf, 1), new Band(body, 6)]));
-        var findings = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = stack });
+        var findings = TerrainThemeValidation.Check(stack, "fill", onAFace: true);
 
         await Assert.That(findings.Select(f => f.Field!))
             .IsEquivalentTo(new[] { "fill.stack[0].rise", "fill.stack[1].rise" });
@@ -248,7 +229,7 @@ public sealed class TerrainThemeValidationTests
         {
             await Assert.That(material.GetType().GetProperty("Rise")).IsNull()
                 .Because($"{material.GetType().Name} is drawn rather than sampled and states no vertical period");
-            await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = material })
+            await Assert.That(TerrainThemeValidation.Check(material, "wall", onAFace: true)
                 .Where(f => f.Rule == TerrainThemeRules.FlatFieldOnAFace)).IsEmpty();
         }
     }
@@ -262,12 +243,12 @@ public sealed class TerrainThemeValidationTests
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
         var across = new BandedMaterial(new BandStack([new Band(flat, 1)]), BandAxis.Slope);
 
-        await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = across })
+        await Assert.That(TerrainThemeValidation.Check(across, "wall", onAFace: true)
             .Single().Field).IsEqualTo("wall.stack[0].rise");
     }
 
     /// <summary>The fill bucket, which claims every course under the surface — the one place a pattern is
     /// read with no depth rule firing beside it, so a brush finding stands alone.</summary>
     private static Findings Brushed(TerrainMaterial material) =>
-        TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = material });
+        TerrainThemeValidation.Check(material, "fill", onAFace: true);
 }

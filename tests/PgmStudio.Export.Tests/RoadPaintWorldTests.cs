@@ -8,7 +8,11 @@ public sealed class RoadPaintWorldTests
 {
     private const string Layout =
         """
-        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+        {"mapTheme":"turf","themes":{"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "modifiers":[{"id":"way","op":"road","grade":0,"shoulder":0,"mask":{"areas":[{"type":"polyline","vertices":[[-25,-5],[0,15],[25,-5]],"radius":2.5}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"outline":{"of":"way"}}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[

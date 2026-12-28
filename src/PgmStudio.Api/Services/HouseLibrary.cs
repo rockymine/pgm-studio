@@ -34,24 +34,6 @@ public static class HouseLibrary
         catch (JsonException fault) { return (null, Findings.Of(JsonFaults.Said(RequestRules.Unreadable, fault, "style"))); }
     }
 
-    /// <summary>The rules a request states, with what is wrong with them and every field of them no rule has.</summary>
-    /// <param name="stated">The list as posted.</param>
-    /// <param name="unread">The fields that are dropped.</param>
-    public static (IReadOnlyList<PaintRuleJson>? Paint, Findings Findings) ReadPaint(JsonElement stated, out IReadOnlyList<string> unread)
-    {
-        unread = [];
-        if (stated.ValueKind != JsonValueKind.Array)
-            return (null, Findings.Of(new Finding(RequestRules.Unreadable, "`paint` is not a list of paint rules", Field: "paint")));
-        try
-        {
-            var paint = stated.Deserialize<List<PaintRuleJson>>()!;
-            var checkedPaint = HousePaintFields.Check(paint);
-            if (!checkedPaint.Refuses) unread = [.. DocumentShape.Unread(JsonNode.Parse(stated.GetRawText()), paint).Select(field => $"paint{field}")];
-            return (paint, checkedPaint);
-        }
-        catch (JsonException fault) { return (null, Findings.Of(JsonFaults.Said(RequestRules.Unreadable, fault, "paint"))); }
-    }
-
     /// <summary>The row a save of <paramref name="request"/> stores.</summary>
     /// <param name="request">The request.</param>
     /// <param name="style">The form read from it.</param>
@@ -67,7 +49,7 @@ public static class HouseLibrary
         new(row.Id, row.Name, JsonSerializer.Deserialize<JsonElement>(row.Form), row.Footprint, row.SeedKey is not null);
 
     /// <summary>A paint as its editor opens it.</summary>
-    public static HousePaintDetail ToDetail(HousePaintRow row) =>
+    public static PaintDetail ToDetail(HousePaintRow row) =>
         new(row.Id, row.Name, JsonSerializer.Deserialize<JsonElement>(row.Rules), [.. PaintOf(row).Select(HousePaintFields.PaintsOf)], row.SeedKey is not null);
 
     /// <summary>The card of a form: the house in oak.</summary>

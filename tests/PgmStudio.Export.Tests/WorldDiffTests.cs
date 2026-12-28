@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -56,10 +57,10 @@ public sealed class WorldDiffTests
         var quartz = new SolidMaterial(155);
         var themed = Build(Edited(root =>
         {
-            root["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(TerrainTheme.Default with
+            root["themes"] = new JsonObject { ["crest"] = JsonNode.Parse((SampleTheme.Stone with
             {
-                Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1),
-            })) };
+                Surface = new Cap(quartz, Depth: 1), Rim = new Cap(quartz, Depth: 1),
+            }).Json) };
             root["mapTheme"] = "crest";
         }));
 
@@ -75,13 +76,13 @@ public sealed class WorldDiffTests
     public async Task A_new_theme_changes_the_surface_block_and_not_the_ground()
     {
         var quartz = new SolidMaterial(155);
-        var theme = TerrainTheme.Default with
+        var theme = SampleTheme.Stone with
         {
-            Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1), Fill = quartz, Wall = quartz,
+            Surface = new Cap(quartz, Depth: 1), Rim = new Cap(quartz, Depth: 1), Fill = quartz, Wall = quartz,
         };
         var themed = Edited(root =>
         {
-            root["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(theme)) };
+            root["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(theme.Json) };
             root["mapTheme"] = "crest";
         });
 

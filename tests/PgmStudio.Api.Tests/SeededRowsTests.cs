@@ -6,6 +6,7 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -59,12 +60,12 @@ public sealed class SeededRowsTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var made = await (await client.PostAsJsonAsync("/api/themes",
-            new ThemeSaveRequest("Frost night", false, 1, RimEdgeModes.Drop, true, [])))
-            .Content.ReadFromJsonAsync<ThemeDetail>();
-        await Assert.That((await client.GetFromJsonAsync<ThemeDetail>($"/api/themes/{made!.Id}"))!.Seeded).IsFalse();
+            new PaintSaveRequest("Frost night", SampleTheme.Stone.Element.GetProperty("paint"))))
+            .Content.ReadFromJsonAsync<PaintDetail>();
+        await Assert.That((await client.GetFromJsonAsync<PaintDetail>($"/api/themes/{made!.Id}"))!.Seeded).IsFalse();
 
         var kept = await client.PutAsJsonAsync($"/api/themes/{made.Id}",
-            new ThemeSaveRequest("Frost night", true, 2, RimEdgeModes.Drop, true, []));
+            new PaintSaveRequest("Frost night", SampleTheme.Stone.Element.GetProperty("paint")));
         await Assert.That(kept.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That((await client.DeleteAsync($"/api/themes/{made.Id}")).StatusCode)
             .IsEqualTo(HttpStatusCode.NoContent);
