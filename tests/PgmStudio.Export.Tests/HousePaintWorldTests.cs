@@ -12,9 +12,9 @@ public sealed class HousePaintWorldTests
 
     private const string Board = """
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
-         "dressing":{"styles":{"cottage":{"kind":"house","shell":{}}},"paints":{"clay":[PAINT]},
-                     "props":[{"kind":"house","id":"low","style":"cottage","paint":"clay","wings":[{"corners":[[8,4],[16,12]]}]},
-                              {"kind":"house","id":"high","style":"cottage","paint":"clay","wings":[{"corners":[[24,4],[32,12]]}]}]},
+         "dressing":{"recipes":{"cottage":{"kind":"house","shell":{}}},"paints":{"clay":[PAINT]},
+                     "pieces":[{"kind":"house","id":"low","recipe":"cottage","paint":"clay","wings":[{"corners":[[8,4],[16,12]]}]},
+                              {"kind":"house","id":"high","recipe":"cottage","paint":"clay","wings":[{"corners":[[24,4],[32,12]]}]}]},
          "paint":[MAP],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":20,"max_z":40,"height":6},

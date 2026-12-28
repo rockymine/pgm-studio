@@ -65,10 +65,10 @@ public sealed class MaskTests
         var around = new MaskSurroundings(world, (x, z) => (x, z));
         var position = new MaskPosition((0, 0), (0, 0), 4, Around: around);
 
-        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside).Holds(position)).IsFalse();
+        await Assert.That(new BlockMask([], PieceKinds.Void, MaskSides.Beside).Holds(position)).IsFalse();
         await Assert.That(new BlockMask([(Blocks.Air, null)], Side: MaskSides.Beside).Holds(position)).IsTrue();
-        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5).Holds(position)).IsTrue();
-        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5, Not: true).Holds(position)).IsFalse();
+        await Assert.That(new BlockMask([], PieceKinds.Void, MaskSides.Beside, 1.5).Holds(position)).IsTrue();
+        await Assert.That(new BlockMask([], PieceKinds.Void, MaskSides.Beside, 1.5, Not: true).Holds(position)).IsFalse();
     }
 
     [Test]

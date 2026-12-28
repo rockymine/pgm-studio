@@ -109,7 +109,7 @@ public sealed class EnclosureWorldTests
     };
 
     [Test]
-    public async Task Each_part_of_an_enclosure_is_a_stage_naming_its_thing_and_the_part()
+    public async Task Each_part_of_an_enclosure_is_a_stage_naming_its_piece_and_the_part()
     {
         var built = WorldBuilder.Build(Board, Turned);
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
@@ -349,16 +349,16 @@ public sealed class EnclosureWorldTests
         .Replace("\"height\": 12,", "\"height\": 8,")
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"cover\": 1,")
         .Replace("\"layers\"", """
-        "dressing": { "styles": {
+        "dressing": { "recipes": {
           "round": { "kind": "boulder", "form": "round", "size": 7 },
           "cairn": { "kind": "boulder", "form": "cairn", "size": 7 },
           "outcrop": { "kind": "boulder", "form": "outcrop", "size": 7 },
           "rough": { "kind": "boulder", "form": "round", "rough": {"share": 0.5}, "size": 6 } },
-          "props": [
-          { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "style": "round", "seed": 3 },
-          { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "style": "cairn", "seed": 4 },
-          { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "style": "outcrop", "seed": 5 },
-          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "style": "rough", "seed": 6 }],
+          "pieces": [
+          { "kind": "boulder", "id": "b1", "x": 0, "z": 26, "recipe": "round", "seed": 3 },
+          { "kind": "boulder", "id": "b2", "x": 0, "z": 34, "recipe": "cairn", "seed": 4 },
+          { "kind": "boulder", "id": "b3", "x": 0, "z": 42, "recipe": "outcrop", "seed": 5 },
+          { "kind": "boulder", "id": "b4", "x": 1, "z": 47, "recipe": "rough", "seed": 6 }],
           "placement": [{ "id": "boulder off steep ground", "for": ["boulder"] }] },
         "layers"
         """);
@@ -370,7 +370,7 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
         await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(Of(built, LossCriteria.PropStandsWhole).Select(finding => finding.Message)).IsEmpty()
+        await Assert.That(Of(built, LossCriteria.PieceStandsWhole).Select(finding => finding.Message)).IsEmpty()
             .Because("every form beds one course, which the cover holds");
     }
 

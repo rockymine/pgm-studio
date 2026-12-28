@@ -2,7 +2,7 @@
  * components.css — the shared UI component library, one file per component under components/.
  *
  * Rule: no activity-specific ID prefixes (ov-, pt-, obj-). Structural IDs live in editor.css.
- * The imports run in cascade order: icons first, because a context rule such as `.thing svg` has the
+ * The imports run in cascade order: icons first, because a context rule such as `.piece svg` has the
  * specificity of `svg.lucide` and only source order decides between them.
  */
 @import url("components/icons.css");

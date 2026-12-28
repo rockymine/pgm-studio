@@ -8,19 +8,19 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// The dressing pass's rule ids as the catalogue serves them. The standoff's numbers live once, on the prop
-/// kinds (<see cref="PropCriteria.RoadLeast"/>) — so the sentence <c>GET /api/rules</c> answers for
+/// The dressing pass's rule ids as the catalogue serves them. The standoff's numbers live once, on the piece
+/// kinds (<see cref="PlacedCriteria.RoadLeast"/>) — so the sentence <c>GET /api/rules</c> answers for
 /// DR-ROAD, which is this assembly's docstring, must carry those values and not a stale transcription.
 /// </summary>
 public sealed class DressingRulesTests
 {
     [Test]
-    public async Task DR_ROADs_catalogue_sentence_states_the_standoffs_the_props_actually_keep()
+    public async Task DR_ROADs_catalogue_sentence_states_the_standoffs_the_pieces_actually_keep()
     {
         var road = RuleCatalog.Read([typeof(DressingRules).Assembly])
             .Single(rule => rule.Rule == DressingRules.RoadStandoff);
 
-        await Assert.That(road.Means).Contains($"A tree or an object stands less than {PropCriteria.RoadLeast} blocks from a road");
+        await Assert.That(road.Means).Contains($"A tree or an object stands less than {PlacedCriteria.RoadLeast} blocks from a road");
         await Assert.That(road.Fix).IsNotNull();
     }
 
@@ -50,9 +50,9 @@ public sealed class DressingRulesTests
             top[(x, z)] = 8;
         }
 
-        var tally = PaintedRoads.Decorate(world, new PropGround(top,
+        var tally = PaintedRoads.Decorate(world, new PieceGround(top,
         [
-            new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
+            new TreePiece { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
         ], Fold.None), [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
 
         var decline = tally.Declines.Single();

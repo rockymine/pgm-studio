@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Tests;
 /// <c>GET /map/{slug}/export</c> and <c>GET /map/{slug}/xml</c> — what the two routes that build the artifact
 /// say about the work the build did not do.
 ///
-/// <para>Both run the same dressing pass as <c>POST …/sketch/columns</c>, so the same props drop; neither
+/// <para>Both run the same dressing pass as <c>POST …/sketch/columns</c>, so the same pieces drop; neither
 /// answers JSON, so neither has a <c>warnings</c> key to put them in. The export wrote them to
 /// <c>region/dressing-report.json</c> inside the zip and the XML route reported nothing at all — so the
 /// loudest fault on the surface reached a caller only if it unzipped, and on one route not even then. The
@@ -22,11 +22,11 @@ namespace PgmStudio.Api.Tests;
 public sealed class ExportWarningsTests
 {
     /// <summary>A tree far off every drawn shape. It has no column to rest on, which is <c>DR-SITE</c>, and
-    /// the whole prop is declined — the one finding this suite needs the build to produce.</summary>
+    /// the whole piece is declined — the one finding this suite needs the build to produce.</summary>
     private const string OffTheBoard =
-        """{"styles":{"oak":{"kind":"tree","species":"oak","height":8}},"props":[{"kind":"tree","id":"t-void","x":4000,"z":4000,"style":"oak","seed":1}]}""";
+        """{"recipes":{"oak":{"kind":"tree","species":"oak","height":8}},"pieces":[{"kind":"tree","id":"t-void","x":4000,"z":4000,"recipe":"oak","seed":1}]}""";
 
-    /// <summary>Drive the chain a sketch map is built by, with one prop that cannot land, and answer the
+    /// <summary>Drive the chain a sketch map is built by, with one piece that cannot land, and answer the
     /// slug. The plan seed is what makes the map exportable at all: it compiles to an intent carrying the
     /// teams, spawns and wools the export gates ask for.</summary>
     private static async Task<string> DressedMapAsync(HttpClient client, string name)
@@ -79,7 +79,7 @@ public sealed class ExportWarningsTests
 
     /// <summary>
     /// <b>The zip says what it dropped without being opened.</b> The report inside it is still the full
-    /// record — the rule, the cell and the prop for each — and the header is the one line that tells a
+    /// record — the rule, the cell and the piece for each — and the header is the one line that tells a
     /// caller there is something in there to read.
     /// </summary>
     [Test]
@@ -99,7 +99,7 @@ public sealed class ExportWarningsTests
         await Assert.That(Rules(export)).Contains("DR-SITE");
     }
 
-    /// <summary>The XML route builds the same world through the same pass, so it drops the same prop — and
+    /// <summary>The XML route builds the same world through the same pass, so it drops the same piece — and
     /// it has no sidecar at all. Before the header it reported nothing anywhere.</summary>
     [Test]
     public async Task The_xml_route_answers_the_same_declines()

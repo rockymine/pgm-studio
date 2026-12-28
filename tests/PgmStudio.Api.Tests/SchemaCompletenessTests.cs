@@ -251,7 +251,7 @@ public sealed class SchemaCompletenessTests
     [Test]
     [Arguments("PUT", "/api/map/{slug}/source", "putMapSource")]
     [Arguments("GET", "/api/map/{slug}", "getMapBySlug")]
-    [Arguments("GET", "/api/map/{slug}/sketch/props", "getMapSketchProps")]
+    [Arguments("GET", "/api/map/{slug}/sketch/pieces", "getMapSketchPieces")]
     [Arguments("DELETE", "/api/styles/{id}", "deleteStylesById")]
     public async Task An_operation_is_named_after_its_route(string verb, string path, string name)
     {
@@ -300,7 +300,7 @@ public sealed class SchemaCompletenessTests
 
     /// <summary>The count of fields publishing a default the code states, and it only moves up: a default
     /// the code drops leaves the document with it.</summary>
-    private const int PublishedDefaults = 147;
+    private const int PublishedDefaults = 146;
 
     /// <summary><b>A field the code gives a default publishes it</b>, written the way the wire writes it — what
     /// a body that leaves the field out is read as.</summary>
@@ -356,7 +356,7 @@ public sealed class SchemaCompletenessTests
     /// publishes a discriminator the generator synthesises, and no property carries it. Named rather than
     /// counted, so a genuinely undocumented field cannot hide behind them.</summary>
     private static readonly string[] Synthesised =
-        ["TerrainMaterial.kind", "PlacedProp.kind", "PropStyle.kind", "BiomeField.kind"];
+        ["TerrainMaterial.kind", "PlacedPiece.kind", "PieceRecipe.kind", "BiomeField.kind"];
 
     /// <summary>Every schema a route answers on a 2xx, following the references down — a nested record is
     /// read with the answer that carries it.</summary>

@@ -41,7 +41,7 @@ async function board() {
   mounted.handle.load({
     layers: [{ id: "ground", name: "Ground", base_y: 0, layout: { shapes: [rect("a", 0, 0), rect("b", 40, 0)], groups: [] } }],
     modifiers: [hill],
-    dressing: { props: [{ kind: "tree", id: "t1", x: 1, z: 2 }] },
+    dressing: { pieces: [{ kind: "tree", id: "t1", x: 1, z: 2 }] },
   });
   return { ...mounted, hill };
 }
@@ -57,8 +57,8 @@ function editEveryPhase({ handle, hill }) {
   handle.updateModifier(hill.id, JSON.stringify({ rise: 20 }));
   handle.setReliefScope("b", "hold");
   handle.setPhase("dressing");
-  handle.selectProp("t1");
-  handle.updateProp(JSON.stringify({ x: 9 }));
+  handle.selectPiece("t1");
+  handle.updatePiece(JSON.stringify({ x: 9 }));
   handle.setPhase("draw");
   handle.deleteShape("b");
   handle.setPhase("theme");

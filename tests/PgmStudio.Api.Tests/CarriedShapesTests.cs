@@ -39,7 +39,7 @@ public sealed class CarriedShapesTests
     /// shape with where it joins stated beside it — each published as both types, combined the way the
     /// refinement combines them.</summary>
     [Test]
-    public async Task A_refinement_states_a_thing_or_a_name_and_a_shape_with_where_it_joins()
+    public async Task A_refinement_states_a_piece_or_a_name_and_a_shape_with_where_it_joins()
     {
         var refinement = (await DocumentAsync()).GetProperty("components").GetProperty("schemas")
             .GetProperty("Refinement").GetProperty("properties");

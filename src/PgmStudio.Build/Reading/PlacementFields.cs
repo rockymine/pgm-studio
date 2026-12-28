@@ -20,7 +20,7 @@ internal static class PlacementFields
             new TextThat("an id of its own: the studio's lines for goals, spawns, rooms, doors and kept ground are not replaced", id => !PlacementRules.Fixed.Contains(id)),
             layout => Read(layout).Select(entry => new FieldPlace<string?>($"{entry.Where}.id", entry.Line.Id, entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
-            new TextThat("at least one of a kind, a use, a recipe name or the id of a prop", word => word.Length > 0),
+            new TextThat("at least one of a kind, a use, a recipe name or the id of a piece", word => word.Length > 0),
             layout => Read(layout).Where(entry => entry.Line.For is not { Count: > 0 })
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.for", "", entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal, new StatedId(),
@@ -28,7 +28,7 @@ internal static class PlacementFields
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word ?? "null", entry.Named, entry.Subjects))),
             Ids: layout => Named(layout)),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
-            new TextThat("a thing that is placed: one drawn in layers takes only a line without masks", _ => false),
+            new TextThat("a piece that is placed: one drawn in layers takes only a line without masks", _ => false),
             layout => Read(layout).Where(entry => entry.Line.Masks is { Count: > 0 }).SelectMany(entry => (entry.Line.For ?? []).Where(DrawnIds(layout).Contains)
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word, entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
@@ -38,7 +38,7 @@ internal static class PlacementFields
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
         Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.NamesNothing, Severity.Refusal,
-            new TextThat($"`{ThingWords.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
+            new TextThat($"`{PieceKinds.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
             layout => Read(layout).SelectMany(entry => (entry.Line.Parts ?? []).Where(part => part is null || !Parts(layout).Contains(part))
                 .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part ?? "null", entry.Named, entry.Subjects)))),
         Said("parts", "part", "left out: a plant or a water column has no parts",
@@ -48,13 +48,13 @@ internal static class PlacementFields
         Said("share", "share", "left out: it is read on a line with `parts`", line => line is { Share: not null, Parts: null } ? [Text(line.Share.Value)] : []),
         Said("verdict", "word", $"`{PlacementRules.Decline}` or `{PlacementRules.Complaint}`",
             line => line.Verdict is { } said && said != PlacementRules.Decline && said != PlacementRules.Complaint ? [said] : []),
-        Said("verdict", "word", "left out, or the masks stated too: a line without masks lets the thing stand",
+        Said("verdict", "word", "left out, or the masks stated too: a line without masks lets the piece stand",
             line => line is { Verdict: PlacementRules.Decline or PlacementRules.Complaint, Masks: null or { Count: 0 } } ? [line.Verdict] : []),
-        Said("masks", "word", $"`{ThingWords.OtherPieces}` with `not`, at the place itself, on a line with `parts` whose masks all ask that nothing takes a block",
-            line => (line.Masks ?? []).Any(mask => mask?.Of == ThingWords.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [ThingWords.OtherPieces] : []),
+        Said("masks", "word", $"`{PieceKinds.OtherPieces}` with `not`, at the place itself, on a line with `parts` whose masks all ask that nothing takes a block",
+            line => (line.Masks ?? []).Any(mask => mask?.Of == PieceKinds.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [PieceKinds.OtherPieces] : []),
     ];
 
-    private static readonly string[] Built = [ThingWords.Whole, StampParts.Foot, StampParts.Trunk, StampParts.Crown, StampParts.Rock, StampParts.Lobe, StampParts.Chest, StampParts.Lid, StampParts.Body, StampParts.Bed, .. StampParts.OfHouse];
+    private static readonly string[] Built = [PieceKinds.Whole, StampParts.Foot, StampParts.Trunk, StampParts.Crown, StampParts.Rock, StampParts.Lobe, StampParts.Chest, StampParts.Lid, StampParts.Body, StampParts.Bed, .. StampParts.OfHouse];
 
     private static FieldRow<SketchLayout> Said(string field, string noun, string expected, Func<PlacementRuleJson, IEnumerable<string>> wrong) =>
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.{field}", noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(expected, _ => false),
@@ -65,18 +65,18 @@ internal static class PlacementFields
     private static HashSet<string> Parts(SketchLayout layout) =>
     [
         .. Built,
-        .. layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("styles", out var styles) && styles.ValueKind == JsonValueKind.Object
-            ? styles.EnumerateObject().Where(style => style.Value.ValueKind == JsonValueKind.Object && style.Value.TryGetProperty("parts", out var parts) && parts.ValueKind == JsonValueKind.Array)
-                .SelectMany(style => style.Value.GetProperty("parts").EnumerateArray())
+        .. layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("recipes", out var recipes) && recipes.ValueKind == JsonValueKind.Object
+            ? recipes.EnumerateObject().Where(recipe => recipe.Value.ValueKind == JsonValueKind.Object && recipe.Value.TryGetProperty("parts", out var parts) && parts.ValueKind == JsonValueKind.Array)
+                .SelectMany(recipe => recipe.Value.GetProperty("parts").EnumerateArray())
                 .Select(part => part.ValueKind == JsonValueKind.Object && part.TryGetProperty("name", out var name) ? name.GetString() : null).OfType<string>()
             : [],
     ];
 
     private static HashSet<string> Named(SketchLayout layout) =>
-        [.. LayoutFields.StyleNames(layout), .. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") is not PieceKinds.Path)
-            .Select(prop => LayoutFields.Text(prop, "id")).OfType<string>(), .. DrawnIds(layout)];
+        [.. LayoutFields.RecipeNames(layout), .. LayoutFields.Pieces(layout).Where(piece => LayoutFields.Text(piece, "kind") is not PieceKinds.Path)
+            .Select(piece => LayoutFields.Text(piece, "id")).OfType<string>(), .. DrawnIds(layout)];
 
-    private static HashSet<string> DrawnIds(SketchLayout layout) => [.. (layout.DrawnPieces ?? []).Select(thing => thing.Id).OfType<string>()];
+    private static HashSet<string> DrawnIds(SketchLayout layout) => [.. (layout.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>()];
 
     private static IEnumerable<StatedMask> Masks(SketchLayout layout) =>
         Read(layout).SelectMany(entry => (entry.Line.Masks ?? []).Select((mask, at) => new StatedMask(mask, $"{entry.Where}.masks[{at}]", entry.Named, entry.Subjects)));

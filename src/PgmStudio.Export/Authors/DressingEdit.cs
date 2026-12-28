@@ -16,25 +16,21 @@ namespace PgmStudio.Export.Authors;
 /// </summary>
 public static class DressingEdit
 {
-    /// <summary>The document with <paramref name="prop"/> appended, carrying an id: the one it states where
-    /// it states a free one, and a minted <c>{kind}-{n}</c> otherwise. Placement order is the order props were
-    /// placed in, so an addition goes on the end.</summary>
-    public static DressingEditResult Add(DressingDoc doc, PlacedProp prop)
+    /// <summary>The document with <paramref name="piece"/> added last, under a free id.</summary>
+    public static DressingEditResult Add(DressingDoc doc, PlacedPiece piece)
     {
-        var taken = doc.Props.Select(placed => placed.Id).ToHashSet(StringComparer.Ordinal);
-        var id = prop.Id.Length > 0 && !taken.Contains(prop.Id) ? prop.Id : Mint(prop, taken);
-        return new(doc with { Props = [.. doc.Props, prop with { Id = id }] }, id);
+        var taken = doc.Pieces.Select(placed => placed.Id).ToHashSet(StringComparer.Ordinal);
+        var id = piece.Id.Length > 0 && !taken.Contains(piece.Id) ? piece.Id : Mint(piece, taken);
+        return new(doc with { Pieces = [.. doc.Pieces, piece with { Id = id }] }, id);
     }
 
-    /// <summary>The document with the placement at <paramref name="id"/> replaced, keeping its position in the
-    /// order — a prop edited in place is the same prop, and moving it to the end would move it past everything
-    /// the pass places after it. The replacement keeps the id it is addressed by, whatever the body says.</summary>
-    public static DressingEditResult Replace(DressingDoc doc, string id, PlacedProp prop)
+    /// <summary>The document with the piece at <paramref name="id"/> replaced in place, keeping its id.</summary>
+    public static DressingEditResult Replace(DressingDoc doc, string id, PlacedPiece piece)
     {
         var at = IndexOf(doc, id);
         if (at < 0) return DressingEditResult.Missing;
-        var props = new List<PlacedProp>(doc.Props) { [at] = prop with { Id = id } };
-        return new(doc with { Props = props }, id);
+        var pieces = new List<PlacedPiece>(doc.Pieces) { [at] = piece with { Id = id } };
+        return new(doc with { Pieces = pieces }, id);
     }
 
     /// <summary>The document without the placement at <paramref name="id"/>. The recipes it named are left in
@@ -44,19 +40,17 @@ public static class DressingEdit
     {
         var at = IndexOf(doc, id);
         if (at < 0) return DressingEditResult.Missing;
-        var props = new List<PlacedProp>(doc.Props);
-        props.RemoveAt(at);
-        return new(doc with { Props = props }, id);
+        var pieces = new List<PlacedPiece>(doc.Pieces);
+        pieces.RemoveAt(at);
+        return new(doc with { Pieces = pieces }, id);
     }
 
     private static int IndexOf(DressingDoc doc, string id) =>
-        doc.Props.FindIndex(prop => string.Equals(prop.Id, id, StringComparison.Ordinal));
+        doc.Pieces.FindIndex(piece => string.Equals(piece.Id, id, StringComparison.Ordinal));
 
-    /// <summary>The lowest <c>{kind}-{n}</c> no placement holds. Named for the kind so a document read by hand
-    /// says what each id is, the same shape a plan's markers take.</summary>
-    private static string Mint(PlacedProp prop, IReadOnlySet<string> taken)
+    private static string Mint(PlacedPiece piece, IReadOnlySet<string> taken)
     {
-        var kind = PlacedProp.PieceOf(prop);
+        var kind = PlacedPiece.PieceOf(piece);
         var next = 1;
         while (taken.Contains($"{kind}-{next}")) next++;
         return $"{kind}-{next}";

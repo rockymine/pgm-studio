@@ -171,7 +171,7 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
-    public async Task The_paint_stage_files_every_surface_column_and_the_props_stage_every_path_image()
+    public async Task The_paint_stage_files_every_surface_column_and_the_pieces_stage_every_path_image()
     {
         // A plate ten thick under the half turn, with one paint rule laid everywhere and one road.
         const string layout =

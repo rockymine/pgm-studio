@@ -37,7 +37,7 @@ public sealed class RecordQuestionEndpointTests
           {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-20,"max_x":30,"max_z":20,"height":10},
           {"id":"yard","type":"rectangle","operation":"add","min_x":10,"min_z":-5,"max_x":20,"max_z":5,"height":10,"keepClear":true}],"groups":[]} }],
          "modifiers": [ {"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-15,"center_z":0,"radius":7}],"mirror":false}} ],
-         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[-26,-12],[-4,-12],[-4,12],[-26,12]]}}]}}
+         "dressing":{"pieces":[{"kind":"fluid","id":"mere","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[-26,-12],[-4,-12],[-4,12],[-26,12]]}}]}}
         """;
 
     private static async Task<string> FinishedAsync(HttpClient client, string board = Board)
@@ -198,7 +198,7 @@ public sealed class RecordQuestionEndpointTests
     [Arguments("mere")]
     [Arguments("fluid")]
     [Arguments("kept clear")]
-    public async Task A_mask_across_finds_a_thing_and_a_place_at_the_moment_asked(string of)
+    public async Task A_mask_across_finds_a_piece_and_a_place_at_the_moment_asked(string of)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client, Pooled);

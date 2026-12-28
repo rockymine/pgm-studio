@@ -242,7 +242,7 @@ public sealed class WorldProvenanceFileTests
     }
 
     [Test]
-    public async Task A_column_owned_by_several_things_stacked_reads_back_with_every_course()
+    public async Task A_column_owned_by_several_pieces_stacked_reads_back_with_every_course()
     {
         var dir = TempDir();
         try

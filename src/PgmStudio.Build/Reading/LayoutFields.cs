@@ -12,7 +12,7 @@ public static class LayoutFields
     /// <summary>The fields a layout is held to at every write.</summary>
     public static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
     [
-        new FieldRow<SketchLayout, string?>(Layout, "dressing.props[].style", "recipe", SketchRules.RecipeNotStated, Severity.Refusal,
+        new FieldRow<SketchLayout, string?>(Layout, "dressing.pieces[].recipe", "recipe", SketchRules.RecipeNotStated, Severity.Refusal,
             new StatedId(), RecipesNamed, Ids: RecipesStated),
         new FieldRow<SketchLayout, string?>(Layout, "layers[].layout.groups[].shapeIds", "shape", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => Groups(layout).SelectMany(entry => entry.Group.ShapeIds.Select(named =>
@@ -26,14 +26,14 @@ public static class LayoutFields
             new WordOf(ModifierOps.All), layout => (layout.Modifiers ?? []).Select((modifier, at) =>
                 new FieldPlace<string?>($"modifiers[{at}].op", modifier.Op, $"modifier '{modifier.Id}'", [modifier.Id])),
             MustState: true),
-        new FieldRow<SketchLayout, string?>(Layout, "things[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal,
+        new FieldRow<SketchLayout, string?>(Layout, "pieces[].id", "id", SketchRules.PieceIdTwice, Severity.Refusal,
             new OwnId(), layout => Pieces(layout, "id", piece => piece.Id), MustState: true,
             Ids: layout => [.. PieceIds(layout)]),
-        new FieldRow<SketchLayout, string?>(Layout, "things[].kind", "kind", SketchRules.ThingKindUnknown, Severity.Refusal,
+        new FieldRow<SketchLayout, string?>(Layout, "pieces[].kind", "kind", SketchRules.PieceKindUnknown, Severity.Refusal,
             new WordOf(PieceKinds.All), layout => Pieces(layout, "kind", piece => piece.Kind), MustState: true),
-        new FieldRow<SketchLayout, string?>(Layout, "layers[].thing", "thing", SketchRules.ThingNotStated, Severity.Refusal,
+        new FieldRow<SketchLayout, string?>(Layout, "layers[].piece", "piece", SketchRules.PieceNotStated, Severity.Refusal,
             new StatedId(), layout => SketchLayout.Stack(layout).Select((layer, index) =>
-                new FieldPlace<string?>($"layers[{index}].thing", layer.Piece, $"layer '{layer.Id}'", Subject(layer.Id))),
+                new FieldPlace<string?>($"layers[{index}].piece", layer.Piece, $"layer '{layer.Id}'", Subject(layer.Id))),
             Ids: layout => PieceIds(layout).ToHashSet(StringComparer.Ordinal)),
         new FieldRow<SketchLayout, string?>(Layout, "layers[].layout.shapes[].theme", "theme", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => Shapes(layout).Select(drawn =>
@@ -48,9 +48,9 @@ public static class LayoutFields
 
     /// <summary>What a finished layout has to state at least one of.</summary>
     public static FieldRow<SketchLayout> Finish { get; } =
-        new FieldRow<SketchLayout, object?>(Layout, "themes, modifiers or dressing.props", "themes, terraform or props",
+        new FieldRow<SketchLayout, object?>(Layout, "themes, modifiers or dressing.pieces", "themes, terraform or pieces",
             SketchRules.NoFinish, Severity.Complaint, new AnyValue(),
-            layout => [new("themes", layout.Themes is { Count: > 0 } || layout.Modifiers is { Count: > 0 } || Props(layout).Any() ? layout : null, "the layout")],
+            layout => [new("themes", layout.Themes is { Count: > 0 } || layout.Modifiers is { Count: > 0 } || Pieces(layout).Any() ? layout : null, "the layout")],
             MustState: true);
 
     /// <summary>Every shape of a layout with the path to it.</summary>
@@ -72,8 +72,8 @@ public static class LayoutFields
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)];
 
     private static IEnumerable<FieldPlace<string?>> Pieces(SketchLayout layout, string field, Func<SketchPiece, string?> read) =>
-        (layout.DrawnPieces ?? []).Select((piece, index) => new FieldPlace<string?>($"things[{index}].{field}", read(piece),
-            piece.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(piece.Id)));
+        (layout.DrawnPieces ?? []).Select((piece, index) => new FieldPlace<string?>($"pieces[{index}].{field}", read(piece),
+            piece.Id is { Length: > 0 } id ? $"piece '{id}'" : $"`pieces[{index}]`", Subject(piece.Id)));
 
     private static IEnumerable<string> PieceIds(SketchLayout layout) =>
         (layout.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>();
@@ -81,28 +81,28 @@ public static class LayoutFields
     private static IReadOnlyCollection<string> Palettes(SketchLayout layout) =>
         (IReadOnlyCollection<string>?)layout.Themes?.Keys ?? [];
 
-    internal static IEnumerable<JsonElement> Props(SketchLayout layout) =>
-        layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("props", out var props)
-        && props.ValueKind == JsonValueKind.Array ? props.EnumerateArray() : [];
+    internal static IEnumerable<JsonElement> Pieces(SketchLayout layout) =>
+        layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("pieces", out var placements)
+        && placements.ValueKind == JsonValueKind.Array ? placements.EnumerateArray() : [];
 
     /// <summary>The names of the recipes a layout states.</summary>
-    internal static IReadOnlyCollection<string> StyleNames(SketchLayout layout) => RecipesStated(layout);
+    internal static IReadOnlyCollection<string> RecipeNames(SketchLayout layout) => RecipesStated(layout);
 
     private static IReadOnlyCollection<string> RecipesStated(SketchLayout layout) =>
-        layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("styles", out var styles)
-        && styles.ValueKind == JsonValueKind.Object ? styles.EnumerateObject().Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal) : [];
+        layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("recipes", out var recipes)
+        && recipes.ValueKind == JsonValueKind.Object ? recipes.EnumerateObject().Select(entry => entry.Name).ToHashSet(StringComparer.Ordinal) : [];
 
     private static IEnumerable<FieldPlace<string?>> RecipesNamed(SketchLayout layout) =>
-        Props(layout).Select((prop, at) => (prop, at))
-            .Where(entry => Text(entry.prop, "kind") is "tree" or "boulder" or "house")
+        Pieces(layout).Select((placed, at) => (placed, at))
+            .Where(entry => Text(entry.placed, "kind") is PieceKinds.Tree or PieceKinds.Boulder or PieceKinds.House or PieceKinds.Object or StatedRecipes.Bridge)
             .Select(entry =>
             {
-                var id = Text(entry.prop, "id") ?? $"#{entry.at}";
-                return new FieldPlace<string?>($"dressing.props[{entry.at}].style", Text(entry.prop, "style"), $"prop '{id}'", [id]);
+                var id = Text(entry.placed, "id") ?? $"#{entry.at}";
+                return new FieldPlace<string?>($"dressing.pieces[{entry.at}].recipe", Text(entry.placed, "recipe"), $"piece '{id}'", [id]);
             });
 
-    internal static string? Text(JsonElement prop, string field) =>
-        prop.ValueKind == JsonValueKind.Object && prop.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
+    internal static string? Text(JsonElement placed, string field) =>
+        placed.ValueKind == JsonValueKind.Object && placed.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() : null;
 
     private static IReadOnlyList<string>? Subject(string? id) => id is { Length: > 0 } ? [id] : null;

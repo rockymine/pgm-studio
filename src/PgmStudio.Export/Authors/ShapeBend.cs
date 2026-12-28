@@ -18,7 +18,7 @@ public sealed record ShapeBend(
     /// <summary>The tension of a bend that states none.</summary>
     public const double DefaultTension = 0.22;
 
-    /// <summary>The layout with this bend made to the shape or prop of an id.</summary>
+    /// <summary>The layout with this bend made to the shape or piece of an id.</summary>
     /// <param name="layoutJson">The stored layout.</param>
     /// <param name="shapeId">The id of the shape, paint rule, fluid, ground cover or modifier.</param>
     /// <param name="held">How many cut points found no room on the side asked for.</param>

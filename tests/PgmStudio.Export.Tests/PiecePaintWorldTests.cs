@@ -13,7 +13,7 @@ public sealed class PiecePaintWorldTests
 
     private const string Board = """
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
-         "dressing":{"props":[{"kind":"house","id":"mill","wings":[{"corners":[[10,4],[18,12]]}]}]},
+         "dressing":{"pieces":[{"kind":"house","id":"mill","wings":[{"corners":[[10,4],[18,12]]}]}]},
          "paint":[RULES],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":6}],"groups":[]}}]}
         """;
@@ -53,7 +53,7 @@ public sealed class PiecePaintWorldTests
 
     private static BuiltWorld Styled(params string[] rules) =>
         BuiltWorlds.Of(Board.Replace("RULES", "")
-                .Replace("\"dressing\":{", "\"dressing\":{\"styles\":{\"painted\":{\"kind\":\"house\",\"shell\":{}}},\"paints\":{\"painted\":[" + string.Join(",", rules) + "]},", StringComparison.Ordinal)
+                .Replace("\"dressing\":{", "\"dressing\":{\"recipes\":{\"painted\":{\"kind\":\"house\",\"shell\":{}}},\"paints\":{\"painted\":[" + string.Join(",", rules) + "]},", StringComparison.Ordinal)
                 .Replace("\"id\":\"mill\",", "\"id\":\"mill\",\"style\":\"painted\",\"paint\":\"painted\",", StringComparison.Ordinal),
             new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
 
@@ -295,13 +295,13 @@ public sealed class PiecePaintWorldTests
 
     private const string Yard = """
         {"mapTheme":"faced","themes":{"faced":{"paint":[{"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]}]}},"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
-         "dressing":{"styles":{"post":{"kind":"recipe","label":"object","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]},
+         "dressing":{"recipes":{"post":{"kind":"blocks","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]},
                                "oak":{"kind":"tree","species":"oak","height":9},"rock":{"kind":"boulder","form":"cairn","size":4}},
-                     "props":[{"kind":"tree","id":"oak","x":8,"z":8,"style":"oak","seed":4},
-                              {"kind":"boulder","id":"rock","x":18,"z":8,"style":"rock","seed":11},
+                     "pieces":[{"kind":"tree","id":"oak","x":8,"z":8,"recipe":"oak","seed":4},
+                              {"kind":"boulder","id":"rock","x":18,"z":8,"recipe":"rock","seed":11},
                               {"kind":"cloud","id":"puff","x":10,"z":20,"height":{"at":30},"seed":1},
-                              {"kind":"recipe","id":"post","x":22,"z":20,"style":"post"},
-                              {"kind":"tree","id":"lost","x":200,"z":200,"style":"oak","seed":4}]},
+                              {"kind":"object","id":"post","x":22,"z":20,"recipe":"post"},
+                              {"kind":"tree","id":"lost","x":200,"z":200,"recipe":"oak","seed":4}]},
          "paint":[RULES],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":6},
            {"id":"step","type":"rectangle","operation":"add","min_x":2,"min_z":22,"max_x":8,"max_z":28,"height":12}],"groups":[]}}]}
@@ -337,7 +337,7 @@ public sealed class PiecePaintWorldTests
     [Arguments("rock", "rock")]
     [Arguments("puff", "lobe")]
     [Arguments("post", "cap")]
-    public async Task A_rule_on_a_part_of_a_thing_paints_that_part_on_every_copy(string id, string part)
+    public async Task A_rule_on_a_part_of_a_piece_paints_that_part_on_every_copy(string id, string part)
     {
         var (plain, map) = (Yarded(), Yarded(Rule("p", Quartz, Of(id, part))));
         var changed = Painted(plain, map);
@@ -401,7 +401,7 @@ public sealed class PiecePaintWorldTests
     }
 
     [Test]
-    public async Task A_rule_on_the_wall_of_the_ground_reaches_the_whole_face_and_no_thing()
+    public async Task A_rule_on_the_wall_of_the_ground_reaches_the_whole_face_and_no_piece()
     {
         var (plain, map) = (Yarded(), Yarded(Rule("cliffs", Quartz, $$"""{"kind":"blocks","of":"ground","parts":["wall"]}""")));
         var changed = Painted(plain, map);
@@ -414,7 +414,7 @@ public sealed class PiecePaintWorldTests
     [Test]
     [Arguments("oak")]
     [Arguments("puff")]
-    public async Task A_rule_with_only_a_biome_that_names_a_thing_changes_no_block(string id)
+    public async Task A_rule_with_only_a_biome_that_names_a_piece_changes_no_block(string id)
     {
         var map = Yarded($$"""{"id":"p","biome":{"kind":"solid","id":4},"masks":[{{Of(id)}}]}""");
 

@@ -42,7 +42,7 @@ public sealed class RuleListTests
         var text = await client.GetStringAsync("/api/rules?measure=distance&format=text");
 
         await Assert.That(listed.All(rule => rule.Criterion is { Measure: MeasureName.Distance, Limits.Count: > 0 })).IsTrue();
-        await Assert.That(listed.Select(rule => rule.Name)).Contains("prop back from road").And.Contains("wall back from wool room");
+        await Assert.That(listed.Select(rule => rule.Name)).Contains("piece back from road").And.Contains("wall back from wool room");
         await Assert.That(text).Contains("at least 10 blocks to woolRoom (distance, flat line, least), complaint: wall back from wool room");
     }
 
@@ -53,13 +53,13 @@ public sealed class RuleListTests
 
         var listed = await AskAsync("?measure=distance");
         var text = await client.GetStringAsync("/api/rules?measure=distance&format=text");
-        var road = listed.Single(rule => rule.Name == "prop back from road").Statement!;
+        var road = listed.Single(rule => rule.Name == "piece back from road").Statement!;
 
-        await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["prop back from road", "prop back from road"]);
+        await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["piece back from road", "piece back from road"]);
         await Assert.That(road[0].GetProperty("masks")[0].GetProperty("within").GetInt32()).IsEqualTo(2);
         await Assert.That(road[1].TryGetProperty("masks", out _)).IsFalse();
         await Assert.That(listed.Single(rule => rule.Name == "wall back from wool room").Statement).IsNull();
-        await Assert.That(text).Contains("\"id\":\"prop off goal\",\"for\":[\"tree\"");
+        await Assert.That(text).Contains("\"id\":\"piece off goal\",\"for\":[\"tree\"");
     }
 
     [Test]

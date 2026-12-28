@@ -6,7 +6,7 @@ namespace PgmStudio.Build.Tests;
 public sealed class PaintRulePaintsTests
 {
     private const string Layout = """
-        {"dressing":{"props":[{"kind":"house","id":"mill","wings":[{"corners":[[10,4],[18,12]]}]}]},
+        {"dressing":{"pieces":[{"kind":"house","id":"mill","wings":[{"corners":[[10,4],[18,12]]}]}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"keep","type":"rectangle","operation":"enclose","min_x":0,"min_z":0,"max_x":9,"max_z":9,"height":6}],"groups":[]}}],
          "paint":[RULES]}

@@ -44,6 +44,8 @@ public static class CodeShape
         "The text of a sketch is opened by the reader.");
     public static readonly CheckRule NamesKind = new("writers-name-kind",
         "A measure names no piece kind: the criterion names the piece.");
+    public static readonly CheckRule RetiredType = new("words-retired-type",
+        "A type name holds none of the words given up for piece: thing, prop and schematic.");
     public static readonly CheckRule AnswerShape = new("words-answer",
         "A refusal, complaint or report is the one finding record of Vocabulary.");
     public static readonly CheckRule BlockNumber = new("words-block-id",

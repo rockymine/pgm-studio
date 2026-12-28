@@ -47,7 +47,7 @@ public sealed class GoalSightCriteriaTests
     }
 
     [Test]
-    public async Task A_monument_inside_a_house_is_under_a_thing_and_far_from_open_sky()
+    public async Task A_monument_inside_a_house_is_under_a_piece_and_far_from_open_sky()
     {
         var faults = Judge(housed: true);
 

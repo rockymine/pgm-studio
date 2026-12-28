@@ -8,21 +8,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>
-/// The edits a layout's geometry takes one layer, one group or one shape at a time — the drawing half of what
-/// <c>DressingEdit</c> does for the props.
-///
-/// <para>Pure, and stated over <see cref="JsonNode"/> rather than over <see cref="SketchLayout"/>, for the
-/// reason the theme writers are: a layout read into the model and written back out loses whatever
-/// the reader has no field for, and a partial edit is the worst place to lose it — the caller touched one
-/// shape and paid for every property the model does not carry. Splicing the tree touches what was addressed
-/// and copies the rest through byte for byte.</para>
-///
-/// <para>Every edit answers <see cref="GeometryEdit.Missing"/> where the id names nothing, which the routes
-/// turn into a 404, and a <see cref="Finding"/> where the edit itself is refused. The two are different
-/// answers: a stale id is the ordinary case for a client that had the document a moment ago, and a refused
-/// edit is one the caller has to change to make.</para>
-/// </summary>
+/// <summary>Edits a layout one layer, group or shape at a time.</summary>
 public static class SketchGeometryEdit
 {
     /// <summary>The two fields a shape patch may not write. <c>role</c> says a shape is a play room drawn in
@@ -412,22 +398,22 @@ public static class SketchGeometryEdit
             return null;
         }
 
-        var prop = (root["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
+        var piece = (root["dressing"]?["pieces"] as JsonArray ?? []).OfType<JsonObject>()
             .FirstOrDefault(placed => placed["id"].Word() == id);
-        if (prop is null && RuleOutline(root, id) is { } ruled)
+        if (piece is null && RuleOutline(root, id) is { } ruled)
             return Pointed(ruled) is { } drawn
                 ? Pointed(id, "paint rule", ruled, drawn, ruled["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline)
                 : GeometryEdit.Missing;
-        if (prop is null) return MaskAt(root, id, out outline);
+        if (piece is null) return MaskAt(root, id, out outline);
 
-        var kind = prop["kind"].Word();
+        var kind = piece["kind"].Word();
         if (kind is not PieceKinds.Fluid)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"prop '{id}' is a {kind ?? "prop"}, which has no outline to edit",
+                $"piece '{id}' is a {kind ?? "piece"}, which has no outline to edit",
                 Field: "kind", Subjects: [id]));
 
-        var owner = prop["outline"] as JsonObject;
-        return Pointed(id, "prop", owner, owner?["vertices"] as JsonArray, owner?["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline);
+        var owner = piece["outline"] as JsonObject;
+        return Pointed(id, "piece", owner, owner?["vertices"] as JsonArray, owner?["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline);
     }
 
     private static GeometryEdit? MaskAt(JsonObject root, string id, out EditedOutline outline)
@@ -460,7 +446,7 @@ public static class SketchGeometryEdit
     /// <summary>The layout's list whose entry an edit of the points at <paramref name="id"/> reaches, or null.</summary>
     internal static string? ListOf(JsonObject root, string id) =>
         ShapeAt(Layers(root), id) is not null ? "layers"
-        : Holds(root["dressing"]?["props"], id) ? "dressing"
+        : Holds(root["dressing"]?["pieces"], id) ? "dressing"
         : Holds(root["paint"], id) ? "paint"
         : Holds(root["modifiers"], id) ? "modifiers" : null;
 
@@ -473,11 +459,11 @@ public static class SketchGeometryEdit
         outline["type"].Word() is OutlineKinds.Polygon or OutlineKinds.Polyline ? outline["vertices"] as JsonArray : null;
 
     /// <summary>The points of the placement, paint rule or modifier at <paramref name="id"/>, or null.</summary>
-    public static JsonArray? PropPoints(string layoutJson, string id)
+    public static JsonArray? PiecePoints(string layoutJson, string id)
     {
         var root = JsonNode.Parse(layoutJson);
-        return (root?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
-            ? prop["outline"]?["vertices"] as JsonArray
+        return (root?["dressing"]?["pieces"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(piece => piece["id"].Word() == id) is { } piece
+            ? piece["outline"]?["vertices"] as JsonArray
             : RuleOutline(root, id) is { } ruled ? Pointed(ruled)
             : MaskAreas(root, id) is [{ } area] ? Pointed(area) : null;
     }

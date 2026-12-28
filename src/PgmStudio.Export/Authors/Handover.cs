@@ -18,7 +18,7 @@ public static class Handover
 
     /// <summary>The layout's members a refinement states entry by entry, and the ones it states whole.</summary>
     private static readonly string[] Registries = ["themes", "roomStyles"];
-    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things", "paint"];
+    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "pieces", "paint"];
 
     private static readonly string[] OutlineFields = ["vertices", "controls", "outline", "outline.vertices", "outline.controls"];
 
@@ -77,7 +77,7 @@ public static class Handover
         {
             var head = Head(edit.Path);
             if (head == "layers") return Layers(edit);
-            if (head == "dressing") return Prop(edit);
+            if (head == "dressing") return Piece(edit);
             if (Registries.Contains(head))
             {
                 var entry = Entry(edit.Path);
@@ -102,12 +102,12 @@ public static class Handover
             return [edit];
         }
 
-        private IEnumerable<DocumentEdit> Prop(DocumentEdit edit)
+        private IEnumerable<DocumentEdit> Piece(DocumentEdit edit)
         {
-            const string props = "dressing.props";
+            const string pieces = "dressing.pieces";
             var stated = edit with { Document = DocumentNames.Refinement };
-            if (Key(edit.Path, props) is not { } prop) return [stated];
-            return [stated, .. DrawnByHand(prop, edit.Path[$"{props}[{prop}]".Length..].TrimStart('.'))];
+            if (Key(edit.Path, pieces) is not { } piece) return [stated];
+            return [stated, .. DrawnByHand(piece, edit.Path[$"{pieces}[{piece}]".Length..].TrimStart('.'))];
         }
 
         private IEnumerable<DocumentEdit> DrawnByHand(string id, string field) =>
@@ -183,7 +183,7 @@ public static class Handover
             var layer = JsonNode.Parse(edit.Value.GetRawText())!.AsObject();
             var id = layer["id"]?.GetValue<string>();
             var added = new JsonObject { ["id"] = id, ["name"] = layer["name"]?.DeepClone(), ["base_y"] = layer["base_y"]?.DeepClone() };
-            foreach (var key in (string[])["thing", "seat"])
+            foreach (var key in (string[])["piece", "seat"])
                 if (layer[key] is { } value) added[key] = value.DeepClone();
             added["shapes"] = layer["layout"]?["shapes"]?.DeepClone() ?? new JsonArray();
             added["groups"] = layer["layout"]?["groups"]?.DeepClone() ?? new JsonArray();

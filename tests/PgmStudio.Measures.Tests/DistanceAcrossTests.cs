@@ -26,7 +26,7 @@ public sealed class DistanceAcrossTests
     }
 
     [Test]
-    public async Task What_floats_over_a_thing_or_lies_covered_under_its_foot_is_no_distance_across_from_it()
+    public async Task What_floats_over_a_piece_or_lies_covered_under_its_foot_is_no_distance_across_from_it()
     {
         var record = SpaceFixtures.Record();
         record.LayRect(1, 0, 2, 0, 40, 42, Hut);
@@ -50,7 +50,7 @@ public sealed class DistanceAcrossTests
     }
 
     [Test]
-    public async Task Two_things_touch_by_a_shared_face_and_not_by_a_corner()
+    public async Task Two_pieces_touch_by_a_shared_face_and_not_by_a_corner()
     {
         var (second, third) = (Tree with { Unit = "ash" }, Tree with { Unit = "elm" });
         var record = SpaceFixtures.Record();

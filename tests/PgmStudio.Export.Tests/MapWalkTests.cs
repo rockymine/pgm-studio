@@ -98,11 +98,11 @@ public sealed class MapWalkTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
          "groups":[]} }],
-         "dressing":{"styles":{"cut":{"kind":"recipe","label":"tree","parts":[{"name":"foot","blocks":[[0,0,0,17,0]]},
+         "dressing":{"recipes":{"cut":{"kind":"blocks","parts":[{"name":"foot","blocks":[[0,0,0,17,0]]},
              {"name":"trunk","blocks":[[0,1,0,17,0],[0,2,0,17,0]]},{"name":"crown","blocks":[[0,3,0,18,0],
               [8,3,0,18,0],[9,3,0,18,0],[10,3,0,18,0],[11,3,0,18,0],[12,3,0,18,0],[13,3,0,18,0],[14,3,0,18,0]]}]}},
-           "props":[{"kind":"house","id":"h","wings":[{"corners":[[0,-6],[10,6]]}]},
-                    {"kind":"recipe","id":"t","x":-6,"z":0,"seed":3,"style":"cut"}]}}
+           "pieces":[{"kind":"house","id":"h","wings":[{"corners":[[0,-6],[10,6]]}]},
+                    {"kind":"tree","id":"t","x":-6,"z":0,"seed":3,"recipe":"cut"}]}}
         """;
 
     [Test]
@@ -126,19 +126,19 @@ public sealed class MapWalkTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-40,"max_x":60,"max_z":40,"height":10}],
          "groups":[]} }],
-         "dressing":{"styles":{"rock":{"kind":"boulder","form":"round","size":5},"oak":{"kind":"tree","species":"oak","height":9}},
-           "props":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
-           {"kind":"boulder","id":"b","x":0,"z":31,"style":"rock","seed":3},
-           {"kind":"tree","id":"t","x":45,"z":20,"style":"oak","seed":4}]},
+         "dressing":{"recipes":{"rock":{"kind":"boulder","form":"round","size":5},"oak":{"kind":"tree","species":"oak","height":9}},
+           "pieces":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
+           {"kind":"boulder","id":"b","x":0,"z":31,"recipe":"rock","seed":3},
+           {"kind":"tree","id":"t","x":45,"z":20,"recipe":"oak","seed":4}]},
          "paint":[{"id":"s","label":"path","outline":{"type":"polyline","vertices":[[10,10],[30,10]],"radius":2},"material":{"kind":"solid","id":13}}]}
         """;
 
     [Test]
-    public async Task The_ground_props_cover_is_the_same_on_the_drawn_board_and_on_the_built_map()
+    public async Task The_ground_pieces_cover_is_the_same_on_the_drawn_board_and_on_the_built_map()
     {
         var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
         var built = WorldBuilder.Build(Dressed, intent);
-        var drawn = PropPieces.Covered(Dressed, intent.Symmetry!, PieceKinds.PlacedOnGround);
+        var drawn = PlacedPieces.Covered(Dressed, intent.Symmetry!, PieceKinds.PlacedOnGround);
 
         var laid = Subject.Columns(built.Provenance, PieceKinds.PlacedOnGround)
             .Except(Columns.Of(Subject.Columns(built.Provenance, PieceKinds.Spawn)));
@@ -151,10 +151,10 @@ public sealed class MapWalkTests
     /// <summary>A shed drawn as a layer in the corner of a plate turned half round, far from the way between the spawns.</summary>
     private const string Shed =
         """
-        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":[{"id":"shed","kind":"object"}],"layers":[
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"pieces":[{"id":"shed","kind":"object"}],"layers":[
           {"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-40,"max_x":60,"max_z":40,"height":10}],"groups":[]}},
-          {"id":"shed-base","base_y":10,"thing":"shed","layout":{"shapes":[
+          {"id":"shed-base","base_y":10,"piece":"shed","layout":{"shapes":[
             {"id":"base","type":"rectangle","operation":"add","min_x":40,"min_z":30,"max_x":50,"max_z":36,"height":4}],"groups":[]}}]}
         """;
 
@@ -167,14 +167,14 @@ public sealed class MapWalkTests
 
         await Assert.That(laid.Count).IsEqualTo(2 * 10 * 6);
         await Assert.That(laid.Any(ways.Uses)).IsFalse().Because("the shed stands off every way");
-        var covered = PropPieces.Covered(Shed, intent.Symmetry!, PieceKinds.PlacedOnGround);
+        var covered = PlacedPieces.Covered(Shed, intent.Symmetry!, PieceKinds.PlacedOnGround);
         await Assert.That(covered.Except(laid)).IsEmpty();
         await Assert.That(laid.Except(covered)).IsEmpty();
         await Assert.That(ways.Off.Intersect(laid)).IsEmpty();
     }
 
     [Test]
-    public async Task Without_a_walk_a_criterion_that_reads_one_answers_nothing_and_none_asked_of_a_placed_prop_does()
+    public async Task Without_a_walk_a_criterion_that_reads_one_answers_nothing_and_none_asked_of_a_placed_piece_does()
     {
         var intent = Intent() with
         {
@@ -197,13 +197,13 @@ public sealed class MapWalkTests
         }
         await Assert.That(silent).IsGreaterThan(0);
 
-        foreach (var prop in walked.Record.Pieces.Where(piece => PieceKinds.AtAPoint.Contains(piece.Id.Kind)))
+        foreach (var placed in walked.Record.Pieces.Where(piece => PieceKinds.AtAPoint.Contains(piece.Id.Kind)))
         {
             var asked = PgmStudio.Criteria.CriteriaCatalogue.All.Where(criterion => criterion.Subject is { Kind: SubjectKind.Piece } subject
-                && (subject.Word is not null || subject.Only is not null) && subject.Names(walked.Record, prop.Id, subject.Part)).ToList();
+                && (subject.Word is not null || subject.Only is not null) && subject.Names(walked.Record, placed.Id, subject.Part)).ToList();
             await Assert.That(asked).IsNotEmpty();
             foreach (var criterion in asked)
-                await Assert.That(Answers(PgmStudio.Criteria.Judge.Ask(unwalked, criterion, prop.Id))).IsEquivalentTo(Answers(PgmStudio.Criteria.Judge.Ask(walked, criterion, prop.Id))).Because(criterion.Name);
+                await Assert.That(Answers(PgmStudio.Criteria.Judge.Ask(unwalked, criterion, placed.Id))).IsEquivalentTo(Answers(PgmStudio.Criteria.Judge.Ask(walked, criterion, placed.Id))).Because(criterion.Name);
         }
     }
 }

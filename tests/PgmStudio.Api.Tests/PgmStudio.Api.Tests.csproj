@@ -16,7 +16,7 @@
     <ProjectReference Include="..\..\src\PgmStudio.Api\PgmStudio.Api.csproj" />
   </ItemGroup>
 
-  <!-- Linked rather than folded into tests/Directory.Build.props: it needs MySqlConnector and the
+  <!-- Linked rather than folded into tests/Directory.Build.pieces: it needs MySqlConnector and the
        migrations, which only the two database-touching test projects reference. -->
   <ItemGroup>
     <Compile Include="..\TestSchema.cs" Link="TestSchema.cs" />

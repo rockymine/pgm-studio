@@ -43,7 +43,7 @@ public sealed class DistanceTests
     }
 
     [Test]
-    public async Task A_thing_standing_on_the_ground_shares_its_foot_with_it()
+    public async Task A_piece_standing_on_the_ground_shares_its_foot_with_it()
     {
         var record = Board();
         record.LayRect(0, 0, 2, 2, 10, 12, Marker);

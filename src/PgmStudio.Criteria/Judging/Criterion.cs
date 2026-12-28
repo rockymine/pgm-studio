@@ -75,12 +75,12 @@ public sealed record Judgement(
     Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says,
     Subject? Against = null, double? Measured = null, IReadOnlyList<DocumentEdit>? Suggestions = null, IReadOnlyList<FoundCause>? Causes = null, BuildStep? Step = null)
 {
-    /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
-    public string? Prop =>
-        Criterion.Alias is not null && Subject.Piece is { } piece && (Subject.Word is PieceKinds.Path or PieceKinds.Flora || Array.IndexOf(PieceKinds.Props, Subject.Word) >= 0) ? piece.Unit : null;
+    /// <summary>The unit of the piece judged where the criterion cites an older rule, or null.</summary>
+    public string? Piece =>
+        Criterion.Alias is not null && Subject.Piece is { } piece && (Subject.Word is PieceKinds.Path or PieceKinds.Flora || Array.IndexOf(PieceKinds.Placed, Subject.Word) >= 0) ? piece.Unit : null;
 
     /// <summary>The id a finding of it names.</summary>
-    public string Named => Prop ?? Subject.ToString();
+    public string Named => Piece ?? Subject.ToString();
 
     /// <summary>The finding of a failed judgement, listing <paramref name="listed"/> blocks; a decline complains where the subject <paramref name="stands"/>.</summary>
     public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
@@ -94,7 +94,7 @@ public sealed record Judgement(
         var (places, count) = Places.Of(Where);
         var blocks = FoundBlocks.Of([.. Where], listed) is { } found ? found with { Places = places, PlaceCount = count } : null;
         return new Finding(Criterion.Alias, Sentence.Of(this, verb, blocks), verdict,
-            Field: Prop is null ? null : "dressing.props",
+            Field: Piece is null ? null : "dressing.pieces",
             Subjects: [Named], Suggestions: Suggestions is { Count: > 0 } ? Suggestions : null,
             Measured: Measured is { } value && Criterion.Limits is [var limit, ..]
                 ? new Measurement(value, limit.Low, limit.High, Criterion.Reads?.Measure, limit.Unit) : null)

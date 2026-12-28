@@ -492,16 +492,16 @@ public sealed class TerrainThemeScopeTests
     private static string Piece(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
         Symmetry = new Fold(FoldModes.Asked(mode), 0, 0),
-        DrawnPieces = [new SketchPiece { Id = "thing", Kind = PieceKinds.Object }],
+        DrawnPieces = [new SketchPiece { Id = "piece", Kind = PieceKinds.Object }],
         Layers =
         [
             new SketchLayer
             {
-                Id = "thing", BaseY = Course, Piece = "thing",
+                Id = "piece", BaseY = Course, Piece = "piece",
                 Layout = new SketchShapes
                 {
                     Shapes = [.. shapes],
-                    Groups = [new SketchGroup { Id = "thing", Mirrors = mirrors, ShapeIds = [.. shapes.Select(s => s.Id)] }],
+                    Groups = [new SketchGroup { Id = "piece", Mirrors = mirrors, ShapeIds = [.. shapes.Select(s => s.Id)] }],
                 },
             },
         ],
@@ -525,7 +525,7 @@ public sealed class TerrainThemeScopeTests
         var paint = TerrainThemeScope.PaintOf(layoutJson);
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, paint.At, images: paint.Images,
                              sampleOf: DressingScope.SymmetryOf(layoutJson).Canonical,
-                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "piece" });
         return terrain.World;
     }
 
@@ -573,7 +573,7 @@ public sealed class TerrainThemeScopeTests
     [Arguments("mirror_z")]
     [Arguments("rot_180")]
     [Arguments("rot_90")]
-    public async Task Every_image_of_a_fanned_made_thing_points_at_the_image_of_its_wall(string mode)
+    public async Task Every_image_of_a_fanned_made_piece_points_at_the_image_of_its_wall(string mode)
     {
         var world = Painted(Piece(mode, mirrors: true, Pointing()));
 
@@ -604,7 +604,7 @@ public sealed class TerrainThemeScopeTests
     /// wall it was drawn against.
     /// </summary>
     [Test]
-    public async Task A_thing_drawn_on_the_far_half_of_an_unmirrored_group_is_painted_as_drawn()
+    public async Task A_piece_drawn_on_the_far_half_of_an_unmirrored_group_is_painted_as_drawn()
     {
         const int LadderLookingSouth = 3;
         var wall = new Fold(FoldMode.Rot180).ImageCell(WallCell.X, WallCell.Z, 1);

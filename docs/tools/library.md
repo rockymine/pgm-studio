@@ -37,7 +37,7 @@ form and its paint rather than a library id. So a library edit can never rebuild
 mechanism by which it could — which is the guarantee, not an omission.
 
 **A map's source may name a row rather than copy it, and what lands is still a copy.** A refinement states
-`{"library": "dunes"}` wherever it states a material, a theme, a house form, a house paint, a prop style, a biome or a chest
+`{"library": "dunes"}` wherever it states a material, a theme, a house form, a house paint, a piece style, a biome or a chest
 loadout, and the
 studio copies the row in when the source is applied, so a library edit still never rebuilds a stored board. The
 refinement the map keeps records the row each name resolved to and a hash of what was copied, and
@@ -114,7 +114,7 @@ role a room plays on a map, an occupation or a place. A paint takes any library 
 every row a list answers carries its card, as an `<img loading="lazy">` of `GET /api/cards/{name}` rather than as
 the picture. The name is the picture's in the one store the render routes keep theirs in
 (`docs/world-scan/read-backs.md`): the SHA-256 of the drawer, the build of the studio, the sprites and the row's own
-stored document — a style's `params`, a theme, a house's form or paint, a tree's or boulder's prop, a biome field.
+stored document — a style's `params`, a theme, a house's form or paint, a tree's or boulder's piece, a biome field.
 Naming a card costs a hash, so a list draws nothing and a browser asks only for the cards it scrolls to.
 
 **A card never changes under its name, so it is answered with a year's cache** (`public, max-age=31536000,
@@ -140,7 +140,7 @@ which it is. Measured over 53 seeded styles, sprite cards came to 446 KB against
 
 **A structure is drawn with the same sprites, seen from outside.** A house, a roof, a storey, a porch, a tree and
 a boulder are volumes, so their card is a three-quarter view of the structure on its patch of ground rather than
-a cell grid: the stamped building, or the prop grown on the sample
+a cell grid: the stamped building, or the piece grown on the sample
 patch, drawn by `EyeScene` — the renderer `render/eye` uses — from an eye `StructurePicture` places by the
 volume's size (30° round from south, 28° down, the bounding sphere fitted to the frame). Both stand on one
 course of grass over dirt (`DressingPreview.GrassGround`, and the house sample's own ground), so the picture
@@ -288,7 +288,7 @@ board asks the studio it is driven against for a tree by its name — `GET /tree
 **A `copied` save without a cut is refused.** The cutter is what writes a cut and nothing else does, so a
 row claiming the form states one or is turned away with `DR-COPY` at **400** — a block list typed into a
 request, a dead-bush cluster, a log pile or a crate is not a tree cut from a world, and the library files no
-such thing as one. There is no form word for a hand-built body: a prop that is not a tree cut from a world is
+such thing as one. There is no form word for a hand-built body: a piece that is not a tree cut from a world is
 not filed here at all. A re-save carries the `cut` the recipe's `GET` answered, which is what the editor sends.
 A row filed before the cut was recorded loads, browses and places as it did and answers no `cut`, so it cannot
 be saved again as `copied` until the cutter files it again — the next start files every tree of the seed folder again with the cut recorded.
@@ -300,10 +300,10 @@ number; a copied tree has no number at all. So both kinds browse as one card eac
 builds them, and the editor's own stage draws the draft larger for the same reason: a recipe is tuned by
 watching one knob move the picture.
 
-**A pull copies the row into a map's own registry.** A copied tree is answered as a recipe labelled `tree` with its foot, its
-trunk and its crown as parts, and its placement has the kind `recipe` (`docs/tools/sketch.md`). `GET /tree-styles/{id}/json` answers the recipe as a
+**A pull copies the row into a map's own registry.** A copied tree is answered as a recipe of blocks with its foot, its
+trunk and its crown as parts, and its placement has the kind `tree` (`docs/tools/sketch.md`). `GET /tree-styles/{id}/json` answers the recipe as a
 decoration document states it, and picking a card in the Decoration phase files it under the row's name in the
-sketch's `dressing.styles` and names that key on the placement. The registry is the **document's**: the export
+sketch's `dressing.recipes` and names that key on the placement. The registry is the **document's**: the export
 reads a stored layout and has no database to resolve a row against, and a shipped map must build the same way
 next year as today — so retuning the library row changes the next pull, not a map already written. Retuning
 the *registry entry* changes every placement in that map wearing it, which is what naming a recipe is for.
@@ -428,8 +428,8 @@ and `GET /house-paints/{id}` answer the documents as a map states them: the `sty
 placed building.
 
 **A map's source names a row by what it is called.** `{"library": "dunes"}` — or `{"library": 12}` by id — stands wherever a refinement states a thing the library holds, and what it names is
-decided by where it stands. An entry of `themes` is a theme, the `style` of a room and of a house prop is a house form and
-their `paint` a house paint, an entry of `dressing.paints` a house paint, of `dressing.styles` the prop style its `kind` says, the `biome` a biome, an entry of
+decided by where it stands. An entry of `themes` is a theme, the `style` of a room and the `recipe` of a house piece are a house form and
+their `paint` a house paint, an entry of `dressing.paints` a house paint, of `dressing.recipes` the recipe its `kind` says, the `biome` a biome, an entry of
 `loadouts` a chest loadout, and anything else a material. The schema publishes a name
 as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
 
@@ -439,12 +439,12 @@ in its turn and replaces what it stands in:
 
 Example: [`refinement-themes`](../examples/material/refinement-themes.json).
 
-**A form's own fields stand beside its name.** Under `roomStyles.<part>.style` and a house prop's own `style`, the
-`{library, kind: "house", shell: {…}}` that a `dressing.styles` recipe takes refuses the source, `422` with `RQ1` naming
+**A form's own fields stand beside its name.** Under `roomStyles.<part>.style` and a house piece's own `recipe`, the
+`{library, kind: "house", shell: {…}}` that a `dressing.recipes` recipe takes refuses the source, `422` with `RQ1` naming
 the path. A paint is a list, so a name takes its whole place: a map that changes one rule copies the list.
 
-**A house prop holds a key.** The form and the paint a prop names are copied into the layout's `dressing.styles` and
-`dressing.paints`, identical copies under one key, and the prop's `style` and `paint` name them.
+**A house piece holds a key.** The form and the paint a piece names are copied into the layout's `dressing.recipes` and
+`dressing.paints`, identical copies under one key, and the piece's `recipe` and `paint` name them.
 
 **A name that names no row refuses the source**, `422` with `SR6` naming the nearest names the library holds.
 A name is compared without case, as the library keeps it one row of its kind. A theme or a biome copied this way is recorded in the layout's

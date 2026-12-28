@@ -102,8 +102,8 @@ was read at and states it as `If-Match` on every save, so where the stored board
 driving the API, a second tab — the save is refused `RQ13` at 409 rather than writing the older board back over
 the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The checks button then says so, no further save is sent until the page is reloaded, and **Download**
 stops rather than build a board that is not the one on screen. A flush with no edit behind it — entering Review,
-leaving the tool — sends nothing at all. What a layer states and the canvas has no control for, its `thing` and `seat`, is
-held as it was read and written back with the layer, and the sketch's `things` with it, so a thing an API caller
+leaving the tool — sends nothing at all. What a layer states and the canvas has no control for, its `piece` and `seat`, is
+held as it was read and written back with the layer, and the sketch's `pieces` with it, so a thing an API caller
 seated stays seated through a save from the browser.
 
 **This document is the tool**: what each phase authors, what it writes, and what refuses. The rules the
@@ -224,13 +224,13 @@ material paints the whole column. Without the flag it paints the courses the sha
 **`keepClear` says the shape is not ground to dress.** A shape drawn to *be* something — a town wall, a crop
 bed, a well's rim, a flight of stairs — is terrain by construction: nothing about its material, its layer or
 its provenance separates it from the ground beside it, so a road repaints its top course and a channel cuts it
-down to its line. Marking it makes its columns the place `kept clear`: a prop that lands there is declined as
+down to its line. Marking it makes its columns the place `kept clear`: a piece that lands there is declined as
 `DR-KEEP` naming the cell, and no plant or water is laid there. The mark is **exact, with no margin,** because
 the wall a road runs through a gate of has to keep its own columns and not a verge either side of them; it is
 the marked shape's own footprint rather than what survives the layer's set algebra, and it travels through the
 symmetry fan with its group, so a marked shape on a mirrored group keeps its images clear too.
 
-**A distance a prop keeps is a placement line.** A line names what it is asked of in `for` and holds `blocks` masks
+**A distance a piece keeps is a placement line.** A line names what it is asked of in `for` and holds `blocks` masks
 `across`: `GET /api/rules?measure=distance` gives the line of each row as `statement`, and the group `placement` of
 `GET /api/examples` states them.
 
@@ -239,13 +239,13 @@ degrees, asked at every column of the foot (`DR-STEEP`). A line of the map with 
 without masks lets the boulder stand. A boulder on a stated height is not asked.
 
 **A map states its own lines in `dressing.placement`.** A later line of one `id` counts for what it names in `for`: a
-kind, a use, the id of a prop or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
+kind, a use, the id of a piece or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
 row, a line without masks exempts (`piece held` and `piece meets by face` among them, for what floats on purpose), and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
 the match is played on cannot be replaced. `verdict` is `decline` or `complaint`, `decline` if absent: a line that only
 complains lets the thing stand and says what failed. A line without masks states no `verdict`. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
-sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
+sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a piece's
 id, a drawn thing's id or a style.
 
 **A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
@@ -266,7 +266,7 @@ leave a whole rule without one (`DR-PLACE`). A map
 states `flora` or `fluid` in `for` to ask more; the `bare verge` line of `GET /api/examples` keeps water off the walls.
 
 **Where a thing may stand is asked of those lines.** `POST /api/map/{slug}/sketch/placement?for=<word>` takes a kind,
-a style of the layout or the id of a prop, and marks every column: a dot where it may stand, else a letter for the
+a style of the layout or the id of a piece, and marks every column: a dot where it may stand, else a letter for the
 first rule that refuses it, with whether the build declines or only complains and its lines under the picture. A kind
 wins over a style or an id of the same word. A style and an id are asked with their own foot and height, so only a
 house style takes `width` and `depth`, and `rise` is read for a kind alone.
@@ -288,7 +288,7 @@ the material for the courses it adds and the ground's own wall below them. A sun
 that is filled down to the bedrock states `override`.
 
 **`material` is about paint and says nothing about walking.** The word that takes a thing out of the walks is a
-layer's `thing`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything
+layer's `piece`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything
 rests on, out of the reachability walk and out of the stacking rules. That is right for a train, a statue or a
 balloon and wrong for a stair, which is the way onto a storey and has to stay ground a player is measured
 over. The two are independent: a stair tread states a material and no thing, a train's slice states both.
@@ -881,7 +881,7 @@ which is the face the hall sees; it is a layer of its own so the floor under it 
 The flat entry plate stays the drawn layer's ground.
 
 **The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
-reaches every cell of the enclosure's layers (`Enclosure.ThingCells`): the floor, the fill, the bedrock ring, the
+reaches every cell of the enclosure's layers (`Enclosure.PieceCells`): the floor, the fill, the bedrock ring, the
 passages, the treads, the cheek walls and the faces over a lower roof, on every image, and with none stated the
 map default does. The hall's lining is that theme's rule for air beside, `wall` in most: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
@@ -975,7 +975,7 @@ column reads see a solid as the segments it makes, so they show it as they show 
 ### The symmetry of the map
 
 **A map states its symmetry once, in its intent.** `PUT /api/map/{slug}/intent/symmetry` takes `mode`, `centerX` and
-`centerZ`, and the ground, the props and every play piece are copied by it. `GET /api/map/{slug}/sketch` answers the
+`centerZ`, and the ground, the pieces and every play piece are copied by it. `GET /api/map/{slug}/sketch` answers the
 layout with a `symmetry` drawn in from the intent, and a layout sent with one is stored without it.
 `PUT /api/map/{slug}/intent` replaces the whole intent, so one sent without a `symmetry` leaves the map without one.
 
@@ -1078,9 +1078,9 @@ was drawn; only a column the override actually stands in is filled.
 already holds *stone*, and the gap between a gallery and the deck over it is air. Without that invariant the
 painter would fill the layer out of existence.
 
-**A placement names the layer it rests on.** A goal, a spawn, a room, a prop and a structure — an approach
+**A placement names the layer it rests on.** A goal, a spawn, a room, a piece and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
-board's ground, the tops of everything that is not a thing. A prop naming a layer the board has no ground on
+board's ground, the tops of everything that is not a thing. A piece naming a layer the board has no ground on
 is declined rather than seated on the top (`DR-LAYER`), and any other placement naming one takes the board's
 ground (`ST12`).
 
@@ -1103,57 +1103,57 @@ scanned world's ground belongs to: a scan's segments carry no layer at all, beca
 stacked sketch are one geometry seen twice**, differing only in provenance.
 
 In the editor, the active layer is the one being drawn on; the others ghost underneath in 2-D and stack in the
-isometric preview, and a new layer defaults to ten blocks above the highest existing one. A placed prop follows
+isometric preview, and a new layer defaults to ten blocks above the highest existing one. A placed piece follows
 the same rule in the Decoration phase: one resting on another layer is drawn dimmed, and a click reaches only the
-props of the layer being drawn on.
+pieces of the layer being drawn on.
 
-### A thing, and the word that says a layer draws one
+### A piece, and the word that says a layer draws one
 
 Everything above describes **ground**: slabs stacked into decks, galleries and terraces, each one terrain that
-a player stands on. A layer can hold something else. A ship, a balloon, a statue or a gatehouse is a **thing**:
-one thing with an id and a kind, drawn out of layers because layers are what can hold an
+a player stands on. A layer can hold something else. A ship, a balloon, a statue or a gatehouse is a **piece**:
+one piece with an id and a kind, drawn out of layers because layers are what can hold an
 arbitrary solid, shape by shape, in the same editor and by the same set algebra as the ground.
 
-**The sketch states its things once, in `things`, and a layer names the one it draws.** A thing spanning several
-layers is named by each of them, and they seat, stage and are recorded as one unit. A layer naming no thing is
+**The sketch states its pieces once, in `pieces`, and a layer names the one it draws.** A piece spanning several
+layers is named by each of them, and they seat, stage and are recorded as one unit. A layer naming no piece is
 ground.
 
 | Field | On | Takes | Says |
 |---|---|---|---|
-| `id` | a thing | any name, unique in the sketch | what the layers, the provenance and the stages call it |
-| `kind` | a thing | a `PieceKinds` word, `object` for one built by hand | what the thing is; the build record names the thing's columns by this kind and its id |
-| `name` | a thing | any text | what an author reads it as |
-| `thing` | a layer | a thing's id | that the layer is one slice of that thing |
-| `seat` | a layer | `ground` | that the floors of the layer, and of every layer of its thing, are taken from the ground beneath it rather than stated absolutely |
+| `id` | a piece | any name, unique in the sketch | what the layers, the provenance and the stages call it |
+| `kind` | a piece | a `PieceKinds` word, `object` for one built by hand | what the piece is; the build record names the piece's columns by this kind and its id |
+| `name` | a piece | any text | what an author reads it as |
+| `piece` | a layer | a piece's id | that the layer is one slice of that piece |
+| `seat` | a layer | `ground` | that the floors of the layer, and of every layer of its piece, are taken from the ground beneath it rather than stated absolutely |
 
-The document refuses a thing with no id or an id stated twice (`SK36`) and a kind outside the three (`SK37`), and
-complains of a layer naming a thing `things` does not state (`SK35`); such a layer still draws a thing, read as an
+The document refuses a piece with no id or an id stated twice (`SK36`) and a kind outside the three (`SK37`), and
+complains of a layer naming a piece `pieces` does not state (`SK35`); such a layer still draws a piece, read as an
 object.
 
-**An enclosure is a derived structure.** It is never stated in `things`: each enclosure shape is a thing of kind
+**An enclosure is a derived structure.** It is never stated in `pieces`: each enclosure shape is a piece of kind
 `structure` under its own id, and its floor, fill and bedrock ring are drawn on its parts layer,
-`enclosure <id>`. `SketchRasterizer.DrawnPieces` answers every thing of a sketch, stated or derived, with the layers
+`enclosure <id>`. `SketchRasterizer.DrawnPieces` answers every piece of a sketch, stated or derived, with the layers
 that draw it.
 
-**A thing is out of the stacking rules.** `SK10` reads two layers whose spans meet as a gap that is not in the
+**A piece is out of the stacking rules.** `SK10` reads two layers whose spans meet as a gap that is not in the
 world, and `SK11` reads a mass under open sky that nothing reaches as a way onto a deck somebody forgot to draw.
 Both are right about terrain and wrong about a sculpture: a solid form sinking into a hill has no gap to lose, and
-a raised arm, a dome on columns or an antenna is no standable ground. So a thing's layers are out of `SK10`'s pair
+a raised arm, a dome on columns or an antenna is no standable ground. So a piece's layers are out of `SK10`'s pair
 walk and out of `SK11`'s detached mass walk, and the rules stay as strict about the ground they were written for.
-The painter paints a thing's layers before the ground, so a thing is its own material in every course it spans
-and the ground under a ladder or a cactus keeps its surface. Otherwise a thing's layer rasterizes, themes and
+The painter paints a piece's layers before the ground, so a piece is its own material in every course it spans
+and the ground under a ladder or a cactus keeps its surface. Otherwise a piece's layer rasterizes, themes and
 mirrors identically.
 
 **On an island several teams spawn on, every column takes the colour of the team whose spawn is nearest.** A column
 as near to two teams stays neutral. An island one team owns tints everything on it in that team's colour
 (`TeamTerritory.DamageAt`).
 
-**A thing wears the team colour of the image that drew it where its island has no single team.** Each cell of a
-thing's layer, an enclosure's parts layer included, takes the team whose spawn the same image places. That is the
+**A piece wears the team colour of the image that drew it where its island has no single team.** Each cell of a
+piece's layer, an enclosure's parts layer included, takes the team whose spawn the same image places. That is the
 image of the mirroring group or enclosure copy that drew the cell, else the team of the spawn nearest it. On an
-island no team owns, the ground under the thing stays neutral.
+island no team owns, the ground under the piece stays neutral.
 
-**A built world records which thing laid each block.** A block of a thing's layer belongs to a piece of the thing's
+**A built world records which piece laid each block.** A block of a piece's layer belongs to a piece of the piece's
 kind and id, one image apart from the other (`WorldProvenance.ColumnsOf`). A block of an enclosure belongs to the shape
 that states it, and its part says whether it is floor, fill, surround or roof.
 
@@ -1169,34 +1169,34 @@ shape crosses the middle of the board and meets its own image, the two share the
 diagonal mirror line is its own image and keeps the direction it was given.
 
 **The turn is read from the fan, never from the fold.** What decides it is which image of a shape's orbit claimed
-the cell, so a thing the author drew a second time on the far half of a group that does not mirror is image 0
+the cell, so a piece the author drew a second time on the far half of a group that does not mirror is image 0
 there and is written exactly as drawn.
 
-**`seat` is where the house model is borrowed from.** A house prop seats on the lowest column of its own
+**`seat` is where the house model is borrowed from.** A house piece seats on the lowest column of its own
 footprint one course down, carves the terrain standing over that floor out of every footprint column, and
-declines rather than half lands. A seated layer does the same with the same three moves, over the whole thing: the
-lowest solid column under the columns the thing **rests on** decides one drop, every layer of the thing is
+declines rather than half lands. A seated layer does the same with the same three moves, over the whole piece: the
+lowest solid column under the columns the piece **rests on** decides one drop, every layer of the piece is
 shifted by it together, and the ground standing above the settled floor is cut out of the whole footprint so a
-bank the thing digs into stops at its own hull.
+bank the piece digs into stops at its own hull.
 
-**The drop is one number for the whole thing, and a seat on one of its layers is enough.** The layers naming one
-thing seat as a unit and keep the distances they were drawn at, whichever of them states the seat. A ground layer
+**The drop is one number for the whole piece, and a seat on one of its layers is enough.** The layers naming one
+piece seat as a unit and keep the distances they were drawn at, whichever of them states the seat. A ground layer
 stating a seat seats on its own.
 
 **What it rests on is the columns where a layer stating the seat starts at that layer's lowest course.** A crane
 standing on a quay with its jib over the harbour covers water it never touches, so the feet are what the seat is
 measured from. A keep whose wall states the seat stands on its wall, and a tower drawn deeper than the wall digs
-into the ground. This is the seat a placed prop takes (`SiteReadings` reads a prop's resting course).
+into the ground. This is the seat a placed piece takes (`SiteReadings` reads a piece's resting course).
 
 **A seat cuts ground only.** The cut runs over the whole footprint, so a hull driven into a bank clears the bank.
-It stops at the seat, or at the lowest block of the thing where a column starts deeper. No layer of the thing itself
-is cut, and no layer of another thing.
+It stops at the seat, or at the lowest block of the piece where a column starts deeper. No layer of the piece itself
+is cut, and no layer of another piece.
 
-**The seat measures against terrain and any other thing that states its own absolute height.** So a balloon over a
+**The seat measures against terrain and any other piece that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was
 drawn, or seats and finds the water beneath.
 
-A thing whose footprint covers no ground at all has nothing to measure against and stays at the height it was
+A piece whose footprint covers no ground at all has nothing to measure against and stays at the height it was
 drawn. The criterion `piece on ground` (`SK16`) complains about every piece that ends up on the bottom of the world with no
 ground in any of its columns.
 
@@ -1206,7 +1206,7 @@ Where that is a block higher on more than half of them, the floor is named with 
 does one on a slope with higher ground on up to half of its sides. A side two blocks higher is no step and is left out.
 
 **A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface. A
-thing's layer's bands run over `[its own floor, its own top]` instead, so a hull flying at y24 is not filled
+piece's layer's bands run over `[its own floor, its own top]` instead, so a hull flying at y24 is not filled
 down to bedrock.
 
 ### A layer's underside
@@ -1452,7 +1452,7 @@ becomes reachable without hunting for the toggle first.
 the canvas has** (`SketchLayerList`). It lists the floors highest first, each row its name and its base y, in the
 order the world stacks them: a layer moves in the list by its base, not by a drag, since that is the only order
 the build reads. The layer drawn on is lit in the accent, and picking a row makes it the one. Each row's eye shows
-or hides the layer in the 2-D drawing — its ghost outline and the props resting on it — and in the 3-D preview
+or hides the layer in the 2-D drawing — its ghost outline and the pieces resting on it — and in the 3-D preview
 alike, from one set, so taking the deck off to look under it is the same act in either; in 2-D the eye of the
 layer being drawn on is closed, since that layer's shapes are what is being edited. Only Draw offers the `+` that
 adds a layer above the highest, because that is drawing work. **In Ground a picked row opens the layer in the
@@ -1498,7 +1498,7 @@ greyed until Theme has a step of its own. The host tells the bridge the phase on
 layers — every shape and group as drawn, the play pieces Layout places and the room ground they bring — and the
 intent a piece write changes. Theme owns the finish (the registry, where each theme came from, the map default,
 the room shells, the biome and the paint rules) and each shape's `theme`. Terraform owns the modifier stack and
-each shape's `relief_scope`, which its Shapes list sets. The Decoration phase owns the props. Identity takes no undo: it
+each shape's `relief_scope`, which its Shapes list sets. The Decoration phase owns the pieces. Identity takes no undo: it
 holds words and simple choices, the symmetry among them, so a setup edit is no step and no step restores the
 setup. Review and History edit nothing in the layout and keep no stack.
 
@@ -2061,7 +2061,7 @@ Example: [`snow`](../examples/look/snow.json).
 height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
 or above, so the stack answers only the cells that hold water at its end (`SketchRasterizer.WaterOf`), cached with the columns so a read of the water and of the ground
 cannot disagree. Each cell answers its surface and the id of the modifier whose water it is (`WetColumn`). The world
-build hands that map to the decoration pass, which fills it before any prop is placed and
+build hands that map to the decoration pass, which fills it before any piece is placed and
 through the routine a `basin` fluid uses (*Decoration*): each wet column takes water from its ground top up to the
 block under its surface, writing only into air. Water is therefore part of the world every read sees — `sketch/columns`, `column`,
 `transect`, the export and the walk's swim set — and a later River over the same columns replaces the water, and
@@ -2080,7 +2080,7 @@ water does, and a paint rule that would lay grass under either lays that first b
 terrain on, the board's edge or a hole in it — pours a column of flowing water (id 8, data 8) into the cell past
 it, from the block under its surface down through air to the lowest floor of the ground the board built, and stops
 on whatever stands in its way. A River drawn out to the edge therefore ends in a fall rather than a wall of
-still water. Only the stack's water does this; a placed `basin` or channel prop meets the void as a
+still water. Only the stack's water does this; a placed `basin` or channel piece meets the void as a
 wall, and the falling columns are in the void, so no read-back counts them as the water's cells.
 
 **Water that touches is one body, and the stack settles it before it answers.** A body is one modifier's water at
@@ -2186,7 +2186,7 @@ that state theirs.
 `round`, or `tapered`, which is 0.35 of the width at both ends and all of it in the middle. A line wanders by `POST
 …/sketch/shapes/{id}/bend`, which takes the id of the rule.
 
-**`"label": "path"` makes the painted ground a path.** The path checks judge it, props keep three blocks off it, a building may end it but
+**`"label": "path"` makes the painted ground a path.** The path checks judge it, pieces keep three blocks off it, a building may end it but
 not stand across it, and snow and plants stay off its whole width. The read `path` walks its line, and the checks along a line are silent
 for a path drawn as a polygon. A path owns no block: its blocks are the ones it coloured and no later piece took.
 
@@ -2249,7 +2249,7 @@ though with a `side` the word `house` counts it. `parts` takes the
 words of the build record: `foot`, `trunk` and `crown` of a tree, `foot`, `bed` and `rock` of a boulder, `lobe` of a
 cloud, and what a recipe states. The lowest course of a tree or a boulder is its `foot`, so a whole trunk is `foot` and `trunk`. A `height` mask of such a rule is the height in the world.
 
-Example: [`paint-on-things`](../examples/sketch/paint-on-things.json).
+Example: [`paint-on-pieces`](../examples/sketch/paint-on-pieces.json).
 
 **A rule that names a placed thing is laid after everything stands, and so is every rule below it.** A `label` of `path`
 has to stand above the first such rule. Whole blocks take the material, and every other block keeps its kind and the way it lies. A stair or a slab takes the
@@ -2315,7 +2315,7 @@ library, where they are picked like any other (`docs/tools/library.md`, *The see
 
 **The map's biome sits with the default theme**, because it is the same kind of statement: what every column
 falls back to. A biome places no block — it is the byte a client reads to tint grass, leaves and water — so it
-is neither a prop nor a per-shape choice, and what the phase offers is a **select over the biome library**.
+is neither a piece nor a per-shape choice, and what the phase offers is a **select over the biome library**.
 The kinds, the scale and the theme are the library editor's; picking one here copies its field onto the
 board and records the row it came from (`biome`, `biomeSource`), so editing the library afterwards retints
 nothing. The select resolves what is held by that note first and by the field's own content after it, so a
@@ -2367,32 +2367,32 @@ block stands on takes no rule that states a `depth`.
 **A pattern counts within the blocks its rule keeps.** The height of a wall counts from its own lowest course. In a
 rule with a `depth` mask, a material's own depth counts from the top of the ground. In any other rule it counts from
 the highest course that no such rule lays. The theme a cell paints with is its shape's own, else
-the map default, and a stamped structure is never painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
+the map default, and a stamped structure is never painted. A room shell and the Decoration phase's building piece are both stamped from the library's house forms and paints
 (`docs/tools/library.md`).
 
 ### Decoration
 
 One step, because decoration has nothing to define up front: every part of it is a thing put somewhere. The
 sidebar is the list of what is placed, and the inspector edits either the selection or — with nothing selected
-— the settings the next prop of that kind will start from.
+— the settings the next piece of that kind will start from.
 
-**The *Placed props* list is grouped by kind, and a row says what its prop is.** Each kind sits under a heading that
+**The *Placed pieces* list is grouped by kind, and a row says what its piece is.** Each kind sits under a heading that
 counts it — *Paths and paint*, *Channels*, *Buildings*, *Trees*, *Boulders*, *Ground cover*, *Chests*, *Clouds*, in that
 order — with the total beside the section's title, and a heading folds its rows away. Inside a heading the rows
 keep the order they were placed in. A generated tree reads as its species and height (*Spruce · 17*), a hand-built
 one as the library name it was pulled under and the courses it stands, a boulder as its form and size (*Round
 boulder · 3*), a cloud as its form and base course (*Heap cloud · y96*), a painted line as its name and its width, and a building as its shell;
 the tag beside a marker is its position, beside a line its length, beside a building its footprint
-(`SketchDressingList`, naming each kind from `PropKindNames`). A prop picked on the canvas opens its heading and
-scrolls its row into view, and a row under the pointer or the keyboard's focus rings its prop on the board in the
-accent colour (`hoverProp`); Tab reaches the rows and Enter picks one.
+(`SketchDressingList`, naming each kind from `PieceKindNames`). A piece picked on the canvas opens its heading and
+scrolls its row into view, and a row under the pointer or the keyboard's focus rings its piece on the board in the
+accent colour (`hoverPiece`); Tab reaches the rows and Enter picks one.
 
 **The inspector's header says which of the two it is editing, and stays in view.** It is pinned above the
 pickers as they scroll. With a tool in hand it is banded in the accent colour and says how the board places what
 it shows — a click for a tree, a boulder or a chest, a drag along the map for a painted path or a channel, a ring for
 ground cover, a rectangle for a building's footprint — and that holding Shift places several; a building in hand
-asks for no picture and raises no refusal until its rectangle is down. With a placed prop selected it says a change
-applies to that prop and carries to the next one of its kind placed — `updateSelected` keeps the patch as the
+asks for no picture and raises no refusal until its rectangle is down. With a placed piece selected it says a change
+applies to that piece and carries to the next one of its kind placed — `updateSelected` keeps the patch as the
 kind's starting values, the storey aside.
 
 **Decoration is authored, not sprinkled, and that is the whole design.** A tree is cover and a boulder is a
@@ -2403,12 +2403,12 @@ nobody places nine hundred of them by hand — but the area itself was drawn.
 
 **One piece of ground answers back.** A monument and a core keep the ground they cover, grown by four
 blocks, clear of anything that hides them (`OB19`). Grass may grow across it and under a floating monument. A rule for tall
-plants keeps off by a mask of its own, `of: goal`, `side: across`, `within: 4`, `not: true`. Every prop is then fanned across
-the symmetry orbit, so one half of a map is dressed and both halves match. Each carries a `seed`, so two props
-of the same kind and knobs differ from each other while any one prop re-exports identically.
+plants keeps off by a mask of its own, `of: goal`, `side: across`, `within: 4`, `not: true`. Every piece is then fanned across
+the symmetry orbit, so one half of a map is dressed and both halves match. Each carries a `seed`, so two pieces
+of the same kind and knobs differ from each other while any one piece re-exports identically.
 
 The decoration pass this phase feeds runs last over the built world, after the painter, and raises the `DR*`
-rules `GET /api/rules?family=DR` serves. The building prop stamps a house from the library's forms and paints, which
+rules `GET /api/rules?family=DR` serves. The building piece stamps a house from the library's forms and paints, which
 is why what it can be made of runs past what this phase can state.
 
 Seven things can be placed, in three placement geometries.
@@ -2434,7 +2434,7 @@ middle, which the press that adds it then drags; a painted line and a fluid chan
 from its last point back to its first, where a ground cover and a fluid `pool` or `basin` are rings, drawn closed,
 and do. A press on a grip that does not move
 picks that point, and `Delete` takes it out while a ring keeps three and a route two; with no point picked,
-`Delete` removes the prop.
+`Delete` removes the piece.
 
 **A building grows a wing the way an outline grows a point.** A picked building shows the outline editor's round
 insert marker at the middle of the free wall nearest the pointer — a run of wall no other wing stands against, at
@@ -2452,7 +2452,7 @@ repository holds examples.
 
 **Each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
 protected ground of a room without a building, a monument, a core, a control point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
-named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
+named `door` of a stated recipe on a piece of kind `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.
 
@@ -2474,7 +2474,7 @@ ends it at the bank. In both cases the complaint `road stays dry` names the wate
 state a bridge over it as a stated recipe with the label `bridge`, with its piers in the water if it has any. The complaint goes
 once the bridge stands there, and a road below the water's surface is named as well as one level with it.
 
-**Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
+**Fluid** is the one piece that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says how it is
 drawn, and its `outline` where it lies. A `channel` runs along a `polyline`, whose `radius` is half its width. A `pool` fills the area
 of its outline, and `shallows` is how far in from the shore the bed reaches its full depth. A `basin` lies in an area too and cuts nothing: every column
@@ -2484,7 +2484,7 @@ states its `level`, and one that does not is refused `DR-DOC`. It fills round wh
 so a ship moored in a harbour floats rather than sitting in a dry hole. Absent a `level` the line is
 derived — a pool's the lowest surface it crosses, a channel's the reaches a River's water holds
 (`Reaches.Floors`), flowing from its first point to its last, never climbing and never standing over the lowest
-surface beside it, one line the whole way where the symmetry runs the channel back onto itself — and the prop
+surface beside it, one line the whole way where the symmetry runs the channel back onto itself — and the piece
 only ever carves existing terrain: the cut
 stops at the surface it crosses and never fills what was already air. **`level` states the world Y instead**,
 and then the fill reaches it whatever the column beneath is doing, which is what fills a basin dug out in the
@@ -2499,7 +2499,7 @@ In a pool or a basin the share counts from the middle, which is as far from the 
 by 20 with a share of 0.2 moves its shore about 2 blocks on every side. The bed follows the moved shore and is one block deep there.
 
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
-`style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
+`recipe` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
 a tree's card pulls the library row in under a key read off its name (`docs/tools/library.md`), and moving a
 generated tree's **Height** or a boulder's **Shape**, **Size**, **Width**, **Height**, **Rough edge** or **Stone** pulls the tuned recipe and
 names it on the placement. A pull of a recipe the registry already holds answers that key, so forty oaks of one
@@ -2547,26 +2547,26 @@ its orbit instead of sampling whatever the world pattern says where each image h
 the id `cover-1` or the next free number. The rule's own inspector changes the plants, the ground they grow on and how
 much of it they take, as for any other rule.
 
-**The inspector draws no picture of the prop.** Every kind is picked from cards that are pictures of the thing
+**The inspector draws no picture of the piece.** Every kind is picked from cards that are pictures of the thing
 itself — a tree's, a boulder's form, a channel's form, a building's shell —
 so the inspector shows the card in use instead: a tree's picker opens on an *In use* card, or an empty *No tree
-picked* one. The inspector still asks `POST /preview` about the prop as it changes — one request in flight, the
+picked* one. The inspector still asks `POST /preview` about the piece as it changes — one request in flight, the
 newest asked when it lands — because its answer carries the refusal the build would raise.
 
 **A slider moves its readout and waits to move the board.** While a knob is dragged its readout follows it, and the
 canvas takes the value once, on release, as one patch. A push re-renders the whole tool and marks the board
 for saving, which is why it waits for the release rather than following every step.
 
-The pickers show **your** prop rather than a stock one. `GET /terrain/boulder-forms?rock=…` draws the rock shapes in the author's
+The pickers show **your** piece rather than a stock one. `GET /terrain/boulder-forms?rock=…` draws the rock shapes in the author's
 stone, so the question answered is
 "what would mine look like", not "what does the catalogue contain". A tree and a boulder are picked from their
 library instead, each row drawn through the pass that builds it; a boulder's four shapes are labelled with
 the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and Cairn. A
 channel's **Bed** and a boulder's **Stone** are each picked as a single block or a library pattern and copied
-onto the prop; a material that is neither
+onto the piece; a material that is neither
 reads as **Custom**. **Seed** is offered only on the kinds that read one: a hand-built tree, a chest and a
 building build the same whatever it is. `POST /preview` builds one
-on flat grass, so a placed prop is drawn there whatever storey it names, and a building whose wings make no building
+on flat grass, so a placed piece is drawn there whatever storey it names, and a building whose wings make no building
 answers the `HP*` findings the build acts on rather than a picture.
 
 Two reaches are bounded rather than free, and it is load-bearing: a tree's height is held to 5–40 and a
@@ -2576,7 +2576,7 @@ return.
 
 The two clicked kinds are **markers**, and a marker seats on the ground: it can only be dropped where there is
 terrain, and dragging one across the void simply does not follow, so it stays on the last real cell it was
-over. The cursor shows in advance whether a spot will take it. A **building** is the only prop placed as a
+over. The cursor shows in advance whether a spot will take it. A **building** is the only piece placed as a
 rectangle, because a stamper takes a box: it must be at least three by three to hold two walls and an inside,
 and no larger than 192 blocks of footprint, and a drag outside that range places nothing. A side under 5 blocks is
 complained of (`HP2`).
@@ -2591,7 +2591,7 @@ what they are. Every wing wears its own grips, so a joined building is reshaped 
 inspector's Wings row does the same thing for an author who would rather press a button.
 
 **A building is not dragged onto another building's ground.** A plan states its ground once, so the drag stops
-against a standing building the way a marker's stops at the void, leaving the prop on the last legal cell. It
+against a standing building the way a marker's stops at the void, leaving the piece on the last legal cell. It
 is the necessary half of what `DR-CLAIM` asks at export, applied in the pointer because a drag cannot wait for
 an answer; the server stays the authority, and claims what it stamps grown a block outward, which is wider.
 
@@ -2599,15 +2599,15 @@ an answer; the server stays the authority, and claims what it stamps grown a blo
 `mod+g` gesture refuses only the two cases no reading is needed for — two buildings standing on the same
 ground, and two that do not touch at all, since a building is one shell under one roof and a corner is not an
 edge to build a joint on — and every
-other verdict comes back from `POST /api/preview`, which answers `HP1`–`HP4` for the prop's own
+other verdict comes back from `POST /api/preview`, which answers `HP1`–`HP4` for the piece's own
 shape and `HJ1`–`HJ4` for how its wings meet. The inspector shows the findings as an open row of rules, each
 with its own sentence, so an author who joins two ranges lying side by side is told they meet in a gutter and
 to turn one across the other. A join is
 one undo step, so an unwanted one is taken back with `mod+z` or by pressing the chord again.
 
-**A building prop states one or more touching rectangles, and what each one is.** Its `wings` field is a list
+**A building piece states one or more touching rectangles, and what each one is.** Its `wings` field is a list
 of entries — `corners`, the two opposite corners a drag always stored, and an optional `spec` holding
-everything the wing states about itself — and `HouseProp.Plan()` composes them into a `BuildingPlan`
+everything the wing states about itself — and `HousePiece.Plan()` composes them into a `BuildingPlan`
 (`src/PgmStudio.Build/Recipes/Houses/BuildingPlan.cs`) — **one or more touching rectangles**, the same shape `HouseStamper`
 has always taken. An L, a T or a U is therefore one house under one style rather than two standing beside each
 other: the outline is walked as a single landmass, so an L answers six runs of wall and a T eight, a wall ends
@@ -2630,7 +2630,7 @@ its region; `HeightCriteria` holds a door, a porch and a goal's height, and `Roo
 `StatedCheck` asks all three lists of the rectangles a document states. `PlayCriteria` holds the criteria on control
 points, score boxes, water lanes, build zones and floors raised in a hall, and each check that states those rectangles
 asks them.
-`HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
+`HousePiece.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
 longer range — each a complaint beside a building that is raised.
 
 **A building's roof is the union of its wings' roofs, and only the highest surface over a cell is written.** Each
@@ -2666,7 +2666,7 @@ anything else to say, and why a stored document whose wings are bare corner pair
 | `ridge` | `alongX` or `alongZ`, where the wing's own proportions should not decide |
 | `projects` | whether the wing carries its roof across the hall instead of marching into it |
 
-Example: [`house-prop`](../examples/recipe/house-prop.json).
+Example: [`house-piece`](../examples/recipe/house-piece.json).
 
 Three things follow from the junction being one building rather than two roofs in one place (`G179`–`G181`).
 The loft over it is **one space**: the side of a wing standing against a neighbour is a doorway rather than an
@@ -2677,7 +2677,7 @@ which keeps a gable end reading as a roof hanging past its wall instead of a fil
 building's**: a verge is the outer edge of the roof plan as a whole, never the edge of whichever rectangle
 happened to lay the block.
 
-**The overlap rule tells two buildings colliding from one building's own wings meeting.** Two props whose
+**The overlap rule tells two buildings colliding from one building's own wings meeting.** Two pieces whose
 plans share a cell are still refused — the second is dropped rather than raised through the first's walls — but
 a plan's own wings never reach that test against each other, since the whole plan is composed and checked as
 one `BuildingPlan` before anything is placed. A second wing is drawn as a building of its own and joined to the
@@ -2689,20 +2689,20 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 
 Example: [`dressing-one-of-each`](../examples/recipe/dressing-one-of-each.json).
 
-The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced prop carries
+The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced piece carries
 `points` for a channel's line or an `outline` for a pool or a basin — and a building carries its
 wings, each the two opposite corners of a rectangle.
 
-**What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry
-a `style` key into the document's own `styles` registry, and the registry states each recipe once — a board
+**What a piece is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry
+a `recipe` key into the document's own `recipes` registry, and the registry states each recipe once — a board
 carrying hundreds of trees over a few dozen recipes stores the recipes and not the repetition, and changing one
 changes every placement wearing it. A recipe names its kind the way a placement does, so one registry holds all
 four; the key is read off the recipe (`oak-10`, `tree-716`, `object-40`, `outcrop-6`), so it says what
 it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. The key of
 a stated recipe is its label and its number of blocks.
 
-**A stated recipe is a list of parts under a label.** A style of kind `recipe` is an object the document describes
-block by block, and a placement of kind `recipe` stands it on the board, one piece of the build record per symmetry image.
+**A stated recipe is a list of parts.** A recipe of kind `blocks` is described block by block, and a placement of kind
+`object`, `tree`, `boulder`, `house` or `bridge` naming it stands it on the board, one piece of the build record per symmetry image.
 
 | Field | Takes | Says |
 |---|---|---|
@@ -2716,14 +2716,14 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
 
-**A recipe labelled `house` can stand for the house of a room.** Its placement states `room`, the id of a spawn or a wool.
+**A piece of kind `house` built of blocks can stand for the house of a room.** Its placement states `room`, the id of a spawn or a wool.
 The room itself states `house.style` null, so the studio builds none of its own. The object's piece has the room's house as its parent in the
 build record, and every image of the object belongs to the image of the room it stands in.
 
 - **What is asked of it.** The house criteria read the object, the pad and the room as one house, and a road may end at its walls.
   A criterion that needs a named door or wings, such as *door off wall*, has nothing to read in it.
 - **Where it may stand.** It may stand on its own room's ground. Every other room, goal and way to a door keeps it off as it
-  does any prop.
+  does any piece.
 - **What the room still places.** The pad, the marker, the chests, the iron, the redstone line and the wool monuments with their signs keep
   their blocks, and the object yields to them. The seats inside a house count from the footprint the room states in `house.wings`,
   so state the object's own rectangle there, or state the cells in `house.chests` and `house.monuments`.
@@ -2738,8 +2738,8 @@ so a deck needs piers as long as the fluid is deep, or a placement with a height
 a house and a chest are declined there.
 
 The document is refused (`DR-DOC`) for a label outside the four, a part with no name or no blocks, two parts of one name
-and two rows for one block. A leaf block stands without decaying. A copied tree is a recipe labelled `tree` with the parts
-`foot`, `trunk` and `crown`; a tree of kind `tree` is always grown from its species, and one stating a block list is refused.
+and two rows for one block. A leaf block stands without decaying. A copied tree is a recipe of blocks, placed as a `tree`, with the parts
+`foot`, `trunk` and `crown`; a recipe of kind `tree` is always grown from its species, and one stating a block list is refused.
 
 A key naming no recipe is a **refusal**, not a fallback: a tree built as a stock oak because its recipe went
 missing is a map that differs from the one the author drew, and nothing downstream could tell. A document
@@ -2772,7 +2772,7 @@ north before its turn. The inspector offers the four turns as chips.
 ground, or `{"at": y}`, an absolute course. A chest at a course stands exactly there on whatever holds it up, and a
 cloud states the course its base floats at. A stated recipe takes either: `over` counts from
 the lowest ground under its lowest course. At a course nothing under it is asked, and it keeps clear of rooms and of what is
-kept free as any prop does. A thing raised off the ground, at a course or over it, looks 3 courses below its bottom, so a roof or a tree
+kept free as any piece does. A thing raised off the ground, at a course or over it, looks 3 courses below its bottom, so a roof or a tree
 deeper down keeps it no distance. A height difference other than 0 on anything else, a grown tree or boulder at a course, and a
 cloud with no course each refuse the document (`DR-DOC`).
 
@@ -2781,11 +2781,11 @@ for it, on its own side only, and the first line names the ids of the record tha
 own image is whole: what the image laid is where it stands.
 
 **A clipped tree names every block it did not land.** A body is written wherever it meets air, so
-a block meeting terrain, a boulder or another prop is skipped. The decoration reports each skipped block with its
-prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
-`GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
+a block meeting terrain, a boulder or another piece is skipped. The decoration reports each skipped block with its
+piece, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
+`GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the piece's footing, or half its blocks
 or more inside something standing, is a `DR-CUT` report. A building, a boulder and an object are stated whole: the
-criteria *prop stands whole* and *object stands whole* report each block the finished map lacks of them.
+criteria *piece stands whole* and *object stands whole* report each block the finished map lacks of them.
 
 **An object reports its first lost block and names who holds it.** *object stands whole* is a complaint, and it also
 counts a block another piece holds where both state the same block. The observer's platform does not count. A line with
@@ -2808,60 +2808,60 @@ other pieces (`tree keeps its crown`). The foot may stand in the ground.
 core or control point states `markerHeight` to hang its marker elsewhere: `{"over": n}` over the ground under it or `{"at": y}`
 at a course, as a goal's `height` is stated. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
-the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. The
+the top-down picture reads the column under them, and the walk takes their blocks as a piece's and never as ground. The
 criteria `cloud over ceiling` and `marker over ceiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.
 
-**On a stacked board a prop says which storey it rests on.** Every entry takes an optional `layer` — the id of
+**On a stacked board a piece says which storey it rests on.** Every entry takes an optional `layer` — the id of
 the layer whose surface it sits on, as the tree above states it. Naming none takes the board's **ground** —
-the tops of everything that is not a thing, which is where a flat board's props all are and where
+the tops of everything that is not a thing, which is where a flat board's pieces all are and where
 everything authored before the stack landed stays. It is the ground and not the highest thing standing,
 because a thing is not a storey to rest on: a cloud or a balloon over a cell would otherwise be that
 cell's answer, and the goal beneath one was stamped eighty-three blocks up on it.
 `BuildSite.GroundFor` answers that layer's own surfaces, and it is the same storey reading
-`BuiltTerrain.SurfaceFor` gives a stamped thing, so a prop and a monument on one floor cannot disagree about
+`BuiltTerrain.SurfaceFor` gives a stamped thing, so a piece and a monument on one floor cannot disagree about
 where that floor is. Naming a layer the board has no ground at is **declined** (`DR-LAYER`) rather than seated
 on the top, because the top is exactly the storey the author was saying they did not mean.
 
-**A thing stands on ground that is still there.** The row *prop over ground* asks the record, column by column under the
+**A thing stands on ground that is still there.** The row *piece over ground* asks the record, column by column under the
 foot, whether the highest block of the drawn ground is still there. A cave or a shaft that took it leaves no ground, the
 thing's own digging aside, and water laid in the place keeps the column. A thing with a height stated `at` a course is
 not asked; one stated `over` the ground is.
 
-**In the Decoration phase a prop takes the layer being drawn on, and the inspector moves it.** A placement
-records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a prop that already
-names one keeps it. With a prop selected on a board of more than one layer, the inspector's **Layer** field offers
-the list's own layers and writes the pick as `layer` through the same `updateProp` patch every other knob takes. Unlike
-the other knobs it is not carried into the next placement's starting values, because the next prop takes the
-active layer. The field offers every layer and filters none: one with no ground under the prop is declined
+**In the Decoration phase a piece takes the layer being drawn on, and the inspector moves it.** A placement
+records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a piece that already
+names one keeps it. With a piece selected on a board of more than one layer, the inspector's **Layer** field offers
+the list's own layers and writes the pick as `layer` through the same `updatePiece` patch every other knob takes. Unlike
+the other knobs it is not carried into the next placement's starting values, because the next piece takes the
+active layer. The field offers every layer and filters none: one with no ground under the piece is declined
 `DR-LAYER` by the pass, which is what `POST …/sketch/dressing` and the export's complaints report.
 
-**A prop on another layer is drawn dimmed.** `dressing-render.js` draws a prop whose `layer` is not the active
+**A piece on another layer is drawn dimmed.** `dressing-render.js` draws a piece whose `layer` is not the active
 one at `OFF_LAYER_ALPHA` of its strength, fill, outline and route alike, so a gallery-floor tree and the roof
 tree over it read as two floors. Like another layer's shapes it is context rather than a target: a click on
-the canvas picks only props on the active layer, and the placed-props list still reaches any of them. A prop
-naming no layer, and every prop of a board with no active layer, draws at full strength.
+the canvas picks only pieces on the active layer, and the placed-pieces list still reaches any of them. A piece
+naming no layer, and every piece of a board with no active layer, draws at full strength.
 
 **Every word above is written in camelCase, and that is the canonical form** — what `POST .../sketch/finish`
 and the export always write back, and the form every example in `docs/examples` is in. The reader is more
-forgiving than the writer: a prop's own enum fields (`style`, `form`) are matched case-insensitively, so
-`"Worn"` or `"WORN"` reads the same as `"worn"`, and `kind` — the discriminator that says which prop or which
+forgiving than the writer: a piece's own enum fields (`style`, `form`) are matched case-insensitively, so
+`"Worn"` or `"WORN"` reads the same as `"worn"`, and `kind` — the discriminator that says which piece or which
 material an object is — no longer has to be an object's first key (`DR-DOC`). What `kind` cannot be is a word the
 reader does not know: `"boulderr"` or a missing `kind` both refuse the document by name rather than being
 silently misread — in a placement and in a recipe alike, down to a material inside a house recipe's shell, whose
 refusal names the recipe and the field (`shell.storeys[1].deck`). A document that fails to parse anywhere — one bad field, one unrecognized `kind` — refuses
-the whole export rather than exporting with fewer props than it was asked for. The refusal fires at export,
+the whole export rather than exporting with fewer pieces than it was asked for. The refusal fires at export,
 not while the sketch is merely saved.
 
-**A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
+**A buried cell takes the ground's own blocks and nothing built.** A piece's cell under the surface writes over
 what the ground laid, never over a course a stamp stage set or a thing's layer's run
-(`BuildSite.Held`), and *prop stands whole* names the blocks it could not write. A rock bedded in the cover over an
+(`BuildSite.Held`), and *piece stands whole* names the blocks it could not write. A rock bedded in the cover over an
 enclosure's roof therefore leaves the slab bedrock.
 
 **A door's kept-clear lane starts at the first column outside the wall** and spans exactly the face's own
 columns, so the column directly in front of the door is in it. A room's frame holds its far edge out, so on a
 `+x` or `+z` face that first column is the frame's `MaxX` or `MaxZ` itself.
 
-Decoration does not repaint the Blocks overlay, which shows the painter's surface colours — a prop adds blocks
+Decoration does not repaint the Blocks overlay, which shows the painter's surface colours — a piece adds blocks
 *above* the surface. Its **Next** leads on to Review, where what was placed is seen standing.
 
 ### Review
@@ -2907,7 +2907,7 @@ from its front, and the view from it — the spawn as the map's `<spawn>` states
 player's height up, facing its `yaw` and level, since the studio writes no `pitch` and PGM's is then 0; every
 wool room, monument, core and control point; the first four buildings
 the decoration placed; and the first two boulders. Spawns and goals are shown for every team, since each is
-a different team's first sight of the board; a prop is shown once, at the first image of its orbit.
+a different team's first sight of the board; a piece is shown once, at the first image of its orbit.
 
 **A building is framed from its footprint rather than by the eye.** The eye finds its own place for a small
 thing — a boulder — but what it reads as a thing's ground and top is the columns around it, and inside a
@@ -3130,7 +3130,7 @@ change to the board's documents newest first — its number, what its writer sai
 wrote, and when; hovering a row says who wrote it and with which token. The phase opens on the latest change,
 and picking one draws what it did over the board with the canvas as a selection surface and Shapes on: a shape
 added in green, taken away in red, reshaped in amber with its old outline dashed beside the new one, and changed
-in any other field — a theme, a floor — in blue; a prop placed, removed or moved, a hollow dot where it stood and
+in any other field — a theme, a floor — in blue; a piece placed, removed or moved, a hollow dot where it stood and
 a filled one where it stands; and the runs of columns whose ground, surface block or structure the build moved,
 boxed in the colours `docs/world-scan/read-backs.md` names.
 
@@ -3139,7 +3139,7 @@ linked to the commit and folder where the writer stated an origin, and the earli
 was a source that named some; then a legend naming the four shape colours, and every edit it made to the four
 documents, one a line, the thing it is about beside the change in words; then how many columns it moved of
 each kind, and the steps of the build that laid what moved, most columns first: a modifier, a shape, an enclosure's
-part, the paint, the props. The edits come first and the columns when both boards are built, which on a large board is seconds.
+part, the paint, the pieces. The edits come first and the columns when both boards are built, which on a large board is seconds.
 For a caller who may read notes, the threads with a message written in the span are listed under it — the
 replies a change answered with, and the notes written on its board — and each opens its thread in Review's Notes.
 Leaving History and coming back draws the span it showed again.
@@ -3168,15 +3168,15 @@ and put back. The `PUT` replaces the blob, so a document that omits `themes` del
 
 `POST /api/preview` takes the body of `PUT /map/{slug}/sketch` and stores nothing. It answers one PNG: the four
 corners, above with north up, and below, which draws the things alone. A body without layers stands on flat grass,
-four blocks thick and 8 blocks past the props, and a prop's `height` and `layer` are not read there. A body with
+four blocks thick and 8 blocks past the pieces, and a piece's `height` and `layer` are not read there. A body with
 layers is built as it is and framed whole.
 
 `yaw`, `pitch`, `look`, `from`, `eye` and `cut` draw one large picture in the words of `render/eye`.
 `picture=isometric` draws the four corners as isometrics, which is also what a studio without block textures draws.
-`format=text` answers the size of each prop, its lowest and highest block, its count of blocks and every complaint.
+`format=text` answers the size of each piece, its lowest and highest block, its count of blocks and every complaint.
 Where nothing stands the answer is 422 with what the build declined.
 
-A recipe is named from the document's `dressing.styles`: a prop that states one inline is refused.
+A recipe is named from the document's `dressing.recipes`: a piece that states one inline is refused.
 
 ### Answering the notes an author left
 

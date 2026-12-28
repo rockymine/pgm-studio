@@ -22,7 +22,7 @@ public sealed record LibraryResolved(
 
 /// <summary>A refinement's library names, each resolved at apply into a copy of the row its position names, kept with that row and a hash.</summary>
 public sealed partial class LibraryNames(
-    ThemeStore styles, HouseStore houses, PropStyleStore props,
+    ThemeStore styles, HouseStore houses, RecipeStore pieces,
     LoadoutStore loadouts)
 {
     public const string Material = "material", Theme = "theme", HouseForm = "house form", HousePaint = "house paint", Tree = "tree",
@@ -100,15 +100,15 @@ public sealed partial class LibraryNames(
     private static void Filed(JsonObject dressing, IReadOnlySet<string> copied)
     {
         var filing = new DressingJson.Filing(dressing);
-        List<(int At, JsonObject Prop)> houses = [.. (dressing["props"] as JsonArray ?? []).Index()
-            .Where(prop => prop.Item is JsonObject house && house["kind"].Word() == PieceKinds.House)
-            .Select(prop => (prop.Index, prop.Item!.AsObject()))];
+        List<(int At, JsonObject Piece)> houses = [.. (dressing["pieces"] as JsonArray ?? []).Index()
+            .Where(piece => piece.Item is JsonObject house && house["kind"].Word() == PieceKinds.House)
+            .Select(piece => (piece.Index, piece.Item!.AsObject()))];
         foreach (var (at, house) in houses)
-            if (copied.Contains($"dressing.props[{at}].style") && house["style"] is JsonObject shell)
-                house["style"] = filing.Form(shell);
+            if (copied.Contains($"dressing.pieces[{at}].recipe") && house["recipe"] is JsonObject shell)
+                house["recipe"] = filing.Form(shell);
         foreach (var (at, house) in houses)
-            if (copied.Contains($"dressing.props[{at}].paint") && house["paint"] is JsonArray rules)
-                house["paint"] = filing.Paint(rules, house["style"].Word());
+            if (copied.Contains($"dressing.pieces[{at}].paint") && house["paint"] is JsonArray rules)
+                house["paint"] = filing.Paint(rules, house["recipe"].Word());
     }
 
     // Pre-order: a name's copy is laid over with what was stated beside it, and a name inside that — a material
@@ -122,7 +122,7 @@ public sealed partial class LibraryNames(
             if (kind == HouseForm && (stated.ContainsKey("kind") || stated.ContainsKey("shell")))
             {
                 resolution.Findings.Add(new Finding(RequestRules.Unreadable,
-                    $"`{path}` wraps its form in `kind` and `shell` as a `dressing.styles` recipe does, and a `style` states the fields of the form beside `library`",
+                    $"`{path}` wraps its form in `kind` and `shell` as a `dressing.recipes` recipe does, and here the fields of the form stand beside `library`",
                     Field: $"refinement.{path}"));
                 return;
             }
@@ -201,7 +201,7 @@ public sealed partial class LibraryNames(
         if (PaintPlace().IsMatch(path)) return HousePaint;
         if (path == "biome" || RuleBiome().IsMatch(path)) return Biome;
         if (path.StartsWith("loadouts.", StringComparison.Ordinal) && depth == 1) return Loadout;
-        if (path.StartsWith("dressing.styles.", StringComparison.Ordinal) && depth == 2)
+        if (path.StartsWith("dressing.recipes.", StringComparison.Ordinal) && depth == 2)
             return stated["kind"]?.GetValue<string>() switch
             {
                 "boulder" => Boulder,
@@ -247,8 +247,8 @@ public sealed partial class LibraryNames(
         Theme => [.. (await styles.ListThemesAsync(ct)).Select(row => (row.Id, row.Name))],
         HouseForm or House => [.. (await houses.ListStylesAsync(ct)).Select(row => (row.Id, row.Name))],
         HousePaint => [.. (await houses.ListPaintsAsync(ct)).Select(row => (row.Id, row.Name))],
-        Tree => [.. (await props.ListTreesAsync(ct)).Select(row => (row.Id, row.Name))],
-        Boulder => [.. (await props.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name))],
+        Tree => [.. (await pieces.ListTreesAsync(ct)).Select(row => (row.Id, row.Name))],
+        Boulder => [.. (await pieces.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name))],
         Loadout => [.. (await loadouts.ListAsync(ct)).Select(row => (row.Id, row.Name))],
         _ => [.. (await styles.ListBiomesAsync(ct: ct)).Select(row => (row.Id, row.Name))],
     };
@@ -268,11 +268,11 @@ public sealed partial class LibraryNames(
             case HousePaint:
                 return await houses.GetPaintAsync(id, ct) is { } paint ? new Copy(id, paint.Name, paint.Rules) : null;
             case Tree:
-                return await props.GetTreeAsync(id, ct) is { } tree
-                    ? new Copy(id, tree.Name, DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(tree))) : null;
+                return await pieces.GetTreeAsync(id, ct) is { } tree
+                    ? new Copy(id, tree.Name, DressingJson.SerializeStyle(RecipeLibrary.TreeOf(tree))) : null;
             case Boulder:
-                return await props.GetBoulderAsync(id, ct) is { } boulder
-                    ? new Copy(id, boulder.Name, DressingJson.SerializeStyle(PropStyleLibrary.BoulderOf(boulder))) : null;
+                return await pieces.GetBoulderAsync(id, ct) is { } boulder
+                    ? new Copy(id, boulder.Name, DressingJson.SerializeStyle(RecipeLibrary.BoulderOf(boulder))) : null;
             case Loadout:
                 return await loadouts.GetAsync(id, ct) is { } loadout ? new Copy(id, loadout.Name, loadout.Items) : null;
             default:
@@ -280,10 +280,10 @@ public sealed partial class LibraryNames(
         }
     }
 
-    [GeneratedRegex(@"^(dressing\.props\[\d+\]|roomStyles\.[^.]+)\.style$")]
+    [GeneratedRegex(@"^(dressing\.pieces\[\d+\]\.recipe|roomStyles\.[^.]+\.style)$")]
     private static partial Regex FormPlace();
 
-    [GeneratedRegex(@"^(dressing\.paints\.[^.]+|(dressing\.props\[\d+\]|roomStyles\.[^.]+)\.paint)$")]
+    [GeneratedRegex(@"^(dressing\.paints\.[^.]+|(dressing\.pieces\[\d+\]|roomStyles\.[^.]+)\.paint)$")]
     private static partial Regex PaintPlace();
 
     [GeneratedRegex(@"^roomStyles\.[^.]+$")]

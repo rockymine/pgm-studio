@@ -276,14 +276,14 @@ public sealed class SketchGeometryEditTests
         {"layers":[{"id":"ground","layout":{"shapes":[],"groups":[]}}],
          "paint":[{"id":"road","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3},"material":{"kind":"solid","id":13}},
                   {"id":"meadow","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]},"material":{"kind":"solid","id":31,"data":1}}],
-         "dressing":{"props":[
+         "dressing":{"pieces":[
            {"id":"oak","kind":"tree","at":[4,4]},
            {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"beck","kind":"fluid","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3}}]}}
         """;
 
     private static double[][] PointsOf(string json, string id) =>
-        [.. SketchGeometryEdit.PropPoints(json, id)!
+        [.. SketchGeometryEdit.PiecePoints(json, id)!
             .Select(point => new[] { (double)point![0]!, (double)point[1]! })];
 
     [Test]
@@ -349,7 +349,7 @@ public sealed class SketchGeometryEditTests
     }
 
     [Test]
-    public async Task A_point_edit_refuses_a_prop_with_no_outline_and_misses_an_id_nothing_carries()
+    public async Task A_point_edit_refuses_a_piece_with_no_outline_and_misses_an_id_nothing_carries()
     {
         var tree = SketchGeometryEdit.MoveVertex(Dressed, "oak", index: 0, x: 1, z: 1);
         var nothing = SketchGeometryEdit.MoveVertex(Dressed, "nowhere", index: 0, x: 1, z: 1);

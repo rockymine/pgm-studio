@@ -456,7 +456,7 @@ public static class PythonKit
 
         def library(name, **beside):
             """A row of the studio's library, by its name or its id, standing where a refinement states a material, a
-            theme, a room style, a prop style or a biome; the fields stated beside it are laid over the copy."""
+            theme, a room style, a piece style or a biome; the fields stated beside it are laid over the copy."""
             return {"library": name, **beside}
 
 

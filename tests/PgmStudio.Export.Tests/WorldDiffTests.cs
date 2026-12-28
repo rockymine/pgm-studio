@@ -93,13 +93,13 @@ public sealed class WorldDiffTests
     }
 
     [Test]
-    public async Task A_thing_stood_on_the_ground_changes_structure_over_its_own_footprint()
+    public async Task A_piece_stood_on_the_ground_changes_structure_over_its_own_footprint()
     {
         var statue = Edited(root =>
         {
-            root["things"] = JsonNode.Parse("""[{"id":"statue","kind":"object"}]""");
+            root["pieces"] = JsonNode.Parse("""[{"id":"statue","kind":"object"}]""");
             root["layers"]!.AsArray().Add(JsonNode.Parse("""
-            {"id":"statue","base_y":8,"thing":"statue","layout":{
+            {"id":"statue","base_y":8,"piece":"statue","layout":{
               "shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":4,"max_z":4,
                          "floor":0,"height":3}],"groups":[]}}
             """));

@@ -114,7 +114,7 @@ ${body}
   }
 
   // Mirrors lucide's replaceElement: source attributes win over the caller's, the element keeps its own
-  // classes alongside "lucide lucide-<name>", and anything already carrying an a11y prop is left alone.
+  // classes alongside "lucide lucide-<name>", and anything already carrying an a11y piece is left alone.
   function replace(element, attrs) {
     var name = element.getAttribute("data-lucide");
     if (name == null) return;

@@ -164,7 +164,7 @@ public sealed class RuleTextTests
             foreach (Match bare in Regex.Matches(fix, @"\bto (null|true|false)\b")) wrong.Add($"{rule.Rule}: {bare.Value}");
             foreach (Match more in Regex.Matches(fix, @"\b\d+ or more\b")) wrong.Add($"{rule.Rule}: {more.Value}");
             foreach (Match nested in Regex.Matches(fix, @"`[\w.]+` in the `")) wrong.Add($"{rule.Rule}: {nested.Value} is one dotted path");
-            foreach (Match pointing in Regex.Matches(fix, @"\b(that|these) (ground|block|piece|room|shape|wall|edge|side|layer|entry|prop|island|value|number|height|distance)\b"))
+            foreach (Match pointing in Regex.Matches(fix, @"\b(that|these) (ground|block|piece|room|shape|wall|edge|side|layer|entry|piece|island|value|number|height|distance)\b"))
                 wrong.Add($"{rule.Rule}: '{pointing.Value}' points where the fixes say 'the'");
             foreach (var phrase in new[] { "of the finding", "the warnings", "the finding lists", "[]", "of the request to" })
                 if (fix.Contains(phrase, StringComparison.Ordinal)) wrong.Add($"{rule.Rule}: '{phrase}'");

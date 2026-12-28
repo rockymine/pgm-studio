@@ -5,7 +5,7 @@ public sealed record AppliedDto;
 
 /// <summary>The id of a written decoration placement, stated or minted as <c>{kind}-{n}</c>.</summary>
 /// <param name="Id">What later routes name this placement by, to edit or remove.</param>
-public sealed record PropWrittenDto(string Id);
+public sealed record PieceWrittenDto(string Id);
 
 /// <summary>One addressable part of a sketch — a theme, a relief — was written, and this is the id it is
 /// registered under. The id is the caller's own where the route takes one in its path, and is answered back

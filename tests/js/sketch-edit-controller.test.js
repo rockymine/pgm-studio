@@ -75,7 +75,7 @@ test("the group rung leaves the shape layer empty, so the canvas's box stands al
   assert.equal(g.children.length, 0);
 });
 
-test("a point grip and the insert ghost are the same size, being the same kind of thing", () => {
+test("a point grip and the insert ghost are the same size, being the same kind of piece", () => {
   const g = layer();
   const c = controller(g);
   c.setSelected("s1", "points");

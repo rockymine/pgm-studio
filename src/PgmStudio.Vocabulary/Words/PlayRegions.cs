@@ -1,6 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>The regions a map's intent draws that props keep away from, one word each.</summary>
+/// <summary>The regions a map's intent draws that pieces keep away from, one word each.</summary>
 public static class PlayRegions
 {
     /// <summary>Each spawn point and the protection drawn round it.</summary>

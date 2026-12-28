@@ -19,9 +19,9 @@ namespace PgmStudio.Build.Masks;
 /// <param name="There">The block standing at the position.</param>
 /// <param name="Below">The block under the position.</param>
 /// <param name="Around">What lies round it, or null where no mask looks there.</param>
-/// <param name="Thing">The courses of an asked thing, else null.</param>
+/// <param name="Piece">The courses of an asked thing, else null.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, (int From, int To, int Lowest)? Thing = null)
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, (int From, int To, int Lowest)? Piece = null)
 {
     /// <summary>The course of the position.</summary>
     public int Y => Top - Depth;
@@ -121,7 +121,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public bool TakesAir => this is { Not: false, Side: MaskSides.At } && Blocks.Any(block => block.Id == Palette.Air);
 
     /// <summary>Whether the mask looks on one side for a block that is not air.</summary>
-    public bool FindsSupport => !Not && Of != ThingWords.Void && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
+    public bool FindsSupport => !Not && Of != PieceKinds.Void && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch
@@ -136,7 +136,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     {
         if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
         if (Side == MaskSides.Across) return new Reached(this, Of, around.Stands, []);
-        if (Of == ThingWords.Void) return new Emptied(this, []);
+        if (Of == PieceKinds.Void) return new Emptied(this, []);
         var places = Of is { } id ? around.PlacesOf?.Invoke(id, Parts) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
             && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
@@ -170,7 +170,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         public override bool Holds(in MaskPosition position)
         {
             if (Named is null || Stands is null) return Stated.Not;
-            var courses = position.Thing ?? (position.Y, position.Y + 1, 0);
+            var courses = position.Piece ?? (position.Y, position.Y + 1, 0);
             if (!Seen.TryGetValue(courses, out var holding)) Seen[courses] = holding = Stands(Named, Stated.Parts, CourseSet.Span(courses.Item1, courses.Item2), courses.Item3);
             return Distance.Across([position.Cell], holding, (int)Stated.Within) is not null != Stated.Not;
         }

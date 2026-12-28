@@ -11,64 +11,64 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class DressingEditTests
 {
-    private static DressingDoc Doc(params PlacedProp[] props) => new() { Props = [.. props] };
+    private static DressingDoc Doc(params PlacedPiece[] pieces) => new() { Pieces = [.. pieces] };
 
-    private static DressingDoc AddAll(params PlacedProp[] props)
+    private static DressingDoc AddAll(params PlacedPiece[] pieces)
     {
         var doc = DressingDoc.Empty;
-        foreach (var prop in props) doc = DressingEdit.Add(doc, prop).Doc!;
+        foreach (var piece in pieces) doc = DressingEdit.Add(doc, piece).Doc!;
         return doc;
     }
 
     /// <summary>An id is minted from the kind, so a document read by hand says what each placement is, and
-    /// the number is the lowest one free rather than a count — a document that has lost a prop reuses the
+    /// the number is the lowest one free rather than a count — a document that has lost a piece reuses the
     /// hole rather than climbing forever.</summary>
     [Test]
     public async Task A_placement_with_no_id_is_named_for_its_kind()
     {
-        var doc = AddAll(new TreeProp(), new TreeProp(), new BoulderProp());
+        var doc = AddAll(new TreePiece(), new TreePiece(), new BoulderPiece());
 
-        await Assert.That(doc.Props.Select(prop => prop.Id).ToList())
+        await Assert.That(doc.Pieces.Select(piece => piece.Id).ToList())
             .IsEquivalentTo(new[] { "tree-1", "tree-2", "boulder-1" });
     }
 
     /// <summary>A stated id is kept, because a client that minted one on a canvas is holding it already. A
-    /// stated id another placement holds is not: two props answering to one name is a document where an edit
+    /// stated id another placement holds is not: two pieces answering to one name is a document where an edit
     /// addresses both.</summary>
     [Test]
     public async Task A_stated_id_is_kept_unless_it_is_taken()
     {
-        var doc = AddAll(new TreeProp { Id = "oak-by-the-gate" }, new TreeProp { Id = "oak-by-the-gate" });
+        var doc = AddAll(new TreePiece { Id = "oak-by-the-gate" }, new TreePiece { Id = "oak-by-the-gate" });
 
-        await Assert.That(doc.Props[0].Id).IsEqualTo("oak-by-the-gate");
-        await Assert.That(doc.Props[1].Id).IsEqualTo("tree-1");
-        await Assert.That(doc.Props.Select(prop => prop.Id).Distinct().Count()).IsEqualTo(2);
+        await Assert.That(doc.Pieces[0].Id).IsEqualTo("oak-by-the-gate");
+        await Assert.That(doc.Pieces[1].Id).IsEqualTo("tree-1");
+        await Assert.That(doc.Pieces.Select(piece => piece.Id).Distinct().Count()).IsEqualTo(2);
     }
 
     /// <summary>An addition goes on the end. The pass places a group at a time in placement order, so where a
-    /// prop sits in the list is what it may stand on.</summary>
+    /// piece sits in the list is what it may stand on.</summary>
     [Test]
     public async Task An_addition_goes_on_the_end()
     {
-        var doc = AddAll(new TreeProp(), new BoulderProp());
-        var grown = DressingEdit.Add(doc, new ChestProp()).Doc!;
+        var doc = AddAll(new TreePiece(), new BoulderPiece());
+        var grown = DressingEdit.Add(doc, new ChestPiece()).Doc!;
 
-        await Assert.That(grown.Props[^1].Id).IsEqualTo("chest-1");
-        await Assert.That(grown.Props.Count).IsEqualTo(3);
+        await Assert.That(grown.Pieces[^1].Id).IsEqualTo("chest-1");
+        await Assert.That(grown.Pieces.Count).IsEqualTo(3);
     }
 
-    /// <summary>A replacement keeps its position and its id. Moving an edited prop to the end would move it
+    /// <summary>A replacement keeps its position and its id. Moving an edited piece to the end would move it
     /// past everything the pass places after it, so editing a tree could change what it is allowed to stand
     /// on.</summary>
     [Test]
     public async Task A_replacement_keeps_its_place_in_the_order()
     {
-        var doc = AddAll(new TreeProp(), new BoulderProp(), new ChestProp());
-        var edited = DressingEdit.Replace(doc, "boulder-1", new BoulderProp { X = 40, Z = 40 }).Doc!;
+        var doc = AddAll(new TreePiece(), new BoulderPiece(), new ChestPiece());
+        var edited = DressingEdit.Replace(doc, "boulder-1", new BoulderPiece { X = 40, Z = 40 }).Doc!;
 
-        await Assert.That(edited.Props[1].Id).IsEqualTo("boulder-1");
-        await Assert.That(((BoulderProp)edited.Props[1]).X).IsEqualTo(40);
-        await Assert.That(edited.Props.Select(prop => prop.Id).ToList())
+        await Assert.That(edited.Pieces[1].Id).IsEqualTo("boulder-1");
+        await Assert.That(((BoulderPiece)edited.Pieces[1]).X).IsEqualTo(40);
+        await Assert.That(edited.Pieces.Select(piece => piece.Id).ToList())
             .IsEquivalentTo(new[] { "tree-1", "boulder-1", "chest-1" });
     }
 
@@ -78,15 +78,15 @@ public sealed class DressingEditTests
     [Test]
     public async Task A_removal_leaves_the_recipes_alone()
     {
-        var doc = Doc(new TreeProp { Id = "tree-1", StyleKey = "oak" }) with
+        var doc = Doc(new TreePiece { Id = "tree-1", RecipeKey = "oak" }) with
         {
-            Styles = new Dictionary<string, PropStyle> { ["oak"] = new TreeStyle() },
+            Recipes = new Dictionary<string, PieceRecipe> { ["oak"] = new TreeStyle() },
         };
 
         var pruned = DressingEdit.Remove(doc, "tree-1").Doc!;
 
-        await Assert.That(pruned.Props).IsEmpty();
-        await Assert.That(pruned.Styles.ContainsKey("oak")).IsTrue();
+        await Assert.That(pruned.Pieces).IsEmpty();
+        await Assert.That(pruned.Recipes.ContainsKey("oak")).IsTrue();
     }
 
     /// <summary>An id no placement holds is answered rather than thrown on: a stale id is the ordinary case
@@ -94,9 +94,9 @@ public sealed class DressingEditTests
     [Test]
     public async Task An_id_that_names_nothing_does_not_apply()
     {
-        var doc = AddAll(new TreeProp());
+        var doc = AddAll(new TreePiece());
 
-        await Assert.That(DressingEdit.Replace(doc, "tree-9", new TreeProp()).Applied).IsFalse();
+        await Assert.That(DressingEdit.Replace(doc, "tree-9", new TreePiece()).Applied).IsFalse();
         await Assert.That(DressingEdit.Remove(doc, "tree-9").Applied).IsFalse();
         await Assert.That(DressingEdit.Remove(doc, "tree-1").Applied).IsTrue();
     }

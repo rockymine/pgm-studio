@@ -34,7 +34,7 @@ public sealed class CriteriaCatalogueTests
     }
 
     [Test]
-    public async Task Every_criterion_judges_a_thing_kind_and_asks_one_sentence()
+    public async Task Every_criterion_judges_a_piece_kind_and_asks_one_sentence()
     {
         foreach (var criterion in CriteriaCatalogue.All)
         {
@@ -93,12 +93,12 @@ public sealed class CriteriaCatalogueTests
         await Assert.That(CriteriaCatalogue.All.Where(criterion => (criterion.Reads is null) == (criterion.Relation is null)).Select(criterion => criterion.Name)).IsEmpty();
 
     [Test]
-    public async Task Every_criterion_names_the_things_its_measure_asks_for()
+    public async Task Every_criterion_names_the_pieces_its_measure_asks_for()
     {
         var among = MeasureCatalogue.Named.Where(relation => relation.Among is not null).Select(relation => relation.Name).ToHashSet();
         await Assert.That(CriteriaCatalogue.All.Where(criterion => criterion.Relation is { } relation && among.Contains(relation) && criterion.Against is null)
             .Select(criterion => criterion.Name)).IsEmpty();
-        await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => criterion.Against?.Several ?? []).Select(thing => thing.Word)
+        await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => criterion.Against?.Several ?? []).Select(piece => piece.Word)
             .Except([.. PieceKinds.All, .. PlayRegions.All, .. BuildStages.All])).IsEmpty();
         await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => criterion.Subject.Only ?? []).Except(PieceKinds.All)).IsEmpty();
     }

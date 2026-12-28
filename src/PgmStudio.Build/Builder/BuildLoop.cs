@@ -14,7 +14,7 @@ public static class BuildLoop
     public static void Run(BuildSite site, string stage)
     {
         site.Log.Stage = stage;
-        foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.StageOf(piece) == stage), piece => OperationTable.Of(piece).Run))
+        foreach (var copies in PieceCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.StageOf(piece) == stage), piece => OperationTable.Of(piece).Run))
             OperationTable.Of(copies[0]).Run(site, copies);
         site.Close(stage);
     }

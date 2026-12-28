@@ -16,7 +16,7 @@ namespace PgmStudio.Build.Reading;
 /// <param name="Shells">The building every wool room and spawn room is finished with.</param>
 /// <param name="Paint">What the ground is painted with.</param>
 /// <param name="Carves">What is carved out of the ground once it is painted.</param>
-/// <param name="Props">Everything placed on the ground by hand.</param>
+/// <param name="Pieces">Everything placed on the ground by hand.</param>
 /// <param name="KeepClear">Cells drawn as not ground to dress, kept clear exactly.</param>
 /// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
@@ -28,7 +28,7 @@ public sealed record BuildOptions(
     RoomShells Shells,
     MapPaint Paint,
     IReadOnlyList<Piece> Carves,
-    IReadOnlyList<PlacedProp> Props,
+    IReadOnlyList<PlacedPiece> Pieces,
     IReadOnlyCollection<Column> KeepClear,
     StackedWater? StackWater,
     BiomeField? Biome,
@@ -45,7 +45,7 @@ public sealed record BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
             paint,
             CarveReader.Of(layoutJson),
-            DressingScope.PropsOf(layoutJson),
+            DressingScope.PiecesOf(layoutJson),
             [.. SketchRasterizer.KeepClearCells(layoutJson)],
             DressingScope.StackWaterOf(layoutJson),
             BiomeScope.FieldOf(layoutJson),

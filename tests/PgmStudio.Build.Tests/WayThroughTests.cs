@@ -5,7 +5,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// Whether the board still joins up with a prop standing on it (DR-WAY). Every case is a board with a known
+/// Whether the board still joins up with a piece standing on it (DR-WAY). Every case is a board with a known
 /// way through it and a footprint placed either on that way or off it, so what is asserted is the verdict
 /// rather than a distance: the local tests a building already passes cannot see any of this, which is the
 /// whole reason the walk is taken.

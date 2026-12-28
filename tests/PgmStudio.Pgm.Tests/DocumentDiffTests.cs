@@ -21,7 +21,7 @@ public sealed class DocumentDiffTests
            "groups":[{"id":"g1","name":"Isle","shapeIds":["s1","p1","s2"]}]}}],
          "themes":{"meadow":{"surface":"grass"}},
          "modifiers":[{"id":"m1","op":"level","top":9,"mask":{"areas":[{"type":"board"}],"mirror":true}}],
-         "dressing":{"props":[{"kind":"tree","id":"t1","x":10,"z":4,"seed":3}]}}
+         "dressing":{"pieces":[{"kind":"tree","id":"t1","x":10,"z":4,"seed":3}]}}
         """;
 
     private static string Edited(Action<JsonObject> edit)
@@ -87,16 +87,16 @@ public sealed class DocumentDiffTests
     }
 
     [Test]
-    public async Task A_placed_thing_that_moved_is_one_move_saying_how_far()
+    public async Task A_placed_piece_that_moved_is_one_move_saying_how_far()
     {
         var after = Edited(root =>
         {
-            var tree = root["dressing"]!["props"]![0]!.AsObject();
+            var tree = root["dressing"]!["pieces"]![0]!.AsObject();
             tree["x"] = 13;
             tree["z"] = 8;
         });
 
-        var move = await Only(Diff(after), "dressing.props[t1]");
+        var move = await Only(Diff(after), "dressing.pieces[t1]");
         await Assert.That(move.Op).IsEqualTo(DocumentEdit.Move);
         await Assert.That(move.Value.GetProperty("x").GetInt32()).IsEqualTo(13);
         await Assert.That(move.Before!.Value.GetProperty("z").GetInt32()).IsEqualTo(4);
@@ -162,7 +162,7 @@ public sealed class DocumentDiffTests
     }
 
     [Test]
-    public async Task A_list_whose_things_changed_order_is_one_set_of_the_whole_list()
+    public async Task A_list_whose_pieces_changed_order_is_one_set_of_the_whole_list()
     {
         var after = Edited(root =>
         {
@@ -207,7 +207,7 @@ public sealed class DocumentDiffTests
             Shapes(root).RemoveAt(2);
             Shapes(root).Insert(0, JsonNode.Parse("""{"id":"s9","type":"ellipse","center_x":0,"center_z":0,"radius":3}"""));
             Shapes(root)[1]!["floor"] = 10;
-            root["dressing"]!["props"]![0]!["x"] = 20;
+            root["dressing"]!["pieces"]![0]!["x"] = 20;
             root["modifiers"]![0]!["soft"] = 0.5;
             root["themes"]!["dunes"] = JsonNode.Parse("""{"surface":"sand"}""");
             root["layers"]![0]!["layout"]!["groups"]![0]!["shapeIds"] = JsonNode.Parse("""["s9","s1","p1"]""");

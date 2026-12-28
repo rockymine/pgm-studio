@@ -12,7 +12,7 @@ Read alongside:
   hardcodes a colour, a space or a radius; it emits classes that resolve to tokens.
 - `../../src/PgmStudio.Client/wwwroot/css/studio/components/` — one stylesheet per shared component
   (`buttons.css`, `form-fields.css`, `canvas-dock.css`, …). `components.css` beside it is only the list of
-  imports, in cascade order: `icons.css` first, because a context rule such as `.thing svg` has the
+  imports, in cascade order: `icons.css` first, because a context rule such as `.piece svg` has the
   specificity of `svg.lucide` and only source order decides between them. A new component gets its own file
   and a line in that list; restyling a component means opening its file.
 - `canvas-interaction.md` — the canvas primitive palette, a separate visual system for things drawn on a
@@ -320,20 +320,20 @@ A Razor markup lambda cannot contain a string literal, so every wire word an ins
 constant somewhere. Where that somewhere is decides whether the form and the reader can drift apart.
 
 **A kind is declared in `PgmStudio.Vocabulary` and taken from there by everyone who spells it.** `ShapeKinds`
-(rectangle, ellipse, polygon, polyline, and the solids box, cylinder, sphere, which `geometry/shape.js` draws as the footprint `ShapeKinds.Footprint` names), and `PieceKinds` (what a thing is; its `Props` are fluid, flora, tree, boulder, house, chest, cloud, object) are the two the client writes. `Client` reaches `Vocabulary`
-through `Contracts`, so the picker takes the same constant the reader does: `PlacedProp`'s
+(rectangle, ellipse, polygon, polyline, and the solids box, cylinder, sphere, which `geometry/shape.js` draws as the footprint `ShapeKinds.Footprint` names), and `PieceKinds` (what a thing is; its `Pieces` are fluid, flora, tree, boulder, house, chest, cloud, object) are the two the client writes. `Client` reaches `Vocabulary`
+through `Contracts`, so the picker takes the same constant the reader does: `PlacedPiece`'s
 `[JsonDerivedType]` attributes name `PieceKinds`, and the sketch gate judges against `ShapeKinds.All`.
 There is one list, not two that agree.
 The sketch's Layout dock spells its pieces the same way: every kind it places is a `PieceKinds` constant
 declared there, one of its `PlayPieces`, and the dock adds only the label and the swatch each is drawn in.
 
-**A field name stays the client's.** `PropFields`, `MarkFields`, `SpecFields`, `PushFields`, `ReliefFields`
+**A field name stays the client's.** `PieceFields`, `MarkFields`, `SpecFields`, `PushFields`, `ReliefFields`
 and `GrainFields` name the JSON keys a form writes into a document the client holds as a `JsonObject`. They
 have one consumer and are that consumer's constants, which is the rule `WordSet` states: a word set with only
 one party spelling it is not vocabulary.
 
 **What a shared constant cannot check is whether a word still has a reader**, and that is what
-`KindVocabularyTests` is for: every prop kind must name a derived type and answer the pass's order question,
+`KindVocabularyTests` is for: every piece kind must name a derived type and answer the pass's order question,
 and every shape kind must rasterize to ground. Adding a word to a set
 without teaching a reader fails there rather than in a board that quietly lost a shape.
 
@@ -353,11 +353,11 @@ cannot look up what they just chose.
 **Undo restores the document; every phase reading a part of it has to be told.** A history step is the whole
 `getState()` value and a restore is `load()`, so the document comes back correct whichever phase is up — and
 only the Draw phase *shows* it, because `load` puts the shapes back on the canvas and the restore re-announces
-the shape selection. The marks and the props are rebuilt by the same call and then never
+the shape selection. The marks and the pieces are rebuilt by the same call and then never
 announced, so their panels go on listing what the step undid and the server-drawn overlays go on showing the
 surface it was solved for. A restore therefore fires what each phase's own edits fire — `OnDressing`,
 `OnRelief`, the relief and paint refreshes, with `OnThemes` announced by the `load` it is made of — and drops
-the meshed board, which is a picture of a document no longer open. Rebuilding a document also clears its selection, so the mark and the prop are taken
+the meshed board, which is a picture of a document no longer open. Rebuilding a document also clears its selection, so the mark and the piece are taken
 back where the step left them standing, the way the shape already was.
 
 **A control looks like a control, and a two-state one names both states.** A checkbox hidden behind a line of

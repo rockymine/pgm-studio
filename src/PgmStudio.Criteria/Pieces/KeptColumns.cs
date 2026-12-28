@@ -5,17 +5,17 @@ using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>Asks the prop criteria of every column at once, before there is a prop to ask.</summary>
+/// <summary>Asks the piece criteria of every column at once, before there is a piece to ask.</summary>
 public static class KeptColumns
 {
-    /// <summary>The kinds of prop this answers for: those a criterion asks.</summary>
-    public static readonly string[] Kinds = [.. PropCriteria.All.SelectMany(criterion => criterion.Subject.Only!).Distinct()];
+    /// <summary>The kinds of piece this answers for: those a criterion asks.</summary>
+    public static readonly string[] Kinds = [.. PlacedCriteria.All.SelectMany(criterion => criterion.Subject.Only!).Distinct()];
 
-    /// <summary>Each column a prop of one column's footing may not stand on, with the first criterion that refuses it.</summary>
-    /// <param name="space">The build the prop is placed on.</param>
-    /// <param name="kind">The kind of prop.</param>
+    /// <summary>Each column a piece of one column's footing may not stand on, with the first criterion that refuses it.</summary>
+    /// <param name="space">The build the piece is placed on.</param>
+    /// <param name="kind">The kind of piece.</param>
     /// <param name="height">The courses it rises over the ground.</param>
-    /// <param name="among">The criteria asked, or null for every prop criterion.</param>
+    /// <param name="among">The criteria asked, or null for every piece criterion.</param>
     public static IReadOnlyDictionary<Column, Criterion> Of(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null)
     {
         var kept = new Dictionary<Column, Criterion>();
@@ -26,12 +26,12 @@ public static class KeptColumns
         return kept;
     }
 
-    /// <summary>The first criterion that refuses a column of a prop standing on a stated ground.</summary>
+    /// <summary>The first criterion that refuses a column of a piece standing on a stated ground.</summary>
     public static Func<Column, int?, Criterion?> Stops(Space space, string kind, int height, IReadOnlyList<Criterion>? among = null, bool raised = false)
     {
         var surface = space.Surface!;
         var board = ColumnRect.Around(surface.Keys);
-        var asked = (among ?? PropCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).OrderBy(Complains).Select(criterion =>
+        var asked = (among ?? PlacedCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).OrderBy(Complains).Select(criterion =>
         {
             if (criterion.Against is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
             var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
@@ -55,7 +55,7 @@ public static class KeptColumns
         };
     }
 
-    private static readonly Dictionary<string, int> Place = PropCriteria.All.Index().ToDictionary(at => at.Item.Name, at => at.Index);
+    private static readonly Dictionary<string, int> Place = PlacedCriteria.All.Index().ToDictionary(at => at.Item.Name, at => at.Index);
 
     /// <summary>The first criterion, in the order asked, that refuses any column of a foot.</summary>
     public static Criterion? First(Func<Column, int?, Criterion?> stops, IEnumerable<Column> foot, int? ground) =>

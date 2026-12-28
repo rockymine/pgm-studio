@@ -1,8 +1,6 @@
 namespace PgmStudio.Geom;
 
-/// <summary>A side of a block shape and the way a wall on it faces, in Bukkit's compass: <see cref="North"/>
-/// is the low-z side, <see cref="West"/> the low-x side. A room's wall, a door's edge, the edge a shape docks
-/// and the way a prop looks are all this.</summary>
+/// <summary>A side of a block shape, in Bukkit's compass: north is low z, west low x.</summary>
 public enum Side { North, South, West, East }
 
 /// <summary>What a <see cref="Side"/> is: its outward step, the axis a wall on it runs along, its opposite, and

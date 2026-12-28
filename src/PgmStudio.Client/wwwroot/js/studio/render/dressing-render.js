@@ -1,60 +1,60 @@
 /**
  * How placed dressing looks on the sketch canvas. Stateless paint, like the rest of `render/` — it owns *what*
- * a prop looks like and the canvas owns *when* to draw it.
+ * a piece looks like and the canvas owns *when* to draw it.
  *
- * The canvas draws each prop as the footprint it will actually occupy rather than as an icon: a path as the
+ * The canvas draws each piece as the footprint it will actually occupy rather than as an icon: a path as the
  * band its stroke paves, an area as the ring that was drawn, a marker as the circle its crown or its rock will
  * fill. An icon would be readable and would also be a lie about how much of the map the thing takes, which is
  * the one question an author placing cover is asking.
  *
- * Every prop is also drawn at each of its **mirror images**, faded. A prop is fanned across the symmetry orbit
+ * Every piece is also drawn at each of its **mirror images**, faded. A piece is fanned across the symmetry orbit
  * at export, so an author who cannot see the other half is authoring blind — the ghost is the same affordance
  * the shape mirror preview already gives.
  *
- * A prop on a storey other than the one being drawn on is drawn **dimmed**, so a stacked board's dressing reads
+ * A piece on a storey other than the one being drawn on is drawn **dimmed**, so a stacked board's dressing reads
  * as floors rather than one plane — a gallery tree under the roof one is the same colour and fainter.
  */
 
 import { BUILDING_COLORS, REFUSED_COLOR } from "./primitive-style.js";
 import { strokeRing, strokeCenterline } from "../geometry/stroke.js";
 import { ellipseRing } from "../geometry/turn.js";
-import { drawnPoints, isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, outlineRing, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
+import { drawnPoints, isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, outlineRing, pieceAnchor, pieceReach, rectFootprint, rectPlan, wingCorners }
   from "../dressing/dressing-doc.js";
 import polygonClipping from "../vendor/polygon-clipping.js";
 
 // One colour family per kind, so a glance separates a route from a stand of trees without reading a label. A
 // house takes the shared building ink, since a room's shell is drawn in it too.
 const KIND_STYLE = {
-  paint:   { fill: "var(--canvas-prop-path-fill)", stroke: "var(--canvas-prop-path-stroke)" },
-  fluid:   { fill: "var(--canvas-prop-fluid-fill)", stroke: "var(--canvas-prop-fluid-stroke)" },
-  flora:   { fill: "var(--canvas-prop-flora-fill)", stroke: "var(--canvas-prop-flora-stroke)" },
+  paint:   { fill: "var(--canvas-piece-path-fill)", stroke: "var(--canvas-piece-path-stroke)" },
+  fluid:   { fill: "var(--canvas-piece-fluid-fill)", stroke: "var(--canvas-piece-fluid-stroke)" },
+  flora:   { fill: "var(--canvas-piece-flora-fill)", stroke: "var(--canvas-piece-flora-stroke)" },
   house:   BUILDING_COLORS,
-  tree:    { fill: "var(--canvas-prop-tree-fill)", stroke: "var(--canvas-prop-tree-stroke)" },
-  boulder: { fill: "var(--canvas-prop-boulder-fill)", stroke: "var(--canvas-prop-boulder-stroke)" },
-  chest:   { fill: "var(--canvas-prop-chest-fill)", stroke: "var(--canvas-prop-chest-stroke)" },
+  tree:    { fill: "var(--canvas-piece-tree-fill)", stroke: "var(--canvas-piece-tree-stroke)" },
+  boulder: { fill: "var(--canvas-piece-boulder-fill)", stroke: "var(--canvas-piece-boulder-stroke)" },
+  chest:   { fill: "var(--canvas-piece-chest-fill)", stroke: "var(--canvas-piece-chest-stroke)" },
 };
 
 const FILL_ALPHA = 0.34;
 const GHOST_ALPHA = 0.16;      // a mirror image is context, not a thing to click
 const SELECTED_WIDTH = 2.5;
-/** How strongly a prop on another storey draws, against 1 for one on the storey being drawn on. */
+/** How strongly a piece on another storey draws, against 1 for one on the storey being drawn on. */
 export const OFF_LAYER_ALPHA = 0.35;
 const CIRCLE_POINTS = 24;      // a marker's footprint is a disc; this many points read as round at any zoom
 
-/** The strength a prop draws at while `activeLayer` is the storey being drawn on. */
-export const layerAlpha = (prop, activeLayer) => (onLayer(prop, activeLayer) ? 1 : OFF_LAYER_ALPHA);
+/** The strength a piece draws at while `activeLayer` is the storey being drawn on. */
+export const layerAlpha = (piece, activeLayer) => (onLayer(piece, activeLayer) ? 1 : OFF_LAYER_ALPHA);
 
-/** Paints every prop with its mirror images, `mirrorPoint(x, z, k)` the k-th image of a point and `order` their number. */
-export function paintDressing(painter, props, {
-  selectedId = null, selectedWing = 0, mirrorPoint = null, order = 1, styles = {}, activeLayer = "",
+/** Paints every piece with its mirror images, `mirrorPoint(x, z, k)` the k-th image of a point and `order` their number. */
+export function paintDressing(painter, pieces, {
+  selectedId = null, selectedWing = 0, mirrorPoint = null, order = 1, recipes = {}, activeLayer = "",
 } = {}) {
-  for (const prop of props ?? []) {
-    const strength = layerAlpha(prop, activeLayer);
-    for (let k = (prop.mirrors === false ? 1 : order) - 1; k >= 0; k--) {
-      for (const ring of footprints(prop, k, mirrorPoint, styles)) {
+  for (const piece of pieces ?? []) {
+    const strength = layerAlpha(piece, activeLayer);
+    for (let k = (piece.mirrors === false ? 1 : order) - 1; k >= 0; k--) {
+      for (const ring of footprints(piece, k, mirrorPoint, recipes)) {
         if (ring.length < 3) continue;
-        const kind = KIND_STYLE[pieceOf(prop, styles)] ?? KIND_STYLE.boulder;
-        const selected = k === 0 && prop.id === selectedId;
+        const kind = KIND_STYLE[piece.kind] ?? KIND_STYLE.boulder;
+        const selected = k === 0 && piece.id === selectedId;
         painter.ring(ring, {
           fill: kind.fill,
           fillAlpha: k === 0 ? FILL_ALPHA : GHOST_ALPHA,
@@ -67,12 +67,12 @@ export function paintDressing(painter, props, {
     }
     // The wings of a joined building, inside the silhouette the union draws: each its own dashed box, so the
     // seams between them show and a wing reads as the rectangle it is reshaped as.
-    if (isRect(prop) && (prop.wings?.length ?? 0) > 1) {
-      const kind = KIND_STYLE[prop.kind] ?? KIND_STYLE.boulder;
-      prop.wings.forEach((wing, at) => {
+    if (isRect(piece) && (piece.wings?.length ?? 0) > 1) {
+      const kind = KIND_STYLE[piece.kind] ?? KIND_STYLE.boulder;
+      piece.wings.forEach((wing, at) => {
         const ring = rectRing(wingCorners(wing) ?? []);
         if (ring.length < 3) return;
-        const picked = prop.id === selectedId && at === selectedWing;
+        const picked = piece.id === selectedId && at === selectedWing;
         painter.ring(ring, picked
           ? { stroke: "var(--accent)", width: SELECTED_WIDTH, alpha: strength }
           : { stroke: kind.stroke, width: 1, dash: [3, 3], alpha: strength });
@@ -80,12 +80,12 @@ export function paintDressing(painter, props, {
     }
     // The line an author dragged, over the band it implies — a path and a fluid channel are edited as their
     // route, so the route has to stay visible inside its own band.
-    if (isRoute(prop) && (drawnPoints(prop)?.length ?? 0) >= 2) {
-      const curve = strokeCenterline(drawnPoints(prop));
+    if (isRoute(piece) && (drawnPoints(piece)?.length ?? 0) >= 2) {
+      const curve = strokeCenterline(drawnPoints(piece));
       const runs = [];
       for (let i = 1; i < curve.length; i++)
         runs.push({ x1: curve[i - 1][0], z1: curve[i - 1][1], x2: curve[i][0], z2: curve[i][1] });
-      painter.segments(runs, { stroke: (KIND_STYLE[prop.kind] ?? KIND_STYLE.paint).stroke, width: 1, alpha: strength });
+      painter.segments(runs, { stroke: (KIND_STYLE[piece.kind] ?? KIND_STYLE.paint).stroke, width: 1, alpha: strength });
     }
   }
 }
@@ -121,31 +121,27 @@ export function paintMarkerGhost(painter, kind, x, z, reach, valid = true) {
   });
 }
 
-/** The ring round a prop its row in the Placed list is hovered over: the prop's own outline in the accent colour,
- *  a little wider than a selection's, so the row and the thing it names are seen together. */
-export function paintPropHover(painter, prop, styles = {}) {
-  for (const ring of footprints(prop, 0, null, styles)) {
+/** The ring round the piece whose row in the Placed list is hovered. */
+export function paintPieceHover(painter, piece, recipes = {}) {
+  for (const ring of footprints(piece, 0, null, recipes)) {
     if (ring.length >= 2) painter.ring(ring, { stroke: "var(--accent)", width: SELECTED_WIDTH + 1, dash: [4, 3] });
   }
 }
 
-/** Every ring one image of a prop draws — more than one only for a building of several wings. */
-function footprints(prop, image, mirrorPoint, styles) {
+function footprints(piece, image, mirrorPoint, recipes) {
   const mirror = (x, z) => (image === 0 || !mirrorPoint ? [x, z] : mirrorPoint(x, z, image));
 
-  if (isMarker(prop)) {
-    const [ax, az] = mirror(...propAnchor(prop));
-    return [disc(ax, az, propReach(prop, styles))];
+  if (isMarker(piece)) {
+    const [ax, az] = mirror(...pieceAnchor(piece));
+    return [disc(ax, az, pieceReach(piece, recipes))];
   }
   // A rectangle is stored as two opposite corners, so each wing is opened into four before being mirrored —
   // turning the corners is what makes a quarter-turn image swap a wing's width and depth, exactly as the
   // export does when it fans the same two points.
-  if (isRect(prop)) return wingRings(prop).map(ring => ring.map(([x, z]) => mirror(x, z)));
-  return [outlineRing(prop).map(([x, z]) => mirror(x, z))];
+  if (isRect(piece)) return wingRings(piece).map(ring => ring.map(([x, z]) => mirror(x, z)));
+  return [outlineRing(piece).map(([x, z]) => mirror(x, z))];
 }
 
-/** The four corners of one rect prop's wing, spanning the whole blocks it covers — so the drawn outline is the
- *  footprint the stamp takes rather than the two cells the pointer happened to be over. */
 function rectRing(points) {
   const plan = rectFootprint({ points });
   if (!plan) {
@@ -159,12 +155,8 @@ function rectRing(points) {
   return [[minX, minZ], [minX + width, minZ], [minX + width, minZ + depth], [minX, minZ + depth]];
 }
 
-/** A rect prop's outline: one four-corner ring for the plain building every board carries, and for an L, a T
- *  or a U the traced silhouette of the wings together rather than a box each. What the stamp takes is the
- *  union, so the union is what is filled, and the wings are outlined inside it on their own. Wings that do not
- *  meet still answer a ring each, because that is what they are. */
-function wingRings(prop) {
-  const wings = prop?.wings ?? (prop?.points ? [prop.points] : []);
+function wingRings(piece) {
+  const wings = piece?.wings ?? (piece?.points ? [piece.points] : []);
   const rings = wings.map(wing => rectRing(wingCorners(wing) ?? [])).filter(ring => ring.length >= 3);
   if (rings.length < 2) return rings;
   const united = polygonClipping.union(...rings.map(ring => [[[...ring, ring[0]]]]));

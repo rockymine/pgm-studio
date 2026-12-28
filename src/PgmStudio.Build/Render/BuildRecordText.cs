@@ -12,7 +12,7 @@ public static class BuildRecordText
     /// <summary>The whole record.</summary>
     /// <param name="name">The map's name.</param>
     /// <param name="provenance">The record.</param>
-    /// <param name="dressing">The props' clipped blocks.</param>
+    /// <param name="dressing">The pieces' clipped blocks.</param>
     public static string Of(string name, WorldProvenance provenance, DressingPlacement dressing)
     {
         var written = new System.Text.StringBuilder();
@@ -27,8 +27,8 @@ public static class BuildRecordText
                 + $"{line.Count,5}  {provenance.BlocksOf(id).Sum(column => column.Value.Count),7}");
 
         var clipped = dressing.Clips.Select(clip => clip.Owner).Distinct().Count();
-        written.AppendLine($"=== clips: {dressing.Clips.Count} blocks of {clipped} prop images did not land ===");
-        written.AppendLine($"     {"prop",-16} {"image",5}  {"block",-16}  {"wanted",-20}  {"stood",-20}");
+        written.AppendLine($"=== clips: {dressing.Clips.Count} blocks of {clipped} piece images did not land ===");
+        written.AppendLine($"     {"placed",-16} {"image",5}  {"block",-16}  {"wanted",-20}  {"stood",-20}");
         foreach (var clip in dressing.Clips)
             written.AppendLine($"     {clip.Owner.Unit,-16} {clip.Owner.Image,5}  {$"({clip.X}, {clip.Y}, {clip.Z})",-16}  "
                 + $"{PgmStudio.Minecraft.Palette.Blocks.Name(clip.Wanted, 0),-20}  {PgmStudio.Minecraft.Palette.Blocks.Name(clip.Stood, 0),-20}");

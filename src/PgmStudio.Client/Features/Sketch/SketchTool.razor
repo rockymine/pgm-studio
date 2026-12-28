@@ -120,8 +120,6 @@
           }
           else if (DressingActive)
           {
-            @* Dressing places things on the map rather than assigning recipes to shapes, so its sidebar is the
-               list of what is placed — the group tree would only offer a selection nothing here acts on. *@
             <SketchDressingList StateJson="@dressingJson" Handle="handle" />
           }
           else if (CamerasActive)
@@ -240,7 +238,7 @@
               <DockGroup>
                 @foreach (var placer in DressingTools.All)
                 {
-                  var named = PropKindNames.Of(placer.Kind);
+                  var named = PieceKindNames.Of(placer.Kind);
                   <DockButton Icon="@named.Icon" Title="@named.One" @key="placer.Tool"
                               Active="@(tool == placer.Tool)" OnClick="() => SetTool(placer.Tool)" />
                 }
@@ -359,7 +357,7 @@
         {
           <div class="sidebar-handle"></div>
           <SketchPaintRuleInspector Send="SendPaint" PaintJson="@themes.PaintJson" RuleId="@paintedId"
-                                    ModifierIds="@(themes.ModifierIds ?? [])" OnClose="@(() => handle?.InvokeVoidAsync("selectProp", (string?)null).AsTask() ?? Task.CompletedTask)" />
+                                    ModifierIds="@(themes.ModifierIds ?? [])" OnClose="@(() => handle?.InvokeVoidAsync("selectPiece", (string?)null).AsTask() ?? Task.CompletedTask)" />
         }
         else if (DressingActive)
         {
@@ -429,8 +427,6 @@
         }
         else if (selectedStructural is not null)
         {
-          @* A picked plan piece answers a rail of its own: its geometry is the plan's, and the one thing
-             here is the height a region was compiled at. *@
           <div class="sidebar-handle"></div>
           <SketchStructuralInspector Piece="selectedStructural" Note="@structuralNote"
                                      OnSetHeight="SetStructuralHeight" OnTurn="TurnStructural"

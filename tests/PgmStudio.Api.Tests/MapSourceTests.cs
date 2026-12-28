@@ -89,14 +89,14 @@ public sealed class MapSourceTests
 
     /// <summary>A thing of a kind that does not exist is refused with its field, by a dry run and by a store alike.</summary>
     [Test]
-    public async Task A_thing_of_an_unknown_kind_is_refused_with_its_field()
+    public async Task A_piece_of_an_unknown_kind_is_refused_with_its_field()
     {
         using var client = await FreshAsync();
         const string layout = """
-            {"things":[{"id":"shed","kind":"structure"}],"layers":[
+            {"pieces":[{"id":"shed","kind":"structure"}],"layers":[
               {"id":"ground","base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
                 "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],"groups":[]}},
-              {"id":"shed-walls","base_y":30,"seat":"ground","thing":"shed","layout":{"shapes":[{"id":"w1","type":"rectangle","operation":"add",
+              {"id":"shed-walls","base_y":30,"seat":"ground","piece":"shed","layout":{"shapes":[{"id":"w1","type":"rectangle","operation":"add",
                 "min_x":4,"max_x":8,"min_z":4,"max_z":8,"height":6}],"groups":[]}}]}
             """;
         var body = new { layout = JsonDocument.Parse(layout).RootElement, intent = JsonDocument.Parse("{}").RootElement, name = "Weirgate" };
@@ -108,7 +108,7 @@ public sealed class MapSourceTests
             await Assert.That((int)refused.StatusCode).IsEqualTo(400).Because(text);
             var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray().Single();
             await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo(RequestRules.Unreadable);
-            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("layout.things[0].kind");
+            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("layout.pieces[0].kind");
         }
     }
 
@@ -349,7 +349,7 @@ public sealed class MapSourceTests
     {
         using var client = await FreshAsync();
         var layout = Layout.Replace("{\"layers\"", """
-            {"dressing":{"props":[{"kind":"house","id":"hall","seed":1,"wings":[{"corners":[[-4,-4]]}]}]},"layers"
+            {"dressing":{"pieces":[{"kind":"house","id":"hall","seed":1,"wings":[{"corners":[[-4,-4]]}]}]},"layers"
             """);
 
         var stored = await client.PutAsJsonAsync(Source, new

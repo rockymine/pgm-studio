@@ -99,10 +99,10 @@ public sealed class SketchLayoutCheckTests
         // A tree's `style` is a key into the registry; a stroke's `style` is the word for its edge and names
         // nothing, so a road drawn `rough` beside an unstated recipe is one refusal, about the tree.
         var findings = SketchLayoutCheck.Check(Layout(Rect, """
-            ,"dressing":{"props":[
+            ,"dressing":{"pieces":[
               {"kind":"stroke","id":"road","points":[[0,0],[10,0]],"radius":2,"style":"rough"},
-              {"kind":"tree","id":"t","x":0,"z":0,"style":"cut-oak"}],
-             "styles":{}}
+              {"kind":"tree","id":"t","x":0,"z":0,"recipe":"cut-oak"}],
+             "recipes":{}}
             """));
         var refusal = findings.Refusals.Single();
         await Assert.That(refusal.Rule).IsEqualTo(SketchRules.RecipeNotStated);
@@ -172,7 +172,7 @@ public sealed class SketchLayoutCheckTests
     public async Task A_board_carrying_none_of_a_finish_is_told_so_and_one_carrying_any_of_it_is_not()
     {
         // The silence the other gates cannot cover: each of them needs something stated to disagree with, so
-        // a board stating no theme, no modifier and no props slips between them and exports as raw stone.
+        // a board stating no theme, no modifier and no pieces slips between them and exports as raw stone.
         // Any one of the three is a board being finished on purpose, and says nothing.
         await Assert.That(SketchLayoutCheck.Unfinished(SketchLayout.Stated(Layout(Rect)))!.Rule)
             .IsEqualTo(SketchRules.NoFinish);
@@ -180,14 +180,14 @@ public sealed class SketchLayoutCheckTests
         foreach (var carried in (string[])[
             ""","themes":{"t":{}}""",
             ""","modifiers":[{"id":"m","op":"mound"}]""",
-            ""","dressing":{"props":[{"kind":"boulder","id":"b","x":0,"z":0}]}""",
+            ""","dressing":{"pieces":[{"kind":"boulder","id":"b","x":0,"z":0}]}""",
         ])
             await Assert.That(SketchLayoutCheck.Unfinished(SketchLayout.Stated(Layout(Rect, carried))))
                 .IsNull().Because($"a board carrying {carried} is finished");
 
         // An empty registry is not a finish: a key holding nothing says the same as no key.
         await Assert.That(SketchLayoutCheck.Unfinished(
-            SketchLayout.Stated(Layout(Rect, ""","themes":{},"dressing":{"props":[]}"""))))
+            SketchLayout.Stated(Layout(Rect, ""","themes":{},"dressing":{"pieces":[]}"""))))
             .IsNotNull();
     }
 
@@ -199,7 +199,7 @@ public sealed class SketchLayoutCheckTests
 
         await Assert.That(bare.Refuses).IsFalse();
         await Assert.That(bare.Severity).IsEqualTo(Severity.Complaint);
-        foreach (var absent in (string[])["themes", "terraform", "props"])
+        foreach (var absent in (string[])["themes", "terraform", "pieces"])
             await Assert.That(bare.Message).Contains(absent);
     }
 
@@ -544,37 +544,37 @@ public sealed class SketchLayoutCheckTests
 
     /// <summary>A stack whose layers are listed in the order their ground stands in.</summary>
     private static string Stack(params (string Id, double BaseY, string? Piece)[] layers) =>
-        """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":["""
+        """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"pieces":["""
         + string.Join(",", layers.Select(layer => layer.Piece).OfType<string>().Distinct()
                                  .Select(piece => $$"""{"id":"{{piece}}","kind":"object"}"""))
         + """],"layers":["""
         + string.Join(",", layers.Select(layer =>
             $$"""{"id":"{{layer.Id}}","base_y":{{layer.BaseY}}"""
-            + (layer.Piece is null ? "" : $$""","thing":"{{layer.Piece}}" """.TrimEnd())
+            + (layer.Piece is null ? "" : $$""","piece":"{{layer.Piece}}" """.TrimEnd())
             + ""","layout":{"shapes":[],"groups":[]}}"""))
         + "]}";
 
     [Test]
-    public async Task A_layer_naming_a_thing_the_sketch_does_not_state_is_refused()
+    public async Task A_layer_naming_a_piece_the_sketch_does_not_state_is_refused()
     {
-        var unstated = Stack(("ground", 0, null), ("top", 40, "balloon")).Replace("\"things\":[{\"id\":\"balloon\",\"kind\":\"object\"}]", "\"things\":[]");
-        var finding = SketchLayoutCheck.Check(unstated).Single(finding => finding.Rule == SketchRules.ThingNotStated);
+        var unstated = Stack(("ground", 0, null), ("top", 40, "balloon")).Replace("\"pieces\":[{\"id\":\"balloon\",\"kind\":\"object\"}]", "\"pieces\":[]");
+        var finding = SketchLayoutCheck.Check(unstated).Single(finding => finding.Rule == SketchRules.PieceNotStated);
         await Assert.That(finding.Refuses).IsTrue();
         await Assert.That(finding.Subjects).IsEquivalentTo(new[] { "top" });
         await Assert.That(SketchLayoutCheck.Check(Stack(("ground", 0, null), ("top", 40, "balloon")))
-            .Where(found => found.Rule is SketchRules.ThingNotStated or SketchRules.ThingIdTwice or SketchRules.ThingKindUnknown))
+            .Where(found => found.Rule is SketchRules.PieceNotStated or SketchRules.PieceIdTwice or SketchRules.PieceKindUnknown))
             .IsEmpty();
     }
 
     [Test]
-    public async Task A_thing_stated_twice_or_of_no_kind_is_refused()
+    public async Task A_piece_stated_twice_or_of_no_kind_is_refused()
     {
         var twice = Stack(("ground", 0, null), ("top", 40, "balloon"))
-            .Replace("\"things\":[", "\"things\":[{\"id\":\"balloon\",\"kind\":\"vehicle\"},");
+            .Replace("\"pieces\":[", "\"pieces\":[{\"id\":\"balloon\",\"kind\":\"vehicle\"},");
         var findings = SketchLayoutCheck.Check(twice);
-        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.ThingIdTwice).Subjects)
+        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.PieceIdTwice).Subjects)
             .IsEquivalentTo(new[] { "balloon" });
-        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.ThingKindUnknown).Message).Contains("vehicle");
+        await Assert.That(findings.Single(finding => finding.Rule == SketchRules.PieceKindUnknown).Message).Contains("vehicle");
     }
 
     [Test]
@@ -594,7 +594,7 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    public async Task A_things_slices_are_outside_the_order_and_do_not_break_the_plain_run()
+    public async Task A_pieces_slices_are_outside_the_order_and_do_not_break_the_plain_run()
     {
         var findings = SketchLayoutCheck.Check(Stack(
             ("ground", 0, null), ("balloon-top", 40, "balloon"), ("balloon-basket", 24, "balloon"), ("lid", 17, null)));
@@ -623,7 +623,7 @@ public sealed class SketchRecipeGateTests
     public async Task A_placement_naming_a_recipe_the_document_does_not_state_is_refused()
     {
         var findings = SketchLayoutCheck.Check(WithDressing(
-            """{"props":[{"kind":"tree","id":"t1","x":0,"z":0,"style":"maple-9"}],"styles":{}}"""));
+            """{"pieces":[{"kind":"tree","id":"t1","x":0,"z":0,"recipe":"maple-9"}],"recipes":{}}"""));
 
         var finding = findings.Single(f => f.Rule == SketchRules.RecipeNotStated);
         await Assert.That(finding.Severity).IsEqualTo(Severity.Refusal);
@@ -637,21 +637,21 @@ public sealed class SketchRecipeGateTests
     {
         var findings = SketchLayoutCheck.Check(WithDressing(
             """
-            {"props":[{"kind":"tree","id":"t1","x":0,"z":0,"style":"oak-10"}],
-             "styles":{"oak-10":{"kind":"tree","species":"oak","height":10}}}
+            {"pieces":[{"kind":"tree","id":"t1","x":0,"z":0,"recipe":"oak-10"}],
+             "recipes":{"oak-10":{"kind":"tree","species":"oak","height":10}}}
             """));
 
         await Assert.That(findings.Any(f => f.Rule == SketchRules.RecipeNotStated)).IsFalse();
     }
 
-    /// <summary>A prop put down before a recipe was picked builds the kind's own default, the way a sketch
+    /// <summary>A piece put down before a recipe was picked builds the kind's own default, the way a sketch
     /// binding no room style stamps the bedrock box. Refusing it would make a board unsaveable halfway
     /// through being authored.</summary>
     [Test]
     public async Task A_placement_naming_nothing_at_all_is_not_this()
     {
         var findings = SketchLayoutCheck.Check(WithDressing(
-            """{"props":[{"kind":"tree","id":"t1","x":0,"z":0,"style":""}]}"""));
+            """{"pieces":[{"kind":"tree","id":"t1","x":0,"z":0,"recipe":""}]}"""));
 
         await Assert.That(findings.Any(f => f.Rule == SketchRules.RecipeNotStated)).IsFalse();
     }
@@ -669,7 +669,7 @@ public sealed class SketchRecipeGateTests
     public async Task An_unnamed_placement_is_reported_by_where_it_sits()
     {
         var findings = SketchLayoutCheck.Check(WithDressing(
-            """{"props":[{"kind":"boulder","x":0,"z":0,"style":"gone"}],"styles":{}}"""));
+            """{"pieces":[{"kind":"boulder","x":0,"z":0,"recipe":"gone"}],"recipes":{}}"""));
 
         await Assert.That(findings.Single(f => f.Rule == SketchRules.RecipeNotStated).Subjects).Contains("#0");
     }

@@ -43,7 +43,7 @@ public sealed class ExampleEffectTests
             { "id": "ramp", "type": "polygon", "operation": "add", "floor": 0,
               "vertices": [[0, -20], [32, -20], [32, 20], [0, 20]], "anchor_heights": [4, 20, 20, 4] }
           ] } } ],
-          "dressing": { "props": [ { "id": "stream", "kind": "fluid", "depth": 2,
+          "dressing": { "pieces": [ { "id": "stream", "kind": "fluid", "depth": 2,
               "outline": { "type": "polyline", "vertices": [[-26, -16], [-26, 16]], "radius": 2 } } ] } }
         """;
 

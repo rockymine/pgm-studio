@@ -33,7 +33,7 @@ public sealed class RoomObjectWorldTests
             Wools = [intent.Wools![0] with { House = RoomHouse.Over(new Rectangle(-20, -31, -11, -22)) with { Style = NoBuilding, Chests = [[2, 2]] } }],
         });
 
-    private static RecipeStyle Hut(bool shut = false, bool more = false, int wall = Blocks.Planks, string label = PieceKinds.House)
+    private static BlocksRecipe Hut(bool shut = false, bool more = false, int wall = Blocks.Planks)
     {
         List<int[]> walls = [], roof = [];
         foreach (var (x, z) in ColumnRect.FromSize(-4, -4, 9, 9).Cells())
@@ -43,23 +43,23 @@ public sealed class RoomObjectWorldTests
             for (var y = 0; y < 4; y++)
                 if (shut || y > 2 || !(z == 4 && Math.Abs(x) <= 1 || more && z != 4 && (Math.Abs(x) <= 1 || Math.Abs(z) <= 1))) walls.Add([x, y, z, wall, 0]);
         }
-        return new RecipeStyle { Label = label, Parts = [new StatedPart("walls", walls), new StatedPart("roof", roof)] };
+        return new BlocksRecipe { Parts = [new StatedPart("walls", walls), new StatedPart("roof", roof)] };
     }
 
-    private static string LayoutOf(TestBoard board, params PlacedProp[] props)
+    private static string LayoutOf(TestBoard board, params PlacedPiece[] placements)
     {
         var layout = board.Layout();
-        layout.Dressing = JsonDocument.Parse(DressingJson.Serialize(new DressingDoc { Props = [.. props] })).RootElement;
+        layout.Dressing = JsonDocument.Parse(DressingJson.Serialize(new DressingDoc { Pieces = [.. placements] })).RootElement;
         return layout.ToJson();
     }
 
-    private static MapExportResult Export(TestBoard board, params PlacedProp[] props) => Export(board, LayoutOf(board, props));
+    private static MapExportResult Export(TestBoard board, params PlacedPiece[] placements) => Export(board, LayoutOf(board, placements));
 
     private static MapExportResult Export(TestBoard board, string layout) =>
         MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Room Object", ["version"] = "1.0.0" }, layout, board.Intent(), overrideRefusals: true);
 
-    private static RecipeProp Hall(RecipeStyle? style = null, string? room = Spawn, bool? mirrors = null) =>
-        new() { Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors, Style = style ?? Hut() };
+    private static RecipedPiece Hall(BlocksRecipe? style = null, string? room = Spawn, bool? mirrors = null, string kind = PieceKinds.House) =>
+        RecipedPiece.Of(kind, style ?? Hut()) with { Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors };
 
     private static IEnumerable<string> Failed(MapExportResult result, string piece) =>
         result.Remarks!.Where(remark => remark.SubjectIds.Contains(piece)).Select(remark => remark.Name!);
@@ -147,10 +147,10 @@ public sealed class RoomObjectWorldTests
     }
 
     [Test]
-    public async Task Only_a_recipe_labelled_house_stands_for_a_room()
+    public async Task Only_a_house_stands_for_a_room()
     {
-        var refused = await Assert.That(() => Export(Board(Open), Hall(Hut(label: PieceKinds.Object)))).Throws<DressingParseException>();
+        var refused = await Assert.That(() => Export(Board(Open), Hall(kind: PieceKinds.Object))).Throws<DressingParseException>();
 
-        await Assert.That(refused!.Message).Contains("labelled 'object'");
+        await Assert.That(refused!.Message).Contains("kind 'object'");
     }
 }

@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>A line about where a thing may stand: it stands where every mask holds at every column of its foot.</summary>
+/// <summary>A line about where a piece may stand: it stands where every mask holds at every column of its foot.</summary>
 public sealed class PlacementRuleJson
 {
     /// <summary>What the line is called; a later line of the same id counts for what it is for.</summary>
@@ -18,7 +18,7 @@ public sealed class PlacementRuleJson
     /// <summary>What has to hold, asked at the top block of ground under the foot; none exempts.</summary>
     [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<MaskJson>? Masks { get; set; }
 
-    /// <summary>The parts of the thing asked, at the place of each of their blocks; absent, the ground under the foot.</summary>
+    /// <summary>The parts of the piece asked, at the place of each of their blocks; absent, the ground under the foot.</summary>
     [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
 
     /// <summary>The least share of the asked blocks at which every mask holds; absent, 1.</summary>
@@ -47,7 +47,7 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     public IReadOnlyList<PlacementRuleJson> Lines { get; init; } = [];
 
     /// <summary>The rows asked of a house's wall columns.</summary>
-    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PropCriteria.OfHouseWalls.Contains(row) || Own.Contains(row)))];
+    public IReadOnlyList<Criterion> Walls => [.. Rows.Where(row => !OfEaves(row) && (PlacedCriteria.OfHouseWalls.Contains(row) || Own.Contains(row)))];
 
     /// <summary>The rows asked of walls and eaves.</summary>
     public IReadOnlyList<Criterion> Eaves => [.. Rows.Where(OfEaves)];
@@ -56,16 +56,16 @@ public sealed record CountingLines(IReadOnlyList<Criterion> Rows, IReadOnlyList<
     public IReadOnlyList<PlacementRuleJson> Aloft => [.. Masked.Where(line => line.Id != PlacementRules.SteepGround.Id)];
 
     /// <summary>Whether any line keeps the thing, of <paramref name="kind"/>, off a fluid.</summary>
-    public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PropCriteria.PropOffFluid.Name)
-        || Rows.Any(row => row.Name == PropCriteria.PropOffFluid.Name && row.Subject.Only!.Contains(kind));
+    public bool KeepsOffFluid(string kind) => Masked.Any(line => line.Id == PlacedCriteria.PieceOffFluid.Name)
+        || Rows.Any(row => row.Name == PlacedCriteria.PieceOffFluid.Name && row.Subject.Only!.Contains(kind));
 
-    private static bool OfEaves(Criterion row) => PropCriteria.OfHouseEaves.Any(eaves => eaves.Name == row.Name);
+    private static bool OfEaves(Criterion row) => PlacedCriteria.OfHouseEaves.Any(eaves => eaves.Name == row.Name);
 }
 
-/// <summary>The studio's own lines, written from the distance rows of <see cref="PropCriteria"/> and read back into them.</summary>
+/// <summary>The studio's own lines, written from the distance rows of <see cref="PlacedCriteria"/> and read back into them.</summary>
 public static class PlacementRules
 {
-    private static readonly Criterion[] Rows = [.. PropCriteria.All.Where(row => row.Against is not null && row.Limits.Count > 0 && row.Reads?.Measure == MeasureName.Distance)];
+    private static readonly Criterion[] Rows = [.. PlacedCriteria.All.Where(row => row.Against is not null && row.Limits.Count > 0 && row.Reads?.Measure == MeasureName.Distance)];
 
     /// <summary>The studio's line that keeps a boulder off steep ground, asked column by column.</summary>
     public static PlacementRuleJson SteepGround { get; } = new()
@@ -92,9 +92,9 @@ public static class PlacementRules
     /// <summary>The studio's lines for what grows and flows, asked column by column.</summary>
     public static IReadOnlyList<PlacementRuleJson> Cover { get; } =
     [
-        Kept(PropCriteria.PropOffDoorApproach, [PieceKinds.Fluid], PlayRegions.DoorApproach),
-        Kept(PropCriteria.PropOffKeptClear, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.KeptClear),
-        Kept(PropCriteria.PropKeepsClear, [PieceKinds.Flora, PieceKinds.Fluid], BuildStages.GamePieces, PieceKinds.Spawner),
+        Kept(PlacedCriteria.PieceOffDoorApproach, [PieceKinds.Fluid], PlayRegions.DoorApproach),
+        Kept(PlacedCriteria.PieceOffKeptClear, [PieceKinds.Flora, PieceKinds.Fluid], PlayRegions.KeptClear),
+        Kept(PlacedCriteria.PieceKeepsClear, [PieceKinds.Flora, PieceKinds.Fluid], BuildStages.GamePieces, PieceKinds.Spawner),
     ];
 
     private static PlacementRuleJson Kept(Criterion named, List<string> kinds, params string[] of) =>
@@ -113,7 +113,7 @@ public static class PlacementRules
     {
         var lines = Cover.Where(line => line.For.Contains(kind)).ToDictionary(line => line.Id, StringComparer.Ordinal);
         foreach (var line in map ?? [])
-            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || (!ThingWords.Listed(word) && word == id))) lines[line.Id] = line;
+            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || (!PieceKinds.Listed(word) && word == id))) lines[line.Id] = line;
         return [.. lines.Values.Where(line => line.Masks is { Count: > 0 })];
     }
 
@@ -139,7 +139,7 @@ public static class PlacementRules
     /// <summary>The studio's lines a map may not replace, by name.</summary>
     public static readonly IReadOnlyList<string> Fixed = [.. new[]
     {
-        PropCriteria.PropOffGoal, PropCriteria.PropOffGoalMarker, PropCriteria.PropKeepsClear, PropCriteria.PropOffDoorApproach, PropCriteria.PropOffKeptClear,
+        PlacedCriteria.PieceOffGoal, PlacedCriteria.PieceOffGoalMarker, PlacedCriteria.PieceKeepsClear, PlacedCriteria.PieceOffDoorApproach, PlacedCriteria.PieceOffKeptClear,
     }.Select(row => row.Name)];
 
     /// <summary>The lines that count for one thing, the map's laid over the studio's.</summary>
@@ -152,28 +152,28 @@ public static class PlacementRules
     {
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
-            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!ThingWords.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
+            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
         var (made, masked) = Split(own.Values, kind);
         if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
-        return new CountingLines([.. PropCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
+        return new CountingLines([.. PlacedCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
         {
             Replaced = [.. Named.Where(own.ContainsKey)], Own = [.. made], Losses = [.. own.Values.SelectMany(line => LossesOf(line, kind))], Lines = [.. own.Values],
         };
     }
 
     /// <summary>The name of every studio row a line without masks exempts from.</summary>
-    public static IReadOnlyList<string> Named { get; } = [.. PropCriteria.All.Concat(LossCriteria.OfProps).Append(LossCriteria.ObjectStandsWhole).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
+    public static IReadOnlyList<string> Named { get; } = [.. PlacedCriteria.All.Concat(LossCriteria.OfPieces).Append(LossCriteria.ObjectStandsWhole).Append(PieceCriteria.PieceHeld).Append(PieceCriteria.PieceMeetsByFace).Select(row => row.Name)];
 
     /// <summary>The losses a line on parts states, or none where it asks other masks.</summary>
     public static IReadOnlyList<StatedLoss> LossesOf(PlacementRuleJson line, string kind) =>
         line is { Parts: { } parts, Masks: { Count: > 0 } masks } && masks.All(IsLoss)
             ? [.. masks.SelectMany(mask => parts.Select(part => new StatedLoss(new PgmStudio.World.PieceId(kind, "", 0), line.Id,
-                part == ThingWords.Whole ? null : StampParts.Of(kind, part), mask.Of == PieceKinds.Ground, Math.Round(1 - (line.Share ?? 1), 4), line.Verdict != Complaint)))]
+                part == PieceKinds.Whole ? null : StampParts.Of(kind, part), mask.Of == PieceKinds.Ground, Math.Round(1 - (line.Share ?? 1), 4), line.Verdict != Complaint)))]
             : [];
 
     /// <summary>Whether <paramref name="mask"/> asks that no block of a part is taken by other pieces or ground.</summary>
     public static bool IsLoss(MaskJson mask) =>
-        mask is { Kind: MaskKinds.Blocks, Of: ThingWords.OtherPieces or PieceKinds.Ground, Side: null or MaskSides.At, Not: true, Within: null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } };
+        mask is { Kind: MaskKinds.Blocks, Of: PieceKinds.OtherPieces or PieceKinds.Ground, Side: null or MaskSides.At, Not: true, Within: null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } };
 
     /// <summary>The verdict word of a line that only complains.</summary>
     public const string Complaint = "complaint";
@@ -187,12 +187,12 @@ public static class PlacementRules
         var toGround = row.Subject.Part is not null;
         var limit = row.Limits[0];
         string[] of = toGround ? [PieceKinds.Ground]
-            : row.Reads!.Found == MeasuredPlaces.LostByAProp ? [ThingWords.OtherPieces] : [ThingWords.OtherPieces, PieceKinds.Ground];
+            : row.Reads!.Found == MeasuredPlaces.LostByAPiece ? [PieceKinds.OtherPieces] : [PieceKinds.OtherPieces, PieceKinds.Ground];
         return new PlacementRuleJson
         {
             Id = row.Name,
             For = [.. row.Subject.Only ?? [row.Subject.Word!]],
-            Parts = [row.Subject.Part ?? row.Against?.Word ?? ThingWords.Whole],
+            Parts = [row.Subject.Part ?? row.Against?.Word ?? PieceKinds.Whole],
             Masks = [.. of.Select(word => new MaskJson { Kind = MaskKinds.Blocks, Of = word, Not = true })],
             Share = limit.Unit == MeasureUnit.Share ? Math.Round(1 - limit.High!.Value, 4) : null,
             Verdict = row.Verdict == Severity.Complaint ? Complaint : null,
@@ -206,7 +206,7 @@ public static class PlacementRules
     private static Criterion RowOf(string name, string kind, IReadOnlyList<MaskJson> masks, int within, bool declines)
     {
         var against = masks.SelectMany(mask => Other.Called(mask.Of!).Subjects).ToList();
-        return PropCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1, declines);
+        return PlacedCriteria.OfLine(name, kind, against is [var one] && one.Called is null ? new Other(one.Word!) : Other.AnyOf(against), within + 1, declines);
     }
 
     /// <summary>The row the lines of one name make: the first asks, a later one exempts.</summary>

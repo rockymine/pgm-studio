@@ -13,7 +13,7 @@ public static class SizeCriteria
     /// <summary>A wing of a house is at least 5 blocks across.</summary>
     public static readonly Criterion WingWideEnough = Criterion.Complaint("wing wide enough", CriteriaGroups.Pieces,
         "A wing of a house is at least 5 blocks across.", Subject.Region(LayoutRoles.Wing), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least),
-        Limit.Least("wing width", RoomFrames.LeastSpan, MeasureUnit.Blocks)) with { Alias = HousePropRules.WingShape };
+        Limit.Least("wing width", RoomFrames.LeastSpan, MeasureUnit.Blocks)) with { Alias = HousePieceRules.WingShape };
 
     /// <summary>The room of a spawn or wool is at least 5 blocks across.</summary>
     public static readonly Criterion RoomWideEnough = Criterion.Complaint("room wide enough", CriteriaGroups.Pieces,
@@ -28,7 +28,7 @@ public static class SizeCriteria
     /// <summary>A house covers at most 192 columns.</summary>
     public static readonly Criterion HouseNotTooLarge = Criterion.Complaint("house not too large", CriteriaGroups.Pieces,
         "A house covers at most 192 columns.", Subject.Region(LayoutRoles.HouseGround), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count),
-        Limit.Most(nameof(LargestHouse), LargestHouse, MeasureUnit.Columns)) with { Alias = HousePropRules.PastCap };
+        Limit.Most(nameof(LargestHouse), LargestHouse, MeasureUnit.Columns)) with { Alias = HousePieceRules.PastCap };
 
     /// <summary>A placed house is at least 5 blocks across.</summary>
     public static readonly Criterion HouseWideEnough = new("house wide enough", CriteriaGroups.Pieces,

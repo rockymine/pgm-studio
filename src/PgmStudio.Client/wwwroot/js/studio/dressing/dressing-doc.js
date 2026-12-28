@@ -3,22 +3,21 @@
  * Pure state and math, NO DOM.
  *
  * This is deliberately not a registry. A theme is a recipe named once and applied to many footprints, so it is
- * stored by name and referenced; a prop was *put somewhere*, so what is stored is the placement. The document
+ * stored by name and referenced; a piece was *put somewhere*, so what is stored is the placement. The document
  * below is therefore a flat list of placed things — the wire format `PgmStudio.Build.Reading.DressingDoc`
- * deserializes, with the same `kind` discriminator, so there is no second model of a prop.
+ * deserializes, with the same `kind` discriminator, so there is no second model of a piece.
  */
 
 import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
-export const PROP_KINDS = ["fluid", "house", "tree", "boulder", "chest", "cloud", "recipe"];
+export const PIECE_KINDS = ["fluid", "house", "tree", "boulder", "chest", "cloud", "object", "bridge"];
 
 const GRASS = { kind: "solid", id: 31, data: 1 };
 
-/** A fresh prop of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
- *  so a prop drawn on the canvas and one deserialized from an empty object are the same prop. */
-export function defaultProp(kind, seed) {
+/** A fresh piece of each kind, with the defaults of the C# records. */
+export function defaultPiece(kind, seed) {
   const base = { kind, id: "", seed: seed ?? 0 };
   switch (kind) {
     case "paint":
@@ -43,41 +42,39 @@ export function defaultProp(kind, seed) {
       return { ...base, x: 0, z: 0, height: { at: 100 }, form: "heap", size: 9 };
     case "tree":
     case "boulder":
-      // A click puts down a position; what stands there is a recipe the document names once. `style` is the
-      // key into that registry, empty until the author picks one from the library.
-      return { ...base, x: 0, z: 0, style: "" };
+      return { ...base, x: 0, z: 0, recipe: "" };
     case "house":
       // A key into the document's registry, like a tree's, empty until a shell is picked from the library: an
       // empty key is the bedrock box, so a building drawn and never dressed is still a building rather than
       // nothing. `wings` is a list of rectangles rather than one — the canvas only ever drags the first, but the
       // shape carries more the day something else authors one.
-      return { ...base, wings: [], front: null, style: "" };
+      return { ...base, wings: [], front: null, recipe: "" };
     default:
-      throw new Error(`Unknown prop kind: ${kind}`);
+      throw new Error(`Unknown piece kind: ${kind}`);
   }
 }
 
-/** Whether a kind is placed at a point (a marker) rather than over a drawn area. The two are placed and
- *  edited differently — a marker is clicked and dragged, an area is traced — so the distinction is worth a
- *  name. Takes a kind or a prop, since callers have one or the other and neither should have to unwrap. */
-export const isMarker = (propOrKind) => {
-  const kind = typeof propOrKind === "string" ? propOrKind : propOrKind?.kind;
-  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud" || kind === "recipe";
+/** Whether a kind or a piece is placed as a marker. */
+export const isMarker = (pieceOrKind) => {
+  const subject = typeof pieceOrKind === "string" ? { kind: pieceOrKind } : pieceOrKind;
+  const kind = subject?.kind;
+  return ["tree", "boulder", "chest", "cloud", "object", "bridge"].includes(kind)
+    || (kind === "house" && subject.x !== undefined && !subject.wings?.length);
 };
 
-/** What a placement is: the label of the recipe a `recipe` placement names, else its own kind. */
-export const pieceOf = (prop, styles = {}) =>
-  prop?.kind === "recipe" ? styles?.[prop.style]?.label ?? "object" : prop?.kind;
+/** Whether a piece is built from a recipe of blocks. */
+export const isOfBlocks = (subject, recipes = {}) =>
+  subject?.kind === "object" || subject?.kind === "bridge" || recipes?.[subject?.recipe]?.kind === "blocks";
 
 /** Whether a piece or a kind is drawn along a line: a painted line or a channel. */
-export const isRoute = (propOrKind) => {
-  const prop = typeof propOrKind === "string" ? { kind: propOrKind } : propOrKind;
-  return (prop?.kind === "paint" || prop?.kind === "fluid") && (!prop.outline || prop.outline.type === "polyline");
+export const isRoute = (pieceOrKind) => {
+  const subject = typeof pieceOrKind === "string" ? { kind: pieceOrKind } : pieceOrKind;
+  return (subject?.kind === "paint" || subject?.kind === "fluid") && (!subject.outline || subject.outline.type === "polyline");
 };
 
-/** The open ring round the ground a prop's `outline` covers, empty where it draws none. */
-export function outlineRing(prop) {
-  const outline = prop?.outline;
+/** The open ring round the ground a piece's `outline` covers, empty where it draws none. */
+export function outlineRing(subject) {
+  const outline = subject?.outline;
   if (!outline) return [];
   if (outline.type === "point") {
     if (!outline.vertices?.length) return [];
@@ -87,31 +84,23 @@ export function outlineRing(prop) {
   return toRing(outline).slice(0, -1);
 }
 
-/** The points of a line, or the vertices of a point or polygon; null for every other prop. */
-export function drawnPoints(prop) {
-  if (!prop || isMarker(prop) || isRect(prop)) return null;
-  return ["point", "polygon", "polyline"].includes(prop.outline?.type) ? prop.outline.vertices ?? null : null;
+/** The points of a line, or the vertices of a point or polygon; null for every other piece. */
+export function drawnPoints(subject) {
+  if (!subject || isMarker(subject) || isRect(subject)) return null;
+  return ["point", "polygon", "polyline"].includes(subject.outline?.type) ? subject.outline.vertices ?? null : null;
 }
 
-/** The patch that gives a prop `points`, `was` the index each had before, or -1. */
-export const withDrawnPoints = (prop, points, was = (at) => at) => ({ outline: withVertices(prop.outline, points, was) });
+/** The patch that gives a piece `points`, `was` the index each had before, or -1. */
+export const withDrawnPoints = (subject, points, was = (at) => at) => ({ outline: withVertices(subject.outline, points, was) });
 
-/** Whether a prop rests on the storey `layer` names. A prop naming no layer rests on the top surface and a
- *  board with no active layer is flat, so either reads as on every storey. */
-export const onLayer = (prop, layer) => !layer || !prop?.layer || prop.layer === layer;
+/** Whether a piece rests on the storey `layer` names. */
+export const onLayer = (subject, layer) => !layer || !subject?.layer || subject.layer === layer;
 
-/** Whether a kind is placed by dragging a rectangle rather than by tracing an outline. A building is the only
- *  one: its footprint is what the stamper takes, and a stamper takes a box — one or more of them. Stored as
- *  `wings`, a list of rectangles each as two opposite corners, so a wing moves, mirrors and reshapes through
- *  the same per-rectangle code the single box always used; the canvas drags only the first one today. */
-export const isRect = (propOrKind) =>
-  (typeof propOrKind === "string" ? propOrKind : propOrKind?.kind) === "house";
+/** Whether a kind is placed by dragging a rectangle. */
+export const isRect = (pieceOrKind) =>
+  (typeof pieceOrKind === "string" ? pieceOrKind : pieceOrKind?.kind) === "house" && !isMarker(pieceOrKind);
 
-/** One wing's two opposite corners. A stored wing is `AuthoredWing` — `{corners, spec?}` — because a wing
- *  states its own layers, roof and ridge alongside its rectangle; everything here reads its corners through
- *  this one accessor so the rest of the canvas never has to know the wrapper is there, and so the wrapper can
- *  gain fields without every reader learning about them. Anything that is not a pair of corners reads as no
- *  wing at all rather than as a crash: a drawn layer must not be taken down by one malformed prop. */
+/** One wing's two corners, or null where it has no pair. */
 export const wingCorners = (wing) => {
   const corners = wing?.corners ?? wing;
   return Array.isArray(corners) && corners.length >= 2
@@ -121,31 +110,20 @@ export const wingCorners = (wing) => {
 /** A wing carrying the given corners, keeping whatever else it states. */
 export const withCorners = (wing, corners) => ({ ...(wing ?? {}), corners });
 
-/** The largest footprint a placed building may cover, in blocks — three times the 8x8 shell a wool cage is
- *  stamped in, so a 12x16 house is buildable and a 20x30 one is not. Restated here rather than served because
- *  it is a rule the *canvas* has to apply while a drag is still in the pointer, before anything could be asked
- *  of the server; it is the same number `HouseProp.MaxFootprint` holds, and the same reason the minimum span
- *  is restated below it. */
+/** The largest footprint a placed house may cover, in blocks. */
 export const MAX_FOOTPRINT = 192;
 
-/** A rect prop's footprint in whole blocks, or null when it is no building — too small to hold two walls and
- *  an inside, or past `MAX_FOOTPRINT`. The same floor and ceiling `HouseProp.Footprint` holds, so the canvas
- *  refuses exactly what the stamp would. Reads the wing being dragged or edited — the canvas only ever offers
- *  one at a time — so this is the live-drag and single-wing check; the server is the authority on a whole
- *  multi-wing plan's own covered area. */
-export function rectFootprint(prop) {
-  const plan = rectPlan(prop);
+/** A dragged wing's footprint in whole blocks, or null where no house fits it. */
+export function rectFootprint(subject) {
+  const plan = rectPlan(subject);
   if (!plan) return null;
   return plan.width < MIN_FOOTPRINT_SPAN || plan.depth < MIN_FOOTPRINT_SPAN
       || plan.width * plan.depth > MAX_FOOTPRINT ? null : plan;
 }
 
-/** The rectangle two corners bound, whatever its size — what a drag in progress is, before it is judged. Takes
- *  either an in-progress trace (`{points: [c1, c2]}`, the shape a rectangle drag builds before it is placed) or
- *  a stored building (`{wings: [{corners: [c1, c2]}, ...]}`), reading its first wing — the one the canvas
- *  actually drags. */
-export function rectPlan(prop) {
-  const points = prop?.wings ? wingCorners(prop.wings[0]) : wingCorners(prop?.points);
+/** The rectangle two corners bound, whatever its size. */
+export function rectPlan(subject) {
+  const points = subject?.wings ? wingCorners(subject.wings[0]) : wingCorners(subject?.points);
   if (!points) return null;
   const minX = Math.floor(Math.min(points[0][0], points[1][0]));
   const minZ = Math.floor(Math.min(points[0][1], points[1][1]));
@@ -154,12 +132,10 @@ export function rectPlan(prop) {
   return { minX, minZ, width: maxX - minX + 1, depth: maxZ - minZ + 1 };
 }
 
-/** Every wing of a building as a whole-block rectangle, in the order they are stated. Where `rectPlan` reads
- *  the one wing a drag is shaping, this reads the whole plan — what an overlap test, a silhouette and a joint
- *  have to be measured over. A wing that is not a pair of corners is left out rather than crashing the layer. */
-export function wingRects(prop) {
+/** Every wing of a house as a whole-block rectangle, in the order stated. */
+export function wingRects(subject) {
   const rects = [];
-  for (const wing of prop?.wings ?? []) {
+  for (const wing of subject?.wings ?? []) {
     const corners = wingCorners(wing);
     if (!corners) continue;
     rects.push({
@@ -207,49 +183,42 @@ export function buildingsOverlap(a, b) {
   return left.some(one => right.some(other => rectsOverlap(one, other)));
 }
 
-/** A prop's position, as one point: a marker's own cell, else the middle of what it covers. What a label is
- *  anchored to and what a click is measured against. A building's middle is measured across every wing's own
- *  corners, so a multi-wing plan anchors in the middle of the whole shape rather than of its first rectangle
- *  alone. */
-export function propAnchor(prop) {
-  if (isMarker(prop)) return [prop.x, prop.z];
-  const points = isRect(prop)
-    ? (prop?.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
-    : isRoute(prop) ? (drawnPoints(prop) ?? []) : outlineRing(prop);
+/** A piece's position as one point, the middle of what it covers. */
+export function pieceAnchor(subject) {
+  if (isMarker(subject)) return [subject.x, subject.z];
+  const points = isRect(subject)
+    ? (subject?.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
+    : isRoute(subject) ? (drawnPoints(subject) ?? []) : outlineRing(subject);
   if (!points.length) return [0, 0];
   const xs = points.map(([x]) => x), zs = points.map(([, z]) => z);
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
 }
 
-/** How far from its anchor a prop reaches, in blocks — the radius a hit test and a mirror ghost use.
- *
- *  A marker's reach is its recipe's, so the registry the placement names is read alongside it; a placement
- *  naming nothing yet still has a reach, because it is on the canvas and has to be clickable. */
-export function propReach(prop, styles = {}) {
-  const recipe = (prop?.style && styles?.[prop.style]) || null;
-  if (prop?.kind === "tree") return Math.max(3, (recipe?.height ?? 12) * 0.35);
-  if (prop?.kind === "boulder") return Math.max(2, recipe?.size ?? 4);
-  if (prop?.kind === "cloud") return Math.max(4, prop.size ?? 9);
-  if (prop?.kind === "recipe") {
+/** How far from its anchor a piece reaches, in blocks. */
+export function pieceReach(subject, recipes = {}) {
+  const recipe = (subject?.recipe && recipes?.[subject.recipe]) || null;
+  if (subject?.kind === "cloud") return Math.max(4, subject.size ?? 9);
+  if (isOfBlocks(subject, recipes)) {
     const across = (recipe?.parts ?? []).flatMap(part => part.blocks ?? []).map(([x, , z]) => Math.max(Math.abs(x ?? 0), Math.abs(z ?? 0)));
     return Math.max(2, ...across);
   }
+  if (subject?.kind === "tree") return Math.max(3, (recipe?.height ?? 12) * 0.35);
+  if (subject?.kind === "boulder") return Math.max(2, recipe?.size ?? 4);
   return 0;
 }
 
-/** Move a prop by (dx, dz), returning a new prop. Areas move point by point, and a building's every wing moves
- *  the same delta together, so a drag keeps every part's shape and the wings' own relative positions. */
-export function translateProp(prop, dx, dz) {
-  if (isMarker(prop)) return { ...prop, x: Math.round(prop.x + dx), z: Math.round(prop.z + dz) };
+/** A copy of the piece moved by (dx, dz). */
+export function translatePiece(subject, dx, dz) {
+  if (isMarker(subject)) return { ...subject, x: Math.round(subject.x + dx), z: Math.round(subject.z + dz) };
   const shift = ([x, z]) => [Math.round(x + dx), Math.round(z + dz)];
-  if (isRect(prop)) {
+  if (isRect(subject)) {
     // A wing moves by its corners and keeps everything else it states.
-    return { ...prop, wings: (prop.wings ?? []).map(wing => {
+    return { ...subject, wings: (subject.wings ?? []).map(wing => {
       const corners = wingCorners(wing);
       return corners ? withCorners(wing, corners.map(shift)) : wing;
     }) };
   }
-  return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
+  return subject.outline ? { ...subject, outline: translateShape(subject.outline, Math.round(dx), Math.round(dz)) } : subject;
 }
 
 const grows = (rule) => (rule.masks ?? []).some(mask => mask?.blocks?.includes("air") && !mask.not && (mask.side ?? "at") === "at");
@@ -280,13 +249,9 @@ function pulled(registry, name, body) {
   return key;
 }
 
-/**
- * The dressing document: props in the order they were placed, with ids minted here so a canvas can select,
- * move and delete one among many. Mutating methods return the document so a caller can chain; the caller owns
- * when to persist.
- */
+/** The pieces of the dressing document, in the order they were placed. */
 export class DressingDoc {
-  #props = [];
+  #placements = [];
   #nextId = 1;
 
   #paint = [];
@@ -294,29 +259,24 @@ export class DressingDoc {
   // The recipes the placements name, by key — what a tree, a boulder or a building is made of, stated once
   // however many placements wear it. A library row is pulled in here and the key is what a placement carries;
   // the registry is the document's, so retuning the library row afterwards leaves this map alone.
-  #styles = {};
+  #recipes = {};
 
   #paints = {};
 
   #placement = null;
 
-  // The layer a placement lands on — the layer the board is being drawn on, not a property of the prop
-  // being placed. Empty means the board is flat and the export resolves the top surface, which is what an
-  // unstacked board has always meant.
   #layer = "";
 
-  /** Read a stored document. Anything unrecognised is dropped rather than carried as a shape nothing can
-   *  edit — a prop kind the client does not know is a prop the client cannot draw. */
   static from(stored) {
     const doc = new DressingDoc();
-    for (const prop of stored?.props ?? []) {
-      if (!PROP_KINDS.includes(prop?.kind)) continue;
-      doc.#props.push({ ...prop, id: prop.id || doc.#mintId() });
+    for (const subject of stored?.pieces ?? []) {
+      if (!PIECE_KINDS.includes(subject?.kind)) continue;
+      doc.#placements.push({ ...subject, id: subject.id || doc.#mintId() });
     }
-    if (stored?.styles && typeof stored.styles === "object") doc.#styles = { ...stored.styles };
+    if (stored?.recipes && typeof stored.recipes === "object") doc.#recipes = { ...stored.recipes };
     if (stored?.paints && typeof stored.paints === "object") doc.#paints = { ...stored.paints };
     if (Array.isArray(stored?.placement)) doc.#placement = stored.placement;
-    doc.#nextId = Math.max(doc.#nextId, ...doc.#props.map(p => (parseInt(String(p.id).replace(/\D/g, ""), 10) || 0) + 1));
+    doc.#nextId = Math.max(doc.#nextId, ...doc.#placements.map(p => (parseInt(String(p.id).replace(/\D/g, ""), 10) || 0) + 1));
     return doc;
   }
 
@@ -324,89 +284,82 @@ export class DressingDoc {
    *  key naming no recipe is a refusal and a document is the only thing that can carry both. */
   toJSON() {
     return {
-      props: this.#props,
-      ...Object.keys(this.#styles).length ? { styles: this.#styles } : {},
+      pieces: this.#placements,
+      ...Object.keys(this.#recipes).length ? { recipes: this.#recipes } : {},
       ...Object.keys(this.#paints).length ? { paints: this.#paints } : {},
       ...this.#placement ? { placement: this.#placement } : {},
     };
   }
 
   /** The recipes this document names. */
-  get styles() { return this.#styles; }
+  get recipes() { return this.#recipes; }
 
   /** The paints its houses name. */
   get paints() { return this.#paints; }
 
   /** Puts a recipe in the registry and returns its key; an equal recipe keeps the key it has. */
-  pull(name, recipe) { return pulled(this.#styles, name, recipe); }
+  pull(name, recipe) { return pulled(this.#recipes, name, recipe); }
 
   /** Puts a house paint in the registry of paints and returns its key. */
   pullPaint(name, rules) { return pulled(this.#paints, name, rules); }
 
   /** Drop the recipes and paints no placement names, so a registry holds nothing an author tried and left. */
   prune() {
-    for (const [registry, field] of [[this.#styles, "style"], [this.#paints, "paint"]]) {
-      const named = new Set(this.#props.map(prop => prop[field]));
+    for (const [registry, field] of [[this.#recipes, "recipe"], [this.#paints, "paint"]]) {
+      const named = new Set(this.#placements.map(subject => subject[field]));
       for (const key of Object.keys(registry)) if (!named.has(key)) delete registry[key];
     }
     return this;
   }
 
-  get props() { return this.#props; }
+  get placements() { return this.#placements; }
 
   /** The paint rules, a later one over an earlier one. */
   get paint() { return this.#paint; }
   setPaint(rules) { this.#paint = rules ?? []; return this; }
 
-  /** Everything the canvas draws and picks: the painted outlines, and the props over them. */
-  get pieces() { return [...this.#paint.filter(rule => rule.outline?.type && !rule.off).map(asPiece), ...this.#props]; }
-  get isEmpty() { return this.#props.length === 0; }
+  /** Everything the canvas draws and picks: the painted outlines, and the pieces over them. */
+  get pieces() { return [...this.#paint.filter(rule => rule.outline?.type && !rule.off).map(asPiece), ...this.#placements]; }
+  get isEmpty() { return this.#placements.length === 0; }
 
   byId(id) { return this.pieces.find(piece => piece.id === id) ?? null; }
 
-  /** Which layer a prop placed from now on rests on. */
+  /** Which layer a piece placed from now on rests on. */
   setLayer(id) { this.#layer = id || ""; return this; }
 
   get layer() { return this.#layer; }
 
-  /** Place a prop. It takes the active layer unless it names one already — an edit that carries a layer
-   *  keeps it, and a re-placed prop is not silently moved to whichever layer is being looked at. */
-  add(prop) {
-    if (prop.kind === "paint" || prop.kind === "flora") {
-      const { kind, id, ...rule } = prop;
+  /** Place a piece, on the active layer unless it names one. */
+  add(subject) {
+    if (subject.kind === "paint" || subject.kind === "flora") {
+      const { kind, id, ...rule } = subject;
       this.#paint = [...this.#paint, { id: this.#freeRule(kind === "flora" ? "cover" : "path"), ...rule }];
       return this.byId(this.#paint.at(-1).id);
     }
-    const placed = this.#kindOfRecipe({ ...prop, id: prop.id || this.#mintId() });
+    const placed = { ...subject, id: subject.id || this.#mintId() };
     if (this.#layer && !placed.layer) placed.layer = this.#layer;
-    this.#props.push(placed);
+    this.#placements.push(placed);
     return placed;
   }
 
   update(id, patch) {
-    const at = this.#props.findIndex(prop => prop.id === id);
+    const at = this.#placements.findIndex(subject => subject.id === id);
     if (at < 0 && this.byId(id)) {
       this.#paint = this.#paint.map(rule => rule.id === id ? { ...rule, outline: patch.outline ?? rule.outline } : rule);
       return this.byId(id);
     }
     if (at < 0) return null;
-    this.#props[at] = this.#kindOfRecipe({ ...this.#props[at], ...patch, id, kind: this.#props[at].kind });
-    return this.#props[at];
-  }
-
-  #kindOfRecipe(prop) {
-    const kind = this.#styles[prop.style]?.kind;
-    const either = ["tree", "recipe"];
-    return either.includes(prop.kind) && either.includes(kind) ? { ...prop, kind } : prop;
+    this.#placements[at] = { ...this.#placements[at], ...patch, id, kind: this.#placements[at].kind };
+    return this.#placements[at];
   }
 
   remove(id) {
-    if (this.#props.some(prop => prop.id === id)) this.#props = this.#props.filter(prop => prop.id !== id);
+    if (this.#placements.some(subject => subject.id === id)) this.#placements = this.#placements.filter(subject => subject.id !== id);
     else this.#paint = this.#paint.filter(rule => rule.id !== id);
   }
 
   #freeRule(name) {
-    const taken = new Set([...this.#paint, ...this.#props].map(piece => piece.id));
+    const taken = new Set([...this.#paint, ...this.#placements].map(piece => piece.id));
     for (let n = 1; ; n++) if (!taken.has(`${name}-${n}`)) return `${name}-${n}`;
   }
 

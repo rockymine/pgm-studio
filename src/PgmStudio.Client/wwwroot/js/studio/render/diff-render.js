@@ -1,6 +1,3 @@
-// What a change did, drawn over the board: the shapes and props two versions of a layout disagree on, and the
-// runs of columns the two builds disagree on. The overlay is read off the two documents themselves, by id, so
-// it draws what was stored rather than what an edit list says about it.
 
 import { drawnPoints, outlineRing } from "../dressing/dressing-doc.js";
 import { toRing } from "../geometry/shape.js";
@@ -15,7 +12,7 @@ const SHAPE_COLOURS = {
   changed: "var(--canvas-diff-changed)",
 };
 
-const PROP_COLOURS = {
+const PIECE_COLOURS = {
   placed: SHAPE_COLOURS.added,
   removed: SHAPE_COLOURS.removed,
   moved: SHAPE_COLOURS.reshaped,
@@ -37,9 +34,9 @@ function shapesOf(layout) {
   return byId;
 }
 
-function propsOf(layout) {
+function piecesOf(layout) {
   const byId = new Map();
-  for (const prop of layout?.dressing?.props ?? []) if (prop?.id) byId.set(prop.id, prop);
+  for (const piece of layout?.dressing?.pieces ?? []) if (piece?.id) byId.set(piece.id, piece);
   return byId;
 }
 
@@ -58,19 +55,15 @@ function ringOf(shape) {
   }
 }
 
-function anchorOf(prop) {
-  if (Number.isFinite(prop?.x) && Number.isFinite(prop?.z)) return [prop.x, prop.z];
-  const points = (drawnPoints(prop) ?? outlineRing(prop)).filter(point => Array.isArray(point) && point.length >= 2);
+function anchorOf(piece) {
+  if (Number.isFinite(piece?.x) && Number.isFinite(piece?.z)) return [piece.x, piece.z];
+  const points = (drawnPoints(piece) ?? outlineRing(piece)).filter(point => Array.isArray(point) && point.length >= 2);
   if (!points.length) return null;
   return [points.reduce((sum, point) => sum + point[0], 0) / points.length,
           points.reduce((sum, point) => sum + point[1], 0) / points.length];
 }
 
-/**
- * The overlay between two layouts: every shape added, removed, reshaped (its outline moved) or otherwise
- * changed, with the outline it had and the one it has; every prop placed, removed, moved or otherwise changed,
- * with where it stood and where it stands; and the world diff's runs, one box each.
- */
+/** The overlay of every shape, piece and block that differs between two layouts. */
 export function diffOverlay(before, after, world) {
   const shapes = [];
   const was = shapesOf(before), now = shapesOf(after);
@@ -83,25 +76,24 @@ export function diffOverlay(before, after, world) {
   }
   for (const [id, held] of was) if (!now.has(id)) shapes.push({ id, state: "removed", before: ringOf(held), after: null });
 
-  const props = [];
-  const placedBefore = propsOf(before), placedNow = propsOf(after);
-  for (const [id, prop] of placedNow) {
+  const pieces = [];
+  const placedBefore = piecesOf(before), placedNow = piecesOf(after);
+  for (const [id, piece] of placedNow) {
     const held = placedBefore.get(id);
-    if (!held) { props.push({ id, state: "placed", from: null, to: anchorOf(prop) }); continue; }
-    const from = anchorOf(held), to = anchorOf(prop);
-    if (!same(from, to)) props.push({ id, state: "moved", from, to });
-    else if (!same(held, prop)) props.push({ id, state: "changed", from: null, to });
+    if (!held) { pieces.push({ id, state: "placed", from: null, to: anchorOf(piece) }); continue; }
+    const from = anchorOf(held), to = anchorOf(piece);
+    if (!same(from, to)) pieces.push({ id, state: "moved", from, to });
+    else if (!same(held, piece)) pieces.push({ id, state: "changed", from: null, to });
   }
   for (const [id, held] of placedBefore)
-    if (!placedNow.has(id)) props.push({ id, state: "removed", from: anchorOf(held), to: null });
+    if (!placedNow.has(id)) pieces.push({ id, state: "removed", from: anchorOf(held), to: null });
 
   const runs = Object.keys(RUN_COLOURS).flatMap(kind =>
     (world?.[kind]?.runs ?? []).map(run => ({ kind, ...run })));
-  return { shapes, props, runs };
+  return { shapes, pieces, runs };
 }
 
-/** Draw an overlay: the column runs under everything, then the outlines — where a shape was dashed, where it
- *  is solid — then the props, a hollow dot where one stood and a filled one where it stands. */
+/** Draw an overlay: block runs, then outlines, then piece dots. */
 export function paintDiff(painter, overlay) {
   if (!overlay) return;
   for (const run of overlay.runs ?? []) {
@@ -114,10 +106,10 @@ export function paintDiff(painter, overlay) {
     if (shape.before) painter.ring(shape.before, { stroke: colour, width: 2, dash: [5, 4] });
     if (shape.after) painter.ring(shape.after, { stroke: colour, width: 2.5, fill: colour, fillAlpha: 0.1 });
   }
-  for (const prop of overlay.props ?? []) {
-    const colour = PROP_COLOURS[prop.state];
-    if (prop.from && prop.to) painter.line(prop.from[0], prop.from[1], prop.to[0], prop.to[1], { stroke: colour, width: 2, dash: [3, 2] });
-    if (prop.from) painter.dot(prop.from[0], prop.from[1], { stroke: colour, width: 2, radiusPx: 5 });
-    if (prop.to) painter.dot(prop.to[0], prop.to[1], { fill: colour, radiusPx: 5 });
+  for (const piece of overlay.pieces ?? []) {
+    const colour = PIECE_COLOURS[piece.state];
+    if (piece.from && piece.to) painter.line(piece.from[0], piece.from[1], piece.to[0], piece.to[1], { stroke: colour, width: 2, dash: [3, 2] });
+    if (piece.from) painter.dot(piece.from[0], piece.from[1], { stroke: colour, width: 2, radiusPx: 5 });
+    if (piece.to) painter.dot(piece.to[0], piece.to[1], { fill: colour, radiusPx: 5 });
   }
 }

@@ -129,7 +129,7 @@ public sealed class CoverTests
     }
 
     [Test]
-    public async Task Ground_another_piece_dug_away_holds_no_thing_and_its_own_digging_or_a_refill_does()
+    public async Task Ground_another_piece_dug_away_holds_no_piece_and_its_own_digging_or_a_refill_does()
     {
         var record = SpaceFixtures.Record();
         var (ground, carve, water, rock) = (new PieceId("shape", "plate", 0), new PieceId("carve", "way", 0), new PieceId("fluid", "mere", 0), new PieceId("boulder", "rock", 0));

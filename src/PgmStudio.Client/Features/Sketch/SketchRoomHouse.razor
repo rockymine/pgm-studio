@@ -6,22 +6,22 @@
    onto it, or no building, a pad on open ground — and its wings, the room's own first. *@
 
 <Field Label="House" Note="@SketchDressingInspector.HouseCopyNote">
-  <div class="prop-cards">
-    <button class="prop-card @(Worn == MapStyle ? "prop-card--active" : null)"
+  <div class="piece-cards">
+    <button class="piece-card @(Worn == MapStyle ? "piece-card--active" : null)"
             @onclick="() => OnStyle.InvokeAsync(new Choice(null, false))">
-      <span class="prop-card-label">Map default</span>
+      <span class="piece-card-label">Map default</span>
     </button>
     @foreach (var shell in Shells)
     {
-      <button class="prop-card @(Worn == shell.Name ? "prop-card--active" : null)" @key="shell.Id"
+      <button class="piece-card @(Worn == shell.Name ? "piece-card--active" : null)" @key="shell.Id"
               @onclick="() => OnStyle.InvokeAsync(new Choice(shell, false))">
-        <span class="prop-card-art">@((MarkupString)shell.Preview)</span>
-        <span class="prop-card-label">@shell.Name</span>
+        <span class="piece-card-art">@((MarkupString)shell.Preview)</span>
+        <span class="piece-card-label">@shell.Name</span>
       </button>
     }
-    <button class="prop-card @(Worn == OpenGround ? "prop-card--active" : null)"
+    <button class="piece-card @(Worn == OpenGround ? "piece-card--active" : null)"
             @onclick="() => OnStyle.InvokeAsync(new Choice(null, true))">
-      <span class="prop-card-label">No building</span>
+      <span class="piece-card-label">No building</span>
     </button>
   </div>
 </Field>

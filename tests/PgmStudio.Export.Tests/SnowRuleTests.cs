@@ -25,7 +25,7 @@ public sealed class SnowRuleTests
             "mask":{"areas":[{"type":"polygon","vertices":[[-4,-30],[8,-30],[8,-14],[-4,-14]]}],"mirror":false}},
            {"id":"bore","op":"tunnel","seed":3,
             "mask":{"areas":[{"type":"polyline","vertices":[[-10.5,-22.5],[14.5,-22.5]],"radius":2.5}],"mirror":false}}],
-         "dressing":{"props":[{"id":"mill","kind":"house","wings":[{"corners":[[-16,-10],[-6,0]]}]}]},
+         "dressing":{"pieces":[{"id":"mill","kind":"house","wings":[{"corners":[[-16,-10],[-6,0]]}]}]},
          "paint":[RULES]}
         """;
 

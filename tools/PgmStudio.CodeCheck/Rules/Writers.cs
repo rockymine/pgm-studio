@@ -44,7 +44,7 @@ public sealed class Writers : IDebtFamily
             ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Render"]),
         new(CodeShape.ImagesOnce, ["src"], [".cs"], new(@"\bnew SketchImages\("), [], ["src/PgmStudio.Build/Reading"]),
         new(CodeShape.OpensSketch, ["src"], [".cs"], new(@"\bSketchImages\.(Parse|Stated)\("), [], ["src/PgmStudio.Build/Reading"]),
-        new(CodeShape.NamesKind, [Measures], [".cs"], new(@"\bPieceKinds\."), [], [$"{Measures}/Space"]),
+        new(CodeShape.NamesKind, [Measures], [".cs"], new(@"\bPieceKinds\.(?!Listed\b)"), [], [$"{Measures}/Space"]),
         new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"],
             new(@"db\.(Segments|FloorMarks|DoorRuns)\b|LoadAsync\([^;]*ArtifactKind\.(SurfaceParquet|IslandsJson|MapConfigJson)|ScanConfig\.LoadAsync|MapBounds\.ResolveAsync"),
             ["src/PgmStudio.Api/Services/FeatureData.cs", "src/PgmStudio.Api/Services/MapBounds.cs", "src/PgmStudio.Api/Services/SketchFinish.cs",

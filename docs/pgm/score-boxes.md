@@ -84,7 +84,7 @@ zone or stands inside the zone. `score box level` complains where the clay floor
 same course, by one block already.
 
 The boxes are copied to every side before they are built, and
-a copy's door is its box's door turned with it. Paint and props come later and leave the box as it is.
+a copy's door is its box's door turned with it. Paint and pieces come later and leave the box as it is.
 
 A box is a goal the reads walk to: `NavPoints` seats each box on its region as kind `scorebox`, owned by nobody,
 and the export's `EX1` refuses a board where a team's only place to score is a box no spawn can walk into

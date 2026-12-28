@@ -32,7 +32,7 @@ public sealed class RecordCriteriaTests
             && (piece is null || judgement.Subject.Piece == piece)).Met;
 
     [Test]
-    public async Task Every_criterion_names_a_catalogued_relation_and_a_thing_kind_once()
+    public async Task Every_criterion_names_a_catalogued_relation_and_a_piece_kind_once()
     {
         foreach (var criterion in RecordCriteria.All)
         {

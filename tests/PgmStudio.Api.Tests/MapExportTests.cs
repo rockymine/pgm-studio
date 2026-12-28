@@ -31,7 +31,7 @@ public sealed class MapExportTests
     private const string IslandLayoutWithTree = """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":40,"min_z":0,"max_z":40}],
                    "groups":[{"id":"i1","name":"Island","mirrors":false,"shapeIds":["a"]}]} }],
-         "dressing":{"props":[{"kind":"tree","id":"t1","seed":1,"x":10,"z":10}]},
+         "dressing":{"pieces":[{"kind":"tree","id":"t1","seed":1,"x":10,"z":10}]},
          "roomStyles":{"spawn":null}}
         """;
 
@@ -268,7 +268,7 @@ public sealed class MapExportTests
 
     /// <summary>
     /// <b><c>OB19</c> drops the tree and exports the map.</b> A goal is what the map is for, so nothing may
-    /// stand on the ground it is read against — and a prop is removable, which is what makes this a decline
+    /// stand on the ground it is read against — and a piece is removable, which is what makes this a decline
     /// rather than a refusal: the pass leaves the tree out, the finding names it, and the world ships. The
     /// author hears it in <c>Pgm-Warnings</c> on the way out and in <c>warnings</c> from the preview that
     /// runs the same pass, instead of a 409 at the door with nothing built.
@@ -311,7 +311,7 @@ public sealed class MapExportTests
         await Assert.That(warnings!.Single().Split(' ')).Contains("OB19");
         await Assert.That(warnings!.Single().Split(' ')).DoesNotContain("DR-KEEP");
 
-        // And in full from the preview that runs the same pass, with the prop's own id as the subject the
+        // And in full from the preview that runs the same pass, with the piece's own id as the subject the
         // canvas highlights.
         var columns = await client.PostAsync($"/api/map/{slug}/sketch/columns",
             new StringContent(IslandLayoutWithTree, Encoding.UTF8, "application/json"));
@@ -319,7 +319,7 @@ public sealed class MapExportTests
         var declined = (await columns.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings");
         var ob19 = declined.EnumerateArray().Single(f => f.TryGetProperty("rule", out var rule) && rule.GetString() == "OB19");
         await Assert.That(ob19.GetProperty("severity").GetString()).IsEqualTo("decline");
-        await Assert.That(ob19.GetProperty("message").GetString()).Contains("prop off goal fails tree:t1:");
+        await Assert.That(ob19.GetProperty("message").GetString()).Contains("piece off goal fails tree:t1:");
         await Assert.That(ob19.GetProperty("subjects").EnumerateArray().Select(s => s.GetString())).Contains("t1");
     }
 

@@ -1,0 +1,181 @@
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Components;
+using PgmStudio.Client.Components;
+using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Client.Features.Library;
+
+/// <summary>The editor of a tree and of a boulder.</summary>
+public partial class PieceRecipeEditor
+{
+    [Parameter, EditorRequired] public LibraryKind Kind { get; set; } = default!;
+    [Parameter, EditorRequired] public string Entry { get; set; } = "";
+    [Parameter] public EventCallback<string?> OnSaved { get; set; }
+    [Parameter] public EventCallback<string> OnName { get; set; }
+
+    [Inject] public TerrainLibraryClient Library { get; set; } = default!;
+    [Inject] public NavigationManager Nav { get; set; } = default!;
+
+    private long? editingId;
+    /// <summary>Whether the seed folder states the open row, which the studio refuses to change or delete.</summary>
+    private bool seeded;
+    private string draftName = "";
+    private string? note;
+    private TurnablePreviewDto? preview;
+    private string loaded = "";
+    private string selected = KnobsPart;
+
+    private TreeStyleSaveRequest? tree;
+    private BoulderStyleSaveRequest? boulder;
+
+    private JsonObject rock = ThemeFields.Solid("Stone");
+
+    private IReadOnlyList<PaintBlockDto> blocks = [];
+    private IReadOnlyList<StyleDto> styles = [];
+
+    private const string KnobsPart = "knobs";
+
+    private bool IsTree => Kind.Slug == LibraryKinds.TreesSlug;
+
+    private IReadOnlyList<EditorPart> Outline =>
+        [new(KnobsPart, IsTree ? "Tree" : "Boulder", IsTree ? "trees" : "mountain")];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The guard first, and the fetches after it: a parameter set that re-enters during a fetch would
+        // otherwise pass a guard the first one had not reached yet, and load the row twice over itself.
+        if (loaded == $"{Kind.Slug}/{Entry}") return;
+        loaded = $"{Kind.Slug}/{Entry}";
+
+        if (blocks.Count == 0) blocks = await Library.BlocksAsync();
+        if (styles.Count == 0) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
+        note = null;
+        selected = KnobsPart;
+        (tree, boulder) = (null, null);
+        if (long.TryParse(Entry, out var id)) await Load(id);
+        else StartNew();
+        await OnName.InvokeAsync(draftName);
+        await Preview();
+    }
+
+    private void StartNew()
+    {
+        editingId = null;
+        seeded = false;
+        draftName = "";
+        rock = ThemeFields.Solid("Stone");
+        if (IsTree) tree = new TreeStyleSaveRequest("", TreeForms.Template, "oak", Height: 12);
+        else boulder = new BoulderStyleSaveRequest("", BoulderForms.Round, 4, rock.ToJsonString());
+    }
+
+    private async Task Load(long id)
+    {
+        if (IsTree)
+        {
+            if (await Library.GetAsync<TreeStyleDetail>(Kind, id) is not { } detail)
+            {
+                note = "Couldn't load the recipe. Reload the page to try again.";
+                return;
+            }
+            (editingId, draftName) = (detail.Id, detail.Name);
+            seeded = detail.Seeded;
+            tree = new TreeStyleSaveRequest(
+                detail.Name, detail.Form, detail.Species, detail.Height, detail.Body, detail.Cut);
+            return;
+        }
+
+        if (await Library.GetAsync<BoulderStyleDetail>(Kind, id) is not { } rockDetail)
+        {
+            note = "Couldn't load the recipe. Reload the page to try again.";
+            return;
+        }
+        (editingId, draftName) = (rockDetail.Id, rockDetail.Name);
+        seeded = rockDetail.Seeded;
+        rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid("Stone");
+        boulder = new BoulderStyleSaveRequest(
+            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Rock, rockDetail.Width, rockDetail.Height, rockDetail.Rough);
+    }
+
+    private Task Choose(string part) { selected = part; return Task.CompletedTask; }
+
+    private async Task SetName(string name)
+    {
+        draftName = name;
+        await OnName.InvokeAsync(name);
+    }
+
+    private Task Tree(Func<TreeStyleSaveRequest, TreeStyleSaveRequest> edit)
+    {
+        if (tree is null) return Task.CompletedTask;
+        tree = edit(tree);
+        return Preview();
+    }
+
+    /// <summary>Switching form keeps every field, because the two are two trees rather than one: a copied body
+    /// survives a look at what the same recipe would be as a template, and the species chosen for it is still
+    /// chosen on the way back.</summary>
+    private Task SetTreeForm(string form) => Tree(t => t with { Form = TreeForms.Canonical(form) });
+
+    private Task Boulder(Func<BoulderStyleSaveRequest, BoulderStyleSaveRequest> edit)
+    {
+        if (boulder is null) return Task.CompletedTask;
+        boulder = edit(boulder);
+        return Preview();
+    }
+
+    private static double RoughShare(BoulderStyleSaveRequest rock) => rock.Rough?.Share ?? BoulderForms.Share(rock.Form);
+
+    private Task RockChanged() => Boulder(b => b with { Rock = rock.ToJsonString() });
+
+    /// <summary>Re-draw the recipe as it stands, composed server-side by exactly the path a save would take, so
+    /// the picture and the save cannot disagree.</summary>
+    private async Task Preview()
+    {
+        preview = Draft() is { } draft ? await Library.DraftPreviewAsync<TurnablePreviewDto>(Kind, draft) : null;
+        StateHasChanged();
+    }
+
+    private object? Draft(string? name = null) => IsTree
+        ? tree is null ? null : tree with { Name = name ?? draftName }
+        : boulder is null ? null : boulder with { Name = name ?? draftName };
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(draftName)) return;
+        if (Draft(draftName.Trim()) is not { } request) { note = "Couldn't save the recipe. Try again."; return; }
+        var saved = editingId is { } id
+            ? await Library.UpdateAsync<RecipeSaved>(Kind, id, request)
+            : await Library.CreateAsync<RecipeSaved>(Kind, request);
+        if (saved is null) { note = "Couldn't save the recipe. Try again."; return; }
+        note = editingId is null ? "Added to the library." : "Saved.";
+        await OnSaved.InvokeAsync("saved");
+        if (editingId is null) Nav.NavigateTo($"/library/{Kind.Slug}/{saved.Id}");
+        else editingId = saved.Id;
+    }
+
+    private async Task SaveAsCopy()
+    {
+        if (Draft($"{draftName.Trim()} copy") is not { } request) return;
+        if (await Library.CreateAsync<RecipeSaved>(Kind, request) is not { } saved)
+        {
+            note = "Couldn't save a copy of the recipe. Try again.";
+            return;
+        }
+        await OnSaved.InvokeAsync("copied");
+        Nav.NavigateTo($"/library/{Kind.Slug}/{saved.Id}");
+    }
+
+    /// <summary>The one field a save's answer is read for.</summary>
+    private sealed record RecipeSaved(long Id);
+
+    /// <summary>Forget the open recipe. Nothing asks first, because nothing binds it: a placement names a key
+    /// in its own document's registry, which the pull copied, so a map keeps its trees when the row they were
+    /// pulled from goes.</summary>
+    private async Task Delete()
+    {
+        if (editingId is not { } id) return;
+        if (!await Library.DeleteAsync(Kind, id)) { note = "Couldn't delete the recipe. Try again."; return; }
+        Nav.NavigateTo($"/library/{Kind.Slug}");
+    }
+}

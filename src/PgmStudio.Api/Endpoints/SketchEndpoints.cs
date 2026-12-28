@@ -220,7 +220,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
     }
 }
 
-/// <summary>Every prop the decoration pass of the export places on the posted layout, with its claim and its height.</summary>
+/// <summary>Every piece the decoration pass of the export places on the posted layout, with its claim and its height.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.Sketch, "Say what the decoration pass would place")]
@@ -244,38 +244,36 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
 
         Complaints.Add(HttpContext, built.Dressing.Declines);
 
-        // The height each prop resolved to, read off the world this pass just built rather than re-derived
-        // from the document: a second derivation is free to disagree with the one that placed the blocks.
         var tops = new Dictionary<Column, int>();
         foreach (var column in PgmStudio.Minecraft.Anvil.WorldColumns.Of(built.World))
             if (column.Runs.Count > 0) tops[(column.X, column.Z)] = column.Runs.Max(run => run.YTopCourse);
 
-        var props = built.Dressing.Placements.Select(claim =>
+        var pieces = built.Dressing.Placements.Select(claim =>
         {
             var seat = claim.Cells.Count > 0 ? claim.Cells[0] : default;
-            return new DressingPropDto(
+            return new DressingPieceDto(
                 claim.Piece.Kind, claim.Piece.Unit, claim.Piece.Image,
-                claim.Piece.Built ? "structure" : "prop",
+                claim.Piece.Built ? "structure" : "piece",
                 claim.Cells.Count, seat.X, seat.Z, tops.GetValueOrDefault(seat, 0),
                 [.. claim.Cells.Take(NamedCells).Select(cell => new CellDto(cell.X, cell.Z))]);
         }).ToList();
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, DressingText(props, built.Dressing.Declines), ct);
+            await TextAnswer.WriteAsync(HttpContext, DressingText(pieces, built.Dressing.Declines), ct);
             return;
         }
 
-        await Send.OkAsync(new DressingRunDto(props, props.Sum(prop => prop.Cells)), ct);
+        await Send.OkAsync(new DressingRunDto(pieces, pieces.Sum(piece => piece.Cells)), ct);
     }
 
-    internal static string DressingText(IReadOnlyList<DressingPropDto> props, IReadOnlyList<Finding> declines)
+    internal static string DressingText(IReadOnlyList<DressingPieceDto> pieces, IReadOnlyList<Finding> declines)
     {
         var text = new StringBuilder();
-        foreach (var prop in props)
-            text.Append($"{prop.Kind} {prop.Id}  image {prop.Image}  at ({prop.X}, {prop.Y}, {prop.Z})  {Wording.Count(prop.Cells, "column")}\n");
+        foreach (var piece in pieces)
+            text.Append($"{piece.Kind} {piece.Id}  image {piece.Image}  at ({piece.X}, {piece.Y}, {piece.Z})  {Wording.Count(piece.Cells, "column")}\n");
         foreach (var decline in declines) text.Append($"{decline.Line}\n");
-        text.Append($"placed {props.Count}, declined {declines.Count(finding => finding.Declines)}\n");
+        text.Append($"placed {pieces.Count}, declined {declines.Count(finding => finding.Declines)}\n");
         return text.ToString();
     }
 }
@@ -297,10 +295,10 @@ internal static class DressedBoard
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/placement: marks each column with whether the asked thing may stand.</summary>
+/// <summary>POST /api/map/{slug}/sketch/placement: marks each column with whether the asked piece may stand.</summary>
 [CostlyRead]
 [Queued]
-[Operation(Area.Sketch, "Find where a thing may stand")]
+[Operation(Area.Sketch, "Find where a piece may stand")]
 public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PlacementDto>
 {
@@ -308,10 +306,10 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
     {
         Post("/map/{slug}/sketch/placement");
         Description(b => b.Accepts<SketchLayout>("application/json").AlsoText().Refuses(400, 404, 422).Reads(
-            new QueryWord("for", "What is asked about: a kind (tree, boulder, object, chest, house), a style of the layout's "
-                + "`dressing.styles` or the id of a prop. A kind wins over a style or an id of the same word. A style or an id is asked with "
-                + "its own foot and height, so only a house style takes `width` and `depth`, and none takes `rise`.", Required: true),
-            new QueryWord("width", $"The footprint across of a kind or house style, 1 to {PlacementQuestion.WidestFootprint}. Absent is 1.",
+            new QueryWord("for", "What is asked about: a kind (tree, boulder, object, chest, house), a recipe of the layout's "
+                + "`dressing.recipes` or the id of a piece. A kind wins over a recipe or an id of the same word. A recipe or an id is asked with "
+                + "its own foot and height, so only a house recipe takes `width` and `depth`, and none takes `rise`.", Required: true),
+            new QueryWord("width", $"The footprint across of a kind or house recipe, 1 to {PlacementQuestion.WidestFootprint}. Absent is 1.",
                 Min: 1, Max: PlacementQuestion.WidestFootprint),
             new QueryWord("depth", $"The footprint down, 1 to {PlacementQuestion.WidestFootprint}. Absent is `width`.",
                 Min: 1, Max: PlacementQuestion.WidestFootprint),
@@ -326,25 +324,25 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
 
         var doc = DressingScope.DocOf(board.LayoutJson);
         var word = Query<string?>("for", isRequired: false) ?? "";
-        var thing = PlacementQuestion.Named(doc, word, Query<int?>("width", isRequired: false),
+        var piece = PlacementQuestion.Named(doc, word, Query<int?>("width", isRequired: false),
             Query<int?>("depth", isRequired: false), Query<int?>("rise", isRequired: false));
-        if (thing is null)
+        if (piece is null)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "no such thing to ask about",
+            await Refusals.WriteAsync(HttpContext, 422, "no such piece to ask about",
                 [new Finding(RequestRules.NoSuchSubject,
                     $"the request's `for` '{word}' is not one of " + string.Join(", ", PlacementQuestion.Words(doc)), Field: "for")], ct);
             return;
         }
 
-        var unread = PlacementQuestion.Unread(thing, Query<int?>("width", isRequired: false), Query<int?>("depth", isRequired: false), Query<int?>("rise", isRequired: false));
+        var unread = PlacementQuestion.Unread(piece, Query<int?>("width", isRequired: false), Query<int?>("depth", isRequired: false), Query<int?>("rise", isRequired: false));
         if (unread.Count > 0)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "a style or an id has its own foot and height",
+            await Refusals.WriteAsync(HttpContext, 422, "a recipe or an id has its own foot and height",
                 [.. unread.Select(name => new Finding(RequestRules.Unreadable, $"the request's `{name}` is not read for '{word}', which has its own", Field: name))], ct);
             return;
         }
 
-        var answer = PlacementQuestion.Ask(board.Built, board.LayoutJson, thing);
+        var answer = PlacementQuestion.Ask(board.Built, board.LayoutJson, piece);
         if (TextAnswer.Wanted(HttpContext))
         {
             await TextAnswer.WriteAsync(HttpContext, PlacementQuestion.Render(answer), ct);
@@ -352,7 +350,7 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
         }
 
         await Send.OkAsync(new PlacementDto(
-            PostedBounds.Of(answer.Board), answer.Board.Width, answer.Board.Depth, thing.Word, thing.Kind, answer.Rows, answer.Stands,
+            PostedBounds.Of(answer.Board), answer.Board.Width, answer.Board.Depth, piece.Word, piece.Kind, answer.Rows, answer.Stands,
             [.. answer.Lines.Select(line => new PlacementRefusalDto(line.Letter.ToString(), line.Rule, line.Columns, line.Declines,
                 [.. line.Lines.Select(said => JsonSerializer.SerializeToElement(said))]))],
             answer.Unasked), ct);

@@ -55,7 +55,7 @@ one code path, and the ground stage is the only part with more than one implemen
 
 **The seam has landed.** `WorldBuilder.BuildOn` runs every stage of a `ReadMap`; its
 `BuildGround` carries the solid span per cell and the ground's own history; `BuildOptions`
-carries everything else the build reads of a map (room shells, symmetry, paint resolver, carves, props, kept-clear
+carries everything else the build reads of a map (room shells, symmetry, paint resolver, carves, pieces, kept-clear
 cells, stack water, biome), so a ground source fills it or leaves it empty (`WE181`). `WorldFolder.Write` in
 `PgmStudio.Export` writes the world folder for the export endpoint and a board script alike (`WE182`).
 `docs/world-export/sketch-world-export.md` describes both.
@@ -84,7 +84,7 @@ studio's own `Place`, which sits in `Vocabulary` so that `Pgm`, `Api` and the cl
 
 **No whole built world is ever turned.** The studio turns every element at its source — coordinates through
 `PgmStudio.Geom.Fold`, play pieces through `SymmetryExpander`, sketch shapes and ground columns through
-`SketchRasterizer`, props and houses through `Fold`, single blocks through `BlockGeometry.Turned` — and
+`SketchRasterizer`, pieces and houses through `Fold`, single blocks through `BlockGeometry.Turned` — and
 `VoxelWorld` has no whole-world turn. The sketch copies ground columns to each image through
 `Fold.ImageCell`; raw ground has no facing, and everything with a facing is placed after the seam by code that
 already turns it.
@@ -111,7 +111,7 @@ ran and the courses it paved (`WE183`).
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
 top course or the course on it, and else where its claim stands over that ground; a path owns no block and keeps its ground clear by
 its outline, and plants and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
-names the exception: a house takes the paving it stands on. Two props on one ground meet whatever layer name each states.
+names the exception: a house takes the paving it stands on. Two pieces on one ground meet whatever layer name each states.
 
 **What the decoration keeps bare is read from the record too.** A column of plants or water is asked the placement
 lines at its ground, so a stamped or drawn piece bars it where a line says so. A fluid fills under and round a thing's
@@ -119,22 +119,22 @@ own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 
 **A column can be owned by several things at once.** The record keeps every course a piece owns there
 (`ColumnPiece.Courses`, a `CourseSet`), so a boulder under a tree's crown keeps its courses beside the crown's and
-`WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each prop placed is read off
+`WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each piece placed is read off
 the record (`WorldProvenance.ColumnsOf`).
 
-**Every prop is asked its criteria before a block of it is laid.** `PropCriteria` holds one list for trees, boulders,
+**Every piece is asked its criteria before a block of it is laid.** `PlacedCriteria` holds one list for trees, boulders,
 objects, chests and stated houses: ground under every column of the foot, and how many columns the foot keeps from each
 goal, room, door lane, house, road, fluid, rock and chest. `TreeCriteria` adds the spacing of two trees and the soil
-under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the blocks a prop loses to other pieces.
-`Questions` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
+under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the blocks a piece loses to other pieces.
+`Questions` hands the piece to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
 finished map answers the same criteria again. Two orbit images on one trunk column are one tree.
 
 **A drawn building is asked a part of the same list.** The columns of its walls need ground, and keep clear of every goal
-and door lane (`PropCriteria.OfHouseWalls`). The columns of its walls and eaves keep clear of water, houses, spawn and
+and door lane (`PlacedCriteria.OfHouseWalls`). The columns of its walls and eaves keep clear of water, houses, spawn and
 wool rooms, and chests (`OfHouseEaves`). The rest of the list is not asked of it.
 
-**A distance looks at the courses the prop stands in.** A block over the top of the prop counts for nothing, and neither
-does one with ground straight on top of it. A drawn object is the exception for every prop but a tree: its columns are
+**A distance looks at the courses the piece stands in.** A block over the top of the piece counts for nothing, and neither
+does one with ground straight on top of it. A drawn object is the exception for every piece but a tree: its columns are
 the region `drawn object`, which holds the deck of a tower at any height over the ground.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
@@ -161,7 +161,7 @@ the blocks it replaces and the record says so.
 | Boulder or stated object, and water | allowed | the boulder or the object | allowed |
 | Tree and tree | no shared block and no touching faces | none | `DR-TOUCH` on each tree's columns and course spans |
 | Anything but a path, and a cave mouth or a door | forbidden; an opening stays open | none | a carve skips only held courses (`WE209`) |
-| Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |
+| Any piece and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a piece and may cross it | none | `DR-KEEP` |
 
 **A carve is held off the courses a stamp or a thing holds, read off the build record, never the whole column.**
 An opening cut beside a wall stays open where the wall holds only the courses over it, and a wool room's or a
@@ -232,7 +232,7 @@ client must reach it; an operation that writes blocks goes in `Minecraft`; what 
 and writes the intent; a word three parties spell goes in `Vocabulary`.
 
 **The studio's existing concept keeps its name, and pgmvox's is renamed to it.** A house heading extends
-`HouseStyle` and `PlacedProp`, a paint layer is a band stack with an area, and pgmvox's level is a layer (D16).
+`HouseStyle` and `PlacedPiece`, a paint layer is a band stack with an area, and pgmvox's level is a layer (D16).
 
 **A step reports one entry of the record.** It is a function of the world so far, the record so far and its own
 parameters, and returns its name, what it read and the column spans it placed, each a column with a floor and a
@@ -264,8 +264,8 @@ does is not ported again.
 | The stepwise loft ground | the loft, mesh and standing polyline shapes of the sketch | flats, lofts, crests and mesh from `pgmvox/ground/stepwise`: the rest of the ground stage | `WE201`, `WE202` |
 | What hybrid maps need | a cave carver (`CaveCarver`), stacked layers and room stampers | underground halls and lanes with an outline, cover and openings (`stepwise/spaces.py`), stairs up into a room, and the bedrock enclosure | `WE204` to `WE207`, `WE186` |
 | Undersides of floating land | `Build/Lay/Underside` | nothing; a layer's `underside` states it | — |
-| Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
-| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; a boulder with a column on ground over 60 degrees is declined as `DR-STEEP` | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
+| Cumulus clouds in white glass | `CloudPiece`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
+| Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), built by `BoulderRecipe` and placed by `PieceOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; a boulder with a column on ground over 60 degrees is declined as `DR-STEEP` | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
 | Snow | paint rules that lay block 78 (`docs/examples/look/snow.json`) and the criterion `snow shallow` | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
@@ -275,7 +275,7 @@ does is not ported again.
 
 **What is not ported.** pgmvox's houses and hamlets, its `map.xml` writer, its two half-turns, its landform copy and
 the layer-document pipeline are not ported; houses and trees come from the studio's own stampers. The stacked-disc
-clouds (flat discs at one height in a prop layer) and pgmvox's `cloud_deck` are the rejected kind. The roof fault is
+clouds (flat discs at one height in a piece layer) and pgmvox's `cloud_deck` are the rejected kind. The roof fault is
 the studio's own logic, already fixed, and is not a port item.
 
 ## The migration in seven steps

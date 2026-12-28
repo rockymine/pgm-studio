@@ -45,7 +45,7 @@ public sealed record RuleDto(
 
 /// <summary>What a criterion measures and the limits it holds.</summary>
 /// <param name="Kind">The piece kind or region judged, or <c>map</c>.</param>
-/// <param name="Part">The part judged, or null for the whole thing.</param>
+/// <param name="Part">The part judged, or null for the whole piece.</param>
 /// <param name="Against">The kinds, part, stage or region measured to, or null.</param>
 /// <param name="Whose">Whose the thing measured to is, or null.</param>
 /// <param name="Relation">The relation or statement it names, or null.</param>

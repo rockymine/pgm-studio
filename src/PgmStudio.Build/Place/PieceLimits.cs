@@ -1,0 +1,16 @@
+using PgmStudio.Criteria;
+
+namespace PgmStudio.Build.Place;
+
+/// <summary>The limits the dressing holds a piece to that no criterion states yet.</summary>
+public static class PieceLimits
+{
+    /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks.</summary>
+    public const int RouteRunGap = 2;
+
+    /// <summary>How many blocks of a piece the clip cuts off from its foot before the piece counts as cut.</summary>
+    public const int ClipSevered = 8;
+
+    /// <summary>The share of a piece inside standing blocks from which the piece counts as cut.</summary>
+    public const double ClipBlockedShare = 0.5;
+}

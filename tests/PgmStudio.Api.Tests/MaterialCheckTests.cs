@@ -30,16 +30,16 @@ public sealed class MaterialCheckTests
          "roomStyles":{"wool":{"style":{},"paint":[{"id":"steep","material":{"kind":"solid","id":4},"masks":[{"kind":"slope","from":30}]}]}}}
         """;
 
-    /// <summary>The same fault on a placed building instead of a bound shell. A prop carries its shell as a
+    /// <summary>The same fault on a placed building instead of a bound shell. A piece carries its shell as a
     /// snapshot, so this style is the one the export would stamp.</summary>
-    private const string SlopedPaintProp = """
+    private const string SlopedPaintPiece = """
         {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
-         "dressing":{"styles":{"bothy":{"kind":"house","shell":{}}},
+         "dressing":{"recipes":{"bothy":{"kind":"house","shell":{}}},
                      "paints":{"steep":[{"id":"steep","material":{"kind":"solid","id":4},"masks":[{"kind":"slope","from":30}]}]},
-                     "props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy","paint":"steep"}]}}
+                     "pieces":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"recipe":"bothy","paint":"steep"}]}}
         """;
 
     private const string Clean = """
@@ -85,7 +85,7 @@ public sealed class MaterialCheckTests
     }
 
     /// <summary>A placed building's shell is a house style and is read as one. Nothing else opens it:
-    /// <c>HouseProp.Check</c> reads wings and joints and never the style it carries.</summary>
+    /// <c>HousePiece.Check</c> reads wings and joints and never the style it carries.</summary>
     [Test]
     public async Task A_placed_buildings_own_shell_is_checked_too()
     {
@@ -93,14 +93,14 @@ public sealed class MaterialCheckTests
         using var client = ApiTestFactory.Shared.CreateClient();
         await client.PostAsJsonAsync("/api/sketch", new { name = "Dressed", slug = "dressed" });
 
-        var resp = await client.PutAsync("/api/map/dressed/sketch", Body(SlopedPaintProp));
+        var resp = await client.PutAsync("/api/map/dressed/sketch", Body(SlopedPaintPiece));
         await Assert.That(await RefusedAsync(resp)).IsEqualTo("RQ1");
 
-        var refusal = await (await client.PutAsync("/api/map/dressed/sketch", Body(SlopedPaintProp)))
+        var refusal = await (await client.PutAsync("/api/map/dressed/sketch", Body(SlopedPaintPiece)))
             .Content.ReadFromJsonAsync<JsonElement>();
         var finding = refusal.GetProperty("findings")[0];
-        // the prop is named, since a board carries many and "paint" alone does not say which
-        await Assert.That(finding.GetProperty("field").GetString()).Contains("dressing.props[0].paint");
+        // the piece is named, since a board carries many and "paint" alone does not say which
+        await Assert.That(finding.GetProperty("field").GetString()).Contains("dressing.pieces[0].paint");
         await Assert.That(finding.GetProperty("subjects")[0].GetString()).IsEqualTo("byre");
     }
 
@@ -110,9 +110,9 @@ public sealed class MaterialCheckTests
     [Arguments("""
         {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
-         "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
-                     "styles":{"bothy":{"kind":"house","shell":{"beams":null}}}}}
-        """, "dressing.styles.bothy.shell.beams")]
+         "dressing":{"pieces":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"recipe":"bothy"}],
+                     "recipes":{"bothy":{"kind":"house","shell":{"beams":null}}}}}
+        """, "dressing.recipes.bothy.shell.beams")]
     [Arguments("""
         {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],

@@ -54,9 +54,9 @@ public static class SketchRules
         Name = "nothing drawn", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string NothingDrawn = "SK7";
 
-    /// <summary>A sketch has no themes, no terraform and no props.</summary>
-    /// <remarks>Either add a theme to <c>themes</c>, or add a modifier to <c>modifiers</c>, or add a prop
-    /// to <c>dressing.props</c>.</remarks>
+    /// <summary>A sketch has no themes, no terraform and no pieces.</summary>
+    /// <remarks>Either add a theme to <c>themes</c>, or add a modifier to <c>modifiers</c>, or add a piece
+    /// to <c>dressing.pieces</c>.</remarks>
     [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World,
         Name = "sketch without a finish", Group = CriteriaGroups.Ground)]
     public const string NoFinish = "SK8";
@@ -117,8 +117,8 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "drawn over a subtract", Group = CriteriaGroups.Ground)]
     public const string DrawnOverSubtraction = "SK13";
 
-    /// <summary>A thing whose layers seat on the ground has no ground under any of its columns.</summary>
-    /// <remarks>Either add a shape to <c>shapes</c> that holds ground under the thing, or set the <c>seat</c> of
+    /// <summary>A piece whose layers seat on the ground has no ground under any of its columns.</summary>
+    /// <remarks>Either add a shape to <c>shapes</c> that holds ground under the piece, or set the <c>seat</c> of
     /// its layers to <c>null</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain)]
     public const string SeatedOnNothing = "SK16";
@@ -129,17 +129,17 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
     public const string ShapeInNoGroup = "SK17";
 
-    /// <summary>A thing drawn out of layers overlaps a structure or a building in at least 1 shared course.</summary>
-    /// <remarks>Either change the <c>base_y</c> of the layers of the thing until it is at least the top of the
-    /// structure, or move the marker in <c>placements</c> or the prop in <c>dressing.props</c> it stands
+    /// <summary>A piece drawn out of layers overlaps a structure or a building in at least 1 shared course.</summary>
+    /// <remarks>Either change the <c>base_y</c> of the layers of the piece until it is at least the top of the
+    /// structure, or move the marker in <c>placements</c> or the piece in <c>dressing.pieces</c> it stands
     /// on.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature,
-        Name = "thing inside a building", Group = CriteriaGroups.Pieces)]
-    public const string ThingInBuilt = "SK18";
+        Name = "piece inside a building", Group = CriteriaGroups.Pieces)]
+    public const string PieceInBuilt = "SK18";
 
-    /// <summary>A prop names a recipe that the sketch does not have.</summary>
-    /// <remarks>Either add the recipe to <c>dressing.styles</c> under the name the prop gives, or change the
-    /// <c>style</c> of the prop to a name in <c>dressing.styles</c>.</remarks>
+    /// <summary>A piece names a recipe that the sketch does not have.</summary>
+    /// <remarks>Either add the recipe to <c>dressing.recipes</c> under the name the piece gives, or change the
+    /// <c>recipe</c> of the piece to a name in <c>dressing.recipes</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Feature, Stops = RuleStop.Read,
         Name = "recipe not stated", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string RecipeNotStated = "SK19";
@@ -195,25 +195,25 @@ public static class SketchRules
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "entry plate cuts a shape", Group = CriteriaGroups.Ground)]
     public const string PlaceCutsShape = "SK33";
 
-    /// <summary>A layer names a thing that <c>things</c> does not have.</summary>
-    /// <remarks>Either add the thing to <c>things</c> with the id the layer names, or set the <c>thing</c> of the
+    /// <summary>A layer names a piece that <c>pieces</c> does not have.</summary>
+    /// <remarks>Either add the piece to <c>pieces</c> with the id the layer names, or set the <c>piece</c> of the
     /// layer to <c>null</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "thing not stated", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
-    public const string ThingNotStated = "SK35";
+        Name = "piece not stated", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
+    public const string PieceNotStated = "SK35";
 
-    /// <summary>A layout states more than 1 thing with the same id, or a thing with no id.</summary>
-    /// <remarks>Change the <c>id</c> of each duplicate thing in <c>things</c> to one that no other thing
+    /// <summary>A layout states more than 1 piece with the same id, or a piece with no id.</summary>
+    /// <remarks>Change the <c>id</c> of each duplicate piece in <c>pieces</c> to one that no other piece
     /// has.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "thing id twice", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
-    public const string ThingIdTwice = "SK36";
+        Name = "piece id twice", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
+    public const string PieceIdTwice = "SK36";
 
-    /// <summary>A thing states a kind that is not structure, prop or object.</summary>
-    /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or object.</remarks>
+    /// <summary>A piece in <c>pieces</c> states a kind the studio has no word for.</summary>
+    /// <remarks>Set the <c>kind</c> of the piece to a word such as <c>object</c>, <c>house</c> or <c>wall</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read,
-        Name = "unknown thing kind", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
-    public const string ThingKindUnknown = "SK37";
+        Name = "unknown piece kind", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
+    public const string PieceKindUnknown = "SK37";
 
     /// <summary>A shape states both <c>override</c> and a <c>height_mode</c> of raise, sink or drape.</summary>
     /// <remarks>Either set the <c>override</c> of the shape to <c>false</c>, or set its <c>height_mode</c> to

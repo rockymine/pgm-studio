@@ -12,10 +12,10 @@ public sealed class PaintRuleFieldsTests
     private const string Layout = """
         {"themes":{"meadow":{"paint":[{"id":"rim"},{"id":"surface"},{"id":"wall"},{"id":"fill"}]}},"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
-         "things":[{"id":"arch","kind":"object"}],
+         "dressing":{"pieces":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
+         "pieces":[{"id":"arch","kind":"object"}],
          "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"},{"id":"hall","type":"rectangle","operation":"enclose"}],"groups":[]}},
-                   {"id":"arch-layer","thing":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
+                   {"id":"arch-layer","piece":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
         """;
 
     private static List<Finding> Found(string mask, string outline = "") =>
@@ -230,18 +230,18 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"rock","parts":["rock","bed"]}""")]
     [Arguments("""{"kind":"blocks","of":"ground","parts":["rim","surface","wall","fill"]}""")]
     [Arguments("""{"kind":"blocks","of":"oak","parts":["crown"],"not":true}""")]
-    public async Task The_parts_of_a_thing_and_of_the_ground_are_taken(string mask) => await Assert.That(Found(mask)).IsEmpty();
+    public async Task The_parts_of_a_piece_and_of_the_ground_are_taken(string mask) => await Assert.That(Found(mask)).IsEmpty();
 
     [Test]
     [Arguments("""{"kind":"blocks","of":"oak","parts":["rock"]}""")]
     [Arguments("""{"kind":"blocks","of":"rock","parts":["crown"]}""")]
     [Arguments("""{"kind":"blocks","of":"ground","parts":["floor"]}""")]
     [Arguments("""{"kind":"blocks","of":"beck","parts":["wall"]}""")]
-    public async Task A_part_a_thing_does_not_have_is_refused(string mask) =>
+    public async Task A_part_a_piece_does_not_have_is_refused(string mask) =>
         await Assert.That(Found(mask).Select(finding => finding.Field)).Contains("paint[0].masks[0].parts");
 
     [Test]
-    public async Task A_goal_is_no_thing_a_rule_paints()
+    public async Task A_goal_is_no_piece_a_rule_paints()
     {
         await Assert.That(Found("""{"kind":"blocks","of":"red-monument"}""")).IsNotEmpty();
     }
@@ -257,7 +257,7 @@ public sealed class PaintRuleFieldsTests
 
     private static List<Finding> FoundIn(string rules) =>
         [.. FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(
-            """{"layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"}],"groups":[]}}],"dressing":{"props":[{"kind":"tree","id":"oak"}]},"paint":[RULES]}""".Replace("RULES", rules))!)];
+            """{"layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"}],"groups":[]}}],"dressing":{"pieces":[{"kind":"tree","id":"oak"}]},"paint":[RULES]}""".Replace("RULES", rules))!)];
 
     private static string Growing(string id, string masks, string more = "") =>
         $$"""{"id":"{{id}}","material":{"kind":"solid","id":31,"data":1},"masks":[{"kind":"blocks","blocks":["air"]},{{masks}}]{{more}}}""";

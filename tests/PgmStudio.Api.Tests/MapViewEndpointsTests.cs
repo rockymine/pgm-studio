@@ -23,7 +23,7 @@ public sealed class MapViewEndpointsTests
     public async Task A_built_board_suggests_its_whole_and_what_stands_on_it()
     {
         using var client = await SketchBoard.FreshAsync();
-        var placed = await client.PostAsJsonAsync($"/api/map/{SketchBoard.Slug}/sketch/props",
+        var placed = await client.PostAsJsonAsync($"/api/map/{SketchBoard.Slug}/sketch/pieces",
             new { kind = "boulder", x = 8, z = 8, seed = 2 });
         await Assert.That(placed.IsSuccessStatusCode).IsTrue().Because(await placed.Content.ReadAsStringAsync());
 

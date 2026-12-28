@@ -19,8 +19,8 @@ public sealed class PreviewEndpointTests
     {
         var rows = string.Join(',', blocks.Select(at => $"[{at.X},{at.Y},{at.Z},35,14]"));
         return $$$"""
-            "dressing":{"styles":{"s":{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[{{{rows}}}]}]}},
-              "props":[{"kind":"recipe","id":"thing","x":{{{x}}},"z":{{{z}}},"style":"s","seed":1}]}
+            "dressing":{"recipes":{"s":{"kind":"blocks","parts":[{"name":"body","blocks":[{{{rows}}}]}]}},
+              "pieces":[{"kind":"object","id":"piece","x":{{{x}}},"z":{{{z}}},"recipe":"s","seed":1}]}
             """;
     }
 
@@ -47,7 +47,7 @@ public sealed class PreviewEndpointTests
     }
 
     [Test]
-    public async Task A_loose_block_and_a_thing_over_the_ground_are_named()
+    public async Task A_loose_block_and_a_piece_over_the_ground_are_named()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
 
@@ -61,7 +61,7 @@ public sealed class PreviewEndpointTests
     }
 
     [Test]
-    [Arguments("""{"dressing":{"styles":{"s":{"kind":"boulder"}},"props":[{"kind":"boulder","id":"a","x":0,"z":0,"style":"t"}]}}""")]
+    [Arguments("""{"dressing":{"recipes":{"s":{"kind":"boulder"}},"pieces":[{"kind":"boulder","id":"a","x":0,"z":0,"recipe":"t"}]}}""")]
     public async Task A_recipe_that_is_not_in_the_documents_styles_is_refused_by_name(string body)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -78,11 +78,11 @@ public sealed class PreviewEndpointTests
     {
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var answer = await PreviewAsync(client, """{"dressing":{"props":[{"kind":"recipe","id":"a","x":0,"z":0,"style":{"kind":"recipe","label":"object"}}]}}""");
+        var answer = await PreviewAsync(client, """{"dressing":{"pieces":[{"kind":"object","id":"a","x":0,"z":0,"recipe":{"kind":"blocks"}}]}}""");
         var text = await answer.Content.ReadAsStringAsync();
 
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(text);
-        await Assert.That(text).Contains("dressing.props[0].style");
+        await Assert.That(text).Contains("dressing.pieces[0].recipe");
     }
 
     [Test]
@@ -91,7 +91,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var answer = await PreviewAsync(client, """
-            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s",
+            {"dressing":{"recipes":{"s":{"kind":"house","shell":{}}},"pieces":[{"kind":"house","id":"h","seed":1,"recipe":"s",
               "wings":[{"corners":[[0,0],[7,7]]},{"corners":[[0,8],[1,12]]}]}]}}
             """);
 
@@ -105,7 +105,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var answer = await PreviewAsync(client, """
-            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s",
+            {"dressing":{"recipes":{"s":{"kind":"house","shell":{}}},"pieces":[{"kind":"house","id":"h","seed":1,"recipe":"s",
               "wings":[{"corners":[[0,0],[7,7]]},{"corners":[[0,7],[4,11]]}]}]}}
             """);
 
@@ -120,7 +120,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var text = await TextAsync(client, """
-            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s","wings":[{"corners":[[0,0],[7,7]]}]}]}}
+            {"dressing":{"recipes":{"s":{"kind":"house","shell":{}}},"pieces":[{"kind":"house","id":"h","seed":1,"recipe":"s","wings":[{"corners":[[0,0],[7,7]]}]}]}}
             """);
 
         await Assert.That(text).DoesNotContain("house entered");
@@ -182,7 +182,7 @@ public sealed class PreviewEndpointTests
     {
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var text = await TextAsync(client, """{"dressing":{"props":[{"kind":"cloud","id":"c","x":0,"z":0,"height":{"at":30},"seed":1}]}}""");
+        var text = await TextAsync(client, """{"dressing":{"pieces":[{"kind":"cloud","id":"c","x":0,"z":0,"height":{"at":30},"seed":1}]}}""");
 
         await Assert.That(text).Contains("cloud:c");
     }
@@ -197,7 +197,7 @@ public sealed class PreviewEndpointTests
         var text = await answer.Content.ReadAsStringAsync();
 
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(text);
-        await Assert.That(text).Contains("prop 'thing' is drawn without its `height`");
+        await Assert.That(text).Contains("piece 'piece' is drawn without its `height`");
         await Assert.That(text).Contains("a body with `layers` keeps it");
         await Assert.That(answer.Headers.Contains("Pgm-Warnings")).IsTrue();
     }
@@ -205,12 +205,12 @@ public sealed class PreviewEndpointTests
     [Test]
     [Arguments(600, "stand too far apart")]
     [Arguments(6000, "stand too far apart")]
-    public async Task Props_too_far_apart_are_refused(int apart, string says)
+    public async Task Pieces_too_far_apart_are_refused(int apart, string says)
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var body = $$$"""
-            {"dressing":{"styles":{"r":{"kind":"boulder","form":"round","size":3}},"props":[
-              {"kind":"boulder","id":"a","x":0,"z":0,"style":"r"},{"kind":"boulder","id":"b","x":{{{apart}}},"z":{{{apart}}},"style":"r"}]}}
+            {"dressing":{"recipes":{"r":{"kind":"boulder","form":"round","size":3}},"pieces":[
+              {"kind":"boulder","id":"a","x":0,"z":0,"recipe":"r"},{"kind":"boulder","id":"b","x":{{{apart}}},"z":{{{apart}}},"recipe":"r"}]}}
             """;
 
         var answer = await PreviewAsync(client, body);
@@ -239,7 +239,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var text = await TextAsync(client, """
-            {"dressing":{"props":[{"kind":"fluid","id":"w","depth":8,
+            {"dressing":{"pieces":[{"kind":"fluid","id":"w","depth":8,
               "outline":{"type":"polyline","radius":3,"vertices":[[0,0],[12,0]]}}]}}
             """);
 

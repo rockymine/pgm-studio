@@ -54,7 +54,7 @@ public static class HousePaintFields
 
     private static SketchLayout OnAHouse(IReadOnlyList<PaintRuleJson> paint)
     {
-        var layout = SketchLayout.Parse($$$"""{"dressing":{"props":[{"id":"{{{House}}}","kind":"{{{PieceKinds.House}}}"}]}}""")!;
+        var layout = SketchLayout.Parse($$$"""{"dressing":{"pieces":[{"id":"{{{House}}}","kind":"{{{PieceKinds.House}}}"}]}}""")!;
         layout.Paint = [.. paint.Select(rule => Named(rule, House))];
         return layout;
     }

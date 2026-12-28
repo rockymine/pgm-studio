@@ -89,7 +89,7 @@ checks.add("the element keeps its own class", !!by("scissors")?.cls?.includes("t
   && !!by("scissors")?.cls?.includes("lucide-scissors"), by("scissors")?.cls ?? "-");
 checks.add("studio.js attrs are applied", by("scissors")?.width === "16" && by("scissors")?.strokeWidth === "1.5",
   `${by("scissors")?.width}px / ${by("scissors")?.strokeWidth}`);
-checks.add("an a11y prop suppresses aria-hidden", by("trash-2")?.ariaHidden === null
+checks.add("an a11y piece suppresses aria-hidden", by("trash-2")?.ariaHidden === null
   && by("trash-2")?.ariaLabel === "delete", JSON.stringify(by("trash-2") ?? null));
 checks.add("a plain icon is aria-hidden", by("scissors")?.ariaHidden === "true", by("scissors")?.ariaHidden ?? "-");
 checks.add("an unvendored name is left in place", leftover.length === 1, JSON.stringify(leftover));

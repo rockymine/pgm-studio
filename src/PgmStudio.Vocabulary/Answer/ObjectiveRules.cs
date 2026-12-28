@@ -1,6 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>The rule ids of goals, gamemodes and the props beside a goal, stable and catalogued.</summary>
+/// <summary>The rule ids of goals, gamemodes and the pieces beside a goal, stable and catalogued.</summary>
 public static class ObjectiveRules
 {
     /// <summary>A map has no goal, and its kills pay nothing.</summary>
@@ -88,7 +88,7 @@ public static class ObjectiveRules
 
     /// <summary>The air under a column of a monument or core is less than its height over the ground. Plants, snow layers and a
     /// chest count as air.</summary>
-    /// <remarks>Either move what stands under the monument or core in <c>dressing.props</c>, or add
+    /// <remarks>Either move what stands under the monument or core in <c>dressing.pieces</c>, or add
     /// <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string FloatShort = "OB37";
@@ -101,10 +101,10 @@ public static class ObjectiveRules
 
     /// <summary>A tree, boulder or building stands within 4 blocks of a goal's structure, or less than 10
     /// blocks from its marker.</summary>
-    /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the goal, or
+    /// <remarks>Either move the tree, boulder or building in <c>dressing.pieces</c> farther from the goal, or
     /// move the goal's marker farther from it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature)]
-    public const string PropInClearance = "OB19";
+    public const string PieceInClearance = "OB19";
 
     /// <summary>A monument or core stands more than 12 blocks over the ground.</summary>
     /// <remarks>Set the <c>height</c> of the monument or core in <c>placements.destroyables</c> or
@@ -159,7 +159,7 @@ public static class ObjectiveRules
 
     /// <summary>A control point's capture pad or goal marker has no block that takes the colour of the team
     /// holding the point.</summary>
-    /// <remarks>Delete the road or thing that covers the capture pad from <c>dressing.props</c> or
+    /// <remarks>Delete the road or piece that covers the capture pad from <c>dressing.pieces</c> or
     /// <c>layers</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Material,
         Name = "point never changes colour", Group = CriteriaGroups.Goals)]
@@ -175,7 +175,7 @@ public static class ObjectiveRules
 
     /// <summary>A monument, a core, or a wool room whose roof no enclosure laid, is more than 20 blocks of walking
     /// distance from the nearest ground under open sky.</summary>
-    /// <remarks>Either delete the roof over it from <c>layers</c> or <c>dressing.props</c>, move it in
+    /// <remarks>Either delete the roof over it from <c>layers</c> or <c>dressing.pieces</c>, move it in
     /// <c>placements</c> until it is at most 20 blocks from open ground, or add an enclosure over a wool room to
     /// <c>layers</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
@@ -183,7 +183,7 @@ public static class ObjectiveRules
 
     /// <summary>A monument, core or wool room is seen from less than 15 percent of the ground within 48 blocks of
     /// walking distance of it.</summary>
-    /// <remarks>Either delete the walls or roofs around it from <c>layers</c> or <c>dressing.props</c>, or move it
+    /// <remarks>Either delete the walls or roofs around it from <c>layers</c> or <c>dressing.pieces</c>, or move it
     /// in <c>placements.destroyables</c>, <c>placements.cores</c> or <c>placements.wools</c> into more open
     /// ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
@@ -192,7 +192,7 @@ public static class ObjectiveRules
     /// <summary>A team attacking a monument, core or wool room first sees it after more than 60 percent of the
     /// walking distance from its spawn.</summary>
     /// <remarks>Either delete the walls or roofs between the spawn and it from <c>layers</c> or
-    /// <c>dressing.props</c>, or move it in <c>placements.destroyables</c>, <c>placements.cores</c> or
+    /// <c>dressing.pieces</c>, or move it in <c>placements.destroyables</c>, <c>placements.cores</c> or
     /// <c>placements.wools</c> where the team sees it sooner.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalFoundLate = "OB42";
@@ -205,9 +205,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalRaised = "OB50";
 
-    /// <summary>A monument or core has a roof laid by a piece: a layer drawn for a structure, object or prop, a
-    /// room's shell, or a placed prop.</summary>
-    /// <remarks>Either delete the piece over the monument or core from <c>layers</c> or <c>dressing.props</c>, or
+    /// <summary>A monument or core has a roof laid by a piece: a layer drawn for a structure, object or piece, a
+    /// room's shell, or a placed piece.</summary>
+    /// <remarks>Either delete the piece over the monument or core from <c>layers</c> or <c>dressing.pieces</c>, or
     /// move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> out from under
     /// it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]

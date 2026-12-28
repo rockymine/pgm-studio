@@ -27,11 +27,11 @@ public sealed class TreeOnBareGroundTests
         return (world, top);
     }
 
-    private static PropGround Context(
-        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, Fold.None);
+    private static PieceGround Context(
+        Dictionary<Column, int> top, IReadOnlyList<PlacedPiece> pieces)
+        => new(top, pieces, Fold.None);
 
-    private static TreeProp Oak(string id, int x, int z) =>
+    private static TreePiece Oak(string id, int x, int z) =>
         new() { Id = id, X = x, Z = z, Seed = 11 };
 
     private static Finding? Root(DressingPlacement placed) =>
@@ -41,7 +41,7 @@ public sealed class TreeOnBareGroundTests
     public async Task A_tree_on_stone_is_named_with_the_ground_round_it()
     {
         var (world, top) = Ground(Blocks.Stone);
-        var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+        var placed = PieceGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
         var finding = Root(placed);
         await Assert.That(finding).IsNotNull();
@@ -56,7 +56,7 @@ public sealed class TreeOnBareGroundTests
     public async Task The_tree_is_still_in_the_world()
     {
         var (world, top) = Ground(Blocks.Stone);
-        var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+        var placed = PieceGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
         await Assert.That(Root(placed)).IsNotNull();
         await Assert.That(placed.Trees).IsEqualTo(1);
@@ -69,7 +69,7 @@ public sealed class TreeOnBareGroundTests
                  { (Blocks.Grass, 0), (Blocks.Dirt, 0), (Blocks.Dirt, 1), (Blocks.Dirt, 2) })
         {
             var (world, top) = Ground(id, data);
-            var placed = PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
+            var placed = PieceGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
 
             await Assert.That(Root(placed)).IsNull();
             await Assert.That(placed.Trees).IsEqualTo(1);
@@ -85,12 +85,12 @@ public sealed class TreeOnBareGroundTests
                  { (Blocks.Gravel, 0), (172, 0), (Blocks.Stone, 0), (Blocks.Stone, 3), (Blocks.Sand, 0) })
         {
             var (world, top) = Ground(id, data);
-            await Assert.That(Root(PropGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)])))).IsNotNull();
+            await Assert.That(Root(PieceGround.Decorate(world, Context(top, [Oak("rowan", 20, 20)])))).IsNotNull();
         }
     }
 
     /// <summary>A tree the pass turned away is standing nowhere, so it has nothing to be rooted in and the
-    /// rule says nothing about it: one prop, one finding, and that finding is the decline.</summary>
+    /// rule says nothing about it: one piece, one finding, and that finding is the decline.</summary>
     [Test]
     public async Task A_tree_that_did_not_land_is_not_asked_what_it_stands_on()
     {

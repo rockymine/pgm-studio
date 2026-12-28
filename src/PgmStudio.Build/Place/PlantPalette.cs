@@ -30,14 +30,7 @@ public static class PlantPalette
         _ => Soil.None,
     };
 
-    /// <summary>Whether a block on top of a column was <em>stamped</em> there — a room floor, an approach wall,
-    /// a monument, an objective — rather than left by the painter. The painter only ever writes terrain
-    /// materials, so anything else standing on a surface belongs to something the map is played through, and
-    /// neither a path's paving nor a prop's footing may take it.
-    ///
-    /// <para>Stated once, here, because two passes ask it: the dressing pass, to decide what it may repaint or
-    /// stand on, and the scope resolver, to decide which columns are off limits entirely. Two lists would drift
-    /// and the drift would show as a road eating a monument.</para></summary>
+    /// <summary>Whether a block on top of a column was stamped there by a build.</summary>
     public static bool IsStamp(int blockId) => blockId
         is Blocks.Bedrock or Blocks.Obsidian or Blocks.Wool or Blocks.GoldBlock or Blocks.IronBlock
         or Blocks.EmeraldBlock or Blocks.Chest or Blocks.StainedGlass or Blocks.StainedGlassPane or Blocks.Air;

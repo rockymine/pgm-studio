@@ -5,8 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DressingDoc, defaultProp, isMarker, isRect, MAX_FOOTPRINT, onLayer, outlineRing, propAnchor, propReach, rectFootprint,
-         translateProp } from "../../src/PgmStudio.Client/wwwroot/js/studio/dressing/dressing-doc.js";
+import { DressingDoc, defaultPiece, isMarker, isRect, MAX_FOOTPRINT, onLayer, outlineRing, pieceAnchor, pieceReach, rectFootprint,
+         translatePiece } from "../../src/PgmStudio.Client/wwwroot/js/studio/dressing/dressing-doc.js";
 import { DressingController, DRESSING_TOOLS }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/controllers/dressing-controller.js";
 import { MIN_FOOTPRINT_SPAN } from "../../src/PgmStudio.Client/wwwroot/js/studio/shared/building.js";
@@ -29,60 +29,60 @@ function drag(tools, tool, points) {
 }
 
 // ── the document ──────────────────────────────────────────────────────────────
-test("a fresh prop of each kind starts at the same numbers the server does", () => {
-  assert.equal(defaultProp("paint").label, "path");
-  assert.deepEqual(defaultProp("fluid"), { kind: "fluid", id: "", fluid: "water", radius: 3, depth: 2 });
-  assert.equal(defaultProp("paint").material.kind, "solid");
+test("a fresh piece of each kind starts at the same numbers the server does", () => {
+  assert.equal(defaultPiece("paint").label, "path");
+  assert.deepEqual(defaultPiece("fluid"), { kind: "fluid", id: "", fluid: "water", radius: 3, depth: 2 });
+  assert.equal(defaultPiece("paint").material.kind, "solid");
   // A tree and a boulder are put down with a click, so what is placed is a position and what stands there is
   // a recipe named from the library — empty until one is picked.
-  assert.equal(defaultProp("tree").style, "");
-  assert.equal(defaultProp("boulder").style, "");
-  assert.equal(defaultProp("tree").x, 0);
-  assert.deepEqual(defaultProp("flora").masks.map(mask => mask.to ?? mask.blocks?.[0] ?? mask.of), ["air", "grass block", 0.45, "tree"]);
-  assert.throws(() => defaultProp("unicorn"));
+  assert.equal(defaultPiece("tree").recipe, "");
+  assert.equal(defaultPiece("boulder").recipe, "");
+  assert.equal(defaultPiece("tree").x, 0);
+  assert.deepEqual(defaultPiece("flora").masks.map(mask => mask.to ?? mask.blocks?.[0] ?? mask.of), ["air", "grass block", 0.45, "tree"]);
+  assert.throws(() => defaultPiece("unicorn"));
 });
 
 test("markers are points and the rest are areas", () => {
   assert.ok(isMarker("tree") && isMarker({ kind: "boulder" }));
   assert.ok(!isMarker("paint") && !isMarker({ kind: "flora" }));
-  assert.deepEqual(propAnchor({ kind: "tree", x: 4, z: 9 }), [4, 9]);
-  assert.deepEqual(propAnchor({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 20]], radius: 3 } }), [5, 10]);
+  assert.deepEqual(pieceAnchor({ kind: "tree", x: 4, z: 9 }), [4, 9]);
+  assert.deepEqual(pieceAnchor({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 20]], radius: 3 } }), [5, 10]);
 });
 
 test("moving an area moves every point, so a drag keeps its shape", () => {
-  const moved = translateProp({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 4]], radius: 3 } }, 3, -2);
+  const moved = translatePiece({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 4]], radius: 3 } }, 3, -2);
   assert.deepEqual(moved.outline, { type: "polyline", vertices: [[3, -2], [13, 2]], radius: 3 });
-  assert.deepEqual(translateProp({ kind: "tree", x: 1, z: 1 }, 2, 2), { kind: "tree", x: 3, z: 3 });
+  assert.deepEqual(translatePiece({ kind: "tree", x: 1, z: 1 }, 2, 2), { kind: "tree", x: 3, z: 3 });
 });
 
 test("a stored document round-trips, and a kind the client cannot draw is dropped", () => {
-  const doc = DressingDoc.from({ props: [
+  const doc = DressingDoc.from({ pieces: [
     { kind: "tree", id: "d1", x: 1, z: 2 },
     { kind: "wormhole", id: "d2" },
   ] });
-  assert.equal(doc.props.length, 1);
-  assert.equal(doc.toJSON().props[0].kind, "tree");
+  assert.equal(doc.placements.length, 1);
+  assert.equal(doc.toJSON().pieces[0].kind, "tree");
 });
 
 test("a cloud round-trips with the height, form and size it states, and moves as a marker", () => {
   const cloud = { kind: "cloud", id: "c1", x: 4, z: -6, y: 96, form: "bank", size: 12, seed: 3 };
-  const doc = DressingDoc.from({ props: [cloud] });
-  assert.deepEqual(doc.toJSON().props[0], cloud);
+  const doc = DressingDoc.from({ pieces: [cloud] });
+  assert.deepEqual(doc.toJSON().pieces[0], cloud);
   assert.ok(isMarker(cloud));
 
 test("a map's placement lines survive an editor load and save", () => {
   const placement = [{ id: "wider goal ring", for: ["tree"], masks: [{ kind: "blocks", of: "goal", side: "across", within: 12, not: true }] }];
-  assert.deepEqual(DressingDoc.from({ props: [], placement }).toJSON().placement, placement);
-  assert.equal("placement" in DressingDoc.from({ props: [] }).toJSON(), false);
+  assert.deepEqual(DressingDoc.from({ pieces: [], placement }).toJSON().placement, placement);
+  assert.equal("placement" in DressingDoc.from({ pieces: [] }).toJSON(), false);
 });
-  assert.deepEqual(translateProp(cloud, 2, 1), { ...cloud, x: 6, z: -5 });
+  assert.deepEqual(translatePiece(cloud, 2, 1), { ...cloud, x: 6, z: -5 });
 });
 
-test("ids are minted for props that arrive without one, and never collide with the ones that have", () => {
-  const doc = DressingDoc.from({ props: [{ kind: "tree", id: "d7", x: 0, z: 0 }, { kind: "tree", x: 1, z: 1 }] });
-  const ids = doc.props.map(p => p.id);
+test("ids are minted for pieces that arrive without one, and never collide with the ones that have", () => {
+  const doc = DressingDoc.from({ pieces: [{ kind: "tree", id: "d7", x: 0, z: 0 }, { kind: "tree", x: 1, z: 1 }] });
+  const ids = doc.placements.map(p => p.id);
   assert.equal(new Set(ids).size, 2);
-  const added = doc.add(defaultProp("boulder"));
+  const added = doc.add(defaultPiece("boulder"));
   assert.ok(!ids.includes(added.id));
 });
 
@@ -90,9 +90,9 @@ test("ids are minted for props that arrive without one, and never collide with t
 test("a click drops one marker where it was clicked", () => {
   const { doc, tools } = controller();
   tools.onMouseDown(12, 34, DRESSING_TOOLS ? "dress:tree" : "");
-  assert.equal(doc.props.length, 1);
-  assert.deepEqual([doc.props[0].x, doc.props[0].z], [12, 34]);
-  assert.equal(doc.props[0].kind, "tree");
+  assert.equal(doc.placements.length, 1);
+  assert.deepEqual([doc.placements[0].x, doc.placements[0].z], [12, 34]);
+  assert.equal(doc.placements[0].kind, "tree");
 });
 
 test("a marker cannot be dropped into the void — it must land on terrain", () => {
@@ -102,10 +102,10 @@ test("a marker cannot be dropped into the void — it must land on terrain", () 
   const tools = new DressingController(doc, null, null, { onTerrain: (bx) => bx >= 0 });
 
   tools.onMouseDown(-10, 5, "dress:tree");     // over the void
-  assert.equal(doc.props.length, 0);           // nothing placed
+  assert.equal(doc.placements.length, 0);           // nothing placed
   tools.onMouseDown(10, 5, "dress:boulder");   // over the land
-  assert.equal(doc.props.length, 1);
-  assert.deepEqual([doc.props[0].x, doc.props[0].z], [10, 5]);
+  assert.equal(doc.placements.length, 1);
+  assert.deepEqual([doc.placements[0].x, doc.placements[0].z], [10, 5]);
 });
 
 test("a drag places one route, and releasing is what ends it", () => {
@@ -123,10 +123,10 @@ test("a fluid channel is dragged as an open line, the same way a path is", () =>
   // Water shares the path's press-trace-release: an open route kept in draw order, not a closed ring.
   const { doc, tools } = controller();
   drag(tools, "dress:fluid", [[0, 0], [6, 3], [12, 2], [20, 6]]);
-  assert.equal(doc.props.length, 1);
-  assert.equal(doc.props[0].kind, "fluid");
-  const { type, vertices, radius } = doc.props[0].outline;
-  assert.deepEqual([type, radius, doc.props[0].radius], ["polyline", 3, undefined]);
+  assert.equal(doc.placements.length, 1);
+  assert.equal(doc.placements[0].kind, "fluid");
+  const { type, vertices, radius } = doc.placements[0].outline;
+  assert.deepEqual([type, radius, doc.placements[0].radius], ["polyline", 3, undefined]);
   assert.ok(vertices.length >= 2);
   assert.deepEqual(vertices[0], [0, 0]);
   assert.deepEqual(vertices.at(-1), [20, 6]);
@@ -149,7 +149,7 @@ test("a route keeps its direction; an area is simplified as an outline", () => {
 test("a traced ground cover is a paint rule with an id of its own, while it takes air", () => {
   const { doc, tools } = controller();
   drag(tools, "dress:flora", [[0, 0], [10, 0], [10, 10], [0, 10]]);
-  assert.equal(doc.props.length, 0);
+  assert.equal(doc.placements.length, 0);
   assert.deepEqual([doc.paint[0].id, doc.paint[0].kind, doc.byId("cover-1").kind], ["cover-1", undefined, "flora"]);
 
   doc.setPaint([{ ...doc.paint[0], masks: doc.paint[0].masks.slice(0, 2) }]);
@@ -167,12 +167,12 @@ test("a drag too short to be anything places nothing", () => {
   assert.equal(doc.pieces.length, 0);
 });
 
-test("two props of the same kind are two different props", () => {
+test("two pieces of the same kind are two different pieces", () => {
   // Same knobs, different seed — or a stand of oaks would be one oak stamped ten times.
   const { doc, tools } = controller();
   tools.onMouseDown(0, 0, "dress:boulder");
   tools.onMouseDown(20, 20, "dress:boulder");
-  assert.notEqual(doc.props[0].seed, doc.props[1].seed);
+  assert.notEqual(doc.placements[0].seed, doc.placements[1].seed);
 });
 
 // ── editing ───────────────────────────────────────────────────────────────────
@@ -181,16 +181,16 @@ test("editing the selection carries into the next one placed", () => {
   const { doc, tools } = controller();
   drag(tools, "dress:fluid", [[0, 0], [10, 0], [20, 0]]);
   const rough = { cell: 5, share: 0.2, seed: 1 };
-  tools.updateSelected({ outline: { ...doc.props[0].outline, radius: 6, rough }, depth: 4, shallows: 2 });
+  tools.updateSelected({ outline: { ...doc.placements[0].outline, radius: 6, rough }, depth: 4, shallows: 2 });
 
   drag(tools, "dress:fluid", [[0, 40], [10, 40], [20, 40]]);
-  assert.equal(doc.props[1].outline.radius, 6);
-  assert.deepEqual([doc.props[1].outline.rough, doc.props[1].rough, doc.props[1].shallows], [rough, undefined, undefined]);
-  assert.deepEqual(doc.props[1].outline.vertices[0], [0, 40]);
-  assert.equal(doc.props[1].depth, 4);
+  assert.equal(doc.placements[1].outline.radius, 6);
+  assert.deepEqual([doc.placements[1].outline.rough, doc.placements[1].rough, doc.placements[1].shallows], [rough, undefined, undefined]);
+  assert.deepEqual(doc.placements[1].outline.vertices[0], [0, 40]);
+  assert.equal(doc.placements[1].depth, 4);
 });
 
-test("a click picks the prop under it, and the smallest one wins an overlap", () => {
+test("a click picks the piece under it, and the smallest one wins an overlap", () => {
   const { doc, tools } = controller();
   tools.onMouseDown(0, 0, "dress:tree");
   drag(tools, "dress:flora", [[-20, -20], [20, -20], [20, 20], [-20, 20]]);
@@ -201,7 +201,7 @@ test("a click picks the prop under it, and the smallest one wins an overlap", ()
   assert.equal(doc.byId(tools.selectedId).kind, "flora");
 });
 
-test("dragging a placed prop moves it, and a press with nothing under it clears the selection", () => {
+test("dragging a placed piece moves it, and a press with nothing under it clears the selection", () => {
   const { doc, tools } = controller();
   tools.onMouseDown(10, 10, "dress:tree");
   const id = tools.selectedId;
@@ -215,7 +215,7 @@ test("dragging a placed prop moves it, and a press with nothing under it clears 
   assert.equal(tools.selectedId, null);
 });
 
-test("on a page that may not write, a prop is picked and nothing is placed, moved or reported changed", () => {
+test("on a page that may not write, a piece is picked and nothing is placed, moved or reported changed", () => {
   let editable = true, changed = 0;
   const { doc, tools } = controller({ isEditable: () => editable, onChanged: () => changed++ });
   tools.onMouseDown(10, 10, "dress:tree");
@@ -224,7 +224,7 @@ test("on a page that may not write, a prop is picked and nothing is placed, move
   editable = false;
 
   tools.onMouseDown(30, 30, "dress:tree");
-  assert.equal(doc.props.length, 1);
+  assert.equal(doc.placements.length, 1);
 
   tools.onMouseDown(10, 10, "select");
   assert.equal(tools.selectedId, id);
@@ -234,7 +234,7 @@ test("on a page that may not write, a prop is picked and nothing is placed, move
   assert.equal(changed, 0);
 });
 
-test("a placement ends its tool, so the next click picks the prop instead of dropping another", () => {
+test("a placement ends its tool, so the next click picks the piece instead of dropping another", () => {
   // The bug this replaced: the tree tool stayed armed, so clicking the tree you just placed planted a second
   // one on top of it and there was no obvious way to pick one up.
   let placed = 0;
@@ -277,9 +277,9 @@ const CURVED = { kind: "fluid", shape: "pool", id: "bed", outline: { type: "poly
   controls: { 1: { out: [14, 4] }, 3: { in: [2, 14] } } } };
 
 test("an area reads by its outline whatever that is drawn as, and moves whole", () => {
-  assert.deepEqual(propAnchor(ROUND), [10, 4]);
-  assert.deepEqual(translateProp(ROUND, 3, -2).outline, { type: "ellipse", center_x: 13, center_z: 2, radius: 6 });
-  assert.deepEqual(translateProp(CURVED, 1, 2).outline.controls[1].out, [15, 6]);
+  assert.deepEqual(pieceAnchor(ROUND), [10, 4]);
+  assert.deepEqual(translatePiece(ROUND, 3, -2).outline, { type: "ellipse", center_x: 13, center_z: 2, radius: 6 });
+  assert.deepEqual(translatePiece(CURVED, 1, 2).outline.controls[1].out, [15, 6]);
   assert.deepEqual(outlineRing({ kind: "flora", outline: { type: "point", vertices: [[2.5, 3.5]] } }), [[2, 3], [3, 3], [3, 4], [2, 4]]);
   assert.equal(outlineRing({ kind: "flora" }).length, 0);
   const { doc, tools } = controller();
@@ -320,7 +320,7 @@ test("a marker's grip drags it, and stops at the terrain edge like every other w
   tools.onHandleUp();
 });
 
-test("a point drag on a prop that is gone releases instead of throwing", () => {
+test("a point drag on a piece that is gone releases instead of throwing", () => {
   const { tools } = controller();
   tools.onMouseDown(0, 0, "dress:tree");
   const id = tools.selectedId;
@@ -335,8 +335,8 @@ test("delete removes the selection and nothing else", () => {
   tools.onMouseDown(0, 0, "dress:tree");
   tools.onMouseDown(30, 30, "dress:boulder");
   assert.ok(tools.deleteSelected());
-  assert.equal(doc.props.length, 1);
-  assert.equal(doc.props[0].kind, "tree");
+  assert.equal(doc.placements.length, 1);
+  assert.equal(doc.placements[0].kind, "tree");
   assert.ok(!tools.deleteSelected());
 });
 
@@ -363,7 +363,7 @@ test("a rectangle under the least span any footprint takes is no footprint at al
 test("a kind that names a library recipe starts with an empty key, never an inline object", () => {
   // The server reads `style` on a tree, a boulder and a building as a key into the document's registry, and
   // the inspector reads it as text; an object there is refused on save and throws in the inspector.
-  for (const kind of ["tree", "boulder", "house"]) assert.equal(defaultProp(kind, 0).style, "", kind);
+  for (const kind of ["tree", "boulder", "house"]) assert.equal(defaultPiece(kind, 0).recipe, "", kind);
 });
 
 test("dragging a building keeps two corners however far the pointer wandered", () => {
@@ -372,36 +372,36 @@ test("dragging a building keeps two corners however far the pointer wandered", (
   const { doc, tools } = controller();
   drag(tools, "dress:house", [[2, 3], [5, 6], [9, 4], [12, 9]]);
 
-  assert.equal(doc.props.length, 1);
-  assert.equal(doc.props[0].kind, "house");
-  assert.equal(doc.props[0].wings.length, 1);
+  assert.equal(doc.placements.length, 1);
+  assert.equal(doc.placements[0].kind, "house");
+  assert.equal(doc.placements[0].wings.length, 1);
   // A wing is stored as the server reads it — an AuthoredWing, corners under their own key, so the wing has
   // somewhere to state its storeys, roof and ridge.
-  assert.equal(doc.props[0].wings[0].corners.length, 2);
-  assert.deepEqual(rectFootprint(doc.props[0]), { minX: 2, minZ: 3, width: 11, depth: 7 });
+  assert.equal(doc.placements[0].wings[0].corners.length, 2);
+  assert.deepEqual(rectFootprint(doc.placements[0]), { minX: 2, minZ: 3, width: 11, depth: 7 });
 });
 
 test("a building drag too small to stand up places nothing", () => {
   const { doc, tools } = controller();
   drag(tools, "dress:house", [[4, 4], [5, 9]]);
-  assert.equal(doc.props.length, 0);
+  assert.equal(doc.placements.length, 0);
 });
 
 test("a building moves as a whole, corners together", () => {
-  const moved = translateProp({ kind: "house", wings: [{ corners: [[2, 3], [10, 9]] }] }, 5, -2);
+  const moved = translatePiece({ kind: "house", wings: [{ corners: [[2, 3], [10, 9]] }] }, 5, -2);
   assert.deepEqual(moved.wings, [{ corners: [[7, 1], [15, 7]] }]);
 });
 
 test("moving a building keeps what each wing states about itself", () => {
   // The corners move; the spec is the wing's own statement and has nothing to do with where it stands.
-  const moved = translateProp(
+  const moved = translatePiece(
     { kind: "house", wings: [{ corners: [[0, 0], [8, 6]], spec: { ridge: "AlongZ", storeysHigh: 2 } }] }, 3, 3);
   assert.deepEqual(moved.wings[0].corners, [[3, 3], [11, 9]]);
   assert.deepEqual(moved.wings[0].spec, { ridge: "AlongZ", storeysHigh: 2 });
 });
 
 test("a building of several wings moves every wing by the same delta", () => {
-  const moved = translateProp(
+  const moved = translatePiece(
     { kind: "house", wings: [{ corners: [[0, 0], [10, 6]] }, { corners: [[0, 7], [6, 12]] }] }, 5, -2);
   assert.deepEqual(moved.wings,
     [{ corners: [[5, -2], [15, 4]] }, { corners: [[5, 5], [11, 10]] }]);
@@ -410,8 +410,8 @@ test("a building of several wings moves every wing by the same delta", () => {
 test("a building tool is a tool like any other", () => {
   assert.equal(DRESSING_TOOLS["dress:house"], "house");
   assert.equal(isMarker("house"), false);
-  assert.deepEqual(defaultProp("house").wings, []);
-  assert.equal(defaultProp("house").front, null);
+  assert.deepEqual(defaultPiece("house").wings, []);
+  assert.equal(defaultPiece("house").front, null);
 });
 
 test("a building larger than a small house is refused, and the canvas refuses the same one the stamp does", () => {
@@ -425,17 +425,17 @@ test("a building larger than a small house is refused, and the canvas refuses th
 test("a building drag past the cap places nothing", () => {
   const { doc, tools } = controller();
   drag(tools, "dress:house", [[0, 0], [40, 40]]);
-  assert.equal(doc.props.length, 0);
+  assert.equal(doc.placements.length, 0);
 });
 
 test("a building of several wings anchors in the middle of the whole plan, not just the first wing", () => {
-  // An L: a hall along x, and a cross wing off its west end — the same shape HousePropTests.Ell() draws.
+  // An L: a hall along x, and a cross wing off its west end — the same shape HousePieceTests.Ell() draws.
   const ell = { kind: "house", wings: [{ corners: [[0, 0], [10, 6]] }, { corners: [[0, 7], [6, 12]] }] };
-  assert.deepEqual(propAnchor(ell), [5, 6]);   // middle of the box the whole plan spans, x:0-10, z:0-12
+  assert.deepEqual(pieceAnchor(ell), [5, 6]);   // middle of the box the whole plan spans, x:0-10, z:0-12
 });
 
-// ── the dressing layer draws, whatever a prop turns out to hold ────────────────
-// The layer is painted in one pass, so one prop that throws takes every other prop down with it — which is
+// ── the dressing layer draws, whatever a piece turns out to hold ────────────────
+// The layer is painted in one pass, so one piece that throws takes every other piece down with it — which is
 // how a wing shape the canvas did not recognise made the trees and boulders disappear along with the houses.
 
 test("a joined building paints one silhouette, and each wing's outline inside it", () => {
@@ -479,7 +479,7 @@ test("a building of one wing paints its one outline and nothing over it", () => 
   assert.equal(painter.of("ring").length, 1);
 });
 
-test("a prop the canvas cannot read is skipped, and the props beside it still paint", () => {
+test("a piece the canvas cannot read is skipped, and the pieces beside it still paint", () => {
   const painter = recordingPainter();
   const broken = { id: "bad", kind: "house", wings: [{ nonsense: true }] };
   const tree = { id: "t1", kind: "tree", x: 20, z: 20, height: 6 };
@@ -489,48 +489,48 @@ test("a prop the canvas cannot read is skipped, and the props beside it still pa
 });
 
 // ── the storey a placement rests on ───────────────────────────────────────────
-// A layer is the board's, not the prop's: whatever is placed lands on the storey being drawn on, the way a
+// A layer is the board's, not the piece's: whatever is placed lands on the storey being drawn on, the way a
 // stroke lands on the active layer in any paint program.
-test("a prop placed on a stated layer records it", () => {
+test("a piece placed on a stated layer records it", () => {
   const doc = new DressingDoc().setLayer("upper");
-  const placed = doc.add(defaultProp("tree", 1));
+  const placed = doc.add(defaultPiece("tree", 1));
   assert.equal(placed.layer, "upper");
-  assert.equal(doc.toJSON().props[0].layer, "upper", "and it is what the layout stores");
+  assert.equal(doc.toJSON().pieces[0].layer, "upper", "and it is what the layout stores");
 });
 
 test("a flat board names no layer, which is what an unstacked board has always meant", () => {
-  const placed = new DressingDoc().add(defaultProp("tree", 1));
+  const placed = new DressingDoc().add(defaultPiece("tree", 1));
   assert.equal(placed.layer, undefined);
 });
 
-test("a prop that already names a layer keeps it", () => {
+test("a piece that already names a layer keeps it", () => {
   const doc = new DressingDoc().setLayer("upper");
-  const placed = doc.add({ ...defaultProp("boulder", 2), layer: "ground" });
-  assert.equal(placed.layer, "ground", "an edit re-placing a prop does not move it to the storey on screen");
+  const placed = doc.add({ ...defaultPiece("boulder", 2), layer: "ground" });
+  assert.equal(placed.layer, "ground", "an edit re-placing a piece does not move it to the storey on screen");
 });
 
 test("a stored layer survives a read", () => {
-  const doc = DressingDoc.from({ props: [{ kind: "tree", id: "d1", layer: "upper", x: 0, z: 0 }] });
-  assert.equal(doc.props[0].layer, "upper");
+  const doc = DressingDoc.from({ pieces: [{ kind: "tree", id: "d1", layer: "upper", x: 0, z: 0 }] });
+  assert.equal(doc.placements[0].layer, "upper");
 });
 
-// ── which storey a prop is drawn on ───────────────────────────────────────────
-// A stacked board's props are all drawn, and the ones on another storey dimmed, so a gallery-floor tree and
-// the roof tree over it read as two floors rather than one plane. A dimmed prop is context: a click reaches
+// ── which storey a piece is drawn on ───────────────────────────────────────────
+// A stacked board's pieces are all drawn, and the ones on another storey dimmed, so a gallery-floor tree and
+// the roof tree over it read as two floors rather than one plane. A dimmed piece is context: a click reaches
 // only the storey being drawn on, the way another layer's shapes ghost and are not picked.
-test("a prop on the active storey draws at full strength, one on another storey dimmed", () => {
+test("a piece on the active storey draws at full strength, one on another storey dimmed", () => {
   assert.equal(layerAlpha({ kind: "tree", layer: "roof" }, "roof"), 1);
   assert.equal(layerAlpha({ kind: "tree", layer: "gallery" }, "roof"), OFF_LAYER_ALPHA);
   assert.ok(OFF_LAYER_ALPHA > 0 && OFF_LAYER_ALPHA < 1, "dimmed, not hidden");
 });
 
-test("a prop naming no storey, or a board with none active, is never dimmed", () => {
-  assert.equal(layerAlpha({ kind: "tree" }, "roof"), 1, "an unlayered prop rests on the top surface");
+test("a piece naming no storey, or a board with none active, is never dimmed", () => {
+  assert.equal(layerAlpha({ kind: "tree" }, "roof"), 1, "an unlayered piece rests on the top surface");
   assert.equal(layerAlpha({ kind: "tree", layer: "gallery" }, ""), 1);
   assert.ok(onLayer({ kind: "tree" }, "roof"));
 });
 
-test("the dressing layer dims every ring of a prop on another storey, and only that prop", () => {
+test("the dressing layer dims every ring of a piece on another storey, and only that piece", () => {
   const painter = recordingPainter();
   const here = { id: "t1", kind: "tree", x: 0, z: 0, height: 6, layer: "roof" };
   const below = { id: "t2", kind: "tree", x: 40, z: 0, height: 6, layer: "gallery" };
@@ -540,10 +540,10 @@ test("the dressing layer dims every ring of a prop on another storey, and only t
   assert.equal(second, OFF_LAYER_ALPHA);
 });
 
-test("a click picks only a prop on the storey being drawn on", () => {
+test("a click picks only a piece on the storey being drawn on", () => {
   const { doc, tools } = controller();
   doc.setLayer("gallery");
-  const under = doc.add({ ...defaultProp("tree", 1), x: 10, z: 10 });
+  const under = doc.add({ ...defaultPiece("tree", 1), x: 10, z: 10 });
   doc.setLayer("roof");
   tools.onMouseDown(10, 10, "select");
   assert.equal(tools.selectedId, null, "the gallery tree under the roof is not reached from the roof");
@@ -552,16 +552,16 @@ test("a click picks only a prop on the storey being drawn on", () => {
   assert.equal(tools.selectedId, under.id);
 });
 
-test("moving a selected prop to another storey writes its layer, and the next one placed still takes the active storey", () => {
+test("moving a selected piece to another storey writes its layer, and the next one placed still takes the active storey", () => {
   const { doc, tools } = controller();
   doc.setLayer("roof");
   tools.onMouseDown(10, 10, "dress:tree");
   const moved = tools.updateSelected({ layer: "gallery" });
   assert.equal(moved.layer, "gallery");
-  assert.equal(doc.toJSON().props[0].layer, "gallery", "and it is what the layout stores");
+  assert.equal(doc.toJSON().pieces[0].layer, "gallery", "and it is what the layout stores");
 
   tools.onMouseDown(30, 30, "dress:tree");
-  assert.equal(doc.props[1].layer, "roof", "a storey is where one prop rests, not a starting value");
+  assert.equal(doc.placements[1].layer, "roof", "a storey is where one piece rests, not a starting value");
 });
 
 // ── a building's wings ────────────────────────────────────────────────────────
@@ -573,7 +573,7 @@ test("moving a selected prop to another storey writes its layer, and the next on
 /** Place a building at a rectangle, returning its id. */
 function building(tools, doc, [x0, z0], [x1, z1]) {
   drag(tools, "dress:house", [[x0, z0], [x1, z1]]);
-  return doc.props[doc.props.length - 1].id;
+  return doc.placements[doc.placements.length - 1].id;
 }
 
 test("a press on a free wall adds a wing the wall's length and five deep, and picks it", () => {
@@ -667,7 +667,7 @@ test("a building is not dragged onto another building's ground", () => {
   assert.notEqual(JSON.stringify(after), before, "the drag still moves it as far as it legally goes");
   const west = Math.min(after[0].corners[0][0], after[0].corners[1][0]);
   assert.ok(west > 9, `stopped against the standing building, not through it (reached x=${west})`);
-  assert.equal(doc.props.length, 2);
+  assert.equal(doc.placements.length, 2);
   assert.equal(doc.byId(still).wings.length, 1);
 });
 
@@ -679,14 +679,14 @@ test("a building is not dragged onto another building's ground", () => {
 test("a pulled recipe is stated once however many placements name it", () => {
   const doc = new DressingDoc();
   doc.pull("oak-10", { kind: "tree", species: "oak", height: 10 });
-  doc.add({ ...defaultProp("tree", 1), style: "oak-10", x: 0, z: 0 });
-  doc.add({ ...defaultProp("tree", 2), style: "oak-10", x: 9, z: 0 });
+  doc.add({ ...defaultPiece("tree", 1), recipe: "oak-10", x: 0, z: 0 });
+  doc.add({ ...defaultPiece("tree", 2), recipe: "oak-10", x: 9, z: 0 });
 
   const stored = doc.toJSON();
-  assert.equal(stored.props.length, 2);
-  assert.equal(Object.keys(stored.styles).length, 1);
-  assert.equal(stored.styles["oak-10"].height, 10);
-  assert.deepEqual(stored.props.map(p => p.style), ["oak-10", "oak-10"]);
+  assert.equal(stored.pieces.length, 2);
+  assert.equal(Object.keys(stored.recipes).length, 1);
+  assert.equal(stored.recipes["oak-10"].height, 10);
+  assert.deepEqual(stored.pieces.map(p => p.recipe), ["oak-10", "oak-10"]);
 });
 
 test("a house names a form and a paint, and a paint no house names is dropped", () => {
@@ -695,7 +695,7 @@ test("a house names a form and a paint, and a paint no house names is dropped", 
   assert.equal(doc.pullPaint("brick", rules), "brick");
   assert.equal(doc.pullPaint("other", structuredClone(rules)), "brick");
   assert.equal(doc.pullPaint("brick", []), "brick-2");
-  assert.deepEqual(doc.styles, {});
+  assert.deepEqual(doc.recipes, {});
   doc.prune();
   assert.deepEqual(doc.paints, {});
 });
@@ -704,11 +704,11 @@ test("pulling the same recipe again is the entry already held", () => {
   const doc = new DressingDoc();
   const oak = { kind: "tree", species: "oak", height: 10 };
   assert.equal(doc.pull("oak-10", oak), "oak-10");
-  doc.add({ ...defaultProp("tree", 1), style: "oak-10" });
+  doc.add({ ...defaultPiece("tree", 1), recipe: "oak-10" });
 
   // The same recipe, arriving as a fresh object with its fields written in another order.
   assert.equal(doc.pull("oak-10", { height: 10, species: "oak", kind: "tree" }), "oak-10");
-  assert.equal(Object.keys(doc.toJSON().styles).length, 1);
+  assert.equal(Object.keys(doc.toJSON().recipes).length, 1);
 });
 
 test("a recipe already held answers its own key however the row pulling it is named", () => {
@@ -716,81 +716,81 @@ test("a recipe already held answers its own key however the row pulling it is na
   doc.pull("oak-10", { kind: "tree", species: "oak", height: 10 });
   // A second library row, named differently and made of the same thing, is not a second recipe.
   assert.equal(doc.pull("my-oak", { kind: "tree", species: "oak", height: 10 }), "oak-10");
-  assert.deepEqual(Object.keys(doc.styles), ["oak-10"]);
+  assert.deepEqual(Object.keys(doc.recipes), ["oak-10"]);
 });
 
 test("two library rows sharing a name are two recipes, and the first keeps its placements", () => {
   const doc = new DressingDoc();
   assert.equal(doc.pull("oak", { kind: "tree", species: "oak", height: 10 }), "oak");
-  doc.add({ ...defaultProp("tree", 1), style: "oak" });
+  doc.add({ ...defaultPiece("tree", 1), recipe: "oak" });
 
   // A different row, and the display name the author gave it is one the registry already holds.
   assert.equal(doc.pull("oak", { kind: "tree", species: "oak", height: 22 }), "oak-2");
   assert.equal(doc.pull("oak", { kind: "tree", species: "birch", height: 22 }), "oak-3");
 
   // What the placement already down is made of did not move.
-  assert.equal(doc.styles["oak"].height, 10);
-  assert.equal(doc.styles["oak-2"].height, 22);
-  assert.equal(doc.props[0].style, "oak");
+  assert.equal(doc.recipes["oak"].height, 10);
+  assert.equal(doc.recipes["oak-2"].height, 22);
+  assert.equal(doc.placements[0].recipe, "oak");
 });
 
 test("a pull states nothing without a name or a recipe", () => {
   const doc = new DressingDoc();
   assert.equal(doc.pull("", { kind: "tree" }), null);
   assert.equal(doc.pull("oak", null), null);
-  assert.equal(Object.keys(doc.styles).length, 0);
+  assert.equal(Object.keys(doc.recipes).length, 0);
 });
 
 test("a document with no recipes writes no registry", () => {
   const { doc, tools } = controller();
   drag(tools, "dress:stroke", [[0, 0], [5, 0]]);
-  assert.equal(doc.toJSON().styles, undefined);
+  assert.equal(doc.toJSON().recipes, undefined);
 });
 
 test("a stored registry round-trips", () => {
   const doc = new DressingDoc();
   doc.pull("cairn-3", { kind: "boulder", form: "cairn", size: 3 });
-  doc.add({ ...defaultProp("boulder", 1), style: "cairn-3" });
+  doc.add({ ...defaultPiece("boulder", 1), recipe: "cairn-3" });
   const back = DressingDoc.from(doc.toJSON());
-  assert.equal(back.styles["cairn-3"].form, "cairn");
-  assert.equal(back.props[0].style, "cairn-3");
+  assert.equal(back.recipes["cairn-3"].form, "cairn");
+  assert.equal(back.pieces[0].recipe, "cairn-3");
 });
 
 test("pruning drops the recipes nothing names", () => {
   const doc = new DressingDoc();
   doc.pull("kept", { kind: "tree", height: 10 });
   doc.pull("tried-and-moved-off", { kind: "tree", height: 30 });
-  doc.add({ ...defaultProp("tree", 1), style: "kept" });
+  doc.add({ ...defaultPiece("tree", 1), recipe: "kept" });
 
   doc.prune();
-  assert.deepEqual(Object.keys(doc.styles), ["kept"]);
+  assert.deepEqual(Object.keys(doc.recipes), ["kept"]);
 });
 
 test("a marker's reach is its recipe's, so the hit test follows what stands there", () => {
   const doc = new DressingDoc();
   doc.pull("tall", { kind: "tree", species: "oak", height: 40 });
-  const small = { ...defaultProp("tree", 1), style: "" };
-  const tall = { ...defaultProp("tree", 2), style: "tall" };
+  const small = { ...defaultPiece("tree", 1), recipe: "" };
+  const tall = { ...defaultPiece("tree", 2), recipe: "tall" };
 
-  assert.equal(propReach(small, doc.styles), Math.max(3, 12 * 0.35));
-  assert.equal(propReach(tall, doc.styles), 40 * 0.35);
+  assert.equal(pieceReach(small, doc.recipes), Math.max(3, 12 * 0.35));
+  assert.equal(pieceReach(tall, doc.recipes), 40 * 0.35);
 });
 
 test("a stated recipe is a marker whose reach is the widest offset of its parts", () => {
-  const styles = { cart: { kind: "recipe", label: "object", parts: [{ name: "hull", blocks: [[0, 0, 0, 5, 0], [-6, 0, 2, 5, 0]] }, { name: "mast", blocks: [[1, 3, 4, 85, 0]] }] } };
-  const placed = { kind: "recipe", id: "s", x: 4, z: 4, seed: 0, style: "cart" };
+  const styles = { cart: { kind: "blocks", parts: [{ name: "hull", blocks: [[0, 0, 0, 5, 0], [-6, 0, 2, 5, 0]] }, { name: "mast", blocks: [[1, 3, 4, 85, 0]] }] } };
+  const placed = { kind: "object", id: "s", x: 4, z: 4, seed: 0, recipe: "cart" };
 
   assert.ok(isMarker(placed));
-  assert.equal(propReach(placed, styles), 6);
-  assert.equal(propReach({ ...placed, style: "" }, styles), 2);
+  assert.equal(pieceReach(placed, styles), 6);
+  assert.equal(pieceReach({ ...placed, recipe: "" }, styles), 2);
 });
 
 test("a recipe that does not mirror is drawn once", () => {
   const drawn = (mirrors) => {
     const painter = recordingPainter();
-    const crate = { id: "c", kind: "recipe", x: 4, z: 4, turn: 0, style: "crate", ...(mirrors === undefined ? {} : { mirrors }) };
-    const styles = { crate: { kind: "recipe", label: "object", parts: [{ name: "body", blocks: [[0, 0, 0, 5, 0]] }] } };
-    paintDressing(painter, [crate], { styles, order: 2, mirrorPoint: (x, z, k) => (k ? [-x, z] : [x, z]) });
+    const crate = { id: "c", kind: "object", x: 4, z: 4, turn: 0, recipe: "crate", ...(mirrors === undefined ? {} : { mirrors }) };
+    const recipes = { crate: { kind: "blocks", parts: [{ name: "body", blocks: [[0, 0, 0, 5, 0]] }] } };
+    paintDressing(painter, [crate], { recipes, order: 2, mirrorPoint: (x, z, k) => (k ? [-x, z] : [x, z]) });
     return painter.of("ring").length;
   };
   assert.equal(drawn(undefined), 2 * drawn(false));

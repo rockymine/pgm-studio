@@ -58,11 +58,23 @@ public sealed class WordSetSchemaTests
         foreach (var piece in typeof(IPointPlacement).Assembly.GetTypes().Where(type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IPointPlacement))))
         {
             if (!schemas.TryGetProperty(piece.Name, out var schema)) continue;
-            var own = schema.TryGetProperty("properties", out var direct) ? direct
-                : schema.GetProperty("allOf").EnumerateArray().Single(part => part.TryGetProperty("properties", out _)).GetProperty("properties");
+            var own = TurnOwner(schemas, schema) ?? throw new InvalidOperationException($"{piece.Name} publishes no turn");
             await Assert.That(own.GetProperty("turn").GetProperty("enum").EnumerateArray().Select(turn => turn.GetInt32()))
                 .IsEquivalentTo(IPointPlacement.Turns).Because(piece.Name);
         }
+    }
+
+    /// <summary>The properties that hold <c>turn</c>: the schema's own, or those of a schema it is built from.</summary>
+    private static JsonElement? TurnOwner(JsonElement schemas, JsonElement schema)
+    {
+        if (schema.TryGetProperty("properties", out var direct) && direct.TryGetProperty("turn", out _)) return direct;
+        if (!schema.TryGetProperty("allOf", out var parts)) return null;
+        foreach (var part in parts.EnumerateArray())
+        {
+            var whole = part.TryGetProperty("$ref", out var named) ? schemas.GetProperty(named.GetString()!.Split('/')[^1]) : part;
+            if (TurnOwner(schemas, whole) is { } found) return found;
+        }
+        return null;
     }
 
     [Test]

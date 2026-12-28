@@ -7,7 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>A posted sketch as a preview builds it: its own layers, or flat grass laid round its props.</summary>
+/// <summary>A posted sketch as a preview builds it: its own layers, or flat grass laid round its pieces.</summary>
 internal static class PreviewSketch
 {
     private const int Past = 8;
@@ -32,22 +32,22 @@ internal static class PreviewSketch
     private static ColumnRect Grounded(JsonObject root, List<Finding> leftOut)
     {
         var dressing = root["dressing"];
-        var props = dressing is null ? [] : DressingJson.Deserialize(dressing.ToJsonString()).Props;
-        var reach = ColumnRect.Around(props.SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
-        foreach (var prop in (dressing?["props"] as JsonArray ?? []).OfType<JsonObject>())
+        var pieces = dressing is null ? [] : DressingJson.Deserialize(dressing.ToJsonString()).Pieces;
+        var reach = ColumnRect.Around(pieces.SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
+        foreach (var piece in (dressing?["pieces"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var lost = new List<string>();
-            if (prop["kind"]?.GetValue<string>() != PieceKinds.Cloud && prop.Remove("height")) lost.Add("height");
-            if (prop.Remove("layer")) lost.Add("layer");
+            if (piece["kind"]?.GetValue<string>() != PieceKinds.Cloud && piece.Remove("height")) lost.Add("height");
+            if (piece.Remove("layer")) lost.Add("layer");
             if (lost.Count == 0) continue;
-            var id = prop["id"]?.GetValue<string>() ?? "";
+            var id = piece["id"]?.GetValue<string>() ?? "";
             leftOut.Add(new Finding(RequestRules.Unread,
-                $"prop '{id}' is drawn without its {string.Join(" and ", lost.Select(word => $"`{word}`"))}, since a "
+                $"piece '{id}' is drawn without its {string.Join(" and ", lost.Select(word => $"`{word}`"))}, since a "
                 + "preview without `layers` lays its own ground, and a body with `layers` keeps it",
-                Severity.Complaint, Field: $"dressing.props.{lost[0]}", Subjects: [id]));
+                Severity.Complaint, Field: $"dressing.pieces.{lost[0]}", Subjects: [id]));
         }
 
-        var deepest = props.OfType<FluidProp>().Select(fluid => (int)Math.Ceiling(fluid.Depth) + 1).DefaultIfEmpty(Thick).Max();
+        var deepest = pieces.OfType<FluidPiece>().Select(fluid => (int)Math.Ceiling(fluid.Depth) + 1).DefaultIfEmpty(Thick).Max();
         var thick = Math.Clamp(deepest, Thick, DeepestGround);
 
         root["layers"] = new JsonArray(new JsonObject
@@ -73,20 +73,20 @@ internal static class PreviewSketch
         return reach;
     }
 
-    private static IEnumerable<Column> Corners(PlacedProp prop)
+    private static IEnumerable<Column> Corners(PlacedPiece piece)
     {
-        switch (prop)
+        switch (piece)
         {
-            case HouseProp house:
+            case HousePiece { Blocks: null } house:
                 return house.Wings.SelectMany(wing => wing.Corners).Select(at => Column.CellHolding(at[0], at[1], 1));
-            case FluidProp { Outline: { } outline }:
+            case FluidPiece { Outline: { } outline }:
                 return Edges(outline);
             case IPointPlacement point:
-                var far = prop switch
+                var far = piece switch
                 {
-                    RecipeProp stated => stated.Style.Blocks.Select(row => Math.Max(Math.Abs(row.At.X), Math.Abs(row.At.Z))).DefaultIfEmpty(0).Max(),
-                    TreeProp tree => (int)Math.Ceiling(tree.Style.Reach / 2),
-                    BoulderProp boulder => (int)Math.Ceiling(boulder.Style.Reach * 2.5),
+                    RecipedPiece { Blocks: { } blocks } => blocks.Blocks.Select(row => Math.Max(Math.Abs(row.At.X), Math.Abs(row.At.Z))).DefaultIfEmpty(0).Max(),
+                    TreePiece tree => (int)Math.Ceiling(tree.Style.Reach / 2),
+                    BoulderPiece boulder => (int)Math.Ceiling(boulder.Style.Reach * 2.5),
                     _ => 1,
                 };
                 var at = new Column(point.X, point.Z);

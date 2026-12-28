@@ -169,10 +169,10 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_thing_stays_where_it_was_drawn()
+    public async Task A_piece_stays_where_it_was_drawn()
     {
         const string sculpture = """
-            { "id": "tower", "thing": "tower", "base_y": 30, "layout": { "shapes": [
+            { "id": "tower", "piece": "tower", "base_y": 30, "layout": { "shapes": [
               { "id": "block", "type": "rectangle", "operation": "add", "min_x": 16, "min_z": 16, "max_x": 24, "max_z": 24, "height": 4 }
             ], "groups": [] } }
             """;
@@ -183,10 +183,10 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_thing_seated_on_the_ground_settles_on_the_ground_the_stack_left()
+    public async Task A_piece_seated_on_the_ground_settles_on_the_ground_the_stack_left()
     {
         const string perched = """
-            { "id": "perch", "thing": "perch", "seat": "ground", "base_y": 0, "layout": { "shapes": [
+            { "id": "perch", "piece": "perch", "seat": "ground", "base_y": 0, "layout": { "shapes": [
               { "id": "block", "type": "rectangle", "operation": "add", "min_x": 19, "min_z": 19, "max_x": 22, "max_z": 22,
                 "floor": 30, "height": 4 }
             ], "groups": [] } }
@@ -313,7 +313,7 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_raised_shape_moves_with_the_ground_under_it_as_one_flat_thing()
+    public async Task A_raised_shape_moves_with_the_ground_under_it_as_one_flat_piece()
     {
         var tops = Tops(Layout(Hill(), roomShapes: Pad(", \"height_mode\": \"raise\", \"height\": 3")));
         var plinth = new[] { (18, 18), (20, 20), (21, 21), (18, 21) }.Select(cell => tops[cell]).Distinct().ToList();

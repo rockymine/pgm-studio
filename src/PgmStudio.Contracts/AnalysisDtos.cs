@@ -324,32 +324,32 @@ public sealed record ResourceTypeSummaryDto(
 public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummaryDto> Resources, bool HaveLayers);
 
 /// <summary>What the decoration pass of the export places on a layout; what it declines rides under `warnings`.</summary>
-/// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
+/// <param name="Pieces">Every piece that landed something, one entry per orbit image.</param>
 /// <param name="ClaimedCells">How many columns the pass claimed.</param>
 public sealed record DressingRunDto(
-    IReadOnlyList<DressingPropDto> Props,
+    IReadOnlyList<DressingPieceDto> Pieces,
     int ClaimedCells);
 
-/// <summary>One prop as the pass placed it.</summary>
+/// <summary>One piece as the pass placed it.</summary>
 /// <param name="Kind">What it is, such as <c>path</c> or <c>tree</c>.</param>
 /// <param name="Id">The id the author gave it.</param>
 /// <param name="Image">Which image of the symmetry this is, 0 the drawn one.</param>
-/// <param name="Layer"><c>prop</c> where it was placed, <c>structure</c> where it was built.</param>
+/// <param name="Layer"><c>piece</c> where it was placed, <c>structure</c> where it was built.</param>
 /// <param name="Cells">How many columns it covers.</param>
 /// <param name="X">The x of the first column it claimed.</param>
 /// <param name="Z">The z of that column.</param>
 /// <param name="Y">The top of that column in the world just built.</param>
 /// <param name="Covered">The columns it covers, a hundred at most.</param>
-public sealed record DressingPropDto(
+public sealed record DressingPieceDto(
     string Kind, string Id, int Image, string Layer, int Cells, int X, int Z, int Y,
     IReadOnlyList<CellDto> Covered);
 
-/// <summary>Where a kind, a style or a prop may stand, by the rules the build asks, at every column.</summary>
+/// <summary>Where a kind, a style or a piece may stand, by the rules the build asks, at every column.</summary>
 /// <param name="Bounds">The ground the rows cover, in blocks.</param>
 /// <param name="Width">Columns across, the length of every row.</param>
 /// <param name="Height">Columns down, how many rows there are.</param>
 /// <param name="For">The word asked.</param>
-/// <param name="Kind">The kind of prop it names.</param>
+/// <param name="Kind">The kind of piece it names.</param>
 /// <param name="Rows">One mark a column, lowest z first.</param>
 /// <param name="Stands">How many columns are a dot.</param>
 /// <param name="Lines">The rules that refuse, the most columns first.</param>

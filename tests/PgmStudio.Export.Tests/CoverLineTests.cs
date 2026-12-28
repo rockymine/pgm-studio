@@ -18,7 +18,7 @@ public sealed class CoverLineTests
          "paint":[{"id":"g","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":2}},
           {"id":"meadow","outline":{"type":"rectangle","min_x":-24,"max_x":24,"min_z":-24,"max_z":24},"material":{"kind":"solid","id":31,"data":1},
            "masks":[{"kind":"blocks","blocks":["air"]},{"kind":"blocks","blocks":["grass block"],"side":"below"}]}],
-         "dressing":{"props":[],"placement":[]}}
+         "dressing":{"pieces":[],"placement":[]}}
         """;
 
     private const string Verge = """{"id":"bare verge","for":["flora"],"masks":[{"kind":"blocks","of":"spawn ground","side":"across","within":2,"not":true}]}""";
@@ -67,7 +67,7 @@ public sealed class CoverLineTests
     [Test]
     public async Task A_line_without_masks_lets_grass_onto_kept_ground_only_where_the_studio_line_may_be_replaced()
     {
-        var built = Built(With("""{"id":"prop off kept clear","for":["flora"]}"""));
+        var built = Built(With("""{"id":"piece off kept clear","for":["flora"]}"""));
 
         await Assert.That(Planted(built, column => column.X is >= 10 and < 20 && column.Z is >= 10 and < 20)).IsEqualTo(0);
     }
@@ -82,7 +82,7 @@ public sealed class CoverLineTests
 
         await Assert.That(Planted(built, _ => true)).IsEqualTo(0);
         var said = built.Dressing.Declines.Single(finding => finding.Rule == DressingRules.PlacementLine);
-        await Assert.That(said.Name).IsEqualTo("prop off kept clear");
+        await Assert.That(said.Name).IsEqualTo("piece off kept clear");
     }
 
     [Test]

@@ -15,7 +15,7 @@ namespace PgmStudio.Tests;
 /// it against the prose that states it, and read `[3,0, 4,0]` against `[3.0, 4.0]` on a German-locale box.</para>
 ///
 /// <para>A module initializer rather than a per-suite hook, so it is in force before anything is discovered,
-/// and compiled into every test project by <c>tests/Directory.Build.props</c> so no project can be the one
+/// and compiled into every test project by <c>tests/Directory.Build.pieces</c> so no project can be the one
 /// that forgot.</para>
 /// </summary>
 internal static class InvariantCulture

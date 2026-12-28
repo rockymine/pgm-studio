@@ -10,12 +10,12 @@ lists none.
 
 A finding is a **name**, a **sentence**, and **what it is about**.
 
-The name says in words which rule or criterion raised it, such as `prop back from road`, and is on every finding. The older
+The name says in words which rule or criterion raised it, such as `piece back from road`, and is on every finding. The older
 **rule id**, `rule`, stands beside it and is stable forever, so an agent or a canvas can key on it. A criterion no older
 rule stands for answers its name alone and no `rule`.
 
 The sentence carries the measured numbers, so it says *this one is 2 × 8* and the author can act on it. What it is
-about is a **field** where a document field is nameable and **subjects** where the fault names pieces, props, zones or wings the editor can highlight. A
+about is a **field** where a document field is nameable and **subjects** where the fault names pieces, pieces, zones or wings the editor can highlight. A
 finding carries either, both or neither.
 
 **A finding has one of three severities, in order of what it took, or none.**
@@ -43,7 +43,7 @@ everything I posted survive*.
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
 **A finding is written on one line in one way.** `Finding.Line` is the verdict, the name with the id after it, the
-sentence and the field: `decline prop back from road (DR-ROAD): fails tree:t1: 2 blocks from path:p … (dressing.props)`. The report, the
+sentence and the field: `decline piece back from road (DR-ROAD): fails tree:t1: 2 blocks from path:p … (dressing.pieces)`. The report, the
 criteria read, the claims read and the log of pre-flight all print it.
 
 **The sentence of a criterion is written from these fields, always in this order:** what fails and what was measured, the
@@ -74,7 +74,7 @@ of them is the only change that would do. `GET /map/{slug}/diff` answers changes
 
 **A criterion suggests only what it was asked again about.** It moves the tree, boulder, chest, cloud or object it
 judges, or the one that causes the fault, up to 16 blocks to one of four sides, together with its copies. The criterion
-holds there, and the prop fails no rule of placing that it does not fail already. Where nothing holds, the sentence ends
+holds there, and the piece fails no rule of placing that it does not fail already. Where nothing holds, the sentence ends
 in "No suggestion." and the member is absent. Houses are not moved.
 
 **A finding about one field states its `fault`.** The `fault` names the document, the value and what the field takes,
@@ -103,17 +103,17 @@ the open task that would resolve it.
 {
   "name": "tree on soil",
   "group": "pieces",
-  "message": "tree on soil fails tree:olive-2: 4 of 12 blocks are rooting soil, with 8 Red Sand, at least 0.5. 8 blocks in 3 places: 5 at (53, -48), 2 at (55, -46), 1 at (56, -49). Cause: paint:badland painted all 8. Suggested: move `dressing.props[olive-2]` 1 block east to (55, -48), or move `dressing.props[olive-2]` 3 blocks south to (54, -45), or move `dressing.props[olive-2]` 4 blocks north to (54, -52).",
+  "message": "tree on soil fails tree:olive-2: 4 of 12 blocks are rooting soil, with 8 Red Sand, at least 0.5. 8 blocks in 3 places: 5 at (53, -48), 2 at (55, -46), 1 at (56, -49). Cause: paint:badland painted all 8. Suggested: move `dressing.pieces[olive-2]` 1 block east to (55, -48), or move `dressing.pieces[olive-2]` 3 blocks south to (54, -45), or move `dressing.pieces[olive-2]` 4 blocks north to (54, -52).",
   "severity": "complaint",
   "subjects": ["tree:olive-2#0"],
   "causes": [{"piece": "paint:badland", "did": "painted", "blocks": 8, "of": 8}],
   "suggestions": [
-    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 55, "z": -48},
-     "says": "move `dressing.props[olive-2]` 1 block east to (55, -48)"},
-    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -45},
-     "says": "move `dressing.props[olive-2]` 3 blocks south to (54, -45)"},
-    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -52},
-     "says": "move `dressing.props[olive-2]` 4 blocks north to (54, -52)"}
+    {"document": "layout", "path": "dressing.pieces[olive-2]", "op": "move", "value": {"x": 55, "z": -48},
+     "says": "move `dressing.pieces[olive-2]` 1 block east to (55, -48)"},
+    {"document": "layout", "path": "dressing.pieces[olive-2]", "op": "move", "value": {"x": 54, "z": -45},
+     "says": "move `dressing.pieces[olive-2]` 3 blocks south to (54, -45)"},
+    {"document": "layout", "path": "dressing.pieces[olive-2]", "op": "move", "value": {"x": 54, "z": -52},
+     "says": "move `dressing.pieces[olive-2]` 4 blocks north to (54, -52)"}
   ]
 }
 ```
@@ -263,7 +263,7 @@ question.
 ## One question, asked at every grain
 
 **A question is asked at each level a map is described at, and a finer level can undo what a coarser one
-passed.** Reachability is asked of one plan piece, of the whole plan, of the built ground and of one prop on that
+passed.** Reachability is asked of one plan piece, of the whole plan, of the built ground and of one piece on that
 ground, each under its own rule. A plan that passed can rasterize into ground that does not connect, and a house
 can land on ground that was walkable. Asking the question at every grain is what lets a refusal name the exact
 thing that is wrong. In `GET /api/rules` those rules carry the same `question`, and each says in `asks` what it looks at.

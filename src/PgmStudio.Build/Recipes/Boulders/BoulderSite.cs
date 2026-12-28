@@ -15,7 +15,7 @@ public static class BoulderSite
     /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water or lava.</summary>
     public static SiteReading Read(BuildSite site, Piece piece)
     {
-        var boulder = (BoulderProp)piece.Settings!;
+        var boulder = (BoulderPiece)piece.Settings!;
         var ground = site.GroundFor(boulder);
         var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
         var built = BoulderRecipe.Build(settings);

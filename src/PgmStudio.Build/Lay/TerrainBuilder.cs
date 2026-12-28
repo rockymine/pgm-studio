@@ -104,13 +104,13 @@ public sealed record BuiltTerrain(
 /// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own steps (<see cref="GroundOperations"/>).</summary>
 public static class TerrainBuilder
 {
-    /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="propLayers"/> kept out of its ground.</summary>
-    public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
+    /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="pieceLayers"/> kept out of its ground.</summary>
+    public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? pieceLayers = null)
     {
         var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
         var (world, log) = (new VoxelWorld(), new WorldProvenance());
         GroundOperations.Lay(world, log, GroundPieces.Split(runs, [], []));
-        return Read(world, log, runs, propLayers);
+        return Read(world, log, runs, pieceLayers);
     }
 
     /// <summary>Per layer of <paramref name="layers"/> and cell, the floor and exclusive top of every run it drew there.</summary>
@@ -132,8 +132,8 @@ public static class TerrainBuilder
     /// <param name="world">The world it is laid in.</param>
     /// <param name="log">The log of its steps.</param>
     /// <param name="columns">Which courses each layer drew.</param>
-    /// <param name="propLayers">The layers kept out of the ground.</param>
-    public static BuiltTerrain Read(VoxelWorld world, WorldProvenance log, IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
+    /// <param name="pieceLayers">The layers kept out of the ground.</param>
+    public static BuiltTerrain Read(VoxelWorld world, WorldProvenance log, IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? pieceLayers)
     {
         var surface = new Dictionary<Column, int>();
         var byLayer = new Dictionary<string, Dictionary<Column, int>>();
@@ -160,7 +160,7 @@ public static class TerrainBuilder
                                  entry => (IReadOnlyDictionary<Column, int>)entry.Value),
             floorOf.ToDictionary(entry => entry.Key,
                                  entry => (IReadOnlyDictionary<Column, int>)entry.Value),
-            propLayers);
+            pieceLayers);
     }
 
     /// <summary>The first air course over each column of <paramref name="columns"/>, with no world laid.</summary>

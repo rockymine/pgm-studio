@@ -9,7 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>What the operations of placed props have placed so far, and the answers that go with it.</summary>
+/// <summary>What the operations of placed pieces have placed so far, and the answers that go with it.</summary>
 public sealed class PlacedSoFar
 {
     private readonly List<PieceId> owners = [];
@@ -21,21 +21,21 @@ public sealed class PlacedSoFar
     {
         Site = site;
         ways = new(site.Ways);
-        Answers.AddRange(PropAnswers.Stranded(site));
+        Answers.AddRange(PieceAnswers.Stranded(site));
         foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
             foreach (var row in PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines).Replaced) Lifted.Add((drawn, row));
     }
 
-    /// <summary>The site the props are placed in.</summary>
+    /// <summary>The site the pieces are placed in.</summary>
     public BuildSite Site { get; }
 
-    /// <summary>The world the props are placed in.</summary>
+    /// <summary>The world the pieces are placed in.</summary>
     public VoxelWorld World => Site.World;
 
     /// <summary>The log their blocks are committed to.</summary>
     public WorldProvenance Log => Site.Log;
 
-    /// <summary>What the placing says of the props.</summary>
+    /// <summary>What the placing says of the pieces.</summary>
     public List<Finding> Answers { get; } = [];
 
     /// <summary>The paved cells of each road copy laid so far, by the road's id.</summary>
@@ -44,8 +44,8 @@ public sealed class PlacedSoFar
     /// <summary>Every block of each building, boulder and object placed.</summary>
     public List<StatedPiece> Stamps { get; } = [];
 
-    /// <summary>Every block of a prop that did not land.</summary>
-    public List<PropClip> Clips { get; } = [];
+    /// <summary>Every block of a piece that did not land.</summary>
+    public List<PieceClip> Clips { get; } = [];
 
     /// <summary>Who built the copied trees that stand.</summary>
     public List<string> TreeBuilders { get; } = [];
@@ -68,7 +68,7 @@ public sealed class PlacedSoFar
         foreach (var piece in pieces)
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
-            if (piece.Settings is IPointPlacement { Course: not null }) Lifted.Add((piece.Id, PropCriteria.PropOverGround.Name));
+            if (piece.Settings is IPointPlacement { Course: not null }) Lifted.Add((piece.Id, PlacedCriteria.PieceOverGround.Name));
             Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
             Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
         }
@@ -109,14 +109,14 @@ public sealed class PlacedSoFar
     private static List<T>? Held<T>(List<T> said) => said.Count > 0 ? said : null;
 }
 
-/// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>
-/// <param name="Owner">The prop image that wanted the block.</param>
+/// <summary>One block of a piece that did not land, with the block the piece wanted and the block that stood there.</summary>
+/// <param name="Owner">The piece image that wanted the block.</param>
 /// <param name="X">The block's x.</param>
 /// <param name="Y">The block's course.</param>
 /// <param name="Z">The block's z.</param>
-/// <param name="Wanted">The block id the prop states there.</param>
-/// <param name="Stood">The block id that stood there when the prop was placed.</param>
-public sealed record PropClip(PieceId Owner, int X, int Y, int Z, int Wanted, int Stood);
+/// <param name="Wanted">The block id the piece states there.</param>
+/// <param name="Stood">The block id that stood there when the piece was placed.</param>
+public sealed record PieceClip(PieceId Owner, int X, int Y, int Z, int Wanted, int Stood);
 
 /// <summary>What one dressing pass placed and declined, counted per orbit image, with what it placed read from the build record.</summary>
 public readonly record struct DressingPlacement(
@@ -125,11 +125,11 @@ public readonly record struct DressingPlacement(
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<StatedPiece>? Stamped = null, WorldProvenance? Record = null,
-    IReadOnlyList<PropClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null,
+    IReadOnlyList<PieceClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null,
     IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
 {
-    /// <summary>Every block of a prop that did not land.</summary>
-    public IReadOnlyList<PropClip> Clips => Clipped ?? [];
+    /// <summary>Every block of a piece that did not land.</summary>
+    public IReadOnlyList<PieceClip> Clips => Clipped ?? [];
 
     /// <summary>Every building, boulder and object placed, with every block of each.</summary>
     public IReadOnlyList<StatedPiece> WholeStamps => Stamped ?? [];
@@ -152,7 +152,7 @@ public readonly record struct DressingPlacement(
     public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> Placements =>
         Record is { } record && Owners is { } owners ? record.ColumnsOf(owners) : [];
 
-    /// <summary>What the placing says of its props, declined ones and complaints alike.</summary>
+    /// <summary>What the placing says of its pieces, declined ones and complaints alike.</summary>
     public IReadOnlyList<Finding> Declines => Declined ?? [];
 
     /// <summary>The columns of each building placed.</summary>

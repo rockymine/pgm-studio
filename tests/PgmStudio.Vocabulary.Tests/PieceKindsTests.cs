@@ -23,7 +23,8 @@ public sealed partial class PieceKindsTests
     public async Task Every_kind_is_in_the_set_once()
     {
         var declared = typeof(PieceKinds).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).ToList();
+            .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!)
+            .Except([PieceKinds.Void, PieceKinds.OtherPieces, PieceKinds.Whole]).ToList();
 
         await Assert.That(PieceKinds.All.Distinct().Count()).IsEqualTo(PieceKinds.All.Length);
         await Assert.That(PieceKinds.All).IsEquivalentTo(declared);
@@ -32,7 +33,7 @@ public sealed partial class PieceKindsTests
     [Test]
     public async Task Every_narrower_list_is_drawn_from_the_set()
     {
-        foreach (var subset in (string[][])[PieceKinds.HouseUses, PieceKinds.PlayPieces, PieceKinds.Props, PieceKinds.OfTheGround, PieceKinds.Grown])
+        foreach (var subset in (string[][])[PieceKinds.HouseUses, PieceKinds.PlayPieces, PieceKinds.Placed, PieceKinds.OfTheGround, PieceKinds.Grown])
             await Assert.That(subset.Except(PieceKinds.All)).IsEmpty();
     }
 

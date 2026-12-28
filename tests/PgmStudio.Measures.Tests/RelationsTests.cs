@@ -88,7 +88,7 @@ public sealed class RelationsTests
     [Test]
     [Arguments(PieceKinds.Marker, true)]
     [Arguments(PieceKinds.Object, false)]
-    public async Task A_relation_counts_the_things_it_is_given_and_no_other(string kind, bool held)
+    public async Task A_relation_counts_the_pieces_it_is_given_and_no_other(string kind, bool held)
     {
         var record = Board();
         record.LayRect(0, 0, 2, 2, 10, 12, Marker);
@@ -101,7 +101,7 @@ public sealed class RelationsTests
     [Arguments("floor", true)]
     [Arguments("signs", false)]
     [Arguments(null, false)]
-    public async Task Several_things_name_a_piece_by_its_kind_and_its_part(string? part, bool named)
+    public async Task Several_pieces_name_a_piece_by_its_kind_and_its_part(string? part, bool named)
     {
         var several = Other.AnyOf(Subject.Each(PieceKinds.Observer, StampParts.Floor), Subject.Each(PieceKinds.Enclosure));
 

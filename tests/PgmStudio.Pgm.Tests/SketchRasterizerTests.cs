@@ -349,7 +349,7 @@ public sealed class SketchRasterizerTests
     [Test]
     public async Task A_marked_shape_keeps_its_mirror_images_clear_too()
     {
-        // A prop is fanned through the symmetry frame, so a keep-out that held on one half only would decline
+        // A piece is fanned through the symmetry frame, so a keep-out that held on one half only would decline
         // one image of a pair and place the other.
         var kept = SketchRasterizer.KeepClearCells("""
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
@@ -381,13 +381,13 @@ public sealed class SketchRasterizerTests
 
     private static string Hillside(string seat) =>
         """
-        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"pieces":[{"id":"piece","kind":"object"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9},
               {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":13}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0","g1"]}]}},
-           {"id":"thing","thing":"thing"SEAT,"base_y":0,"layout":{"shapes":[
+           {"id":"piece","piece":"piece"SEAT,"base_y":0,"layout":{"shapes":[
               {"id":"t0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":40,"height":4}],
             "groups":[{"id":"body","mirrors":false,"shapeIds":["t0"]}]}}]}
         """.Replace("SEAT", seat);
@@ -396,7 +396,7 @@ public sealed class SketchRasterizerTests
     public async Task A_layer_that_states_no_seat_stands_at_the_height_it_was_drawn()
     {
         var spans = SketchRasterizer.RasterizeColumns(Hillside(seat: ""));
-        var piece = spans.Where(span => span.Layer == "thing").ToList();
+        var piece = spans.Where(span => span.Layer == "piece").ToList();
         await Assert.That(piece.Min(span => span.YFloor)).IsEqualTo(40);
     }
 
@@ -407,10 +407,10 @@ public sealed class SketchRasterizerTests
     /// while the ground outside keeps its height.
     /// </summary>
     [Test]
-    public async Task A_seated_thing_settles_on_the_low_side_and_the_bank_is_cut_out_of_its_footprint()
+    public async Task A_seated_piece_settles_on_the_low_side_and_the_bank_is_cut_out_of_its_footprint()
     {
         var spans = SketchRasterizer.RasterizeColumns(Hillside(seat: SeatOnGround));
-        var piece = spans.Where(span => span.Layer == "thing").ToList();
+        var piece = spans.Where(span => span.Layer == "piece").ToList();
         await Assert.That(piece.Min(span => span.YFloor)).IsEqualTo(8);      // ground tops at 9, one course down
         await Assert.That(piece.Min(span => span.YTop)).IsEqualTo(12);       // its own four courses came with it
 
@@ -421,22 +421,22 @@ public sealed class SketchRasterizerTests
         await Assert.That(outside.YTop).IsEqualTo(13);
     }
 
-    /// <summary>Every layer of one thing moves together. Two layers naming the same <c>thing</c> seat over
+    /// <summary>Every layer of one thing moves together. Two layers naming the same <c>piece</c> seat over
     /// the union of what they cover, so a sculpture whose runs are split across layers stays one shape — the
     /// failure a per-layer seat would produce is the thing coming apart in the air.</summary>
     [Test]
-    public async Task Layers_of_one_thing_seat_together()
+    public async Task Layers_of_one_piece_seat_together()
     {
         const string json = """
-        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"pieces":[{"id":"piece","kind":"object"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
-           {"id":"a","thing":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"a","piece":"piece","seat":"ground","base_y":0,"layout":{"shapes":[
               {"id":"a0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":40,"height":2}],
             "groups":[{"id":"ab","mirrors":false,"shapeIds":["a0"]}]}},
-           {"id":"b","thing":"thing","seat":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"b","piece":"piece","seat":"ground","base_y":0,"layout":{"shapes":[
               {"id":"b0","type":"rectangle","operation":"add","min_x":3,"max_x":6,"min_z":3,"max_z":6,"floor":50,"height":2}],
             "groups":[{"id":"bb","mirrors":false,"shapeIds":["b0"]}]}}]}
         """;
@@ -450,13 +450,13 @@ public sealed class SketchRasterizerTests
     /// <summary>A ground at 9 rising to 13 from x 6, a wall at 24 with a hole in it, and a second layer over both.</summary>
     private static string WallAnd(string second) =>
         """
-        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"keep","kind":"object"},{"id":"deck","kind":"object"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"pieces":[{"id":"keep","kind":"object"},{"id":"deck","kind":"object"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":12,"floor":0,"height":9},
               {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":20,"min_z":0,"max_z":12,"floor":0,"height":13}],
             "groups":[{"id":"land","mirrors":false,"shapeIds":["g0","g1"]}]}},
-           {"id":"wall","thing":"keep","seat":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"wall","piece":"keep","seat":"ground","base_y":0,"layout":{"shapes":[
               {"id":"w0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":24,"height":4}],
             "groups":[{"id":"w","mirrors":false,"shapeIds":["w0"]}]}},
            SECOND]}
@@ -464,7 +464,7 @@ public sealed class SketchRasterizerTests
 
     private static string Second(string piece, int minX, int maxX, int floor, int height) =>
         $$$"""
-        {"id":"second","thing":"{{{piece}}}","base_y":0,"layout":{"shapes":[
+        {"id":"second","piece":"{{{piece}}}","base_y":0,"layout":{"shapes":[
            {"id":"s0","type":"rectangle","operation":"add","min_x":{{{minX}}},"max_x":{{{maxX}}},"min_z":3,"max_z":9,"floor":{{{floor}}},"height":{{{height}}}}],
          "groups":[{"id":"s","mirrors":false,"shapeIds":["s0"]}]}}
         """;
@@ -514,26 +514,26 @@ public sealed class SketchRasterizerTests
     /// on has no gap to lose, and <c>SK11</c>'s reading of its overhangs — standable ground nothing reaches —
     /// is true of every dome on columns and a fault in none of them.</summary>
     [Test]
-    public async Task The_storey_rules_read_a_ground_layer_and_skip_a_thing()
+    public async Task The_storey_rules_read_a_ground_layer_and_skip_a_piece()
     {
         // A slab drawn INSIDE the ground's own span, and a second one hanging over it with nothing beneath.
         string Board(string piece) =>
             """
-            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
+            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"pieces":[{"id":"piece","kind":"object"}],
              "layers":[
                {"id":"ground","base_y":0,"layout":{"shapes":[
                   {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":9}],
                 "groups":[{"id":"land","mirrors":false,"shapeIds":["g0"]}]}},
-               {"id":"foot",THING"base_y":0,"layout":{"shapes":[
+               {"id":"foot",PIECE"base_y":0,"layout":{"shapes":[
                   {"id":"t0","type":"rectangle","operation":"add","min_x":4,"max_x":10,"min_z":4,"max_z":10,"floor":4,"height":4}],
                 "groups":[{"id":"a","mirrors":false,"shapeIds":["t0"]}]}},
-               {"id":"canopy",THING"base_y":0,"layout":{"shapes":[
+               {"id":"canopy",PIECE"base_y":0,"layout":{"shapes":[
                   {"id":"t1","type":"rectangle","operation":"add","min_x":2,"max_x":12,"min_z":2,"max_z":12,"floor":30,"height":2}],
                 "groups":[{"id":"b","mirrors":false,"shapeIds":["t1"]}]}}]}
-            """.Replace("THING", piece);
+            """.Replace("PIECE", piece);
 
         var storeys = SketchLayout.Parse(Board(""));
-        var made = SketchLayout.Parse(Board("\"thing\":\"thing\","));
+        var made = SketchLayout.Parse(Board("\"piece\":\"piece\","));
 
         await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(storeys).Count).IsGreaterThan(0);
         await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(made)).IsEmpty();

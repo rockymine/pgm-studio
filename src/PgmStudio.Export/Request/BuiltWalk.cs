@@ -32,17 +32,17 @@ public static class BuiltWalk
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Use == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
                 .Select(block => block.At).Where(at => zones.BreakableAt(at.Column)).Concat(Monuments(built)).ToHashSet();
-        var (ground, props, swum, lifts) =
+        var (ground, placements, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
         var ceiling = doc?.GetValueOrDefault("max_build_height") is { } stated ? Convert.ToInt32(stated) : built.Standing.MaxHeight;
-        if (zones is null) return (WalkGround.OfBuilt(ground, props, [], water, lifts, ceiling), null, Findings.None);
+        if (zones is null) return (WalkGround.OfBuilt(ground, placements, [], water, lifts, ceiling), null, Findings.None);
 
         var granted = zones.BridgeableCells().ToHashSet();
-        foreach (var (x, z, _, top) in props)
+        foreach (var (x, z, _, top) in placements)
             if (BlockRead.Of(built.World, x, top, z).Is(Lava) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        var walk = WalkGround.OfBuilt(ground, props, granted, water, lifts, ceiling) with
+        var walk = WalkGround.OfBuilt(ground, placements, granted, water, lifts, ceiling) with
         {
             Breakable = (x, y, z) => zones.BreakableAt((x, z)) && BlockRead.Of(built.World, x, y, z).Id != Blocks.Bedrock,
         };

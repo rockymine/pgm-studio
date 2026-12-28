@@ -44,7 +44,7 @@ public sealed class LossCriteriaTests
 
     [Test]
     [Arguments(7, 9, "")]
-    [Arguments(6, 9, "prop keeps its blocks")]
+    [Arguments(6, 9, "piece keeps its blocks")]
     public async Task A_boulder_that_lost_over_a_third_of_its_blocks_is_complained_about(int floor, int top, string broken)
     {
         var record = new WorldProvenance();
@@ -64,7 +64,7 @@ public sealed class LossCriteriaTests
         record.Lay(0, 0, 0, 9, new PieceId(stated, "mill", 0));
         record.Lay(0, 0, 5, 9, new PieceId(PieceKinds.Boulder, "rock", 0));
 
-        await Assert.That(Failing.Of(new Space(record), LossCriteria.All).Select(fault => fault.Criterion)).IsEquivalentTo([LossCriteria.PropKeepsItsBlocks]);
+        await Assert.That(Failing.Of(new Space(record), LossCriteria.All).Select(fault => fault.Criterion)).IsEquivalentTo([LossCriteria.PieceKeepsItsBlocks]);
     }
 
     [Test]

@@ -346,7 +346,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallStandoff = "ST11";
 
-    /// <summary>An approach wall has less than 15 blocks of air between its top and the ground or thing over
+    /// <summary>An approach wall has less than 15 blocks of air between its top and the ground or piece over
     /// it.</summary>
     /// <remarks>Either delete the pair from <c>walls</c>, or change the pair in <c>walls</c> to one with at least 15
     /// blocks of air over the wall.</remarks>

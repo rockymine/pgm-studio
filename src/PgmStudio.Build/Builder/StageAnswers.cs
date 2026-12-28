@@ -46,8 +46,8 @@ public static class StageAnswers
                where stamp is not null && SharesACourse(site, cell, spans.GetValueOrDefault((layer, cell.X, cell.Z)) ?? [])
                group (cell.X, site.Terrain.SurfaceByLayer[layer][cell], cell.Z) by (Piece: piece.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
                orderby shared.Count() descending
-               select new Finding(SketchRules.ThingInBuilt,
-                   $"thing '{shared.Key.Piece}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
+               select new Finding(SketchRules.PieceInBuilt,
+                   $"piece '{shared.Key.Piece}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
                    + $"column{(shared.Count() == 1 ? "" : "s")}, first at ({shared.First().X}, {shared.First().Z})",
                    Severity.Complaint, Subjects: [shared.Key.Piece, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
     }

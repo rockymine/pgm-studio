@@ -198,14 +198,12 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
 }
 
 /// <summary>The options of a fluid, a boulder and a tree, each drawn by the pass that builds it.</summary>
-internal static class PropOptionEndpoints
+internal static class PieceOptionEndpoints
 {
     public static ThemePaint ThemeOf(string? json)
         => string.IsNullOrWhiteSpace(json) ? ThemePaint.Plain : PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(json), ThemePaint.Plain);
 
-    /// <summary>The material the author already chose for the prop, so a card shows <em>their</em> road or rock
-    /// rather than a stock one. A blob that will not parse falls back rather than failing the picker: a card is
-    /// a picture of a shape, and a shape is still worth showing in the wrong colour.</summary>
+    /// <summary>The material the author chose for the piece, or the default where the blob does not parse.</summary>
     public static TerrainMaterial MaterialOf(string? json, TerrainMaterial fallback)
     {
         if (string.IsNullOrWhiteSpace(json)) return fallback;
@@ -216,7 +214,7 @@ internal static class PropOptionEndpoints
 
 /// <summary>GET /api/terrain/boulder-forms — the four rock shapes, each an actual rock.</summary>
 [Operation(Area.Library, "Draw the boulder forms")]
-public sealed class BoulderFormCardsEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PropOptionDto>>
+public sealed class BoulderFormCardsEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PieceOptionDto>>
 {
     public override void Configure()
     {
@@ -227,16 +225,16 @@ public sealed class BoulderFormCardsEndpoint(BlockTextureStore textures) : Endpo
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        var rock = PropOptionEndpoints.MaterialOf(
+        var rock = PieceOptionEndpoints.MaterialOf(
             Query<string>("rock", isRequired: false), new SolidMaterial(Blocks.Stone));
         await Send.OkAsync([.. DressingPreview.BoulderFormCards(
-            new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }, await textures.ForPicturesAsync(ct))], ct);
+            new BoulderPiece { Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }, await textures.ForPicturesAsync(ct))], ct);
     }
 }
 
 /// <summary>GET /api/terrain/species — every vanilla species, each built.</summary>
 [Operation(Area.Library, "Draw every tree species")]
-public sealed class TreeSpeciesEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PropOptionDto>>
+public sealed class TreeSpeciesEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<List<PieceOptionDto>>
 {
     public override void Configure() { Get("/terrain/species"); }
 

@@ -2,7 +2,7 @@
    CANVAS CHROME — the controls that float ON the viewport
 
    One bar above a canvas has to hold everything at once: what the pointer does, what is drawn, where the
-   camera is, and how big the thing under it is. Across a dozen icons that row overlaps itself on a narrow
+   camera is, and how big the piece under it is. Across a dozen icons that row overlaps itself on a narrow
    screen, and it puts the drawing tools at the far edge of the surface they draw on. So the bar is gone and
    its contents are placed by what they are:
 
@@ -17,7 +17,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* The shared floating surface. Composed into the chip / round button / dock group rules below rather than
-   applied as a second class in markup, so a component's markup names one thing. */
+   applied as a second class in markup, so a component's markup names one piece. */
 .canvas-chip,
 .canvas-round-btn,
 .canvas-mode-toggle,

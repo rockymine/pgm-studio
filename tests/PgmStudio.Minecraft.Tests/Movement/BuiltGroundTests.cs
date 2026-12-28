@@ -30,7 +30,7 @@ public sealed class BuiltGroundTests
     }
 
     [Test]
-    public async Task A_place_under_a_floating_thing_in_a_cave_is_roofed_by_the_cave_and_in_the_open_by_nothing()
+    public async Task A_place_under_a_floating_piece_in_a_cave_is_roofed_by_the_cave_and_in_the_open_by_nothing()
     {
         // Floor to course 2 at x 0 and x 1, a block floating at course 6, a cave roof over x 0 from 17 to 20.
         var walk = WalkGround.OfBuilt([(0, 0, 0, 2), (0, 0, 17, 20), (1, 0, 0, 2)], [(0, 0, 6, 6), (0, 0, 40, 42), (1, 0, 6, 6)], []);

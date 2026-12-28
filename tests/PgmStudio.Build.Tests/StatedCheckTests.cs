@@ -21,12 +21,12 @@ public sealed class StatedCheckTests
 
     [Test]
     [Arguments(LayoutRoles.Wing, 5, 9, null)]
-    [Arguments(LayoutRoles.Wing, 4, 9, HousePropRules.WingShape)]
+    [Arguments(LayoutRoles.Wing, 4, 9, HousePieceRules.WingShape)]
     [Arguments(LayoutRoles.RoomPlan, 9, 5, null)]
     [Arguments(LayoutRoles.RoomPlan, 9, 4, RoomFrameRules.FootprintTooSmall)]
     [Arguments(LayoutRoles.RoomWing, 4, 9, RoomFrameRules.FootprintTooSmall)]
     [Arguments(LayoutRoles.HouseGround, 12, 16, null)]
-    [Arguments(LayoutRoles.HouseGround, 1, 193, HousePropRules.PastCap)]
+    [Arguments(LayoutRoles.HouseGround, 1, 193, HousePieceRules.PastCap)]
     [Arguments(LayoutRoles.RoomBuilding, 20, 20, null)]
     [Arguments(LayoutRoles.RoomBuilding, 8, 21, LayoutRules.BuildingFootprint)]
     [Arguments(LayoutRoles.RoomRegion, 30, 20, null)]
@@ -76,7 +76,7 @@ public sealed class StatedCheckTests
         await Breaks(rule, Rect(LayoutRoles.RoomInside, 6, 6), new StatedRect(LayoutRoles.RoomPad, ColumnRect.FromSize(x, 2, 2, 2), Name: "it"));
 
     [Test]
-    public async Task A_thing_is_measured_to_the_region_of_its_own_name()
+    public async Task A_piece_is_measured_to_the_region_of_its_own_name()
     {
         var near = new StatedRect(LayoutRoles.RoomRegion, ColumnRect.FromSize(0, 0, 10, 6), Name: "other");
         await Breaks(null, near, Rect(LayoutRoles.SpawnPlace, 1, 1) with { At = (9, 3) });

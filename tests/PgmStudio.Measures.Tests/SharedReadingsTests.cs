@@ -32,7 +32,7 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
-    public async Task Another_things_roof_of_one_kind_is_looked_for_over_the_lowest_course_and_the_open_sky_over_the_top()
+    public async Task Another_pieces_roof_of_one_kind_is_looked_for_over_the_lowest_course_and_the_open_sky_over_the_top()
     {
         var record = SpaceFixtures.Record();
         record.Lay(0, 0, 10, 10, Chest);
@@ -65,7 +65,7 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
-    public async Task The_ground_of_a_column_has_a_top_a_standing_course_and_an_owner_and_no_prop_raises_it()
+    public async Task The_ground_of_a_column_has_a_top_a_standing_course_and_an_owner_and_no_piece_raises_it()
     {
         var record = new WorldProvenance();
         record.Lay(0, 0, 0, 4, Shape);
@@ -119,7 +119,7 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
-    public async Task A_goal_counts_ground_topping_at_the_floor_as_land_and_a_thing_there_as_none()
+    public async Task A_goal_counts_ground_topping_at_the_floor_as_land_and_a_piece_there_as_none()
     {
         var space = Killed();
         space.Record.Lay(4, 0, 20, 22, new PieceId(PieceKinds.Destroyable, "red", 0));
@@ -201,7 +201,7 @@ public sealed class SharedReadingsTests
     [Test]
     [Arguments(2, true)]
     [Arguments(8, false)]
-    public async Task A_thing_is_reached_on_foot_where_a_spawn_walks_to_it_and_not_where_it_bridges(int x, bool onFoot)
+    public async Task A_piece_is_reached_on_foot_where_a_spawn_walks_to_it_and_not_where_it_bridges(int x, bool onFoot)
     {
         var record = new WorldProvenance();
         record.Lay(x, 0, 9, 9, Chest);

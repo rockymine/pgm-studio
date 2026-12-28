@@ -42,13 +42,13 @@ public sealed class BuildRecordTextTests
     }
 
     [Test]
-    public async Task A_clip_reads_as_its_prop_image_block_and_both_materials()
+    public async Task A_clip_reads_as_its_piece_image_block_and_both_materials()
     {
-        var dressing = new DressingPlacement(Clipped: [new PropClip(new PieceId("tree", "oak", 1), 4, 12, -3, 18, 1)]);
+        var dressing = new DressingPlacement(Clipped: [new PieceClip(new PieceId("tree", "oak", 1), 4, 12, -3, 18, 1)]);
 
         var text = BuildRecordText.Of("board", new WorldProvenance(), dressing);
 
-        await Assert.That(text).Contains("=== clips: 1 blocks of 1 prop images did not land ===");
+        await Assert.That(text).Contains("=== clips: 1 blocks of 1 piece images did not land ===");
         var row = text.Split('\n').Single(line => line.Contains("oak"));
         await Assert.That(row).Contains("(4, 12, -3)");
         await Assert.That(row).Contains("Stone");

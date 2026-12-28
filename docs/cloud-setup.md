@@ -121,7 +121,7 @@ group so no per-test schema reset overlaps another test.
 `sudo -n mariadb` as the browser sweep. Run by hand without it, the three share `pgm_studio_test`, so they go one
 at a time.
 
-**Every build is optimized, Debug included** (`Directory.Build.props`), because the tests and the browser sweep run the
+**Every build is optimized, Debug included** (`Directory.Build.pieces`), because the tests and the browser sweep run the
 Debug output. `dotnet build -p:Optimize=false` gives code a debugger can step through.
 
 **The generator tests share their boards.** `ComposedBoards.Of` in `PgmStudio.Pgm.Tests` composes a request once for

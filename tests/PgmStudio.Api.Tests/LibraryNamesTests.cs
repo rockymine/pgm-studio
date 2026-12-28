@@ -70,14 +70,14 @@ public sealed class LibraryNamesTests
         {
             dressing = new
             {
-                styles = new { willow = new { library = "weir-willow", kind = "tree" } },
-                props = new[] { new { kind = "recipe", id = "w", x = 0, z = 0, seed = 1, style = "willow" } },
+                recipes = new { willow = new { library = "weir-willow", kind = "tree" } },
+                pieces = new[] { new { kind = "tree", id = "w", x = 0, z = 0, seed = 1, recipe = "willow" } },
             },
         }));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
-        var willow = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("dressing").GetProperty("styles").GetProperty("willow");
-        await Assert.That(willow.GetProperty("kind").GetString()).IsEqualTo("recipe");
+        var willow = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("dressing").GetProperty("recipes").GetProperty("willow");
+        await Assert.That(willow.GetProperty("kind").GetString()).IsEqualTo("blocks");
         await Assert.That(willow.GetProperty("parts").EnumerateArray().Select(part => part.GetProperty("name").GetString()!)).IsEquivalentTo(["foot", "crown"]);
     }
 
@@ -154,10 +154,10 @@ public sealed class LibraryNamesTests
         await Assert.That((await StateAsync(client)).GetProperty("behind").GetArrayLength()).IsEqualTo(0);
     }
 
-    /// <summary>A name on a house prop's style is a room style: the dressing holds the shell the row composes to,
-    /// with what is stated beside the name laid over it, and the prop holds its key.</summary>
+    /// <summary>A name on a house piece's style is a room style: the dressing holds the shell the row composes to,
+    /// with what is stated beside the name laid over it, and the piece holds its key.</summary>
     [Test]
-    public async Task A_house_props_own_style_named_from_the_library_is_the_shell_the_row_composes_to()
+    public async Task A_house_pieces_own_style_named_from_the_library_is_the_shell_the_row_composes_to()
     {
         using var client = await FreshAsync();
         using (var scope = ApiTestFactory.Shared.Services.CreateScope())
@@ -165,17 +165,17 @@ public sealed class LibraryNamesTests
 
         var stored = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse("""
             {"roomStyles": {"spawn": {"style": {"library": "brick-roofed-stone-and-dark-oak-house"}, "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}}},
-             "dressing": {"props": [{"id": "store", "kind": "house", "seed": 1, "wings": [{"corners": [[2, 2], [9, 8]]}],
-                                     "style": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}},
+             "dressing": {"pieces": [{"id": "store", "kind": "house", "seed": 1, "wings": [{"corners": [[2, 2], [9, 8]]}],
+                                     "recipe": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}},
                                      "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}}]}}
             """).RootElement));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var layout = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch");
         var spawn = layout.GetProperty("roomStyles").GetProperty("spawn");
-        var store = layout.GetProperty("dressing").GetProperty("props")[0];
+        var store = layout.GetProperty("dressing").GetProperty("pieces")[0];
         var dressing = layout.GetProperty("dressing");
-        var shell = dressing.GetProperty("styles").GetProperty(store.GetProperty("style").GetString()!).GetProperty("shell");
+        var shell = dressing.GetProperty("recipes").GetProperty(store.GetProperty("recipe").GetString()!).GetProperty("shell");
         var paint = dressing.GetProperty("paints").GetProperty(store.GetProperty("paint").GetString()!);
         await Assert.That(shell.GetProperty("roof").GetRawText()).IsEqualTo(spawn.GetProperty("style").GetProperty("roof").GetRawText());
         await Assert.That(paint.GetRawText()).IsEqualTo(spawn.GetProperty("paint").GetRawText());
@@ -183,7 +183,7 @@ public sealed class LibraryNamesTests
         await Assert.That(shell.GetProperty("doorway").GetProperty("height").GetInt32()).IsEqualTo(4)
             .Because("what is stated beside the name is laid over the copy");
         var kept = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/refinement"))
-            .GetProperty("dressing").GetProperty("props")[0].GetProperty("style");
+            .GetProperty("dressing").GetProperty("pieces")[0].GetProperty("recipe");
         await Assert.That(kept.GetProperty("library").GetString()).IsEqualTo("brick-roofed-stone-and-dark-oak-house");
         await Assert.That(kept.GetProperty("row").GetInt64()).IsGreaterThan(0);
     }
@@ -195,38 +195,38 @@ public sealed class LibraryNamesTests
         using (var scope = ApiTestFactory.Shared.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<Services.LibrarySeed>().SeedAsync();
         const string named = """
-            "style": {"library": "brick-roofed-stone-and-dark-oak-house"}, "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}
+            "recipe": {"library": "brick-roofed-stone-and-dark-oak-house"}, "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}
             """;
 
         var stored = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse($$"""
-            {"dressing": {"styles": {"building": {"kind": "house", "shell": {} } },
-                          "props": [{"id": "one", "kind": "house", "wings": [{"corners": [[-18, 2], [-11, 8]]}], {{named}} },
+            {"dressing": {"recipes": {"building": {"kind": "house", "shell": {} } },
+                          "pieces": [{"id": "one", "kind": "house", "wings": [{"corners": [[-18, 2], [-11, 8]]}], {{named}} },
                                     {"id": "two", "kind": "house", "wings": [{"corners": [[2, 2], [9, 8]]}], {{named}} }]} }
             """).RootElement));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var dressing = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("dressing");
-        var keys = dressing.GetProperty("props").EnumerateArray()
-            .Select(prop => (prop.GetProperty("style").GetString()!, prop.GetProperty("paint").GetString()!)).ToList();
+        var keys = dressing.GetProperty("pieces").EnumerateArray()
+            .Select(piece => (piece.GetProperty("recipe").GetString()!, piece.GetProperty("paint").GetString()!)).ToList();
         await Assert.That(keys).IsEquivalentTo([("building-2", "building-2"), ("building-2", "building-2")]);
-        await Assert.That(dressing.GetProperty("styles").EnumerateObject().Count()).IsEqualTo(2);
+        await Assert.That(dressing.GetProperty("recipes").EnumerateObject().Count()).IsEqualTo(2);
         await Assert.That((await StateAsync(client)).GetProperty("behind").GetArrayLength()).IsEqualTo(0);
 
         var row = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/refinement"))
-            .GetProperty("dressing").GetProperty("props")[0].GetProperty("style").GetProperty("row").GetInt64();
+            .GetProperty("dressing").GetProperty("pieces")[0].GetProperty("recipe").GetProperty("row").GetInt64();
         using (var scope = ApiTestFactory.Shared.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<HouseStore>().DeleteStyleAsync(row);
 
         var behind = (await StateAsync(client)).GetProperty("behind").EnumerateArray()
             .Select(one => one.GetProperty("path").GetString()).ToList();
-        await Assert.That(behind).Contains("dressing.props[0].style").And.Contains("dressing.props[1].style");
+        await Assert.That(behind).Contains("dressing.pieces[0].recipe").And.Contains("dressing.pieces[1].recipe");
     }
 
-    /// <summary><b>A room style stated as a prop style is refused at its path.</b> A room style states the shell's own
-    /// fields beside its name; the <c>{library, kind: house, shell}</c> a <c>dressing.styles</c> recipe takes, stated
+    /// <summary><b>A room style stated as a piece style is refused at its path.</b> A room style states the shell's own
+    /// fields beside its name; the <c>{library, kind: house, shell}</c> a <c>dressing.recipes</c> recipe takes, stated
     /// under <c>roomStyles</c>, would lay two keys over the shell that nothing reads and build the bare row.</summary>
     [Test]
-    public async Task A_room_style_stated_as_a_prop_style_is_refused_at_its_path()
+    public async Task A_room_style_stated_as_a_piece_style_is_refused_at_its_path()
     {
         using var client = await FreshAsync();
         using (var scope = ApiTestFactory.Shared.Services.CreateScope())

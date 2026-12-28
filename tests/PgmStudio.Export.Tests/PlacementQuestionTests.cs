@@ -16,14 +16,14 @@ public sealed class PlacementQuestionTests
           "groups":[{"id":"i1","name":"Ground","mirrors":true,"shapeIds":["a"]}]}}],
          "paint":[{"id":"g","outline":{"type":"rectangle","min_x":0,"max_x":26,"min_z":0,"max_z":18},"material":{"kind":"solid","id":2}},
                   {"id":"way","label":"path","outline":{"type":"polyline","vertices":[[0,13],[26,13]],"radius":1},"material":{"kind":"solid","id":13}}],
-         "dressing":{"styles":{
-             "oak":{"kind":"recipe","label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[1,0,0,17,0],[0,0,1,17,0],[1,0,1,17,0],[0,1,0,17,0],[0,2,0,17,0],[1,2,0,18,0],[0,3,0,18,0]]}]},
-             "cart":{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[0,0,0,5,0],[1,0,0,5,0],[2,0,0,5,0],[2,0,1,5,0]]}]},
+         "dressing":{"recipes":{
+             "oak":{"kind":"blocks","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[1,0,0,17,0],[0,0,1,17,0],[1,0,1,17,0],[0,1,0,17,0],[0,2,0,17,0],[1,2,0,18,0],[0,3,0,18,0]]}]},
+             "cart":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,5,0],[1,0,0,5,0],[2,0,0,5,0],[2,0,1,5,0]]}]},
              "rock":{"kind":"boulder","form":"round","size":3}},
-           "props":[
-             {"kind":"recipe","id":"first","x":4,"z":4,"style":"oak"},
-             {"kind":"recipe","id":"wagon","x":20,"z":5,"turn":90,"style":"cart"},
-             {"kind":"boulder","id":"stone","x":10,"z":21,"style":"rock"},
+           "pieces":[
+             {"kind":"tree","id":"first","x":4,"z":4,"recipe":"oak"},
+             {"kind":"object","id":"wagon","x":20,"z":5,"turn":90,"recipe":"cart"},
+             {"kind":"boulder","id":"stone","x":10,"z":21,"recipe":"rock"},
              {"kind":"chest","id":"box","x":20,"z":22}]}}
         """;
 
@@ -36,10 +36,10 @@ public sealed class PlacementQuestionTests
     public async Task A_style_is_answered_at_every_column_as_the_build_places_it(string style)
     {
         var doc = DressingScope.DocOf(Map);
-        var thing = PlacementQuestion.Named(doc, style, null, null, null)!;
-        var prop = style == "rock" ? "boulder" : "recipe";
+        var piece = PlacementQuestion.Named(doc, style, null, null, null)!;
+        var kind = style switch { "rock" => "boulder", "oak" => "tree", _ => "object" };
 
-        await Agrees(thing, column => Added(column, $$"""{"kind":"{{prop}}","id":"asked","style":"{{style}}"}"""), "asked");
+        await Agrees(piece, column => Added(column, $$"""{"kind":"{{kind}}","id":"asked","recipe":"{{style}}"}"""), "asked");
     }
 
     [Test]
@@ -47,10 +47,10 @@ public sealed class PlacementQuestionTests
     {
         var map = Map.Replace("\"height\":10}],", "\"height\":10},\n          {\"id\":\"b\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"max_x\":26,\"min_z\":0,\"max_z\":6,\"height\":22}],", StringComparison.Ordinal)
             .Replace("\"shapeIds\":[\"a\"]", "\"shapeIds\":[\"a\",\"b\"]", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "rock", null, null, null)!;
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "rock", null, null, null)!;
 
-        await Agrees(thing, column => Added(column, """{"kind":"boulder","id":"asked","style":"rock"}""", map), "asked", map);
-        var said = PlacementQuestion.Ask(Built(map), Projected(map), thing).Lines.Single(line => line.Rule == "boulder off steep ground");
+        await Agrees(piece, column => Added(column, """{"kind":"boulder","id":"asked","recipe":"rock"}""", map), "asked", map);
+        var said = PlacementQuestion.Ask(Built(map), Projected(map), piece).Lines.Single(line => line.Rule == "boulder off steep ground");
         await Assert.That(said.Declines).IsTrue();
         await Assert.That(said.Lines.Single().Masks!.Single().To).IsEqualTo(60);
     }
@@ -61,44 +61,44 @@ public sealed class PlacementQuestionTests
         var map = Map.Replace("\"height\":10}],", "\"height\":10},\n          {\"id\":\"b\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"max_x\":26,\"min_z\":0,\"max_z\":6,\"height\":22}],", StringComparison.Ordinal)
             .Replace("\"shapeIds\":[\"a\"]", "\"shapeIds\":[\"a\",\"b\"]", StringComparison.Ordinal)
             .Replace("\"rock\":{", "\"hut\":{\"kind\":\"house\",\"shell\":{}},\"rock\":{", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "hut", 4, 4, null)!;
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "hut", 4, 4, null)!;
 
-        var answer = PlacementQuestion.Ask(Built(map), Projected(map), thing);
+        var answer = PlacementQuestion.Ask(Built(map), Projected(map), piece);
 
         await Assert.That(answer.Lines.Select(line => line.Rule)).Contains("site not level");
     }
 
     [Test]
-    public async Task A_thing_moved_from_its_own_place_is_answered_without_its_own_blocks()
+    public async Task A_piece_moved_from_its_own_place_is_answered_without_its_own_blocks()
     {
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(Map), "wagon", null, null, null)!;
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(Map), "wagon", null, null, null)!;
 
-        await Agrees(thing, column => Moved("wagon", column), "wagon");
+        await Agrees(piece, column => Moved("wagon", column), "wagon");
     }
 
     [Test]
-    public async Task A_raised_thing_is_answered_at_every_column_as_the_build_places_it_over_the_trees_below()
+    public async Task A_raised_piece_is_answered_at_every_column_as_the_build_places_it_over_the_trees_below()
     {
-        var map = Map.Replace("{\"kind\":\"chest\"", "{\"kind\":\"recipe\",\"id\":\"deck\",\"x\":20,\"z\":13,\"style\":\"cart\",\"height\":{\"at\":20}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
+        var map = Map.Replace("{\"kind\":\"chest\"", "{\"kind\":\"object\",\"id\":\"deck\",\"x\":20,\"z\":13,\"recipe\":\"cart\",\"height\":{\"at\":20}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
 
-        await Agrees(thing, column => Moved("deck", column, map), "deck", map);
-        var answer = PlacementQuestion.Ask(Built(map), Projected(map), thing);
+        await Agrees(piece, column => Moved("deck", column, map), "deck", map);
+        var answer = PlacementQuestion.Ask(Built(map), Projected(map), piece);
         await Assert.That(answer.Rows[4 - answer.Board.MinZ][4 - answer.Board.MinX]).IsEqualTo('.').Because("the tree at (4, 4) ends far under it");
     }
 
     [Test]
-    public async Task A_raised_thing_with_blocks_hanging_under_it_is_answered_from_its_lowest_block()
+    public async Task A_raised_piece_with_blocks_hanging_under_it_is_answered_from_its_lowest_block()
     {
-        var map = Map.Replace("\"rock\":{", "\"rope\":{\"kind\":\"recipe\",\"label\":\"object\",\"parts\":[{\"name\":\"body\",\"blocks\":[[0,0,0,5,0],[1,0,0,5,0],[0,-1,0,5,0],[0,-2,0,5,0],[0,-3,0,5,0],[0,-4,0,5,0],[0,-5,0,5,0]]}]},\n             \"rock\":{", StringComparison.Ordinal)
-            .Replace("{\"kind\":\"chest\"", "{\"kind\":\"recipe\",\"id\":\"deck\",\"x\":20,\"z\":5,\"style\":\"rope\",\"height\":{\"at\":16}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
+        var map = Map.Replace("\"rock\":{", "\"rope\":{\"kind\":\"blocks\",\"parts\":[{\"name\":\"body\",\"blocks\":[[0,0,0,5,0],[1,0,0,5,0],[0,-1,0,5,0],[0,-2,0,5,0],[0,-3,0,5,0],[0,-4,0,5,0],[0,-5,0,5,0]]}]},\n             \"rock\":{", StringComparison.Ordinal)
+            .Replace("{\"kind\":\"chest\"", "{\"kind\":\"object\",\"id\":\"deck\",\"x\":20,\"z\":5,\"recipe\":\"rope\",\"height\":{\"at\":16}},\n             {\"kind\":\"chest\"", StringComparison.Ordinal);
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "deck", null, null, null)!;
 
-        await Agrees(thing, column => Moved("deck", column, map), "deck", map);
+        await Agrees(piece, column => Moved("deck", column, map), "deck", map);
     }
 
     [Test]
-    public async Task A_thing_that_stands_is_offered_its_own_place()
+    public async Task A_piece_that_stands_is_offered_its_own_place()
     {
         var built = Built(Map);
         var doc = DressingScope.DocOf(Projected(Map));
@@ -114,19 +114,19 @@ public sealed class PlacementQuestionTests
     public async Task A_house_style_names_the_rule_the_build_names_at_every_fourth_column()
     {
         var map = Map.Replace("\"rock\":{", "\"hut\":{\"kind\":\"house\",\"shell\":{}},\"rock\":{", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "hut", 5, 5, null)!;
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "hut", 5, 5, null)!;
 
-        await Agrees(thing, column => Added(column, $$"""{"kind":"house","id":"asked","style":"hut","wings":[{"corners":[[{{column.X}},{{column.Z}}],[{{column.X + 4}},{{column.Z + 4}}]]}]}""", map), "asked", map, every: 4);
+        await Agrees(piece, column => Added(column, $$"""{"kind":"house","id":"asked","recipe":"hut","wings":[{"corners":[[{{column.X}},{{column.Z}}],[{{column.X + 4}},{{column.Z + 4}}]]}]}""", map), "asked", map, every: 4);
     }
 
     [Test]
     public async Task A_chest_with_a_stated_height_is_asked_for_a_block_under_it_and_a_free_place()
     {
         var map = Map.Replace("\"x\":20,\"z\":22", "\"x\":20,\"z\":22,\"height\":{\"at\":11}", StringComparison.Ordinal);
-        var thing = PlacementQuestion.Named(DressingScope.DocOf(map), "box", null, null, null)!;
+        var piece = PlacementQuestion.Named(DressingScope.DocOf(map), "box", null, null, null)!;
 
-        await Agrees(thing, column => Moved("box", column, map), "box", map);
-        var said = PlacementQuestion.Ask(Built(map), Projected(map), thing).Lines.Select(line => line.Rule).ToList();
+        await Agrees(piece, column => Moved("box", column, map), "box", map);
+        var said = PlacementQuestion.Ask(Built(map), Projected(map), piece).Lines.Select(line => line.Rule).ToList();
         await Assert.That(said).Contains("chest on a block");
     }
 
@@ -144,7 +144,7 @@ public sealed class PlacementQuestionTests
     public async Task A_kind_wins_over_a_style_of_the_same_word_and_a_style_reads_no_size_of_its_own()
     {
         var doc = DressingScope.DocOf(Map.Replace("\"rock\":{", "\"boulder\":{\"kind\":\"boulder\",\"form\":\"round\",\"size\":3},\"hut\":{\"kind\":\"house\",\"shell\":{}},\"rock\":{", StringComparison.Ordinal));
-        await Assert.That(PlacementQuestion.Named(doc, "boulder", null, null, null)!.Prop).IsNull();
+        await Assert.That(PlacementQuestion.Named(doc, "boulder", null, null, null)!.Placed).IsNull();
 
         await Assert.That(PlacementQuestion.Unread(PlacementQuestion.Named(doc, "oak", 3, null, 4)!, 3, null, 4)).IsEquivalentTo(["width", "rise"]);
         await Assert.That(PlacementQuestion.Unread(PlacementQuestion.Named(doc, "hut", 3, 3, null)!, 3, 3, null)).IsEmpty();
@@ -160,10 +160,10 @@ public sealed class PlacementQuestionTests
         await Assert.That(PlacementQuestion.Words(doc)).Contains("tree").And.Contains("oak").And.Contains("wagon");
     }
 
-    private static async Task Agrees(PlacementQuestion.Thing thing, Func<Column, string> with, string asked, string map = Map, int every = 1)
+    private static async Task Agrees(PlacementQuestion.AskedPiece piece, Func<Column, string> with, string asked, string map = Map, int every = 1)
     {
         var projected = Projected(map);
-        var answer = PlacementQuestion.Ask(Built(map), projected, thing);
+        var answer = PlacementQuestion.Ask(Built(map), projected, piece);
         var named = answer.Lines.ToDictionary(line => line.Letter, line => line.Rule);
         var disagreed = new List<string>();
         var checkedColumns = 0;
@@ -193,20 +193,20 @@ public sealed class PlacementQuestionTests
 
     private static BuiltWorld Built(string map) => BuiltWorlds.Of(Projected(map), Intent(), pastRefusals: true);
 
-    private static string Added(Column column, string prop, string map = Map)
+    private static string Added(Column column, string piece, string map = Map)
     {
         var layout = JsonNode.Parse(map)!;
-        var added = JsonNode.Parse(prop)!;
+        var added = JsonNode.Parse(piece)!;
         if (added["kind"]!.GetValue<string>() != "house") (added["x"], added["z"]) = (column.X, column.Z);
-        layout["dressing"]!["props"]!.AsArray().Add(added);
+        layout["dressing"]!["pieces"]!.AsArray().Add(added);
         return layout.ToJsonString();
     }
 
     private static string Moved(string id, Column column, string map = Map)
     {
         var layout = JsonNode.Parse(map)!;
-        var prop = layout["dressing"]!["props"]!.AsArray().First(at => at!["id"]!.GetValue<string>() == id)!;
-        (prop["x"], prop["z"]) = (column.X, column.Z);
+        var piece = layout["dressing"]!["pieces"]!.AsArray().First(at => at!["id"]!.GetValue<string>() == id)!;
+        (piece["x"], piece["z"]) = (column.X, column.Z);
         return layout.ToJsonString();
     }
 }

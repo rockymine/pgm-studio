@@ -21,8 +21,8 @@ public static class BuilderCredits
     /// <summary>The builders to resolve to accounts, placed or not, at most <see cref="MaxResolved"/>.</summary>
     public static IReadOnlyList<string> Named(string layoutJson) =>
     [
-        .. DressingScope.DocOf(layoutJson).Styles.Values
-            .OfType<RecipeStyle>()
+        .. DressingScope.DocOf(layoutJson).Recipes.Values
+            .OfType<BlocksRecipe>()
             .Select(recipe => recipe.Builder?.Trim() ?? "")
             .Where(name => name.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)

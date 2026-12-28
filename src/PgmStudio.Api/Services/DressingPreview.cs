@@ -19,28 +19,23 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>Places a prop on a sample patch: as it stands, and as the cards of a picker.</summary>
+/// <summary>Places a piece on a sample patch: as it stands, and as the cards of a picker.</summary>
 public static class DressingPreview
 {
     private const int Span = 56;          // blocks across the sample
     private const int GroundTop = 8;      // the sample's first air course
     private const int SkyCourses = 40;    // how far above the ground anything could reach
-    private const int GroundShown = 3;    // courses of ground under the props, so they read as seated on it
+    private const int GroundShown = 3;
 
     private const int GroundFrom = GroundTop - GroundShown;
 
-    /// <summary>How far in from the sample's border the ground begins. The painter reads a footprint's
-    /// perimeter as its edge and finishes it as one — a rim course over a wall — so the outermost ring of the
-    /// patch is the sample's own boundary rather than ground a prop could stand on. Both views look inside it:
-    /// from above it framed every picture in rim, and from the side it was the entire front face, walling off
-    /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
-    /// <summary>A placed prop with the ground about it, and the box round both.</summary>
-    public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedProp prop, ThemePaint theme)
+    /// <summary>A placed piece with the ground about it, and the box round both.</summary>
+    public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedPiece piece, ThemePaint theme)
     {
-        var span = SpanFor(prop);
-        var (world, _, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
+        var span = SpanFor(piece);
+        var (world, _, ground) = Dressed([Centred(piece, span / 2, span / 2)], theme, span);
 
         var maxY = GroundTop;
         var stood = new HashSet<Column>();
@@ -55,7 +50,7 @@ public static class DressingPreview
         return (world, extent.Grown(StandingRing).Intersect(ground)!.Value.Box(GroundFrom, maxY));
     }
 
-    /// <summary>The theme a prop is shown on: one course of grass over dirt.</summary>
+    /// <summary>The theme a piece is shown on: one course of grass over dirt.</summary>
     public const string GrassTheme = """
         {"paint": [{"id": "fill", "material": {"kind": "solid", "id": 3}},
                    {"id": "surface", "material": {"kind": "solid", "id": 2}, "masks": [{"kind": "depth", "to": 1}]}]}
@@ -64,29 +59,29 @@ public static class DressingPreview
     /// <summary>The paint of <see cref="GrassTheme"/>.</summary>
     public static ThemePaint GrassGround { get; } = PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(GrassTheme), ThemePaint.Plain);
 
-    /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
 
     /// <summary>The boulder forms as picker cards, each an actual rock, under the names the library's seeded
     /// boulders carry.</summary>
-    public static IReadOnlyList<PropOptionDto> BoulderFormCards(BoulderProp template, PictureSprites sprites)
+    public static IReadOnlyList<PieceOptionDto> BoulderFormCards(BoulderPiece template, PictureSprites sprites)
         => [.. Enum.GetValues<BoulderForm>().Select(form => Card(form.ToString().ToLowerInvariant(), BoulderFormLabels[form],
             template with { Style = template.Style with { Form = form } }, sprites, null))];
 
     /// <summary>Every vanilla species as a picker card, with the proportions it was drawn at.</summary>
-    public static IReadOnlyList<PropOptionDto> SpeciesCards(PictureSprites sprites)
+    public static IReadOnlyList<PieceOptionDto> SpeciesCards(PictureSprites sprites)
         => [.. PlantPalette.Species.Select(species => Card(species.Name, species.Name,
-            new TreeProp { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } }, sprites,
+            new TreePiece { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } }, sprites,
             new JsonObject { ["species"] = species.Name, ["height"] = species.Height }.ToJsonString()))];
 
-    private static PropOptionDto Card(string key, string label, PlacedProp prop, PictureSprites sprites, string? defaults)
-        => new(key, label, StructureCard.Stage("prop-option", $"{key}\n{defaults}\n{DressingJson.SerializeProp(prop)}\n{Told(prop)}", sprites,
-            () => Standing(prop, GrassGround), scale: 1), defaults);
+    private static PieceOptionDto Card(string key, string label, PlacedPiece piece, PictureSprites sprites, string? defaults)
+        => new(key, label, StructureCard.Stage("piece-option", $"{key}\n{defaults}\n{DressingJson.SerializePiece(piece)}\n{Told(piece)}", sprites,
+            () => Standing(piece, GrassGround), scale: 1), defaults);
 
-    private static string? Told(PlacedProp prop) => prop switch
+    private static string? Told(PlacedPiece piece) => piece switch
     {
-        TreeProp tree => DressingJson.SerializeStyle(tree.Style),
-        BoulderProp boulder => DressingJson.SerializeStyle(boulder.Style),
+        RecipedPiece { Blocks: not null } => null,
+        TreePiece tree => DressingJson.SerializeStyle(tree.Style),
+        BoulderPiece boulder => DressingJson.SerializeStyle(boulder.Style),
         _ => null,
     };
 
@@ -96,33 +91,20 @@ public static class DressingPreview
         [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
     };
 
-    /// <summary>How wide a sample a prop needs to read: enough ground around a marker to see its shape and its
-    /// footing, and enough of an area to see its density field do anything.
-    ///
-    /// <para>Sized from the prop's <em>bounded</em> reach rather than its raw field. The patch is built column
-    /// by column and then painted, so its cost is quadratic in this number: a height that arrived out of range
-    /// would cut a sample a thousand blocks across, which is a preview that never returns rather than an odd
-    /// picture. Every other reader of these knobs bounds them, and the sample has to agree or the bound is
-    /// only half applied.</para></summary>
-    private static int SpanFor(PlacedProp prop) => prop switch
+    private static int SpanFor(PlacedPiece piece) => piece switch
     {
-        TreeProp tree => Math.Max(24, (int)tree.Style.Reach + 8),
-        RecipeProp stated => Math.Max(24, Math.Clamp(stated.Style.Courses, 5, 40) + 8),
-        BoulderProp boulder => Math.Max(16, (int)(boulder.Style.Reach * 5)),
+        RecipedPiece { Blocks: { } blocks } => Math.Max(24, Math.Clamp(blocks.Courses, 5, 40) + 8),
+        TreePiece tree => Math.Max(24, (int)tree.Style.Reach + 8),
+        BoulderPiece boulder => Math.Max(16, (int)(boulder.Style.Reach * 5)),
         _ => Span,
     };
 
-    /// <summary>The prop moved so its own middle sits at (<paramref name="x"/>, <paramref name="z"/>) — a card
-    /// shows the prop, not the corner of the map it was placed in — and onto the sample's one ground, which has
-    /// none of the storeys a placed prop may name.</summary>
-    private static PlacedProp Centred(PlacedProp prop, int x, int z) => (prop switch
+    private static PlacedPiece Centred(PlacedPiece piece, int x, int z) => (piece switch
     {
-        TreeProp tree => tree with { X = x, Z = z },
-        BoulderProp boulder => boulder with { X = x, Z = z },
-        RecipeProp stated => stated with { X = x, Z = z },
-        FluidProp { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
-        HouseProp house => house with { Wings = RecentreWings(house.Wings, x, z) },
-        _ => prop,
+        HousePiece { Blocks: null } house => house with { Wings = RecentreWings(house.Wings, x, z) },
+        RecipedPiece stated => stated with { X = x, Z = z },
+        FluidPiece { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
+        _ => piece,
     }) with { Layer = null };
 
     private static StatedOutline Recentre(StatedOutline outline, int x, int z)
@@ -167,7 +149,7 @@ public static class DressingPreview
     }
 
     private static (VoxelWorld World, DressingPlacement Placed, ColumnRect Ground) Dressed(
-        IReadOnlyList<PlacedProp> props, ThemePaint theme, int span = Span)
+        IReadOnlyList<PlacedPiece> pieces, ThemePaint theme, int span = Span)
     {
         var world = new VoxelWorld();
         var patch = ColumnRect.FromSize(0, 0, span, span);
@@ -176,6 +158,6 @@ public static class DressingPreview
         var record = new WorldProvenance();
         PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
         TerrainPainter.Paint(world, record, surface, theme);
-        return (world, Decorator.Decorate(Decorator.Site(world, surface, props, record: record)), patch.Grown(-Edge));
+        return (world, Decorator.Decorate(Decorator.Site(world, surface, pieces, record: record)), patch.Grown(-Edge));
     }
 }

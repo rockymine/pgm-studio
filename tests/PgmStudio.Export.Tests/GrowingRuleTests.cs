@@ -20,7 +20,7 @@ public sealed class GrowingRuleTests
            {"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":10}],"groups":[]}}DECK],
          "paint":[{"id":"grass","material":{"kind":"solid","id":2}},
                   {"id":"beach","material":{"kind":"solid","id":12},"outline":{"type":"rectangle","min_x":0,"min_z":-20,"max_x":20,"max_z":20}},RULES],
-         "dressing":{"props":[PROPS],"styles":{"cube":{"kind":"recipe","label":"object","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,17,0]]}]}},"placement":[LINES]}}
+         "dressing":{"pieces":[PIECES],"recipes":{"cube":{"kind":"blocks","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,17,0]]}]}},"placement":[LINES]}}
         """;
 
     private static string Rule(string id, string material, params string[] masks) =>
@@ -28,8 +28,8 @@ public sealed class GrowingRuleTests
 
     private static string Solid(int id, int data = 0) => $$"""{"kind":"solid","id":{{id}},"data":{{data}}}""";
 
-    private static BuiltWorld Built(string rules, string props = "", string deck = "", string lines = "", string setup = "") =>
-        BuiltWorlds.Of(Map.Replace("RULES", rules).Replace("PROPS", props).Replace("DECK", deck).Replace("LINES", lines).Replace("SETUP", setup), new MapIntent(), pastRefusals: true);
+    private static BuiltWorld Built(string rules, string pieces = "", string deck = "", string lines = "", string setup = "") =>
+        BuiltWorlds.Of(Map.Replace("RULES", rules).Replace("PIECES", pieces).Replace("DECK", deck).Replace("LINES", lines).Replace("SETUP", setup), new MapIntent(), pastRefusals: true);
 
     private static List<BlockPlace> Blocks(BuiltWorld map, int id) =>
         [.. from x in Enumerable.Range(-24, 48) from z in Enumerable.Range(-24, 48) from y in Enumerable.Range(0, 40)
@@ -80,7 +80,7 @@ public sealed class GrowingRuleTests
     {
         const string house = """{"kind":"house","id":"mill","wings":[{"points":[[-16,-10],[-6,0]]}]}""";
         const string onFloor = """{"kind":"blocks","of":"mill","parts":["floor"],"side":"below"}""";
-        var map = Built(Rule("rug", Solid(171), InAir, onFloor), props: house);
+        var map = Built(Rule("rug", Solid(171), InAir, onFloor), pieces: house);
         var said = map.Dressing.Declines.Where(finding => finding.Subjects?.Contains("rug") == true).Select(finding => finding.Rule ?? "");
 
         await Assert.That(map.World.GetBlock(-11, 9, -5).Id).IsNotEqualTo(0);
@@ -115,9 +115,9 @@ public sealed class GrowingRuleTests
     [Test]
     public async Task Grass_comes_no_nearer_to_a_trunk_than_its_mask_says()
     {
-        const string oak = """{"kind":"recipe","id":"post","style":"cube","x":-10,"z":0}""";
+        const string oak = """{"kind":"object","id":"post","recipe":"cube","x":-10,"z":0}""";
         const string clear = """{"kind":"blocks","of":"post","side":"beside","within":3,"not":true}""";
-        var map = Built(Rule("tufts", Solid(Plant, 1), InAir, OnGrass, clear), props: oak);
+        var map = Built(Rule("tufts", Solid(Plant, 1), InAir, OnGrass, clear), pieces: oak);
         var trunk = Blocks(map, 17).Where(at => at.Y == 10).ToList();
         var nearest = Blocks(map, Plant).Min(at => trunk.Min(post => Math.Sqrt(Math.Pow(at.X - post.X, 2) + Math.Pow(at.Z - post.Z, 2))));
 

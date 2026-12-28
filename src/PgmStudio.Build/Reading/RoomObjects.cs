@@ -17,7 +17,7 @@ public static class RoomObjects
     /// <param name="copy">One copy of the object.</param>
     public static PieceId HouseOf(ReadMap map, string named, Piece copy)
     {
-        var subject = $"prop '{copy.Id.Unit}'";
+        var subject = $"piece '{copy.Id.Unit}'";
         var rooms = RoomsOf(map);
         var room = rooms.FirstOrDefault(room => room.Id == named)
             ?? throw new DressingParseException(subject, "room", $"names '{named}', which no spawn or wool is called, and {Known(rooms)}");

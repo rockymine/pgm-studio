@@ -117,8 +117,8 @@ public sealed class SketchImagesTests
     public async Task Every_drawn_piece_is_named_once_the_stated_ones_first_with_its_kind()
     {
         var sketch = SketchImages.Parse("""
-            {"things":[{"id":"keep","kind":"tree"}],
-             "layers":[{"id":"a","thing":"mast"},{"id":"b","thing":"keep"},{"id":"c","thing":"mast"},{"id":"d"}]}
+            {"pieces":[{"id":"keep","kind":"tree"}],
+             "layers":[{"id":"a","piece":"mast"},{"id":"b","piece":"keep"},{"id":"c","piece":"mast"},{"id":"d"}]}
             """);
 
         await Assert.That(sketch.PieceIds).IsEquivalentTo(["keep", "mast"], TUnit.Assertions.Enums.CollectionOrdering.Matching);

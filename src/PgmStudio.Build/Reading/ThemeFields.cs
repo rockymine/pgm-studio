@@ -11,7 +11,7 @@ public static class ThemeFields
 
     private static readonly IReadOnlyList<FieldRow<IReadOnlyList<PaintRuleJson>>> Left =
     [
-        PaintListFields.Refused(Document, "paint[].masks[].of", "id", $"`{ThingWords.Void}` or left out: a theme is laid before the things of a map", mask => mask.Of == ThingWords.Void ? null : mask.Of),
+        PaintListFields.Refused(Document, "paint[].masks[].of", "id", $"`{PieceKinds.Void}` or left out: a theme is laid before the pieces of a map", mask => mask.Of == PieceKinds.Void ? null : mask.Of),
         PaintListFields.Refused(Document, "paint[].masks[].parts", "part", "left out: a theme paints ground without parts", mask => mask.Parts is null ? null : "parts"),
         PaintListFields.RefusedRule(Document, "paint[].masks", "masks", "masks that take ground: a theme lays nothing into the air", rule => PaintRuleFields.TakesAir(rule) ? "air" : null),
         PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a theme paints the ground of its shape or map", rule => rule.Outline is null ? null : "outline"),

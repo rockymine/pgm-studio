@@ -4,16 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// The dressing pass's decline report as a sidecar beside the region files — every whole prop the pass
-/// declined to place, as the finding that says why. Written only when something was dropped: absence means
-/// everything authored stood, so a reader never has to tell an empty report from a world built before the
-/// report existed. The provenance sidecar answers what <em>landed</em>; this one answers what did not, which
-/// is the half of the census the silent declines hid.
-/// <para>The entries are <see cref="Finding"/> itself — the shape every other refusal and complaint in the
-/// studio arrives in — so a reader parses one thing whether it took the report off disk or off the build
-/// endpoint that returns the same findings beside its payload.</para>
-/// </summary>
+/// <summary>Writes the pieces the dressing declined to place, as a file beside the region files.</summary>
 public static class DressingReportFile
 {
     private const string FileName = "dressing-report.json";

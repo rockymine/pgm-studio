@@ -19,7 +19,7 @@ public class HeightDifferenceTests
     }
 
     [Test]
-    public async Task A_thing_resting_on_the_ground_in_one_column_has_none()
+    public async Task A_piece_resting_on_the_ground_in_one_column_has_none()
     {
         var tree = new PieceId("tree", "oak", 0);
         var record = Field((tree, 0, 10, 14), (tree, 1, 13, 14));
@@ -68,7 +68,7 @@ public class HeightDifferenceTests
     }
 
     [Test]
-    public async Task A_thing_over_nothing_has_no_height_difference()
+    public async Task A_piece_over_nothing_has_no_height_difference()
     {
         var line = new PieceId("outline", "build", 0);
         var record = new WorldProvenance();
@@ -180,7 +180,7 @@ public class HeightDifferenceTests
     [Arguments(1, 10)]
     [Arguments(2, 10)]
     [Arguments(3, 5)]
-    public async Task The_ground_left_is_a_fluids_bed_a_sunk_things_course_and_nothing_overhead(int x, int course)
+    public async Task The_ground_left_is_a_fluids_bed_a_sunk_pieces_course_and_nothing_overhead(int x, int course)
         => await Assert.That(HeightDifference.LeftOf(Drawn(), new Column(x, 0))).IsEqualTo(course);
 
     [Test]
@@ -219,7 +219,7 @@ public class HeightDifferenceTests
         => await Assert.That(Walked(10, 10, 1, 2)).IsEquivalentTo(new int?[] { 10, 11, 11, 10 });
 
     [Test]
-    public async Task A_line_passes_under_a_thing_it_cannot_step_onto()
+    public async Task A_line_passes_under_a_piece_it_cannot_step_onto()
         => await Assert.That(Walked(30, 32, 1, 2)).IsEquivalentTo(new int?[] { 10, 4, 4, 10 });
 
     [Test]

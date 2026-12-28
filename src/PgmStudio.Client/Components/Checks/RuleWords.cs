@@ -17,7 +17,7 @@ public static partial class RuleWords
     [
         new(RuleCategory.Malformed, "Fix the format", "The file or field can't be read as written.", true),
         new(RuleCategory.Unknown, "Fix a name", "It names something that doesn't exist.", true),
-        new(RuleCategory.Conflict, "Choose which wins", "Two things you asked for disagree.", true),
+        new(RuleCategory.Conflict, "Choose which wins", "Two pieces you asked for disagree.", true),
         new(RuleCategory.Unsatisfiable, "Change the design", "What you asked for can't all be true at once.", true),
         new(RuleCategory.Unplayable, "Make it playable", "The map builds, but players can't play it as it is.", true),
         new(RuleCategory.Unfinished, "Set the defaults", "The map plays, but part of it was left at a default nobody chose.", true),

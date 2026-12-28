@@ -247,7 +247,7 @@ Ellipse.Turned(Turn,double,double)	A7	The ellipse after a turn about the centre 
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
 Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each and the ellipsoid it is of.	
 Ellipsoid.Quadric(Vec3)	A7	How far out a point stands, squared: 0 at the centre and 1 on the surface.	
-Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how things turn.	
+Fold	O7	One board's symmetry: the one place the making of a map asks which orbit member stands for all, where images lie, how pieces turn.	
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	

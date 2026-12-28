@@ -110,7 +110,7 @@ test("a painted line and a channel are routes, and a ground cover, a pool and a 
   const doc = new DressingDoc();
   const tools = new DressingController(doc, null, null, {});
   doc.add({ kind: "fluid", shape: "pool", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10]] } });
-  const id = doc.props[0].id;
+  const id = doc.pieces[0].id;
   tools.select(id);
   assert.ok(tools.insertPoint(2), "a pool has an edge from its last point back to its first");
   tools.onHandleUp();

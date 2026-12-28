@@ -34,7 +34,7 @@ test("a multi-member group stays a group", async () => {
   assert.deepEqual(firedOf("OnGroupSelected").at(-1), [fusedId]);
 });
 
-test("a phase placing its own things drills a single-member group to nothing", async () => {
+test("a phase placing its own pieces drills a single-member group to nothing", async () => {
   for (const phase of ["setReliefMode", "setDressingMode"]) {
     const { handle, firedOf, loneId } = await board();
     handle[phase](true);
