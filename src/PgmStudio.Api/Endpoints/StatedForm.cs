@@ -49,6 +49,7 @@ internal static class StatedForm
 
     private static IReadOnlyList<Finding> Read(BodyForm forms, string key, ReadOnlyMemory<byte> body, bool patch)
     {
+        if (body.Span.StartsWith("\uFEFF"u8)) body = body[3..];
         try
         {
             using var document = JsonDocument.Parse(body, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });

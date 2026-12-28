@@ -64,12 +64,14 @@ internal sealed class BodyForm
         public System.Text.RegularExpressions.Regex? Pattern;
         /// <summary>Whether a name of the library or of the statement may stand for any value under it.</summary>
         public bool Names;
+        /// <summary>Whether the form is a name itself, which a value without one does not take.</summary>
+        public bool Name;
     }
 
     private Form Named(string name)
     {
         if (_named.TryGetValue(name, out var form)) return form;
-        _named[name] = form = new Form { Names = name == nameof(Refinement) };
+        _named[name] = form = new Form { Names = name == nameof(Refinement), Name = name == nameof(StatedName) };
         Fill(form, _schemas[name]!.AsObject());
         return form;
     }
@@ -180,8 +182,9 @@ internal sealed class BodyForm
         var nullable = false;
         var form = Resolve(stated, ref nullable);
         names |= form.Names;
-        if (names && value.ValueKind == JsonValueKind.Object
-            && value.EnumerateObject().Any(property => property.Name is StatedName.UseKey or StatedName.LibraryKey))
+        var named = value.ValueKind == JsonValueKind.Object
+            && value.EnumerateObject().Any(property => property.Name is StatedName.UseKey or StatedName.LibraryKey);
+        if (names && named)
         {
             if (!Matches(form, value)) return;
             patch = true;
@@ -211,7 +214,7 @@ internal sealed class BodyForm
         if (form.Kind == Kind.Union)
         {
             List<Finding>? fewest = null;
-            foreach (var branch in form.Branches!.Where(branch => Matches(Resolve(branch), value)))
+            foreach (var branch in form.Branches!.Where(branch => Matches(branch, value) && (named || !Resolve(branch).Name)))
             {
                 var tried = new List<Finding>();
                 Walk(branch, value, path, patch, holder, tried, names);

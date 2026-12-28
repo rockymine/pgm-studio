@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using PgmStudio.Api.Endpoints;
 
 namespace PgmStudio.Api.Tests;
 
@@ -17,32 +18,67 @@ public sealed class StatedFormTests
 {
     private const string MadeUpWord = "not-a-word-of-any-list";
 
-    private sealed record Probe(string Verb, string Url, string Path, string Body, string Why);
+    private sealed record Probe(string Verb, string Route, string Url, string Path, string Body, string Why);
 
     [Test]
-    public async Task A_null_a_wrong_kind_and_a_made_up_word_are_refused_at_their_place_on_every_route()
+    public async Task A_null_a_wrong_kind_and_a_made_up_word_are_refused_at_their_place_in_every_field_of_every_route()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
-        var document = JsonNode.Parse(await client.GetStringAsync("/api/openapi/v1.json"))!.AsObject();
-        var probes = Probes(document);
+        var text = await client.GetStringAsync("/api/openapi/v1.json");
+        var forms = BodyForm.Of(text);
+        var probes = Probes(JsonNode.Parse(text)!.AsObject());
 
         var missed = new List<string>();
         foreach (var probe in probes)
         {
-            using var request = new HttpRequestMessage(new HttpMethod(probe.Verb), probe.Url)
-            {
-                Content = new StringContent(probe.Body, Encoding.UTF8, "application/json"),
-            };
-            using var response = await client.SendAsync(request);
-            var text = await response.Content.ReadAsStringAsync();
-            if (response.StatusCode != HttpStatusCode.BadRequest || !NamesThePlace(text, probe.Path))
-                missed.Add($"{probe.Verb} {probe.Url} {probe.Why} at `{probe.Path}`: {(int)response.StatusCode} {text[..Math.Min(text.Length, 200)]}");
+            using var body = JsonDocument.Parse(probe.Body);
+            var found = forms.Faults(BodyForm.Key(probe.Verb, probe.Route), body.RootElement, probe.Verb == "PATCH");
+            if (!found.Any(finding => (finding.Field ?? "") == probe.Path))
+                missed.Add($"{probe.Verb} {probe.Route} {probe.Why} at `{probe.Path}`: {probe.Body}");
         }
 
-        File.WriteAllLines("/tmp/missed.txt", missed);
         await Assert.That(probes.Count).IsGreaterThan(500);
         await Assert.That(missed).IsEmpty().Because($"{missed.Count} of {probes.Count} went through:\n{string.Join('\n', missed.Take(30))}");
+    }
+
+    [Test]
+    public async Task Every_route_that_takes_a_body_answers_a_faulty_one_400_with_its_place()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var probes = Probes(JsonNode.Parse(await client.GetStringAsync("/api/openapi/v1.json"))!.AsObject());
+
+        var missed = new List<string>();
+        foreach (var probe in probes.DistinctBy(probe => (probe.Verb, probe.Route)))
+        {
+            var (status, answer) = await SendAsync(client, probe, Encoding.UTF8.GetBytes(probe.Body));
+            if (status != HttpStatusCode.BadRequest || !NamesThePlace(answer, probe.Path))
+                missed.Add($"{probe.Verb} {probe.Url} {probe.Why} at `{probe.Path}`: {(int)status} {answer[..Math.Min(answer.Length, 200)]}");
+        }
+
+        await Assert.That(missed).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_body_with_a_byte_order_mark_is_read_like_any_other()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var probe = new Probe("PUT", "/api/map/{slug}/intent", "/api/map/1/intent", "spawns[0]", "", "an empty entry");
+
+        var (status, answer) = await SendAsync(client, probe, [0xEF, 0xBB, 0xBF, .. """{"spawns":[null]}"""u8]);
+
+        await Assert.That(status).IsEqualTo(HttpStatusCode.BadRequest).Because(answer);
+        await Assert.That(NamesThePlace(answer, probe.Path)).IsTrue().Because(answer);
+    }
+
+    private static async Task<(HttpStatusCode, string)> SendAsync(HttpClient client, Probe probe, byte[] body)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(probe.Verb), probe.Url) { Content = new ByteArrayContent(body) };
+        request.Content.Headers.ContentType = new("application/json");
+        using var response = await client.SendAsync(request);
+        return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 
     private static bool NamesThePlace(string answer, string path)
@@ -62,18 +98,18 @@ public sealed class StatedFormTests
             {
                 if (operation?["requestBody"]?["content"]?["application/json"]?["schema"] is not JsonObject body) continue;
                 var url = Regex.Replace(route, @"\{[^}]+\}", "1");
-                new Walker(schemas, verb.ToUpperInvariant(), url, probes).Value(body, "", node => node, [], entry: false, field: false);
+                new Walker(schemas, verb.ToUpperInvariant(), route, url, probes).Value(body, "", node => node, [], entry: false, field: false);
             }
         return probes;
     }
 
-    private sealed class Walker(JsonObject schemas, string verb, string url, List<Probe> probes)
+    private sealed class Walker(JsonObject schemas, string verb, string route, string url, List<Probe> probes)
     {
         private bool Patch => verb == "PATCH";
 
         /// <summary>Probes the value at <paramref name="path"/>, which <paramref name="wrap"/> puts into a whole body,
         /// and everything under it.</summary>
-        public void Value(JsonObject schema, string path, Func<JsonNode?, JsonNode?> wrap, HashSet<string> seen, bool entry, bool field)
+        public void Value(JsonObject schema, string path, Func<JsonNode?, JsonNode?> wrap, HashSet<string> seen, bool entry, bool field, bool branch = false)
         {
             var nullable = false;
             var names = new List<string>();
@@ -100,12 +136,16 @@ public sealed class StatedFormTests
             var discriminated = schema["discriminator"] is not null;
             if (type is null && (properties.Count > 0 || discriminated)) type = "object";
 
-            var refusesNull = entry ? !nullable : field && !nullable && !Patch && type is not null;
+            var refusesNull = !branch && (entry ? !nullable : field && !nullable && !Patch && type is not null);
             if (refusesNull) Add(path, wrap(null), "a null");
 
-            if (schema["anyOf"] is JsonArray || schema["oneOf"] is JsonArray) return;
-            if (WrongKind(type) is { } wrong && path.Length > 0) Add(path, wrap(wrong), "a value of the wrong kind");
-            if ((schema["enum"] is JsonArray || schema["pattern"] is not null) && type is "string")
+            if ((schema["anyOf"] ?? schema["oneOf"]) is JsonArray branches)
+            {
+                Union(branches, path, wrap, within);
+                return;
+            }
+            if (!branch && WrongKind(type) is { } wrong && path.Length > 0) Add(path, wrap(wrong), "a value of the wrong kind");
+            if (!branch && (schema["enum"] is JsonArray || schema["pattern"] is not null) && type is "string")
                 Add(path, wrap(MadeUpWord), "a made-up word");
 
             if (type == "array" && schema["items"] is JsonObject items)
@@ -130,6 +170,17 @@ public sealed class StatedFormTests
             Object(properties, path, wrap, within);
             if (schema["additionalProperties"] is JsonObject values)
                 Value(values, Under(path, "k"), node => wrap(new JsonObject { ["k"] = node }), within, entry: true, field: false);
+        }
+
+        /// <summary>Probes inside each object and list a field may be; a name form is left out, which a value without a
+        /// name does not take.</summary>
+        private void Union(JsonArray branches, string path, Func<JsonNode?, JsonNode?> wrap, HashSet<string> seen)
+        {
+            foreach (var one in branches.OfType<JsonObject>())
+            {
+                if (one["$ref"]?.GetValue<string>().EndsWith("/StatedName", StringComparison.Ordinal) == true) continue;
+                Value(one, path, wrap, seen, entry: false, field: false, branch: true);
+            }
         }
 
         private void Object(Dictionary<string, JsonObject> properties, string path, Func<JsonObject, JsonNode?> wrap, HashSet<string> seen)
@@ -161,6 +212,6 @@ public sealed class StatedFormTests
         };
 
         private void Add(string path, JsonNode? body, string why) =>
-            probes.Add(new(verb, url, path, body?.ToJsonString() ?? "null", why));
+            probes.Add(new(verb, route, url, path, body?.ToJsonString() ?? "null", why));
     }
 }

@@ -332,7 +332,7 @@ public sealed class MapSourceTests
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That((await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0].GetProperty("field").GetString())
-            .IsEqualTo("themes.orchard.fill");
+            .IsEqualTo("refinement.themes.orchard.fill.kind");
         await Assert.That((await client.GetAsync("/api/map/weirgate/sketch")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 

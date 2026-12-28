@@ -247,7 +247,7 @@ public readonly record struct WallStructure(
 /// <summary>A defence chest on the ground at one block, the supply of building blocks at an approach wall (ST4).</summary>
 /// <param name="X">The block it stands in, east to west.</param>
 /// <param name="Z">That block, north to south.</param>
-/// <param name="Facing">The edge word its lid opens toward.</param>
+/// <param name="Facing">The edge word its lid opens toward, south where empty.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
 /// <param name="Layer">The layer it stands on, <c>enclosure &lt;id&gt;</c> for a hall.</param>
@@ -463,7 +463,7 @@ public sealed record ObserverIntent
 
 /// <summary>Two blocks of bedrock side by side with two signs on them, the map's name on the left and its authors on the right.</summary>
 /// <param name="Point">The middle of the edge between blocks and signs, <c>y</c> its course.</param>
-/// <param name="Facing">The side its signs face.</param>
+/// <param name="Facing">The side its signs face, south where empty.</param>
 public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
 
 /// <summary>One goal wool: its owner, room, spawn and monuments.</summary>
