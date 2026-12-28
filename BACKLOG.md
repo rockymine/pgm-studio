@@ -553,7 +553,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
   change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
 
-- [ ] **WE269 — The settings of a cave are data.** `CarveGround`, `CaveDressingSettings.SampleOf` and
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and
   `FluidSettings.SampleOf` are functions inside settings, so the record cannot say what a cave or a fluid was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
 

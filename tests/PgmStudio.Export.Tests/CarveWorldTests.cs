@@ -11,7 +11,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The carves of the modifier stack reach the built world: a tunnel runs through a hill on its level floor under
-/// the ground that stays over it, its floor dressed, and a shaft opens to the sky with a ladder up its wall.
+/// the ground that stays over it, and a shaft opens to the sky with a ladder up its wall.
 /// </summary>
 public sealed class CarveWorldTests
 {
@@ -50,7 +50,7 @@ public sealed class CarveWorldTests
         await Assert.That(plain.World.GetBlock(0, 11, 0).Id).IsNotEqualTo(Blocks.Air);
         await Assert.That(built.World.GetBlock(0, 29, 0).Id).IsNotEqualTo(Blocks.Air).Because("the hill's top stays over it");
         await Assert.That(built.World.GetBlock(0, 26, 0).Id).IsNotEqualTo(Blocks.Air);
-        await Assert.That(built.World.GetBlock(0, 9, 0).Id).IsNotEqualTo(Blocks.Air).Because("the floor is solid, and dressed");
+        await Assert.That(built.World.GetBlock(0, 9, 0).Id).IsNotEqualTo(Blocks.Air).Because("the floor is solid");
         await Assert.That(built.World.GetBlock(-9, 11, 0).Id).IsEqualTo(Blocks.Air).Because("it is open a block inside the hill's foot");
     }
 
@@ -127,17 +127,17 @@ public sealed class CarveWorldTests
         var built = BuiltWorlds.Of(layout, Intent());
         var steps = built.Provenance.Steps;
         var carves = steps.Where(step => step.Stage == BuildStages.Caves).ToList();
-        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[2].Columns.ToHashSet());
+        var (tunnel, shaft) = (carves[0].Columns.ToHashSet(), carves[1].Columns.ToHashSet());
 
-        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "caveDressing:tunnel#0", "carve:2#0", "caveDressing:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(carves.Select(step => step.Piece.ToString())).IsEquivalentTo(new[] { "carve:tunnel#0", "carve:2#0" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(steps.Last(step => step.Stage == BuildStages.Paint).Index).IsLessThan(carves[0].Index);
         await Assert.That(tunnel.Contains((0, 0))).IsTrue().Because("the tunnel's step holds the hill it cut");
         await Assert.That(tunnel.Contains((-25, 24))).IsFalse();
         await Assert.That(shaft.Contains((-25, 24))).IsTrue().Because("the shaft's step holds its own well");
         await Assert.That(shaft.Contains((0, 0))).IsFalse();
         await Assert.That(StagedWorld.BuildStagesOf(layout).SkipWhile(name => name != "carve:tunnel").TakeWhile(name => name != BuildStages.Caves))
-            .IsEquivalentTo(new[] { "carve:tunnel", "caveDressing:tunnel", "carve:2", "caveDressing:2" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        foreach (var (at, stage) in new[] { "carve:tunnel", "caveDressing:tunnel", "carve:2", "caveDressing:2" }.Index())
+            .IsEquivalentTo(new[] { "carve:tunnel", "carve:2" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        foreach (var (at, stage) in new[] { "carve:tunnel", "carve:2" }.Index())
             await Assert.That(StagedWorld.At(built, layout, stage).Provenance.Steps.Count).IsEqualTo(carves[at].Index + 1).Because(stage);
     }
 
@@ -180,30 +180,15 @@ public sealed class CarveWorldTests
     }
 
     [Test]
-    public async Task A_dressed_tunnel_keeps_two_blocks_of_headroom_along_its_whole_run()
-    {
-        var shut = new List<(int Seed, int X, int Z)>();
-        for (var seed = 1; seed <= 12; seed++)
-        {
-            var built = BuiltWorlds.Of(Board(Tunnel.Replace("\"seed\": 3", $"\"seed\": {seed}")), Intent());
-            for (var x = -9; x <= 9; x++)
-                for (var z = -1; z <= 1; z++)
-                    if (Enumerable.Range(9, 6).Count(y => built.World.GetBlock(x, y, z).Id == Blocks.Air) < 2) shut.Add((seed, x, z));
-        }
-
-        await Assert.That(shut).IsEmpty().Because("no stalactite hangs a passage shut");
-    }
-
-    [Test]
     [Arguments(FoldMode.Rot180)]
     [Arguments(FoldMode.MirrorZ)]
     [Arguments(FoldMode.Rot90)]
     public async Task Every_copy_of_a_tunnel_and_a_shaft_is_the_image_of_the_drawn_one(FoldMode mode)
     {
         const string carves = """
-            { "id": "tunnel", "op": "tunnel", "seed": 3, "dress": false,
+            { "id": "tunnel", "op": "tunnel", "seed": 3,
               "mask": { "areas": [ { "type": "polyline", "vertices": [[-30, -10], [-20, -10]], "radius": 2.5 } ], "mirror": true } },
-            { "id": "shaft", "op": "shaft", "floor": 4, "dress": false,
+            { "id": "shaft", "op": "shaft", "floor": 4,
               "mask": { "areas": [ { "type": "polygon", "vertices": [[-5, -34], [0, -34], [0, -29], [-5, -29]] } ], "mirror": true } }
             """;
         var hill = Board(carves).Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-30, -20], [-20, -20], [-20, -4], [-30, -4]]")
@@ -232,9 +217,9 @@ public sealed class CarveWorldTests
     public async Task A_ladder_that_hangs_over_a_chamber_is_named(string z, int air)
     {
         var carves = """
-            { "id": "room", "op": "chamber", "floor": 10, "height": 6, "dress": false,
+            { "id": "room", "op": "chamber", "floor": 10, "height": 6,
               "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": 0.5, "radius": 7 } ], "mirror": false } },
-            { "id": "shaft", "op": "shaft", "floor": 10, "dress": false,
+            { "id": "shaft", "op": "shaft", "floor": 10,
               "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": Z, "radius": 2 } ], "mirror": false } }
             """.Replace("Z", z);
         var built = BuiltWorlds.Of(Board(carves), Intent());

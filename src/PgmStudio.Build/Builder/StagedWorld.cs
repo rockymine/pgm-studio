@@ -116,7 +116,7 @@ public static class StagedWorld
 
     private static int Order(string stage) =>
         Array.IndexOf(BuildStages.All, stage) is >= 0 and var at ? at
-        : Array.IndexOf(BuildStages.All, stage.Split(':')[0] is PieceKinds.Carve or PieceKinds.CaveDressing ? BuildStages.Caves : BuildStages.Ground);
+        : Array.IndexOf(BuildStages.All, stage.StartsWith($"{PieceKinds.Carve}:", StringComparison.Ordinal) ? BuildStages.Caves : BuildStages.Ground);
 
     /// <summary>Every name <paramref name="layoutJson"/> can be built to: the moves of its ground, then its stages.</summary>
     public static IReadOnlyList<string> StagesOf(string layoutJson) =>

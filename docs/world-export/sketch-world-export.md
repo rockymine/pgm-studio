@@ -191,7 +191,7 @@ paths crossing on one block give it to the later. A block a clipped prop did not
 
 **A build can be read as it stood after any of its stages.** `StagedWorld.At(built, layout, stage)` plays the record of the
 finished build up to the last step of the stage (`RecordStages.Through`), so no stage is built again. A name is a stage, one
-carve as `carve:<id>`, its decoration as `caveDressing:<id>`, or a move of the ground. A stage that changed nothing reads as
+carve as `carve:<id>`, or a move of the ground. A stage that changed nothing reads as
 the one before it. The record holds no biome and no chest contents, so both come from the finished map. A build a refusal
 ended has its stages up to the one it ended after (`StagedWorld.Reached`).
 

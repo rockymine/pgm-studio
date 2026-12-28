@@ -33,6 +33,12 @@ public static class PiecePlaces
                 Add(cell, courses);
             return places;
         }
+        if (id == PieceKinds.Ground)
+        {
+            foreach (var piece in log.Steps.Select(step => step.Piece).Where(piece => piece.OfTheGround).Distinct())
+                foreach (var (cell, courses) in log.BlocksOf(piece)) Add(cell, courses);
+            return places;
+        }
         if (log.Pieces.Where(piece => IsNamed(piece.Id, id)).ToList()
             is { Count: > 0 } standing)
         {

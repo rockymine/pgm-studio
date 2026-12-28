@@ -1,4 +1,3 @@
-using PgmStudio.Build.Recipes.Caves;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
@@ -10,7 +9,7 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The carves of a sketch's modifier stack as pieces.</summary>
 public static class CarveReader
 {
-    /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
+    /// <summary>The carves of a layout's stack as pieces, one an image.</summary>
     public static IReadOnlyList<Piece> Of(string layoutJson)
     {
         var state = SketchLayout.Stated(layoutJson);
@@ -25,11 +24,8 @@ public static class CarveReader
 
     private static IEnumerable<Piece> Caves(string name, CarveSpec carve, IReadOnlyList<Frame> frames)
     {
-        List<Piece> carves = [.. carve.Areas.SelectMany(area => area.Images).Distinct().Order().Select(image =>
-            new Piece(new PieceId(PieceKinds.Carve, name, image), new Placement(frames[image], new Height.Absolute(0)), Settings: carve))];
-        if (!carve.Dress) return carves;
-        var dressing = new CaveDressing(carve.Seed);
-        return carves.Concat(carves.Select(cut => new Piece(new PieceId(PieceKinds.CaveDressing, name, cut.Id.Image), cut.Placement, cut.Id, Settings: dressing)));
+        return carve.Areas.SelectMany(area => area.Images).Distinct().Order().Select(image =>
+            new Piece(new PieceId(PieceKinds.Carve, name, image), new Placement(frames[image], new Height.Absolute(0)), Settings: carve));
     }
 
     private static CarveSpec? SpecOf(SketchModifierJson modifier, SketchImages images)
@@ -50,7 +46,7 @@ public static class CarveReader
             Op = op.Value, Areas = areas, Floor = modifier.Floor, Height = modifier.Height,
             Cover = modifier.Cover, Mouth = modifier.Mouth,
             Brush = modifier.Brush == CarveBrushes.Tube ? CarveBrush.Tube : CarveBrush.Boulder,
-            Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed ?? 1,
+            Ladder = modifier.Ladder ?? true, Seed = modifier.Seed ?? 1,
         };
     }
 }
