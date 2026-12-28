@@ -11,17 +11,16 @@ namespace PgmStudio.Build.Recipes.Houses;
 /// <param name="Walls">The columns it stands over, a hall it projects across included.</param>
 /// <param name="Field">Its height over every column.</param>
 /// <param name="WallTop">The last course of the wing's walls.</param>
-/// <param name="Slab">The slab it climbs in halves with, or -1 for whole courses.</param>
-public sealed record WingRoof(int Index, Wing Wing, ColumnRect Walls, RoofField Field, int WallTop, int Slab);
+/// <param name="Laid">What its slopes are laid in.</param>
+public sealed record WingRoof(int Index, Wing Wing, ColumnRect Walls, RoofField Field, int WallTop, RoofLaid Laid);
 
 /// <summary>One column of a roof as it is laid.</summary>
 /// <param name="Spot">The roof it belongs to, at the column it stands on.</param>
 /// <param name="Part">The part of the house it belongs to.</param>
-/// <param name="Material">What the style lays it in.</param>
-/// <param name="Slab">The slab of a half course, -1 for none.</param>
+/// <param name="Laid">What the roof is laid in.</param>
 /// <param name="Lowest">The lowest course it may take, over the walls of other wings.</param>
 /// <param name="Hangs">Whether it hangs outside the building.</param>
-public sealed record RoofColumn(RoofSpot Spot, string Part, TerrainMaterial Material, int Slab, int Lowest, bool Hangs)
+public sealed record RoofColumn(RoofSpot Spot, string Part, RoofLaid Laid, int Lowest, bool Hangs)
 {
     /// <summary>The column it stands on.</summary>
     public Column At => Spot.At;
@@ -99,7 +98,7 @@ public sealed class HouseRoof
         var (worn, top) = (wing.RoofOver(house.Style.Roof), house.WallTopOf(wing));
         return new WingRoof(index, wing, walls,
             new RoofField(worn.Form, walls, worn.Overhang, top + 1, worn.Pitch, house.Front, worn.InHalves, wing.RidgeAlongX),
-            top, worn.Slab);
+            top, worn.Laid);
     }
 
     private Dictionary<Column, int> March(WingRoof roof)
@@ -123,20 +122,19 @@ public sealed class HouseRoof
             .Where(at => hole?.Contains(at) != true && !PastMarch(roof, at) && !Overtopped(roof, at)).Select(at => ColumnOf(roof, at));
     }
 
-    /// <summary>One column of a porch canopy, in its own material or that of the roof.</summary>
-    public RoofColumn CanopyColumn(RoofField canopy, Column at, TerrainMaterial? material)
+    /// <summary>One column of a porch canopy.</summary>
+    public RoofColumn CanopyColumn(RoofField canopy, Column at)
     {
         var (spot, roof) = (canopy.At(at), house.Style.Roof);
         var verge = IsVerge(spot, Wings.Any(over => over.Field.At(at).Covered) && OnRim(spot));
-        return new RoofColumn(spot, verge ? StampParts.CanopyVerge : StampParts.Canopy, material ?? (verge ? roof.Verge : roof.Body), roof.Slab, LowestOver(at), Hangs: false);
+        return new RoofColumn(spot, verge ? StampParts.CanopyVerge : StampParts.Canopy, roof.Laid, LowestOver(at), Hangs: false);
     }
 
     private RoofColumn ColumnOf(WingRoof roof, Column at)
     {
         var spot = roof.Field.At(at);
         var verge = IsVerge(spot, OnRim(spot, marches[roof.Index]));
-        return new RoofColumn(spot, verge ? StampParts.Verge : StampParts.Roof, verge ? house.Style.Roof.Verge : house.Style.Roof.Body,
-            roof.Slab, LowestOver(at, roof.Index), !house.Ground.Cells.Contains(at));
+        return new RoofColumn(spot, verge ? StampParts.Verge : StampParts.Roof, roof.Laid, LowestOver(at, roof.Index), !house.Ground.Cells.Contains(at));
     }
 
     private bool IsVerge(RoofSpot spot, bool rim) => rim || (house.Style.Roof.RidgeCap && spot.OnRidge);

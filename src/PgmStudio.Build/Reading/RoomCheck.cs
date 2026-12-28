@@ -30,7 +30,7 @@ public static class RoomCheck
 
         foreach (var wool in wools.Where(wool => Authored(wool.Stamp)))
         {
-            var style = RoomStyleScope.StyleOf(wool.House, shells.Wool, HouseStyle.Wool);
+            var style = RoomStyleScope.StyleOf(wool.House, shells.Wool?.Style, HouseStyle.Wool);
             var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "wool", wool.Id)));
             if (frame is null) continue;
@@ -40,7 +40,7 @@ public static class RoomCheck
 
         foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp)))
         {
-            var style = RoomStyleScope.StyleOf(spawn.House, shells.Spawn, HouseStyle.Spawn);
+            var style = RoomStyleScope.StyleOf(spawn.House, shells.Spawn?.Style, HouseStyle.Spawn);
             var room = RoomFraming.ResolvedSpawn(spawn, style, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "spawn", spawn.Id)));
             if (room is null) continue;
@@ -71,10 +71,10 @@ public static class RoomCheck
     {
         var wools = intent.Wools ?? [];
         if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
-            return Built("spawn", spawn.Id, spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame,
+            return Built("spawn", spawn.Id, spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn?.Style).Frame,
                          MonumentSeats.Needed(spawn, intent.Spawns, wools, shells));
         if (wools.FirstOrDefault(wool => wool.Id == id) is { } wool)
-            return Built("wool", wool.Id, wool.House, RoomFraming.WoolFrame(wool, shells.Wool, doorsOf?.Invoke(wool)), 0);
+            return Built("wool", wool.Id, wool.House, RoomFraming.WoolFrame(wool, shells.Wool?.Style, doorsOf?.Invoke(wool)), 0);
         return null;
     }
 

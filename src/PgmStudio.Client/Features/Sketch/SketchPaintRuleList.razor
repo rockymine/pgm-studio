@@ -1,14 +1,14 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-<Section Title="Paint rules" Help="Each rule lays its material where its mask holds, a lower one in the list over a higher one. Ground no rule meets keeps its theme.">
+<Section Title="Paint rules" Help="@(OnHouse ? HouseHelp : GroundHelp)">
   <Actions>
     <Button Variant="icon" Icon="plus" Writes Title="Add a rule" OnClick="Add" />
   </Actions>
   <ChildContent>
     @if (Rules.Count == 0)
     {
-      <EmptyState>No paint rules yet. Every column keeps its theme until one is added.</EmptyState>
+      <EmptyState>No paint rules yet. @(OnHouse ? "The house stays oak until one is added." : "Every column keeps its theme until one is added.")</EmptyState>
     }
     else
     {
@@ -22,7 +22,7 @@
           var claim = off ? null : SketchPaintRuleSet.Claim(ClaimsJson, id);
           <div class="geo-row stack-row @(id == SelectedId ? "geo-row--selected" : null) @(off ? "stack-row--off" : null)"
                @key="id" role="option" aria-selected="@(id == SelectedId)" @onclick="() => OnSelect.InvokeAsync(id)"
-               @onmouseenter="() => Tint(id)" @onmouseleave="() => Tint(null)">
+               @onmouseenter="() => OnTint.InvokeAsync(id)" @onmouseleave="() => OnTint.InvokeAsync(null)">
             <span class="geo-type-icon"><i data-lucide="paintbrush"></i></span>
             <span class="geo-label">@SketchPaintRuleSet.NameOf(rule)
               @if (claim is { } claimed)
@@ -41,7 +41,12 @@
 </Section>
 
 @code {
-    [Parameter] public IJSObjectReference? Handle { get; set; }
+    [Parameter] public Func<string, Task<string?>>? Send { get; set; }
+    private const string Order = "Each rule lays its material where its mask holds, a lower one in the list over a higher one.";
+    private const string HouseHelp = $"{Order} Parts no rule meets stay oak.", GroundHelp = $"{Order} Ground no rule meets keeps its theme.";
+
+    [Parameter] public bool OnHouse { get; set; }
+    [Parameter] public EventCallback<string?> OnTint { get; set; }
     /// <summary>The rules as the bridge last announced them, JSON array text.</summary>
     [Parameter] public string PaintJson { get; set; } = "[]";
     /// <summary>The ground each rule took in the last paint, JSON array text, as the bridge announced it.</summary>
@@ -57,23 +62,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
-    /// <summary>A new rule goes on the end and opens, since a rule with no material and no condition does
-    /// nothing until it is filled in.</summary>
     private async Task Add()
     {
-        var (id, refused) = await SketchPaintRuleSet.AddAsync(Handle, PaintJson);
+        var (id, refused) = await SketchPaintRuleSet.AddAsync(Send, PaintJson, OnHouse);
         error = refused;
         if (refused is null) await OnSelect.InvokeAsync(id);
     }
 
-    /// <summary>Tint the columns a hovered rule took on the canvas, or none.</summary>
-    private async Task Tint(string? id)
-    {
-        if (Handle is not null) await Handle.InvokeVoidAsync("tintPaintRule", id);
-    }
+    private async Task Move(string id, int by) => error = await SketchPaintRuleSet.MoveAsync(Send, PaintJson, id, by);
 
-    private async Task Move(string id, int by) => error = await SketchPaintRuleSet.MoveAsync(Handle, PaintJson, id, by);
-
-    private async Task Toggle(string id, bool off) => error = await SketchPaintRuleSet.EditAsync(Handle, PaintJson, id,
+    private async Task Toggle(string id, bool off) => error = await SketchPaintRuleSet.EditAsync(Send, PaintJson, id,
         rule => rule.SetOrRemove(SketchPaintRuleSet.Off, off ? true : null));
 }

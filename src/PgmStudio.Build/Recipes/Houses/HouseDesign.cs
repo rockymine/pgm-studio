@@ -10,33 +10,21 @@ namespace PgmStudio.Build.Recipes.Houses;
 /// <param name="Plan">The plan of the wings that reach it.</param>
 /// <param name="FloorY">The course its floor lies on.</param>
 /// <param name="Courses">How many courses of wall it has.</param>
-/// <param name="Wall">What its walls are laid in.</param>
-/// <param name="Post">What stands at its corners, or null for corners that are wall.</param>
-/// <param name="Windows">The windows cut through its walls.</param>
-public sealed record HouseStorey(
-    Storey Style, BuildingPlan Plan, int FloorY, int Courses, RoomPart Wall, TerrainMaterial? Post, WindowStyle Windows)
+public sealed record HouseStorey(Storey Style, BuildingPlan Plan, int FloorY, int Courses)
 {
-    /// <summary>What its bay posts are laid in, or null where it has none.</summary>
-    public TerrainMaterial? BayPost => Style.Bays is { } bays ? bays.Post ?? Post : null;
+    /// <summary>The columns the posts between its corners stand in.</summary>
+    public IReadOnlySet<Column> Bays { get; } =
+        Plan.Segments.SelectMany(wall => Style.BaysAlong(wall.Lo, wall.Hi).Select(cell => wall[cell])).ToHashSet();
 
-    /// <summary>The columns its bay posts stand in, between the corners.</summary>
-    public IReadOnlySet<Column> Bays { get; } = BaysOf(Style, Plan, Style.Bays?.Post ?? Post);
-
-    /// <summary>Whether a column is a corner of the storey, an inner one included.</summary>
-    public bool IsCorner(Column at) => Plan.Corners.Contains(at) || Plan.InnerCorners.Contains(at);
-
-    /// <summary>What the corner or bay post at a wall column is laid in, or null where it is wall.</summary>
-    public TerrainMaterial? PostAt(Column at, int course) =>
-        Post is not null && IsCorner(at) ? Post
-        : !Style.IsHead(course) && Bays.Contains(at) ? BayPost : null;
+    /// <summary>What a wall column is at a course, or null where the wall stays open.</summary>
+    public string? PartAt(Column at, int course) =>
+        Style.Posts && (Plan.Corners.Contains(at) || Plan.InnerCorners.Contains(at)) ? StampParts.Post
+        : Style.IsHead(course) ? StampParts.Head
+        : Bays.Contains(at) ? StampParts.Bay
+        : Style.Open?.Holds(course) == true ? null : StampParts.Wall;
 
     /// <summary>Whether a cell of a run is a bay post or the block of wall either side of one.</summary>
     public bool NearBay(WallSegment wall, int along) => Enumerable.Range(along - 1, 3).Any(cell => Bays.Contains(wall[cell]));
-
-    private static HashSet<Column> BaysOf(Storey style, BuildingPlan plan, TerrainMaterial? post) =>
-        style.Bays is { } bays && post is not null
-            ? [.. plan.Segments.SelectMany(wall => bays.Along(wall.Lo, wall.Hi).Select(cell => wall[cell]))]
-            : [];
 }
 
 /// <summary>A house style settled on a plan: what the builders of its parts share.</summary>
@@ -50,7 +38,7 @@ public sealed class HouseDesign
     /// <summary>Settles the style of <paramref name="stated"/> on its plan.</summary>
     public HouseDesign(StatedHouse stated)
     {
-        (Ground, FloorY, Style, Color, var doors) = stated;
+        (Ground, FloorY, Style, Color, var doors) = (stated.Plan, stated.FloorY, stated.Style, stated.Color, stated.Doors);
         var (ground, style) = (Ground, Style);
         Front = FrontOf(doors, style, ground.Bounds);
         (Body, Deck) = PorchTaken(ground, style.Porch, Front);
@@ -74,10 +62,10 @@ public sealed class HouseDesign
     /// <summary>The course a player walks on inside.</summary>
     public int FloorY { get; }
 
-    /// <summary>The house's parts and materials.</summary>
+    /// <summary>Its form.</summary>
     public HouseStyle Style { get; }
 
-    /// <summary>The dye of a team tinted material, -1 for none.</summary>
+    /// <summary>The dye of a coloured door, -1 for none.</summary>
     public int Color { get; }
 
     /// <summary>The side the house fronts on.</summary>
@@ -94,9 +82,6 @@ public sealed class HouseDesign
 
     /// <summary>The storeys any wing reaches, bottom up.</summary>
     public IReadOnlyList<HouseStorey> Storeys { get; }
-
-    /// <summary>What a gable face is laid in where the roof names nothing: the top course of the last storey's wall.</summary>
-    public RoomPart TopWall => Style.ResolvedStoreys[^1].Wall ?? Style.Wall;
 
     /// <summary>The roof over every wing.</summary>
     public HouseRoof Roof { get; }
@@ -156,13 +141,12 @@ public sealed class HouseDesign
 
     private List<HouseStorey> Settle()
     {
-        var styles = Style.ResolvedStoreys;
+        var styles = Style.Storeys;
         var settled = new List<HouseStorey>();
         for (var level = 0; level < styles.Count && Body.At(level) is { } plan; level++)
         {
             var storey = styles[level];
-            settled.Add(new HouseStorey(storey, plan, FloorY + Style.StoreyFloors[level], storey.Courses(level == styles.Count - 1),
-                storey.Wall ?? Style.Wall, storey.Post ?? Style.Post, storey.Windows ?? Style.Windows));
+            settled.Add(new HouseStorey(storey, plan, FloorY + Style.StoreyFloors[level], storey.Courses(level == styles.Count - 1)));
         }
         return settled;
     }

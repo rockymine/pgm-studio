@@ -21,10 +21,10 @@ public sealed record LibraryResolved(
 
 /// <summary>A refinement's library names, each resolved at apply into a copy of the row its position names, kept with that row and a hash.</summary>
 public sealed partial class LibraryNames(
-    ThemeStore styles, ThemeLibrary themes, RoomStyleStore rooms, RoomStyleLibrary roomLibrary, PropStyleStore props,
+    ThemeStore styles, ThemeLibrary themes, HouseStore houses, PropStyleStore props,
     LoadoutStore loadouts)
 {
-    public const string Material = "material", Theme = "theme", RoomStyle = "room style", Tree = "tree",
+    public const string Material = "material", Theme = "theme", HouseForm = "house form", HousePaint = "house paint", Tree = "tree",
         Boulder = "boulder", House = "house", Biome = "biome", Loadout = "loadout";
 
     /// <summary>The refinement's members a library name may stand in.</summary>
@@ -102,13 +102,17 @@ public sealed partial class LibraryNames(
         if (node is JsonObject stated && stated[StatedName.LibraryKey] is JsonValue name)
         {
             var kind = KindAt(path, stated);
-            if (kind == RoomStyle && (stated.ContainsKey("kind") || stated.ContainsKey("shell")))
+            if (kind == HouseForm && (stated.ContainsKey("kind") || stated.ContainsKey("shell")))
             {
-                // A room style is a shell, stated with its fields beside the name; `kind` and `shell` are how a
-                // prop style in `dressing.styles` wraps one, and laid over a shell here they would be dropped.
                 resolution.Findings.Add(new Finding(RequestRules.Unreadable,
-                    $"`{path}` wraps its house in `kind` and `shell` as a `dressing.styles` recipe does, and a room's "
-                    + "house states the shell's own fields beside `library`",
+                    $"`{path}` wraps its form in `kind` and `shell` as a `dressing.styles` recipe does, and a `style` states the fields of the form beside `library`",
+                    Field: $"refinement.{path}"));
+                return;
+            }
+            if (RoomPair().IsMatch(path))
+            {
+                resolution.Findings.Add(new Finding(RequestRules.Unreadable,
+                    $"`{path}` names one library entry, and a room is a `style` and a `paint`, each with a `library` of its own",
                     Field: $"refinement.{path}"));
                 return;
             }
@@ -175,8 +179,8 @@ public sealed partial class LibraryNames(
     {
         var depth = path.Count(c => c == '.');
         if (path.StartsWith("themes.", StringComparison.Ordinal) && depth == 1) return Theme;
-        if (path.StartsWith("roomStyles.", StringComparison.Ordinal) && depth == 1) return RoomStyle;
-        if (HouseOwnStyle().IsMatch(path)) return RoomStyle;
+        if (FormPlace().IsMatch(path)) return HouseForm;
+        if (PaintPlace().IsMatch(path)) return HousePaint;
         if (path == "biome" || RuleBiome().IsMatch(path)) return Biome;
         if (path.StartsWith("loadouts.", StringComparison.Ordinal) && depth == 1) return Loadout;
         if (path.StartsWith("dressing.styles.", StringComparison.Ordinal) && depth == 2)
@@ -223,7 +227,8 @@ public sealed partial class LibraryNames(
     {
         Material => [.. (await styles.ListStylesAsync(ct: ct)).Select(row => (row.Id, row.Name))],
         Theme => [.. (await styles.ListThemesAsync(ct)).Select(row => (row.Id, row.Name))],
-        RoomStyle or House => [.. (await rooms.ListAsync(ct)).Select(row => (row.Id, row.Name))],
+        HouseForm or House => [.. (await houses.ListStylesAsync(ct)).Select(row => (row.Id, row.Name))],
+        HousePaint => [.. (await houses.ListPaintsAsync(ct)).Select(row => (row.Id, row.Name))],
         Tree => [.. (await props.ListTreesAsync(ct)).Select(row => (row.Id, row.Name))],
         Boulder => [.. (await props.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name))],
         Loadout => [.. (await loadouts.ListAsync(ct)).Select(row => (row.Id, row.Name))],
@@ -241,12 +246,11 @@ public sealed partial class LibraryNames(
                 var theme = await styles.GetThemeAsync(id, ct);
                 return theme is not null && await themes.ComposeJsonAsync(id, ct) is { } json
                     ? new Copy(id, theme.Name, json) : null;
-            case RoomStyle or House:
-                var room = await rooms.GetAsync(id, ct);
-                if (room is null || await roomLibrary.ComposeAsync(id, ct) is not { } shell) return null;
-                return new Copy(id, room.Name, kind == House
-                    ? DressingJson.SerializeStyle(new HouseStyleRef { Shell = shell })
-                    : HouseStyleJson.Serialize(shell));
+            case HouseForm or House:
+                return await houses.GetStyleAsync(id, ct) is not { } form ? null
+                    : new Copy(id, form.Name, kind == House ? DressingJson.SerializeStyle(new HouseStyleRef { Shell = HouseLibrary.StyleOf(form) }) : form.Form);
+            case HousePaint:
+                return await houses.GetPaintAsync(id, ct) is { } paint ? new Copy(id, paint.Name, paint.Rules) : null;
             case Tree:
                 return await props.GetTreeAsync(id, ct) is { } tree
                     ? new Copy(id, tree.Name, DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(tree))) : null;
@@ -260,9 +264,14 @@ public sealed partial class LibraryNames(
         }
     }
 
-    // A house prop states its style in place, as the shell a room style composes to.
-    [GeneratedRegex(@"^dressing\.props\[\d+\]\.style$")]
-    private static partial Regex HouseOwnStyle();
+    [GeneratedRegex(@"^(dressing\.props\[\d+\]|roomStyles\.[^.]+)\.style$")]
+    private static partial Regex FormPlace();
+
+    [GeneratedRegex(@"^(dressing\.paints\.[^.]+|(dressing\.props\[\d+\]|roomStyles\.[^.]+)\.paint)$")]
+    private static partial Regex PaintPlace();
+
+    [GeneratedRegex(@"^roomStyles\.[^.]+$")]
+    private static partial Regex RoomPair();
 
     [GeneratedRegex(@"^paint\[\d+\]\.biome$")]
     private static partial Regex RuleBiome();

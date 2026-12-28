@@ -58,5 +58,5 @@ internal static class MonumentSeats
         [.. spawns.Where(spawn => spawn.Team == team).SelectMany(spawn => SeatsOf(spawn, shells)).Select(seat => new Column(seat.X, seat.Z))];
 
     private static IReadOnlyList<MonumentSlot> SeatsOf(SpawnIntent spawn, RoomShells shells) =>
-        RoomHouse.Interior(spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame, out _).Monuments;
+        RoomHouse.Interior(spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn?.Style).Frame, out _).Monuments;
 }

@@ -73,13 +73,13 @@ public sealed class PropStyleLibraryTests
         }), "test-jar");
 
     [Test]
-    public async Task A_house_and_each_of_its_parts_draw_as_a_picture_with_and_without_textures()
+    public async Task A_house_in_oak_and_in_its_paint_draws_as_a_picture_with_and_without_textures()
     {
-        var style = SeedFolder.Houses[0].Style;
+        var (name, style) = SeedFolder.Houses[0];
 
-        foreach (var part in new string?[] { null, RoomParts.Roof, RoomParts.Wall })
+        foreach (var paint in new[] { [], SeedFolder.HousePaint(name) })
             foreach (var sprites in new[] { Textured(), PictureSprites.Flat })
-                await Assert.That(LibraryCards.ContentTypeOf(RoomStylePreview.CardOf(style, sprites, part).Draw()))
+                await Assert.That(LibraryCards.ContentTypeOf(HousePreview.CardOf(style, paint, sprites).Draw()))
                     .IsEqualTo("image/png");
     }
 

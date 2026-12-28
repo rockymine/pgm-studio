@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
@@ -32,9 +33,14 @@ public sealed class RoomStyleScopeTests
     /// <summary>The same layout with the two shells bound — the snapshot form the Rooms step writes. A kind
     /// left out here is absent from the JSON entirely, which is the "never picked one" state; passing
     /// <c>"null"</c> as its raw text is the other one, the map asking for no building.</summary>
-    private static string Bound(HouseStyle? wool = null, HouseStyle? spawn = null)
-        => BoundRaw(wool is null ? null : HouseStyleJson.Serialize(wool),
-                    spawn is null ? null : HouseStyleJson.Serialize(spawn));
+    private static string Bound(RoomShell? wool = null, RoomShell? spawn = null)
+        => BoundRaw(wool is null ? null : Written(wool), spawn is null ? null : Written(spawn));
+
+    private static string Written(RoomShell shell) =>
+        $"{{\"style\":{HouseStyleJson.Serialize(shell.Style)},\"paint\":{JsonSerializer.Serialize(shell.Paint)}}}";
+
+    private static RoomShell InSandstone(HouseStyle style) => new(style, JsonSerializer.Deserialize<List<PaintRuleJson>>(
+        """[{"id":"wall","masks":[{"kind":"blocks","parts":["wall"]}],"material":{"kind":"solid","id":24}}]""")!);
 
     private static string BoundRaw(string? wool = null, string? spawn = null)
     {
@@ -65,14 +71,14 @@ public sealed class RoomStyleScopeTests
     [Test]
     public async Task A_house_stating_its_own_style_wears_it_over_the_maps()
     {
-        var stated = new RoomHouse { Style = System.Text.Json.JsonDocument.Parse(HouseStyleJson.Serialize(HouseStyle.Spawn)).RootElement };
+        var stated = new RoomHouse { Style = JsonDocument.Parse(HouseStyleJson.Serialize(HouseStyle.Spawn)).RootElement };
 
         await Assert.That(HouseStyleJson.Serialize(RoomStyleScope.StyleOf(stated, HouseStyle.Wool, HouseStyle.Wool)!))
             .IsEqualTo(HouseStyleJson.Serialize(HouseStyle.Spawn)).Because("the house's own style, not the map's wool shell");
         await Assert.That(RoomStyleScope.StyleOf(new RoomHouse(), HouseStyle.Wool, HouseStyle.Wool)).IsEqualTo(HouseStyle.Wool)
             .Because("a house stating no style wears the map's");
         await Assert.That(RoomStyleScope.StyleOf(null, null, HouseStyle.Wool)).IsNull();
-        var open = new RoomHouse { Style = System.Text.Json.JsonDocument.Parse("null").RootElement };
+        var open = new RoomHouse { Style = JsonDocument.Parse("null").RootElement };
         await Assert.That(RoomStyleScope.StyleOf(open, HouseStyle.Wool, HouseStyle.Wool)).IsNull()
             .Because("a stated null asks for open ground");
     }
@@ -82,28 +88,28 @@ public sealed class RoomStyleScopeTests
     {
         var (wool, spawn) = RoomStyleScope.StylesOf(Plain);
 
-        await Assert.That(wool).IsEqualTo(HouseStyle.Wool);
-        await Assert.That(spawn).IsEqualTo(HouseStyle.Spawn);
+        await Assert.That(wool).IsEqualTo(RoomShell.Wool);
+        await Assert.That(spawn).IsEqualTo(RoomShell.Spawn);
     }
 
     [Test]
     public async Task Each_kind_is_bound_on_its_own_and_the_other_keeps_its_default()
     {
-        var tall = HouseStyle.Wool with { Wall = HouseStyle.Wool.Wall with { Extent = 11 } };
+        var tall = RoomShell.Wool with { Style = HouseStyle.Wool with { Storeys = [HouseStyle.Wool.Storeys[0] with { Clear = 11 }] } };
         var (wool, spawn) = RoomStyleScope.StylesOf(Bound(wool: tall));
 
-        await Assert.That(wool!.Wall.Extent).IsEqualTo(11);
-        await Assert.That(spawn).IsEqualTo(HouseStyle.Spawn);
+        await Assert.That(wool!.Style.WallCourses).IsEqualTo(11);
+        await Assert.That(spawn).IsEqualTo(RoomShell.Spawn);
     }
 
     [Test]
     public async Task An_unreadable_snapshot_costs_that_map_its_shell_and_not_its_export()
     {
-        var layout = Plain[..^1] + ",\"roomStyles\":{\"wool\":{\"wall\":\"not a part\"}}}";
+        var layout = Plain[..^1] + ",\"roomStyles\":{\"wool\":{\"style\":{\"storeys\":\"not a list\"}}}}";
         var (wool, spawn) = RoomStyleScope.StylesOf(layout);
 
-        await Assert.That(wool).IsEqualTo(HouseStyle.Wool);
-        await Assert.That(spawn).IsEqualTo(HouseStyle.Spawn);
+        await Assert.That(wool).IsEqualTo(RoomShell.Wool);
+        await Assert.That(spawn).IsEqualTo(RoomShell.Spawn);
     }
 
     [Test]
@@ -114,7 +120,7 @@ public sealed class RoomStyleScopeTests
         var (wool, spawn) = RoomStyleScope.StylesOf(BoundRaw(spawn: "null"));
 
         await Assert.That(spawn).IsNull();
-        await Assert.That(wool).IsEqualTo(HouseStyle.Wool);
+        await Assert.That(wool).IsEqualTo(RoomShell.Wool);
     }
 
     [Test]
@@ -142,14 +148,31 @@ public sealed class RoomStyleScopeTests
             .IsEqualTo(Blocks.Bedrock);                                                 // its pedestal
     }
 
+    [Test]
+    public async Task A_bound_form_without_a_paint_is_plain_oak()
+    {
+        var (wool, _) = RoomStyleScope.StylesOf(BoundRaw(wool: $"{{\"style\":{HouseStyleJson.Serialize(HouseStyle.Wool)}}}"));
+
+        await Assert.That(wool!.Paint).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_paint_without_a_form_is_laid_over_the_built_in_one()
+    {
+        var painted = InSandstone(HouseStyle.Wool);
+        var (wool, _) = RoomStyleScope.StylesOf(BoundRaw(wool: $"{{\"paint\":{JsonSerializer.Serialize(painted.Paint)}}}"));
+
+        await Assert.That(wool!.Style).IsEqualTo(HouseStyle.Wool);
+        await Assert.That(wool.Paint.Select(rule => rule.Id)).IsEquivalentTo(["wall"]);
+    }
+
     // ── what the export does with them ─────────────────────────────────────────────────────────────
     [Test]
     public async Task The_bound_shell_is_the_one_the_export_stamps()
     {
         // Sandstone walls: a block no bedrock box ever places, so finding it says the binding travelled the
         // whole way rather than that a default happened to match.
-        var sandstone = HouseStyle.Wool with { Wall = RoomPart.Of(new SolidMaterial(Blocks.Sandstone), 7) };
-        var built = WorldBuilder.Build(Bound(wool: sandstone), Intent());
+        var built = WorldBuilder.Build(Bound(wool: InSandstone(HouseStyle.Wool)), Intent());
 
         await Assert.That(Count(built.World, -10, 10, Blocks.Sandstone)).IsGreaterThan(0);
         // And only the wool rooms: a spawn room is a different kind, so it kept its own bedrock box.
@@ -180,9 +203,9 @@ public sealed class RoomStyleScopeTests
         var open = RoomFraming.SpawnRoom(intent.Spawns[0], null).Frame;
         await Assert.That(open.MaxZ).IsNotEqualTo(walled.MaxZ);      // the premise a gate has to read
 
-        foreach (var shells in (RoomShells[])[RoomShells.BuiltIn, new RoomShells(HouseStyle.Wool, null)])
+        foreach (var shells in (RoomShells[])[RoomShells.BuiltIn, new RoomShells(RoomShell.Wool, null)])
         {
-            var frame = RoomFraming.SpawnRoom(intent.Spawns[0], shells.Spawn).Frame;
+            var frame = RoomFraming.SpawnRoom(intent.Spawns[0], shells.Spawn?.Style).Frame;
             var approach = (Func<int, int, bool>)DressingScope.Regions(Standing.Stated(intent), shells)[PlayRegions.DoorApproach].Contains;
 
             await Assert.That(approach(5, frame.MaxZ - 1)).IsFalse();
@@ -243,7 +266,7 @@ public sealed class RoomStyleScopeTests
     {
         // The stage-one promise, held at the far end of the pipeline: the two worlds are the same world.
         var plain = WorldBuilder.Build(Plain, Intent());
-        var bound = WorldBuilder.Build(Bound(wool: HouseStyle.Wool, spawn: HouseStyle.Spawn), Intent());
+        var bound = WorldBuilder.Build(Bound(wool: RoomShell.Wool, spawn: RoomShell.Spawn), Intent());
 
         for (var y = 1; y < 30; y++)
         for (var x = -25; x <= 25; x += 1)
@@ -259,7 +282,7 @@ public sealed class RoomStyleScopeTests
         // — the two spawn rooms differ by design in what they hold, since each seats a monument for the other
         // team's wool.
         var built = WorldBuilder.Build(
-            Bound(spawn: HouseStyle.Spawn with { Wall = RoomPart.Of(new SolidMaterial(Blocks.Sandstone), 9) }),
+            Bound(spawn: InSandstone(HouseStyle.Spawn)),
             Intent());
 
         var red = Count(built.World, -20, 0, Blocks.Sandstone);
@@ -306,7 +329,7 @@ public sealed class RoomStyleScopeTests
         // is for one that goes past it.
         var atTheCap = HouseStyle.Wool with
         {
-            Wall = HouseStyle.Wool.Wall with { Extent = BuildCeiling.OverGround - 1 },
+            Storeys = [HouseStyle.Wool.Storeys[0] with { Clear = BuildCeiling.OverGround - 1 }],
         };
 
         await Assert.That(atTheCap.TopCourse).IsEqualTo(BuildCeiling.OverGround);

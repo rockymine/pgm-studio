@@ -53,12 +53,12 @@ public sealed class PiecePaintWorldTests
 
     private static BuiltWorld Styled(params string[] rules) =>
         BuiltWorlds.Of(Board.Replace("RULES", "")
-                .Replace("\"dressing\":{", "\"dressing\":{\"styles\":{\"painted\":{\"kind\":\"house\",\"shell\":{\"paint\":[" + string.Join(",", rules) + "]}}},", StringComparison.Ordinal)
-                .Replace("\"id\":\"mill\",", "\"id\":\"mill\",\"style\":\"painted\",", StringComparison.Ordinal),
+                .Replace("\"dressing\":{", "\"dressing\":{\"styles\":{\"painted\":{\"kind\":\"house\",\"shell\":{}}},\"paints\":{\"painted\":[" + string.Join(",", rules) + "]},", StringComparison.Ordinal)
+                .Replace("\"id\":\"mill\",", "\"id\":\"mill\",\"style\":\"painted\",\"paint\":\"painted\",", StringComparison.Ordinal),
             new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
 
     [Test]
-    public async Task A_rule_of_a_style_and_the_same_rule_on_the_map_give_the_same_blocks()
+    public async Task A_rule_of_a_paint_and_the_same_rule_on_the_map_give_the_same_blocks()
     {
         const string band = """{"kind":"height","from":1,"to":2}""";
         const string noise = """{"kind":"noise","from":0.5,"seed":7,"cellSize":3}""";
@@ -70,7 +70,7 @@ public sealed class PiecePaintWorldTests
     }
 
     [Test]
-    public async Task Of_two_rules_of_a_style_on_one_block_the_later_wins()
+    public async Task Of_two_rules_of_a_paint_on_one_block_the_later_wins()
     {
         const string wall = """{"kind":"blocks","parts":["wall"]}""";
         var (plain, twice) = (Built(), Styled(Rule("first", Gravel, wall), Rule("second", Sandstone, wall)));

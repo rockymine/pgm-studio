@@ -138,7 +138,7 @@ public sealed class MirrorCentreWorldTests
         { "surface": { "material": { "kind": "solid", "id": 170, "data": 4 } } }
         """;
 
-    /// <summary>An object holding a door with its hinge right, a vine on one side, a lever, a rail and a bed's head.</summary>
+    /// <summary>An object holding a door with its hinge right, a vine on one side, a lever, a trapdoor, a rail and a bed's head.</summary>
     private const string Furniture = """
         { "id": "furniture", "kind": "recipe", "x": 30, "z": 26, "style": "furniture" }
         """;
@@ -147,7 +147,7 @@ public sealed class MirrorCentreWorldTests
         { "kind": "recipe", "label": "object", "parts": [{ "name": "body", "blocks": [
             [-4, 0, 0, 1, 0], [-4, 1, 0, 64, 1], [-4, 2, 0, 64, 9],
             [-2, 0, 0, 1, 0], [-2, 1, 0, 1, 0], [-1, 1, 0, 106, 2],
-            [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }] }
+            [0, 0, 0, 96, 6], [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }] }
         """;
 
     private const string QuartzRoad = """
@@ -165,6 +165,10 @@ public sealed class MirrorCentreWorldTests
           "masks": [{ "kind": "depth", "to": 1 }, { "kind": "blocks", "blocks": ["water"], "of": "pond", "side": "around", "within": 2 }] }
         """;
 
+    private const string PumpkinPaint = """
+        [{ "id": "wall", "masks": [{ "kind": "blocks", "parts": ["wall"] }], "material": { "kind": "solid", "id": 86, "data": 1 } }]
+        """;
+
     [Test]
     [Arguments("rot_90")]
     [Arguments("rot_180")]
@@ -175,14 +179,9 @@ public sealed class MirrorCentreWorldTests
     public async Task Every_block_with_a_direction_is_turned_on_the_copy(string mirror)
     {
         var cottage = SeedFolder.House("spruce-roofed-stone-cottage");
-        var wall = RoomPart.Of(new SolidMaterial(Blocks.Pumpkin, 1));
-        var windows = new WindowStyle { Form = WindowForm.Pane, Block = 96, Data = 5, Sill = 1, Width = 1, Height = 1, Spacing = 1 };
-        var house = cottage with
-        {
-            Wall = wall, Windows = windows,
-            Storeys = [.. cottage.Storeys.Select(storey => storey with { Wall = wall, Windows = windows })],
-        };
-        var world = await CopiesMatch(Furnished(mirror, 0, 0, new Rectangle(24, 8, 40, 20)), mirror, house, new AuthoredWing([[44, 26], [50, 35]]),
+        var windows = new WindowStyle { Form = WindowForm.Pane, Sill = 1, Width = 1, Height = 1, Spacing = 1 };
+        var house = cottage with { Storeys = [.. cottage.Storeys.Select(storey => storey with { Windows = windows })] };
+        var world = await CopiesMatch(Furnished(mirror, 0, 0, new Rectangle(24, 8, 40, 20)), mirror, house, new AuthoredWing([[44, 26], [50, 35]]), PumpkinPaint,
             layout =>
             {
                 layout.Themes = new() { ["hay"] = JsonSerializer.Deserialize<JsonElement>(HayFloor) };
@@ -203,13 +202,13 @@ public sealed class MirrorCentreWorldTests
     }
 
     private static async Task<VoxelWorld> CopiesMatch(
-        TestBoard board, string mirror, HouseStyle house, AuthoredWing wing, Action<SketchLayout>? furnish = null)
+        TestBoard board, string mirror, HouseStyle house, AuthoredWing wing, string paint = "[]", Action<SketchLayout>? furnish = null)
     {
         var layout = board.Layout();
-        layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse(HouseStyleJson.Serialize(house))) };
+        layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse($"{{\"style\":{HouseStyleJson.Serialize(house)},\"paint\":{paint}}}")) };
         layout.Dressing = JsonSerializer.SerializeToElement(JsonNode.Parse(DressingJson.Serialize(new DressingDoc
         {
-            Props = [new HouseProp { Id = "hut", Seed = 5, Style = house, Wings = [wing] }],
+            Props = [new HouseProp { Id = "hut", Seed = 5, Style = house, Paint = JsonSerializer.Deserialize<List<PaintRuleJson>>(paint)!, Wings = [wing] }],
         })));
         furnish?.Invoke(layout);
         var built = WorldBuilder.Build(layout.ToJson(), board.Intent());

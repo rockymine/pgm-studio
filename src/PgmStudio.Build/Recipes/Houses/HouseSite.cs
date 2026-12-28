@@ -40,7 +40,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
 
     /// <summary>The house as its prop states it, with its door, before any floor.</summary>
     internal static StatedHouse AsStated(HouseProp house, BuildingPlan authored) =>
-        new(authored, 0, house.Style, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
+        new(authored, 0, house.Style, house.Paint, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
 
     /// <summary>The course of its floor, the lowest ground under its walls.</summary>
     public int FloorY => Stated.FloorY;

@@ -1,0 +1,164 @@
+[
+ {
+  "id": "foundation",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "foundation",
+     "floor"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": -1
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 43,
+   "data": 8
+  }
+ },
+ {
+  "id": "wall",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "banded",
+   "stack": {
+    "bands": [
+     {
+      "material": {
+       "kind": "solid",
+       "id": 45,
+       "data": 0
+      },
+      "thickness": 1
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 1,
+       "data": 2
+      },
+      "thickness": 1
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 1,
+       "data": 1
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 155,
+       "data": 0
+      },
+      "thickness": 1
+     }
+    ],
+    "ending": "cycle"
+   },
+   "axis": "height",
+   "from": 1
+  }
+ },
+ {
+  "id": "post",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "post",
+     "verge"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 155,
+   "data": 0
+  }
+ },
+ {
+  "id": "window",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "window",
+     "door"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 3
+  }
+ },
+ {
+  "id": "roof",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 43,
+   "data": 8
+  }
+ },
+ {
+  "id": "roof-2",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   },
+   {
+    "kind": "blocks",
+    "groups": [
+     "slabs"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 1,
+   "data": 0
+  }
+ },
+ {
+  "id": "gable",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "gable"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 1,
+   "data": 1
+  }
+ }
+]

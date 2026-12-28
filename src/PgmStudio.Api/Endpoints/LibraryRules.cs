@@ -166,10 +166,6 @@ internal static class LibraryGate
                 $"the entry `{slot.Where}` names both a block and pattern {slot.StyleId}",
                 Field: slot.Where)));
 
-    /// <summary>A building's bands, refused where one names both.</summary>
-    public static Findings Bands(IEnumerable<RoomBandDto> bands)
-        => Bindings(bands.Select(band => ($"bands[{band.Part} {band.Ordinal}]", band.StyleId, band.Block)));
-
     /// <summary>A theme's buckets, refused where one names both.</summary>
     public static Findings Buckets(IEnumerable<ThemeBucketDto> buckets)
         => Bindings(buckets.Select(bucket => ($"buckets[{bucket.Bucket}]", bucket.StyleId, bucket.Block)));

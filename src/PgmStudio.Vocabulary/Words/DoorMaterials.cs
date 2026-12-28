@@ -11,12 +11,8 @@ public enum DoorMaterial
     StainedGlass,
     /// <summary>Stained glass panes in the room's colour.</summary>
     StainedGlassPane,
-    /// <summary>An oak door.</summary>
+    /// <summary>A door a player opens, built in oak.</summary>
     OakDoor,
-    /// <summary>A spruce door.</summary>
-    SpruceDoor,
-    /// <summary>A dark oak door.</summary>
-    DarkOakDoor,
 }
 
 /// <summary>The door vocabulary: each choice's slug, its label, and the PGM material its block is.</summary>
@@ -42,8 +38,6 @@ public static class DoorMaterials
         new(DoorMaterial.StainedGlass, "stained-glass", "Stained glass", "stained glass", Coloured: true, "__wr-glass"),
         new(DoorMaterial.StainedGlassPane, "stained-glass-pane", "Glass panes", "stained glass pane", Coloured: true, "__wr-pane"),
         new(DoorMaterial.OakDoor, "oak-door", "Oak door", "wooden door", Coloured: false, null, Opens: true),
-        new(DoorMaterial.SpruceDoor, "spruce-door", "Spruce door", "spruce door", Coloured: false, null, Opens: true),
-        new(DoorMaterial.DarkOakDoor, "dark-oak-door", "Dark oak door", "dark oak door", Coloured: false, null, Opens: true),
     ];
 
     /// <summary>The choices a player has to break to pass.</summary>

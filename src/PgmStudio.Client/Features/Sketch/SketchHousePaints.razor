@@ -1,0 +1,24 @@
+@namespace PgmStudio.Client.Features.Sketch
+@using PgmStudio.Contracts
+
+<Field Label="House paint" Note="@SketchDressingInspector.HouseCopyNote">
+  <div class="prop-cards">
+    <button class="prop-card @(OnOak ? "prop-card--active" : null)" @onclick="() => OnPick.InvokeAsync(null)">
+      <span class="prop-card-label">Plain oak</span>
+    </button>
+    @foreach (var paint in Paints)
+    {
+      <button class="prop-card @(Worn(paint) ? "prop-card--active" : null)" @key="paint.Id" @onclick="() => OnPick.InvokeAsync(paint)">
+        <span class="prop-card-art">@((MarkupString)paint.Preview)</span>
+        <span class="prop-card-label">@paint.Name</span>
+      </button>
+    }
+  </div>
+</Field>
+
+@code {
+    [Parameter] public IReadOnlyList<HousePaintSummary> Paints { get; set; } = [];
+    [Parameter] public bool OnOak { get; set; }
+    [Parameter, EditorRequired] public Func<HousePaintSummary, bool> Worn { get; set; } = default!;
+    [Parameter] public EventCallback<HousePaintSummary?> OnPick { get; set; }
+}

@@ -1,4 +1,5 @@
 using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using PgmStudio.World;
 using PgmStudio.Intent;
@@ -23,10 +24,10 @@ public sealed class HouseStamperTests
 
     private const int OakDoorBlock = 64;
 
-    private static VoxelWorld House(int width, int depth, HouseStyle? style = null)
+    private static VoxelWorld House(int width, int depth, HouseStyle? style = null, params PaintRuleJson[] paint)
     {
         var world = new VoxelWorld();
-        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style ?? new HouseStyle());
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style ?? new HouseStyle(), paint: paint);
         return world;
     }
 
@@ -80,17 +81,10 @@ public sealed class HouseStamperTests
         const int AlongX = 4, AlongZ = 8;
         var style = new HouseStyle
         {
-            // The corner post is an upright oak log by default and the shell is what is under test, so it goes
-            // — otherwise the posts answer this question too, in the axis a post is supposed to stand on.
-            Post = new SolidMaterial(Blocks.Stone),
-            Roof = new RoofStyle
-            {
-                Form = RoofForm.Gable, Pitch = 1, Overhang = 1,
-                Body = new LaidLogMaterial(Blocks.Log, Spruce),
-                Verge = new LaidLogMaterial(Blocks.Log, Spruce),
-            },
+            Storeys = [new Storey { Clear = 5, Posts = false }],
+            Roof = new RoofStyle { Form = RoofForm.Gable, Pitch = 1, Overhang = 1 },
         };
-        var world = House(width, depth, style);
+        var world = House(width, depth, style, LaidHouse.Paint(new LaidLogMaterial(Blocks.Log, Spruce), StampParts.Roof, StampParts.Verge));
 
         var axes = new HashSet<int>();
         for (var x = -1; x <= width; x++)
@@ -126,7 +120,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_wooden_door_seals_the_house()
     {
-        var world = House(11, 9, new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.SpruceDoor } });
+        var world = House(11, 9, new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.OakDoor } });
         await Assert.That(Leaks(world, 11, 9)).IsFalse();
     }
 
@@ -136,14 +130,14 @@ public sealed class HouseStamperTests
     public async Task A_wooden_door_is_a_pair_facing_in_and_hinged_at_its_outer_sides()
     {
         var world = new VoxelWorld();
-        var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.SpruceDoor, Width = 2, Height = 3 } };
+        var style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.OakDoor, Width = 2, Height = 3 } };
         LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 11, 9)), FloorY, style, doors: [new RoomDoor(Side.North, 4, 2)]);
 
         foreach (var x in new[] { 4, 5 })
         {
-            await Assert.That(world.GetBlock(x, FloorY + 1, 0).Id).IsEqualTo(193);
+            await Assert.That(world.GetBlock(x, FloorY + 1, 0).Id).IsEqualTo(OakDoorBlock);
             await Assert.That(world.GetBlock(x, FloorY + 1, 0).Data).IsEqualTo(BlockGeometry.DoorLower(Side.South));
-            await Assert.That(world.GetBlock(x, FloorY + 2, 0).Id).IsEqualTo(193);
+            await Assert.That(world.GetBlock(x, FloorY + 2, 0).Id).IsEqualTo(OakDoorBlock);
         }
         // Facing south into the house, the right hand is west: the west leaf hinges right, the east one left.
         await Assert.That(world.GetBlock(4, FloorY + 2, 0).Data).IsEqualTo(BlockGeometry.DoorUpper(hingeRight: true));
@@ -269,7 +263,7 @@ public sealed class HouseStamperTests
                 {
                     var id = world.GetBlock(x, y, z).Id;
                     if (id == Blocks.Air) continue;
-                    if (y <= FloorY + new HouseStyle().Wall.Extent) continue;      // walls and gable, not roof
+                    if (y <= FloorY + new HouseStyle().WallCourses) continue;      // walls and gable, not roof
                     await Assert.That(Blocks.Is(id, BlockTag.Full)).IsTrue();
                 }
     }
@@ -371,14 +365,11 @@ public sealed class HouseStamperTests
     }
 
     [Test]
-    public async Task A_bound_gable_faces_the_triangle_and_leaves_the_wall_below_it_alone()
+    public async Task A_painted_gable_faces_the_triangle_and_leaves_the_wall_below_it_alone()
     {
         // The classic look the wall's own stack cannot say: a timbered gable over a plain wall.
-        var world = House(13, 9, new HouseStyle
-        {
-            Wall = RoomPart.Of(new SolidMaterial(Blocks.QuartzBlock), 5),
-            Roof = new RoofStyle { Gable = new SolidMaterial(Blocks.Obsidian), Overhang = 0 },
-        });
+        var world = House(13, 9, new HouseStyle { Roof = new RoofStyle { Overhang = 0 } },
+            LaidHouse.Paint(new SolidMaterial(Blocks.QuartzBlock), StampParts.Wall), LaidHouse.Paint(new SolidMaterial(Blocks.Obsidian), StampParts.Gable));
 
         // The triangle above the wall top is the gable's material...
         await Assert.That(world.GetBlock(0, FloorY + 7, 4).Id).IsEqualTo(Blocks.Obsidian);
@@ -389,29 +380,12 @@ public sealed class HouseStamperTests
         await Assert.That(world.GetBlock(6, FloorY + 7, 0).Id).IsNotEqualTo(Blocks.Obsidian);
     }
 
-    [Test]
-    public async Task An_unbound_gable_is_the_walls_top_course_and_not_the_next_one_in_its_stack()
-    {
-        // A stack longer than the wall it fills: the gable takes what actually tops the wall, not the course
-        // the stack would have gone on to had the wall been taller. Naming the part changed nothing here — a
-        // style that never binds it builds exactly what it always did.
-        var stack = new RoomPart(new BandStack(
-            [new Band(new SolidMaterial(Blocks.Cobblestone)),
-             new Band(new SolidMaterial(Blocks.QuartzBlock)),
-             new Band(new SolidMaterial(Blocks.Obsidian))]), 2);
-        var world = House(13, 9, new HouseStyle
-        {
-            Wall = stack,
-            Post = null,
-            Roof = new RoofStyle { Overhang = 0 },
-        });
-
-        await Assert.That(world.GetBlock(0, FloorY + 2, 4).Id).IsEqualTo(Blocks.QuartzBlock);   // the wall's top
-        await Assert.That(world.GetBlock(0, FloorY + 4, 4).Id).IsEqualTo(Blocks.QuartzBlock);   // the gable
-        await Assert.That(world.GetBlock(0, FloorY + 4, 4).Id).IsNotEqualTo(Blocks.Obsidian);
-    }
-
     private const int Spruce = 1, DarkOak = 5;
+
+    private static readonly PaintRuleJson[] SpruceAndDarkOak =
+        [LaidHouse.Paint(new SolidMaterial(Blocks.Planks, Spruce), StampParts.Roof), LaidHouse.Paint(new SolidMaterial(Blocks.Planks, DarkOak), StampParts.Verge)];
+
+    private static readonly PaintRuleJson DarkOakVerge = LaidHouse.Paint(new SolidMaterial(Blocks.Planks, DarkOak), StampParts.Verge);
 
     // Every block of the rake — the roof's outer ring along the overhang at x = -1, which on a shed climbs
     // with the slope, so the cubes and the half courses between them all stand in this one column plane.
@@ -431,15 +405,7 @@ public sealed class HouseStamperTests
     public async Task A_stepped_roofs_verge_carries_its_own_slab()
     {
         // Spruce body stepping in a spruce slab, dark oak verge — the material pair the corpus board used.
-        var world = House(13, 9, new HouseStyle
-        {
-            Roof = new RoofStyle
-            {
-                Form = RoofForm.Shed, Slab = Blocks.WoodenSlab, SlabData = Spruce, RidgeCap = false,
-                Body = new SolidMaterial(Blocks.Planks, Spruce),
-                Verge = new SolidMaterial(Blocks.Planks, DarkOak),
-            },
-        });
+        var world = House(13, 9, new HouseStyle { Roof = new RoofStyle { Form = RoofForm.Shed, Laid = RoofLaid.Slabs } }, SpruceAndDarkOak);
 
         // The rake: the roof's outer ring along the overhang at x = -1, climbing with the shed. Every block
         // in it — cube and half course alike — is dark oak; before, the half courses were the body's spruce.
@@ -450,28 +416,6 @@ public sealed class HouseStamperTests
             await Assert.That(Blocks.CutFrom(id, data)).IsEqualTo("dark oak");
         await Assert.That(rake.Any(block => Blocks.Is(block.Id, BlockTag.Slab))).IsTrue()
             .Because("a stepped roof puts a half course in every rake column");
-    }
-
-    /// <summary>And a verge with no slab of its own keeps the body's, because no slab is cut from a log. The
-    /// alternative would be a gap in the rake, which is worse than a course of the wrong wood.</summary>
-    [Test]
-    public async Task A_verge_with_no_slab_of_its_own_keeps_the_bodys()
-    {
-        var world = House(13, 9, new HouseStyle
-        {
-            Roof = new RoofStyle
-            {
-                Form = RoofForm.Shed, Slab = Blocks.WoodenSlab, SlabData = Spruce, RidgeCap = false,
-                Body = new SolidMaterial(Blocks.Planks, Spruce),
-                Verge = new SolidMaterial(Blocks.Log, Spruce),          // a bare log: no slab is cut from one
-            },
-        });
-
-        var slabs = Rake(world).Where(block => Blocks.Is(block.Id, BlockTag.Slab)).ToList();
-
-        await Assert.That(slabs.Count).IsGreaterThan(0);
-        foreach (var (id, data) in slabs)
-            await Assert.That((id, data & 7)).IsEqualTo((Blocks.WoodenSlab, Spruce));
     }
 
     private const int DarkOakStairs = 164;
@@ -488,12 +432,7 @@ public sealed class HouseStamperTests
     /// z 4, with a dark oak verge.</summary>
     private static HouseStyle StairRoof() => new()
     {
-        Roof = new RoofStyle
-        {
-            Form = RoofForm.Gable, Stair = Blocks.OakStairs, RidgeCap = false,
-            Body = new SolidMaterial(Blocks.Planks, 0),
-            Verge = new SolidMaterial(Blocks.Planks, DarkOak),
-        },
+        Roof = new RoofStyle { Form = RoofForm.Gable, Laid = RoofLaid.Stairs },
         Doorway = new Doorway { Door = DoorMaterial.StainedGlass },        // closure is asked of a glazed door
     };
 
@@ -503,7 +442,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_stair_roof_climbs_in_stairs_toward_its_ridge()
     {
-        var world = House(13, 9, StairRoof());
+        var world = House(13, 9, StairRoof(), DarkOakVerge);
 
         for (var x = 1; x <= 11; x++)
         {
@@ -525,7 +464,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_stair_roofs_ridge_is_a_slab_on_one_block_and_two_stairs_on_two()
     {
-        var single = House(13, 9, StairRoof());
+        var single = House(13, 9, StairRoof(), DarkOakVerge);
         var ridge = Top(single, 6, 4);
         await Assert.That(ridge.Id).IsEqualTo(Blocks.WoodenSlab);
         await Assert.That(ridge.Data).IsEqualTo(0);
@@ -537,7 +476,7 @@ public sealed class HouseStamperTests
         await Assert.That(single.GetBlock(13, east.Y - 1, 4))
             .IsEqualTo((DarkOakStairs, Blocks.StairWest | Blocks.StairUpsideDown));
 
-        var paired = House(13, 10, StairRoof());
+        var paired = House(13, 10, StairRoof(), DarkOakVerge);
         await Assert.That(Top(paired, 6, 4)).IsEqualTo((Top(paired, 6, 4).Y, Blocks.OakStairs, Blocks.StairSouth));
         await Assert.That(Top(paired, 6, 5)).IsEqualTo((Top(paired, 6, 4).Y, Blocks.OakStairs, Blocks.StairNorth));
         await Assert.That(Leaks(paired, 13, 10)).IsFalse();
@@ -549,7 +488,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_stair_roofs_rake_has_an_upturned_stair_under_every_course_but_the_lowest()
     {
-        var world = House(13, 9, StairRoof());
+        var world = House(13, 9, StairRoof(), DarkOakVerge);
 
         for (var z = 0; z <= 3; z++)
         {
@@ -573,15 +512,7 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_slab_roofs_rake_is_one_block_deep()
     {
-        var world = House(13, 9, new HouseStyle
-        {
-            Roof = new RoofStyle
-            {
-                Form = RoofForm.Shed, Slab = Blocks.WoodenSlab, SlabData = Spruce, RidgeCap = false,
-                Body = new SolidMaterial(Blocks.Planks, Spruce),
-                Verge = new SolidMaterial(Blocks.Planks, DarkOak),
-            },
-        });
+        var world = House(13, 9, new HouseStyle { Roof = new RoofStyle { Form = RoofForm.Shed, Laid = RoofLaid.Slabs } }, SpruceAndDarkOak);
 
         var halves = Enumerable.Range(-1, 12)
             .Select(z => (Z: z, Top: Top(world, -1, z)))
@@ -596,18 +527,9 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_ridge_cap_lays_the_line_the_slopes_meet_on_in_the_verge()
     {
-        var capped = House(11, 9, new HouseStyle
-        {
-            Roof = new RoofStyle
-            {
-                RidgeCap = true,
-                Verge = new SolidMaterial(Blocks.Obsidian),
-            },
-        });
-        var plain = House(11, 9, new HouseStyle
-        {
-            Roof = new RoofStyle { Verge = new SolidMaterial(Blocks.Obsidian) },
-        });
+        var verge = LaidHouse.Paint(new SolidMaterial(Blocks.Obsidian), StampParts.Verge);
+        var capped = House(11, 9, new HouseStyle { Roof = new RoofStyle { RidgeCap = true } }, verge);
+        var plain = House(11, 9, new HouseStyle(), verge);
 
         var ridge = FloorY + new HouseStyle().TopCourseOver(11, 9);
         await Assert.That(capped.GetBlock(5, ridge, 4).Id).IsEqualTo(Blocks.Obsidian);
@@ -617,35 +539,16 @@ public sealed class HouseStamperTests
     [Test]
     public async Task A_floor_is_zoned_from_the_walls_inward()
     {
-        var world = House(13, 13, new HouseStyle
-        {
-            Foundation = new Foundation
-            {
-                Surface = new FloorSurface
-                {
-                    Border = new SolidMaterial(Blocks.Obsidian),
-                    Field = new SolidMaterial(Blocks.QuartzBlock),
-                    Inlay = new SolidMaterial(Blocks.GoldBlock),
-                    BorderWidth = 2,
-                    InlayInset = 4,
-                },
-            },
-        });
+        var world = House(13, 13, new HouseStyle { Storeys = [new Storey { Clear = 5, Border = 2, Inlay = 4 }] },
+            LaidHouse.Paint(new SolidMaterial(Blocks.QuartzBlock), StampParts.Floor),
+            LaidHouse.Paint(new SolidMaterial(Blocks.Obsidian), StampParts.Border),
+            LaidHouse.Paint(new SolidMaterial(Blocks.GoldBlock), StampParts.Inlay));
 
         // Ring 0 is the wall line and is the floor part's, not the surface's: the walls stand on it.
         await Assert.That(world.GetBlock(0, FloorY, 6).Id).IsNotEqualTo(Blocks.Obsidian);
         await Assert.That(world.GetBlock(2, FloorY, 6).Id).IsEqualTo(Blocks.Obsidian);      // ring 2 — border
         await Assert.That(world.GetBlock(3, FloorY, 6).Id).IsEqualTo(Blocks.QuartzBlock);   // ring 3 — field
         await Assert.That(world.GetBlock(6, FloorY, 6).Id).IsEqualTo(Blocks.GoldBlock);     // ring 6 — inlay
-    }
-
-    [Test]
-    public async Task A_style_with_no_floor_zones_leaves_the_floor_part_showing()
-    {
-        var world = House(11, 9);
-        var (id, _) = new HouseStyle().Foundation.Deck.Resolve(
-            new BucketContext(5, FloorY, 4, TerrainBucket.Fill, 0));
-        await Assert.That(world.GetBlock(5, FloorY, 4).Id).IsEqualTo(id);
     }
 
     [Test]
@@ -725,35 +628,27 @@ public sealed class HouseStamperTests
         await Assert.That(narrow.GetBlock(1, FloorY + 2, 0).Id).IsNotEqualTo(Blocks.Air);  // front wall still there
     }
 
-    /// <summary>A canopy that names its own material is laid in it throughout, which is what a porch roof of one
-    /// block on a house trimmed in another needs; one that names none wears the house roof's body, with the
-    /// verge along its ridge where the house roof is capped. Read over the deck's outer half and its eave,
-    /// above the posts, which no other part of the building reaches.</summary>
+    /// <summary>The canopy of a porch and its edge are parts of their own, which the paint of the roof never reaches.</summary>
     [Test]
-    public async Task A_porch_canopy_is_laid_in_its_own_material_where_it_names_one()
+    public async Task A_porch_canopy_is_painted_apart_from_the_roof()
     {
-        static HashSet<(int Id, int Data)> Canopy(TerrainMaterial? canopy)
+        static List<(int Id, int Data)> Canopy(params PaintRuleJson[] more)
         {
             var world = House(13, 11, new HouseStyle
             {
-                Roof = new RoofStyle
-                {
-                    Body = new SolidMaterial(Blocks.Planks, 1), Verge = new SolidMaterial(Blocks.Planks, 5), RidgeCap = true,
-                },
-                Porch = new PorchStyle { Depth = 2, Canopy = canopy },
-                Doorway = new Doorway { Door = DoorMaterial.Air },
-            });
-            var laid = new HashSet<(int Id, int Data)>();
-            for (var x = 0; x < 13; x++)
-                for (var z = -1; z <= 0; z++)
-                    for (var y = FloorY + 1; y < FloorY + 16; y++)
-                        if (world.GetBlock(x, y, z) is { Id: not (Blocks.Air or Blocks.Log or Blocks.OakFence) } block)
-                            laid.Add((block.Id, block.Data));
-            return laid;
+                Roof = new RoofStyle { RidgeCap = true },
+                Porch = new PorchStyle { Depth = 2 },
+            }, [.. SpruceAndDarkOak, .. more]);
+            return [.. from x in Enumerable.Range(0, 13)
+                       from z in new[] { -1, 0 }
+                       from y in Enumerable.Range(FloorY + 1, 15)
+                       let block = world.GetBlock(x, y, z)
+                       where block.Id is not (Blocks.Air or Blocks.Log or Blocks.OakFence)
+                       select ((int Id, int Data))block];
         }
 
-        await Assert.That(Canopy(new SolidMaterial(98)).ToList()).IsEquivalentTo([(98, 0)]);
-        await Assert.That(Canopy(canopy: null).ToList()).IsEquivalentTo([(Blocks.Planks, 1), (Blocks.Planks, 5)]);
+        await Assert.That(Canopy(LaidHouse.Paint(new SolidMaterial(98), StampParts.Canopy, StampParts.CanopyVerge)).Distinct()).IsEquivalentTo([(98, 0)]);
+        await Assert.That(Canopy().Distinct()).IsEquivalentTo([(Blocks.Planks, 0)]);
     }
 
     [Test]
@@ -766,7 +661,7 @@ public sealed class HouseStamperTests
         {
             var world = House(13, 11, new HouseStyle
             {
-                Wall = RoomPart.Of(new SolidMaterial(Blocks.Cobblestone), wallExtent),
+                Storeys = [new Storey { Clear = wallExtent }],
                 Porch = new PorchStyle { Depth = 2 },
                 Doorway = new Doorway { Door = DoorMaterial.Air },
             });
@@ -793,7 +688,7 @@ public sealed class HouseStamperTests
         {
             var world = House(13, 11, new HouseStyle
             {
-                Wall = RoomPart.Of(new SolidMaterial(Blocks.Cobblestone), extent),
+                Storeys = [new Storey { Clear = extent }],
                 Porch = new PorchStyle { Depth = 2 },
                 Doorway = new Doorway { Door = DoorMaterial.Air },
             });
@@ -810,7 +705,7 @@ public sealed class HouseStamperTests
         // and a hip over a square footprint comes to a point, which is the cap one wants.
         var style = new HouseStyle
         {
-            Wall = RoomPart.Of(new SolidMaterial(Blocks.Cobblestone), 24),
+            Storeys = [new Storey { Clear = 24 }],
             Roof = new RoofStyle { Form = RoofForm.Hip },
             Doorway = new Doorway { Door = DoorMaterial.StainedGlass },
         };
@@ -831,9 +726,8 @@ public sealed class HouseStamperTests
     {
         var world = House(13, 11, new HouseStyle
         {
-            Windows = WindowStyle.Glazed,
+            Storeys = [new Storey { Clear = 5, Windows = WindowStyle.Glazed, Border = 1 }],
             Porch = new PorchStyle { Depth = 2 },
-            Foundation = new Foundation { Surface = new FloorSurface { Border = new SolidMaterial(Blocks.Obsidian) } },
             Roof = new RoofStyle { Form = RoofForm.Gambrel },
             Doorway = new Doorway { Door = DoorMaterial.StainedGlass },
         });
@@ -888,7 +782,7 @@ public sealed class HouseStamperTests
         var style = new HouseStyle
         {
             Storeys = [new Storey { Clear = 3 }, new Storey { Clear = 3 }],
-            Beams = new BeamStyle { Block = Blocks.Log, Data = 0, Reach = 1 },
+            Beams = 1,
         };
         var world = House(7, 9, style);
         var seam = FloorY + 4;                                  // three clear plus the slab over them
@@ -924,7 +818,7 @@ public sealed class HouseStamperTests
         var style = new HouseStyle
         {
             Storeys = [new Storey { Clear = 3 }, new Storey { Clear = 3 }],
-            Beams = beamReach > 0 ? new BeamStyle { Block = Blocks.Log, Reach = beamReach } : new BeamStyle { Block = -1 },
+            Beams = beamReach,
             Porch = porch ? new PorchStyle { Depth = 2 } : null,
             Roof = new RoofStyle { Overhang = overhang },
         };
@@ -977,12 +871,11 @@ public sealed class HouseStamperTests
         // centred, where a wall takes as many as its run will hold.
         var style = new HouseStyle
         {
-            Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), 5),
             Roof = new RoofStyle
             {
                 Form = RoofForm.Gable,
                 Pitch = 2,
-                GableWindows = new WindowStyle { Form = WindowForm.Pane, Block = Blocks.GlassPane, Width = 2, Height = 2, Sill = 1 },
+                GableWindows = new WindowStyle { Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 1 },
             },
         };
         var world = House(11, 9, style);
@@ -1004,13 +897,11 @@ public sealed class HouseStamperTests
         // A gable narrows as it rises, so a window that technically lands on gable can still run hard into the
         // slope above it and leave the face as a hole with a rim. This face is five cells at its base and three
         // a course up: it carries one cell in the middle and not a two-by-two.
-        var wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), 5);
         var open = new WindowStyle { Form = WindowForm.Open, Width = 1, Height = 1, Sill = 2 };
         var wallTop = FloorY + 5;
 
         var small = House(7, 9, new HouseStyle
         {
-            Wall = wall,
             Roof = new RoofStyle
             {
                 Form = RoofForm.Gable,
@@ -1020,7 +911,6 @@ public sealed class HouseStamperTests
         });
         var large = House(7, 9, new HouseStyle
         {
-            Wall = wall,
             Roof = new RoofStyle
             {
                 Form = RoofForm.Gable,
@@ -1047,12 +937,11 @@ public sealed class HouseStamperTests
         // the wall below where the gable would have been.
         var style = new HouseStyle
         {
-            Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), 5),
             Roof = new RoofStyle
             {
                 Form = RoofForm.Hip,
                 Pitch = 1,
-                GableWindows = new WindowStyle { Form = WindowForm.Pane, Block = Blocks.GlassPane, Width = 2, Height = 2, Sill = 1 },
+                GableWindows = new WindowStyle { Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 1 },
             },
         };
         var world = House(11, 9, style);
@@ -1086,7 +975,6 @@ public sealed class HouseStamperTests
         // A door hard against the corner post reads as a hole knocked through the frame rather than a way in.
         var world = House(9, 7, new HouseStyle
         {
-            Post = new SolidMaterial(Blocks.Log),
             Doorway = new Doorway { Width = 2 },
         });
 
@@ -1138,7 +1026,7 @@ public sealed class HouseStamperTests
     [Arguments(11)]
     public async Task A_handed_in_door_clears_the_post_a_frame_knew_nothing_about(int width)
     {
-        var style = new HouseStyle { Post = new SolidMaterial(Blocks.Log), Doorway = new Doorway { Width = 2 } };
+        var style = new HouseStyle { Doorway = new Doorway { Width = 2 } };
         var world = new VoxelWorld();
         // Hard against the corner cell, which is where a frame that never heard of a post would put it.
         LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, 7)), FloorY, style, doors: [new RoomDoor(Side.North, 1, 2)]);
@@ -1158,7 +1046,7 @@ public sealed class HouseStamperTests
     public async Task A_postless_shell_keeps_the_same_margin_as_a_framed_one()
     {
         var world = new VoxelWorld();
-        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 9, 7)), FloorY, new HouseStyle { Post = null },
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 9, 7)), FloorY, new HouseStyle { Storeys = [new Storey { Clear = 5, Posts = false }] },
             doors: [new RoomDoor(Side.North, 1, 2)]);
 
         var open = Enumerable.Range(0, 9)
@@ -1182,7 +1070,7 @@ public sealed class HouseStamperTests
         var world = new VoxelWorld();
         // Centred on the wall, which is where a frame puts a door it has room for.
         var lo = (span - doorWidth) / 2;
-        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, span, 7)), FloorY, new HouseStyle { Post = null },
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, span, 7)), FloorY, new HouseStyle { Storeys = [new Storey { Clear = 5, Posts = false }] },
             doors: [new RoomDoor(Side.North, lo, doorWidth)]);
 
         var open = Enumerable.Range(0, span)
@@ -1263,11 +1151,7 @@ public sealed class HouseStamperTests
         // has no sill for this to be about.
         LaidHouse.Into(world, plan, FloorY, new HouseStyle
         {
-            Foundation = new Foundation
-            {
-                Plate = RoomPart.Of(new SolidMaterial(Blocks.Planks), 2),
-                Footing = new SolidMaterial(Blocks.Cobblestone),
-            },
+            Foundation = new Foundation { Depth = 2, Footing = true },
         });
 
         var sill = new HashSet<Column>();
@@ -1437,9 +1321,9 @@ public sealed class HouseStamperTests
         // and a face cannot be told from a slope that is made of the same thing.
         var style = new HouseStyle
         {
-            Roof = new RoofStyle { Form = RoofForm.Gable, Pitch = 1, Gable = new SolidMaterial(Blocks.EndStone) },
+            Roof = new RoofStyle { Form = RoofForm.Gable, Pitch = 1 },
         };
-        var world = Built(Tee(), style);
+        var world = Built(Tee(), style, LaidHouse.Paint(new SolidMaterial(Blocks.EndStone), StampParts.Gable));
         var wing = Tee().Wings[1];
 
         var open = 0;
@@ -1581,8 +1465,8 @@ public sealed class HouseStamperTests
     {
         var style = new HouseStyle();
         var plan = Junctions().Single(pair => pair.Item1 == name).Item2;
-        var world = Built(plan, style);
-        var verge = (SolidMaterial)style.Roof.Verge;
+        var verge = new SolidMaterial(Blocks.Planks, DarkOak);
+        var world = Built(plan, style, DarkOakVerge);
 
         var ridge = FloorY + style.WallCourses + 3;
         var found = new List<Column>();
@@ -1696,9 +1580,8 @@ public sealed class HouseStamperTests
         var style = TwoStorey(new RoofStyle { Form = RoofForm.Flat, Overhang = 0 });
         var plan = new BuildingPlan([new Wing(ColumnRect.FromLast(0, 0, 9, 9), new WingSpec(StoreysHigh: 2)),
                                      new Wing(ColumnRect.FromLast(10, 2, 15, 7), new WingSpec(StoreysHigh: 1))]);
-        var world = Built(plan, style);
-        var verge = (SolidMaterial)style.Roof.Verge;
-        var body = (SolidMaterial)style.Roof.Body;
+        var (body, verge) = (new SolidMaterial(Blocks.Planks, Spruce), new SolidMaterial(Blocks.Planks, DarkOak));
+        var world = Built(plan, style, SpruceAndDarkOak);
 
         var crown = FloorY - 1;
         for (var y = FloorY + 24; y >= FloorY; y--)
@@ -1721,11 +1604,10 @@ public sealed class HouseStamperTests
         var style = TwoStorey(new RoofStyle
         {
             Form = RoofForm.Gable, Pitch = 2, Overhang = 1,
-            Gable = new SolidMaterial(Blocks.HardenedClay, 0),
             GableWindows = new WindowStyle { Form = WindowForm.Pane, Sill = 1, Width = 1, Height = 1 },
         });
         var world = Built(LowWing(), style);
-        var pane = style.Roof.GableWindows.Block;
+        var pane = Blocks.GlassPane;
 
         var open = 0;
         for (var x = 3; x <= 9; x++)
@@ -1906,10 +1788,10 @@ public sealed class HouseStamperTests
         await Assert.That(untouched).IsGreaterThan(0);
     }
 
-    private static VoxelWorld Built(BuildingPlan plan, HouseStyle style)
+    private static VoxelWorld Built(BuildingPlan plan, HouseStyle style, params PaintRuleJson[] paint)
     {
         var world = new VoxelWorld();
-        LaidHouse.Into(world, plan, FloorY, style);
+        LaidHouse.Into(world, plan, FloorY, style, paint: paint);
         return world;
     }
 
@@ -2021,16 +1903,14 @@ public sealed class HouseStamperTests
         // one — so the eave reaches one course under the wall top and stays there however steep the roof gets.
         // The invariant is that those courses are roof and not wall: walls outranking roofs there showed a
         // stripe of wall under the overhang.
-        var wall = new SolidMaterial(Blocks.Planks);
-        var roof = new SolidMaterial(Blocks.Cobblestone);
         var style = new HouseStyle
         {
-            Wall = RoomPart.Of(wall, 5),
-            Post = null,
-            Roof = new RoofStyle { Pitch = pitch, Overhang = 1, Body = roof, Verge = roof },
+            Storeys = [new Storey { Clear = 5, Posts = false }],
+            Roof = new RoofStyle { Pitch = pitch, Overhang = 1 },
         };
         var world = new VoxelWorld();
-        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 12, 9)), FloorY, style);
+        LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 12, 9)), FloorY, style,
+            paint: [LaidHouse.Paint(new SolidMaterial(Blocks.Cobblestone), StampParts.Roof, StampParts.Verge)]);
 
         var wallTop = FloorY + style.WallCourses;
         for (var course = 0; course < overlap; course++)
@@ -2097,7 +1977,7 @@ public sealed class HouseStamperTests
                             [new AskedDoor(door.Turned(fold.ImageTurn(k)))], spawn: true, out _)! with { Reflected = fold.Reflects(k) };
                         var world = new VoxelWorld();
                         var carry = fold.Images(default).ElementAt(k);
-                        var house = StatedHouse.OfRoom(room, [], FloorY, named.Style, -1, carry);
+                        var house = StatedHouse.OfRoom(room, [], FloorY, named.Style, null, -1, carry);
                         Placer.Place(world, new WorldProvenance(), HouseRecipe.Build(house), house.PlacedBy(carry), new PieceId(PieceKinds.Spawn, "spawn", k));
                         return world;
                     }
@@ -2154,7 +2034,7 @@ public sealed class HouseStamperTests
     {
         Roof = new RoofStyle
         {
-            Stair = Blocks.SpruceStairs, Body = new SolidMaterial(Blocks.Planks, 1), Verge = new SolidMaterial(Blocks.Planks, 5),
+            Laid = RoofLaid.Stairs,
         },
     };
 
@@ -2162,7 +2042,7 @@ public sealed class HouseStamperTests
     private static Dictionary<Column, (int Y, int Id)> RoofTops(HouseStyle style)
     {
         var world = new VoxelWorld();
-        LaidHouse.Into(world, new BuildingPlan([new Wing(ColumnRect.FromSize(0, 0, 17, 8)), new Wing(ColumnRect.FromSize(5, 8, 7, 8))]), FloorY, style);
+        LaidHouse.Into(world, new BuildingPlan([new Wing(ColumnRect.FromSize(0, 0, 17, 8)), new Wing(ColumnRect.FromSize(5, 8, 7, 8))]), FloorY, style, paint: SpruceAndDarkOak);
         return ColumnRect.FromSize(0, 0, 17, 16).Grown(2).Cells()
             .Select(at => (at, Y: Enumerable.Range(0, 48).Select(up => FloorY + 47 - up).FirstOrDefault(y => world.GetBlock(at.X, y, at.Z).Id != Blocks.Air)))
             .Where(top => top.Y > 0).ToDictionary(top => top.at, top => (top.Y, world.GetBlock(top.at.X, top.Y, top.at.Z).Id));
@@ -2212,7 +2092,7 @@ public sealed class HouseStamperTests
             new Wing(ColumnRect.FromSize(0, 0, 17, hallDepth), new WingSpec(StoreysHigh: hallStoreys, Ridge: RidgeAxis.AlongX)),
             new Wing(ColumnRect.FromSize(5, hallDepth, wingWidth, 8), new WingSpec(Ridge: RidgeAxis.AlongZ, Projects: projects))]);
         world = new VoxelWorld();
-        LaidHouse.Into(world, plan, FloorY, style);
+        LaidHouse.Into(world, plan, FloorY, style, paint: SpruceAndDarkOak);
         return new HouseDesign(new StatedHouse(plan, FloorY, style));
     }
 

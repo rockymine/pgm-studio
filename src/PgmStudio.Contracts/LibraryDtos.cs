@@ -14,14 +14,9 @@ public sealed record StyleDto(long Id, string Name, string Kind, string Params, 
     : StyleSaveRequest(Name, Kind, Params);
 
 /// <summary>Create/update a style (POST /api/styles, PUT /api/styles/{id}).</summary>
-/// <param name="Name">What the library lists it under. It is the author's word, not a key — two styles may
-/// share one, and a theme binds a style by id.</param>
-/// <param name="Kind">Which material this is, from <see cref="MaterialKind"/>. It decides which fields
-/// <paramref name="Params"/> has to carry, and <c>GET /api/terrain/patterns</c> answers them per kind.</param>
-/// <param name="Params">The serialized <c>TerrainMaterial</c> the painter reads, as JSON text rather than an
-/// object: the material hierarchy is fourteen shapes deep and a wire type restating it would be a second
-/// copy free to disagree with the deserializer. A body the painter cannot read is refused as
-/// <c>HS1</c>.</param>
+/// <param name="Name">What the library lists it under.</param>
+/// <param name="Kind">Its material, whose fields <c>GET /api/terrain/patterns</c> answers.</param>
+/// <param name="Params">The serialized <c>TerrainMaterial</c>, as JSON text.</param>
 public record StyleSaveRequest(string Name, [property: WordSet(typeof(MaterialKind))] string Kind, string Params);
 
 /// <summary>One row of the biome library (<c>GET /api/biome-patterns</c>), with the patch of ground it
@@ -146,206 +141,44 @@ public sealed record MaterialPreviewDto(string Plan, string Section);
 public sealed record ThemePreviewDto(string Section, IReadOnlyDictionary<string, string> Buckets);
 
 
-// ── room styles ───────────────────────────────────────────────────────────────
-// A room style is composed the way a theme is — library styles bound to the parts of a thing — but a part takes
-// an ordered *stack* of them rather than one, because that is what a shell's floor, wall and roof are.
-
-/// <summary>One band of a room style's part: which <see cref="RoomParts"/> it belongs to, where it sits in
-/// that part's stack (0 = the band nearest the part's own base), what it is laid in — one block, or a library
-/// pattern — and how many courses it runs.</summary>
-/// <param name="Part">Which part of the shell the band belongs to.</param>
-/// <param name="Ordinal">Where it sits in that part's stack, 0 being the band nearest the part's own
-/// base. Counting up from the base is what pins a band: a stripe written at the fourth band stays at the
-/// fourth band when the wall grows.</param>
-/// <param name="StyleId">The pattern it is laid in, or <c>0</c> where a block is.</param>
-/// <param name="Block">The block it is laid in, or null where a pattern is. Exactly one of the two is stated.</param>
-/// <param name="Thickness">How many courses it runs.</param>
-public sealed record RoomBandDto(
-    [property: WordSet(typeof(RoomParts))] string Part, int Ordinal, long StyleId, SlotBlockDto? Block,
-    int Thickness);
-
-/// <summary>One row in the room-style library list (GET /api/room-styles), with the shell it stamps.</summary>
-/// <param name="Id">The row number every later route names it by.</param>
+/// <summary>One form of a house as the library lists it.</summary>
+/// <param name="Id">The row every later route names it by.</param>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Preview">The card picture, drawn through the same code the export runs, so a library is
-/// browsed by what its entries look like.</param>
-/// <param name="Style">The composed shell as the stamper's own JSON — the same document
-/// <c>GET /room-styles/{id}/json</c> answers, and the one a map snapshots when it binds this row. Carried in
-/// the list so a caller holding a snapshot can say which row it is by matching the document, which is the
-/// only way to say it: a binding records no row id.</param>
-public sealed record RoomStyleSummary(long Id, string Name, string Preview, string Style);
+/// <param name="Preview">The card picture: the form in oak.</param>
+/// <param name="Style">The form as a map states it, as text.</param>
+public sealed record HouseStyleSummary(long Id, string Name, string Preview, string Style);
 
-/// <summary>The windows a room style cuts through its walls (<see cref="WindowForms"/>). <paramref name="Block"/>
-/// is a block id rather than a bound style because the metadata is <b>geometry</b> here — which way a stair
-/// climbs, which half a slab fills — and a material resolves its own data from where the cell sits, which would
-/// turn every stair in a wall the same way. <paramref name="Data"/> carries only the block's variant (which
-/// wood, which dye); the stamper adds the geometry bits.</summary>
-/// <param name="HostBlock">The block a window may be cut <em>into</em>, or -1 to cut wherever one fits. On a
-/// banded wall a seat chosen by spacing lands half in one band and half in the next; naming the block the wall
-/// has to resolve to lets the panel decide instead.</param>
-/// <param name="Form">What the opening is filled with, or <c>none</c> for a blank wall.</param>
-/// <param name="Block">The block the opening is built from.</param>
-/// <param name="Data">That block's variant nibble — which wood, which dye. The geometry bits are the
-/// stamper's.</param>
-/// <param name="Sill">The course above the storey's own floor the opening starts at.</param>
-/// <param name="Width">How wide each opening is cut, in blocks.</param>
-/// <param name="Height">How tall each opening is cut.</param>
-/// <param name="Spacing">Clear blocks of wall between one opening and the next.</param>
-/// <param name="HostData">The variant nibble of that host block.</param>
-public sealed record RoomWindowDto(
-    [property: WordSet(typeof(WindowForms))] string Form,
-    int Block, int Data, int Sill, int Width, int Height, int Spacing,
-    int HostBlock = -1, int HostData = 0);
+/// <summary>A form of a house (GET /api/house-styles/{id}): the save request, its row and whether the seed folder states it.</summary>
+public sealed record HouseStyleDetail(long Id, string Name, JsonElement Style, string Footprint = HouseFootprints.Default, bool Seeded = false)
+    : HouseStyleSaveRequest(Name, Style, Footprint);
 
-/// <summary>The log ends that run out past the corners where two storeys meet — two per corner, one along each
-/// axis. <paramref name="Block"/> -1 is a building whose storeys meet without them.</summary>
-/// <param name="Block">The block the log ends are cut from, or -1 for a building whose storeys meet without
-/// them.</param>
-/// <param name="Data">That block's variant nibble — which wood.</param>
-/// <param name="Reach">How far each end runs out past the corner, in blocks.</param>
-public sealed record RoomBeamDto(int Block, int Data, int Reach);
-
-/// <summary>The beam over a doorway: stairs in the two corners of its top course, and what spans the middle of
-/// a wider one. <paramref name="Form"/> <c>none</c> leaves the opening a plain rectangle.</summary>
-/// <param name="Form">The beam's shape, or <c>none</c> to leave the opening a plain rectangle.</param>
-/// <param name="Block">The block the two corner stairs are cut from.</param>
-/// <param name="Fill">What spans the middle of a wider opening.</param>
-/// <param name="FillBlock">The block that middle is built from.</param>
-/// <param name="FillData">That block's variant nibble.</param>
-public sealed record RoomDoorHeadDto(
-    [property: WordSet(typeof(DoorHeadForms))] string Form, int Block,
-    [property: WordSet(typeof(DoorHeadFills))] string Fill, int FillBlock, int FillData);
-
-/// <summary>The porch a room style gives a strip of its footprint up for, or absent for a building whose walls
-/// stand on the whole of it. <paramref name="RailBlock"/> 0 leaves the deck open to step off anywhere.</summary>
-/// <param name="Depth">How deep a strip of footprint the walls give up. The room keeps at least three
-/// blocks whatever is asked for.</param>
-/// <param name="Inset">How far the deck stops short of each end of the wall it stands on. 0 runs it the
-/// full width.</param>
-/// <param name="Edge">Which wall it stands on. <c>front</c> follows the building's own front — the wall its
-/// doorway is cut through — rather than naming a fixed side.</param>
-/// <param name="Roof">The canopy's form.</param>
-/// <param name="RailBlock">The block the rail is built from, or 0 for a deck left open to step off
-/// anywhere.</param>
-public sealed record RoomPorchDto(int Depth, int Inset,
-    [property: WordSet(typeof(PorchEdges))] string Edge,
-    [property: WordSet(typeof(RoofForms))] string Roof, int RailBlock);
-
-// ── the parts a house is composed from ─────────────────────────────────────────────────────────
-// A roof, a storey and a porch are each their own library row for the reason a style is: the level exists so
-// a part can be authored once and reused, which a knob living on the house cannot be. Each carries the knobs
-// of its part and — where the part has materials of its own — that part's band stacks, in the same
-// RoomBandDto shape the house uses, so one editor draws all of them.
-
-/// <summary>One row in the roof library, with the roof it stamps.</summary>
-/// <param name="Id">The row number every later route names it by.</param>
+/// <summary>Create or replace a form of a house.</summary>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Preview">The card picture, drawn through the same code the export runs, so a library is
-/// browsed by what its entries look like.</param>
-public sealed record RoofStyleSummary(long Id, string Name, string Preview);
+/// <param name="Style">The form, as a map states it.</param>
+/// <param name="Footprint">The sample shell the library draws it on.</param>
+public record HouseStyleSaveRequest(string Name, JsonElement Style,
+    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default);
 
-/// <summary>A roof style: everything above the eave — the save request plus the row's id, which a room
-/// style binds it by. Its bands are the <c>roof</c>, <c>verge</c> and <c>gable</c> parts.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
-public sealed record RoofStyleDetail(
-    long Id, string Name, string Form,
-    int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1,
-    bool Seeded = false)
-    : RoofStyleSaveRequest(
-        Name, Form, Pitch, Overhang, RoofHole, RidgeCap, Bands, RoofSlab, RoofSlabData, RoofStair);
-
-/// <summary>Create or replace a roof style. <paramref name="RoofSlab"/> is the block a half-course rise steps
-/// on every odd course, or -1 for a roof laid in whole blocks — the roof's own, since a roof style owns
-/// everything above the eave, and the number the slab/pitch pairing is checked against.</summary>
+/// <summary>One paint of a house as the library lists it.</summary>
+/// <param name="Id">The row every later route names it by.</param>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Form">The roof's shape, from <see cref="RoofForms"/>. A <c>shed</c> falls toward the
-/// building's front, which is the wall its doorway is cut through.</param>
-/// <param name="Pitch">Bands of rise per block travelled inward. 1 is 45°; on a slab roof the same 1 is
-/// half as steep, because each course rises half a block.</param>
-/// <param name="Overhang">How far the roof reaches past the walls, in blocks. 0 ends it flush and leaves the
-/// wall to carry the weather; 1 is an eave.</param>
-/// <param name="RoofHole">Whether a flat roof carries a centred hole — the light a windowless room otherwise
-/// has none of. A gable has its own volume and never takes one.</param>
-/// <param name="RidgeCap">Whether the line the slopes meet on is laid in the <c>verge</c> band rather than
-/// the roof's own material. A flat lid has no ridge to cap.</param>
-/// <param name="Bands">The material stacks for the parts a roof owns — <c>roof</c>, <c>verge</c> and
-/// <c>gable</c>. A part with no bands keeps the built-in finish.</param>
-/// <param name="RoofSlab">The block a half-course rise steps on every odd course, or -1 for a roof laid in
-/// whole blocks. It is the number the slab/pitch pairing is checked against.</param>
-/// <param name="RoofSlabData">That slab's variant nibble — which wood, which stone. Which half of the cube it
-/// fills is the stamper's and is not stated here.</param>
-/// <param name="RoofStair">The stair a roof laid in whole courses steps in, climbing toward its ridge and hung
-/// upside down under its rake, or -1 for a roof laid in cubes. Never with <paramref name="RoofSlab"/>.</param>
-public record RoofStyleSaveRequest(
-    string Name, [property: WordSet(typeof(RoofForms))] string Form,
-    int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1);
+/// <param name="Preview">Its card, on the form of its name or a sample.</param>
+/// <param name="Paint">The rules as a map states them, as text.</param>
+public sealed record HousePaintSummary(long Id, string Name, string Preview, string Paint);
 
-/// <summary>One row in the storey library, with the room it stamps. <paramref name="Clear"/> rides along
-/// because a house binding a stack of these has to say how tall the stack comes out, and asking the server
-/// per keystroke for a number it already sent would be a round trip for an integer.</summary>
-/// <param name="Id">The row number every later route names it by.</param>
+/// <summary>A paint of a house (GET /api/house-paints/{id}): the save request, its row, what each rule paints in words, and whether the seed folder states it.</summary>
+public sealed record HousePaintDetail(long Id, string Name, JsonElement Paint, IReadOnlyList<string> Paints, bool Seeded = false)
+    : HousePaintSaveRequest(Name, Paint);
+
+/// <summary>Create or replace a paint of a house.</summary>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Clear">The air a player stands in, carried on the row because a house binding a stack of
-/// these has to say how tall the stack comes out.</param>
-/// <param name="Preview">The card picture of the room it stamps.</param>
-public sealed record StoreyStyleSummary(long Id, string Name, int Clear, string Preview);
+/// <param name="Paint">Paint rules on its parts; <c>height</c> counts from its floor.</param>
+public record HousePaintSaveRequest(string Name, JsonElement Paint);
 
-/// <summary>A storey style: one room, as the save request plus the row's id, which a room style's storey
-/// stack names it by. The bands are the <c>wall</c>, <c>post</c> and the three floor zones.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
-public sealed record StoreyStyleDetail(
-    long Id, string Name, int Clear, int BorderWidth, int InlayInset, RoomWindowDto Windows,
-    IReadOnlyList<RoomBandDto> Bands, bool Seeded = false)
-    : StoreyStyleSaveRequest(Name, Clear, BorderWidth, InlayInset, Windows, Bands);
-
-/// <summary>Create or replace a storey style.</summary>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="Clear">The air a player stands in, in blocks. Never under three — a room has to be stood up
-/// in.</param>
-/// <param name="BorderWidth">How many blocks in from the walls the floor's border ring runs.</param>
-/// <param name="InlayInset">How far in from the walls the floor's centred plate starts.</param>
-/// <param name="Windows">The openings cut through this storey's wall, or <c>none</c> for a blank one.</param>
-/// <param name="Bands">The material stacks for the parts a storey owns — <c>wall</c>, <c>post</c> and the
-/// three floor zones. A part with no bands keeps the built-in finish.</param>
-public record StoreyStyleSaveRequest(
-    string Name, int Clear, int BorderWidth, int InlayInset, RoomWindowDto Windows,
-    IReadOnlyList<RoomBandDto> Bands);
-
-/// <summary>One row in the porch library, with the porch it stamps.</summary>
-/// <param name="Id">The row number every later route names it by.</param>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="Preview">The card picture, drawn through the same code the export runs, so a library is
-/// browsed by what its entries look like.</param>
-public sealed record PorchStyleSummary(long Id, string Name, string Preview);
-
-/// <summary>A porch style: the strip of footprint the walls give up and what stands on it, as the save
-/// request plus the row's id, which a room style binds it by. No bands — a porch's deck is the house's
-/// floor and its canopy the roof's material, so what is left to it is its shape.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
-public sealed record PorchStyleDetail(
-    long Id, string Name, int Depth, int Inset, string Edge, string Roof, int RailBlock, bool Seeded = false)
-    : PorchStyleSaveRequest(Name, Depth, Inset, Edge, Roof, RailBlock);
-
-/// <summary>Create or replace a porch style.</summary>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="Depth">How deep a strip of footprint the walls give up for it. The room keeps at least three
-/// blocks whatever is asked for.</param>
-/// <param name="Inset">How far the deck stops short of each end of the wall it stands on. 0 runs it the full
-/// width.</param>
-/// <param name="Edge">Which wall it stands on, from <see cref="PorchEdges"/>. <c>front</c> follows the
-/// building's own front — the wall its doorway is cut through — rather than naming a fixed side.</param>
-/// <param name="Roof">The canopy's form, from <see cref="RoofForms"/>.</param>
-/// <param name="RailBlock">The block the rail is built from, or 0 for a deck left open to step off
-/// anywhere.</param>
-public record PorchStyleSaveRequest(
-    string Name, int Depth, int Inset,
-    [property: WordSet(typeof(PorchEdges))] string Edge,
-    [property: WordSet(typeof(RoofForms))] string Roof, int RailBlock);
+/// <summary>A house to draw without saving it (POST /api/house-styles/preview).</summary>
+/// <param name="Style">Its form, or null for a sample house.</param>
+/// <param name="Paint">Its paint, or null for oak.</param>
+public sealed record HousePreviewRequest(JsonElement? Style = null, JsonElement? Paint = null);
 
 /// <summary>A tree recipe as the library lists it.</summary>
 /// <param name="Id">The row a placement names once the recipe is pulled into a map's registry.</param>
@@ -429,101 +262,6 @@ public record BoulderStyleSaveRequest(
     [property: WordSet(typeof(BoulderForms))] string Form,
     double Size, string Rock, double Width = 1, double Height = 1, StatedRough? Rough = null);
 
-/// <summary>One storey of a house: which storey style fills it, and the clear it takes <em>here</em> —
-/// 0 for the storey style's own. The position in the list is the position in the building, ground first, so
-/// there is no ordinal on the wire: reordering the list is reordering the house.</summary>
-/// <param name="StoreyStyleId">The storey style filling this level.</param>
-/// <param name="Clear">The air it takes <em>here</em>, or 0 for the storey style's own.</param>
-public sealed record RoomStoreyDto(long StoreyStyleId, int Clear);
-
-/// <summary>A full room style (GET /api/room-styles/{id}): the save request plus the row's id, since an
-/// answer that restated the same twenty-five fields would be one shape twice and the two would drift. A part
-/// with no bands keeps the built-in finish, the way an unbound theme bucket does. The id is the row
-/// number a sketch binds it by.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
-public sealed record RoomStyleDetail(
-    long Id, string Name,
-    int FloorDepth, int WallHeight,
-    string RoofForm, int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    int BorderWidth, int InlayInset,
-    int StoreyCount, int StoreyClear,
-    RoomWindowDto Windows, RoomPorchDto? Porch,
-    string Door, int DoorHeight,
-    long? RoofStyleId, long? PorchStyleId, IReadOnlyList<RoomStoreyDto> Storeys,
-    IReadOnlyList<RoomBandDto> Bands,
-    RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
-    RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1, string Front = PorchEdges.Front,
-    string Footprint = HouseFootprints.Default, bool Seeded = false,
-    JsonElement? Paint = null, IReadOnlyList<string>? Paints = null)
-    : RoomStyleSaveRequest(
-        Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
-        StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
-        Footprint, Paint)
-{
-    /// <summary>The style as the request that would store it unchanged — every field, including the ones an
-    /// editor draws no control for. An editor loading a row into a draft takes this rather than restating the
-    /// field list, because a restated list is one a later field is added outside of, and what is left out of
-    /// the draft is written away on the next save.</summary>
-    public RoomStyleSaveRequest AsSaveRequest() => new(
-        Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
-        StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
-        Footprint, Paint);
-}
-
-/// <summary>A whole house style, as posted to create or replace one.</summary>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="FloorDepth">How many courses the floor plate runs down.</param>
-/// <param name="WallHeight">Courses of wall from floor to eave, for one storey.</param>
-/// <param name="RoofForm">The roof's shape, where no <paramref name="RoofStyleId"/> is bound.</param>
-/// <param name="Pitch">Bands of rise per block inward; 1 is 45 degrees.</param>
-/// <param name="Overhang">Blocks the roof reaches past the walls; 0 is flush.</param>
-/// <param name="RoofHole">Whether a flat roof has a centred hole for light.</param>
-/// <param name="RidgeCap">Whether the ridge is laid in the <c>verge</c> band.</param>
-/// <param name="BorderWidth">Blocks the floor's border ring runs in from the walls.</param>
-/// <param name="InlayInset">Blocks from the walls to the floor's centred plate.</param>
-/// <param name="StoreyCount">Floors stacked inside; a stated <paramref name="Storeys"/> list sets this.</param>
-/// <param name="StoreyClear">Air per storey, at least 3; 0 spends the wall height.</param>
-/// <param name="Windows">The openings cut through the walls, or <c>none</c>.</param>
-/// <param name="Porch">The porch, or null; <paramref name="PorchStyleId"/> supersedes it.</param>
-/// <param name="Door">A door slug from <c>GET /api/room-styles/doors</c>.</param>
-/// <param name="DoorHeight">Courses the opening is cut, the door head included.</param>
-/// <param name="RoofStyleId">A library roof worn over the flat roof knobs, or null.</param>
-/// <param name="PorchStyleId">A library porch worn over <paramref name="Porch"/>, or null.</param>
-/// <param name="Storeys">Storey styles, ground first; empty is one storey.</param>
-/// <param name="Bands">Material stacks by part; a part without bands keeps its default.</param>
-/// <param name="Beams">Log ends past the corners where two storeys meet, or null.</param>
-/// <param name="RoofSlab">The slab a half-course rise steps, or -1 for whole blocks.</param>
-/// <param name="RoofSlabData">That slab's variant.</param>
-/// <param name="GableWindows">The openings in the gable ends, or null for none.</param>
-/// <param name="DoorHead">What the door's top course is cut as, or null for square.</param>
-/// <param name="DoorWidth">Blocks the doorway is wide, or null for the default.</param>
-/// <param name="RoofStair">The stair a whole-course roof steps in, or -1 for cubes.</param>
-/// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>.</param>
-/// <param name="Footprint">The sample shell the library draws the house on.</param>
-/// <param name="Paint">Paint rules on the house; <c>height</c> counts from its floor.</param>
-public record RoomStyleSaveRequest(
-    string Name,
-    int FloorDepth, int WallHeight,
-    [property: WordSet(typeof(RoofForms))] string RoofForm, int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    int BorderWidth, int InlayInset,
-    int StoreyCount, int StoreyClear,
-    RoomWindowDto Windows, RoomPorchDto? Porch,
-    string Door, int DoorHeight,
-    long? RoofStyleId, long? PorchStyleId, IReadOnlyList<RoomStoreyDto> Storeys,
-    IReadOnlyList<RoomBandDto> Bands,
-    // Trailing and defaulted so every existing construction site keeps compiling and keeps meaning "this
-    // building has none" — which is what every stored style already was.
-    RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
-    RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1,
-    [property: WordSet(typeof(PorchEdges))] string Front = PorchEdges.Front,
-    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default,
-    JsonElement? Paint = null);
-
 /// <summary>A draft building, tree or boulder as an editor turns it in 3-D.</summary>
 /// <param name="Columns">The stamped blocks, column by column.</param>
 public sealed record TurnablePreviewDto(WorldColumnsDto Columns);
@@ -559,8 +297,7 @@ public sealed record MaterialKindDto(
     [property: WordSet(typeof(MaterialKind))] string Kind, string Name, string Summary,
     IReadOnlyList<string> Reads, IReadOnlyList<MaterialFieldDto> Fields);
 
-/// <summary>A room style as the stamper's own JSON — the form the export consumes and the form a map
-/// snapshots when it binds one.</summary>
+/// <summary>A tree or boulder style as the JSON a map states it in.</summary>
 /// <param name="StyleJson">The stamper's own JSON for the style, as text.</param>
 public sealed record StyleJsonDto(string StyleJson);
 
@@ -569,11 +306,10 @@ public sealed record StyleJsonDto(string StyleJson);
 /// <param name="Card">The SVG a browse row and the editor's stage both draw.</param>
 public sealed record StyleCardDto(string Card);
 
-/// <summary>One library on its front page (<c>GET /api/library</c>): what it holds and what it looks like, without
-/// its rows.</summary>
-/// <param name="List">The route its list answers at, <c>roof-styles</c> for <c>GET /api/roof-styles</c>.</param>
+/// <summary>One library on its front page (<c>GET /api/library</c>), without its rows.</summary>
+/// <param name="List">The route its list answers at, as <c>tree-styles</c>.</param>
 /// <param name="Count">How many rows it holds.</param>
-/// <param name="Newest">The cards of its newest rows, up to three, as its list carries them.</param>
+/// <param name="Newest">The cards of its newest rows, up to three.</param>
 public sealed record LibraryCount(string List, int Count, IReadOnlyList<string> Newest);
 
 /// <summary>A terrain theme as the painter's own JSON.</summary>

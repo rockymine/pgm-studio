@@ -47,7 +47,7 @@ public sealed partial class Homes : IDebtFamily
         new("Api", ["*"], null),
         new("Import", ["Data", "Pgm", "Contracts", "Migrations", "Export", "Build", "Geom", "Vocabulary"], null),
         new("Data", ["Contracts", "Build", "Render", "Analysis", "Intent", "Geom", "Minecraft", "Vocabulary"], null),
-        new("Migrations", ["Build", "Intent", "Geom", "Vocabulary", "World"], null),
+        new("Migrations", ["Build", "Intent", "Geom", "Minecraft", "Vocabulary", "World"], null),
     ];
 
     /// <inheritdoc/>

@@ -132,7 +132,7 @@ public sealed record BoulderStyle : PropStyle
         ]);
 }
 
-/// <summary>A building's shell, as a registry entry.</summary>
+/// <summary>The form of a building, as a registry entry.</summary>
 public sealed record HouseStyleRef : PropStyle
 {
     public HouseStyle Shell { get; init; } = new();

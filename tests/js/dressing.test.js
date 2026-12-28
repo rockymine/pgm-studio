@@ -689,6 +689,17 @@ test("a pulled recipe is stated once however many placements name it", () => {
   assert.deepEqual(stored.props.map(p => p.style), ["oak-10", "oak-10"]);
 });
 
+test("a house names a form and a paint, and a paint no house names is dropped", () => {
+  const doc = new DressingDoc();
+  const rules = [{ id: "wall", material: { kind: "solid", id: 45 }, masks: [{ kind: "blocks", parts: ["wall"] }] }];
+  assert.equal(doc.pullPaint("brick", rules), "brick");
+  assert.equal(doc.pullPaint("other", structuredClone(rules)), "brick");
+  assert.equal(doc.pullPaint("brick", []), "brick-2");
+  assert.deepEqual(doc.styles, {});
+  doc.prune();
+  assert.deepEqual(doc.paints, {});
+});
+
 test("pulling the same recipe again is the entry already held", () => {
   const doc = new DressingDoc();
   const oak = { kind: "tree", species: "oak", height: 10 };

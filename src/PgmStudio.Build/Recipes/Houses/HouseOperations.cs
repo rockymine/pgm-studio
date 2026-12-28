@@ -11,12 +11,12 @@ namespace PgmStudio.Build.Recipes.Houses;
 /// <summary>Notes and paints buildings.</summary>
 public static class HouseOperations
 {
-    /// <summary>Counts a building and its copies, and paints a house with its style's rules.</summary>
+    /// <summary>Counts a building and its copies, and lays the paint of a house.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
         if (copies[0].Settings is not HouseProp house)
         {
-            PaintByStyle(site, ready);
+            PaintOwn(site, ready);
             return;
         }
         var placed = site.Placed;
@@ -26,14 +26,14 @@ public static class HouseOperations
             placed.Raise(piece, listed: false);
         }
         placed.Count(PieceKinds.House, copies.Count);
-        PaintByStyle(site, ready);
+        PaintOwn(site, ready);
     }
 
-    private static void PaintByStyle(BuildSite site, IReadOnlyList<ReadyPiece> ready)
+    private static void PaintOwn(BuildSite site, IReadOnlyList<ReadyPiece> ready)
     {
         foreach (var built in ready)
             if (built.Settings is HouseSettings { House: { } stated })
-                PiecePaint.Restate(site, built.Piece.Id, PiecePaint.LayStyle(site.World, site.Log, site.Around, built.Piece, stated));
+                PiecePaint.Restate(site, built.Piece.Id, PiecePaint.LayOwn(site.World, site.Log, site.Around, built.Piece, stated));
     }
 
     private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>

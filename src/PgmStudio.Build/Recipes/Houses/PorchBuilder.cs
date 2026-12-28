@@ -16,23 +16,21 @@ public static class PorchBuilder
         if (house.Deck is not { } deck || house.Style.Porch is not { } porch) return;
         var canopy = Canopy(house, deck, porch);
         foreach (var at in canopy.Plan.Cells().Where(at => !house.Body.Cells.Contains(at)))
-            RoofBuilder.Lay(house, blocks, house.Roof.CanopyColumn(canopy, at, porch.Canopy), deck);
+            RoofBuilder.Lay(house, blocks, house.Roof.CanopyColumn(canopy, at));
 
-        var ground = house.Storeys[0];
-        var post = ground.Post ?? ground.Wall.At(ground.Wall.Extent - 1).Material;
         var posts = Posts(house, deck).ToHashSet();
         foreach (var at in posts)
-            for (var y = house.FloorY + 1; y < canopy.At(at).Underside; y++) blocks.Put(StampParts.PorchPost, at, y, post, deck);
+            for (var y = house.FloorY + 1; y < canopy.At(at).Underside; y++) blocks.Set(StampParts.PorchPost, at, y, HouseOak.Post);
 
-        if (porch.RailBlock <= 0) return;
+        if (!porch.Rail) return;
         foreach (var at in Rail(house, deck).Where(at => !posts.Contains(at)))
-            blocks.SetOak(StampParts.Rail, at, house.FloorY + 1, new BlockState(porch.RailBlock));
+            blocks.Set(StampParts.Rail, at, house.FloorY + 1, HouseOak.Fence);
     }
 
     private static RoofField Canopy(HouseDesign house, BuildingPlan deck, PorchStyle porch)
     {
         var roof = house.Style.Roof;
-        var seated = new RoofField(porch.Roof, deck.Bounds, roof.Overhang, 0, roof.Pitch, house.Front, porch.ClimbsInHalves(roof),
+        var seated = new RoofField(porch.Roof, deck.Bounds, roof.Overhang, 0, roof.Pitch, house.Front, roof.InHalves,
             deck.Wings[0].RidgeAlongX);
         return seated.Raised(house.FloorY + house.DoorHeight + 2 - seated.Trough);
     }

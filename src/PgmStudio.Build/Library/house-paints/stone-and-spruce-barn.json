@@ -1,0 +1,185 @@
+[
+ {
+  "id": "foundation",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "foundation",
+     "floor"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": 0
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 4,
+   "data": 0
+  }
+ },
+ {
+  "id": "wall",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "banded",
+   "stack": {
+    "bands": [
+     {
+      "material": {
+       "kind": "solid",
+       "id": 4,
+       "data": 0
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "noise",
+       "seed": 20903,
+       "scale": 2,
+       "octaves": 1,
+       "stops": [
+        {
+         "kind": "solid",
+         "id": 1,
+         "data": 0
+        },
+        {
+         "kind": "solid",
+         "id": 1,
+         "data": 5
+        }
+       ],
+       "rise": 2
+      },
+      "thickness": 3
+     },
+     {
+      "material": {
+       "kind": "laidLog",
+       "id": 17,
+       "data": 1
+      },
+      "thickness": 1
+     },
+     {
+      "material": {
+       "kind": "solid",
+       "id": 5,
+       "data": 1
+      },
+      "thickness": 2
+     },
+     {
+      "material": {
+       "kind": "laidLog",
+       "id": 17,
+       "data": 1
+      },
+      "thickness": 1
+     }
+    ],
+    "ending": "hold"
+   },
+   "axis": "height",
+   "from": 1
+  }
+ },
+ {
+  "id": "post",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "post",
+     "beam"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 17,
+   "data": 1
+  }
+ },
+ {
+  "id": "roof",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 0
+  }
+ },
+ {
+  "id": "verge",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge"
+    ]
+   },
+   {
+    "kind": "blocks",
+    "groups": [
+     "slabs"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 98,
+   "data": 0
+  }
+ },
+ {
+  "id": "verge-2",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "laidLog",
+   "id": 17,
+   "data": 1
+  }
+ },
+ {
+  "id": "gable",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "gable"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ }
+]

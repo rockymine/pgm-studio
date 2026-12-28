@@ -897,164 +897,6 @@ public sealed class ThemeBucketRow
     [Column("soil")] public string? Soil { get; set; }
 }
 
-/// <summary>A room shell's finish (see M0012): the per-part extents plus the knobs that are not materials —
-/// the eave, the roof hole, and the door. The materials live in <see cref="RoomStyleBandRow"/>, because a
-/// shell's part is a stack of them rather than one.</summary>
-[Table("room_style")]
-public sealed class RoomStyleRow : ILibraryRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("name"), NotNull] public string Name { get; set; } = "";
-    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
-    [Column("seed_key")] public string? SeedKey { get; set; }
-    /// <summary>The account that made the row, which alone may change it besides an admin; null for a seeded row
-    /// and for a row stored before rows recorded their maker.</summary>
-    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
-    [Column("floor_depth")] public int FloorDepth { get; set; } = 1;
-    [Column("wall_height")] public int WallHeight { get; set; } = 7;
-    [Column("roof_form"), NotNull] public string RoofForm { get; set; } = "flat";
-    [Column("pitch")] public int Pitch { get; set; } = 1;
-    [Column("overhang")] public int Overhang { get; set; }
-    [Column("roof_hole")] public bool RoofHole { get; set; } = true;
-    [Column("ridge_cap")] public bool RidgeCap { get; set; }
-
-    // The storeys stacked inside (M0017). One is the building every row was before there were storeys;
-    // storey_clear 0 defers to wall_height, so a single-storey row is untouched by either column.
-    [Column("storey_count")] public int StoreyCount { get; set; } = 1;
-    [Column("storey_clear")] public int StoreyClear { get; set; }
-    [Column("door"), NotNull] public string Door { get; set; } = "stained-glass-pane";
-    [Column("door_width")] public int? DoorWidth { get; set; }   // null: the default the doorway takes (M0095)
-    [Column("door_height")] public int DoorHeight { get; set; } = 3;
-
-    // The floor's top course in plan (M0016): how wide the ring hugging the walls is and how far in the
-    // centred plate starts. Their materials are bands bound to the border/field/inlay parts, so only the
-    // two distances are columns.
-    [Column("border_width")] public int BorderWidth { get; set; } = 1;
-    [Column("inlay_inset")] public int InlayInset { get; set; } = 2;
-
-    // The windows (M0016). The block is an id rather than a bound style because its metadata is geometry.
-    [Column("window_form"), NotNull] public string WindowForm { get; set; } = "none";
-    [Column("window_block")] public int WindowBlock { get; set; } = 102;
-    [Column("window_data")] public int WindowData { get; set; }
-    [Column("window_sill")] public int WindowSill { get; set; } = 2;
-    [Column("window_width")] public int WindowWidth { get; set; } = 2;
-    [Column("window_height")] public int WindowHeight { get; set; } = 2;
-    [Column("window_spacing")] public int WindowSpacing { get; set; } = 3;
-
-    // The porch (M0016). Depth 0 is no porch at all, which is why it needs no flag of its own.
-    [Column("porch_depth")] public int PorchDepth { get; set; }
-    [Column("porch_inset")] public int PorchInset { get; set; }
-    [Column("front"), NotNull] public string Front { get; set; } = "front";   // the wall the door faces; front = the building's own
-    [Column("footprint"), NotNull] public string Footprint { get; set; } = "8x8";   // the shell its card is drawn on (M0096)
-    [Column("porch_edge"), NotNull] public string PorchEdge { get; set; } = "front";
-    [Column("porch_roof"), NotNull] public string PorchRoof { get; set; } = "gable";
-    [Column("porch_rail_block")] public int PorchRailBlock { get; set; } = 85;
-
-    // The part styles this house is composed from (M0018). Each is optional and each, when bound, takes over
-    // from the columns above that describe the same part — so an unbound house is exactly the building its own
-    // columns always described, and no row had to be migrated to gain the level.
-    [Column("beam_block")] public int BeamBlock { get; set; } = -1;
-    [Column("beam_data")] public int BeamData { get; set; }
-    [Column("beam_reach")] public int BeamReach { get; set; } = 1;
-    [Column("roof_slab")] public int RoofSlab { get; set; } = -1;
-    [Column("roof_slab_data")] public int RoofSlabData { get; set; }
-    [Column("roof_stair")] public int RoofStair { get; set; } = -1;
-    [Column("gable_window_form"), NotNull] public string GableWindowForm { get; set; } = "none";
-    [Column("gable_window_block")] public int GableWindowBlock { get; set; } = 102;
-    [Column("gable_window_data")] public int GableWindowData { get; set; }
-    [Column("gable_window_sill")] public int GableWindowSill { get; set; } = 1;
-    [Column("gable_window_width")] public int GableWindowWidth { get; set; } = 1;
-    [Column("gable_window_height")] public int GableWindowHeight { get; set; } = 1;
-    [Column("door_head_form"), NotNull] public string DoorHeadForm { get; set; } = "none";
-    [Column("door_head_block")] public int DoorHeadBlock { get; set; } = 53;
-    [Column("door_head_fill"), NotNull] public string DoorHeadFill { get; set; } = "upperSlab";
-    [Column("door_head_fill_block")] public int DoorHeadFillBlock { get; set; } = 126;
-    [Column("door_head_fill_data")] public int DoorHeadFillData { get; set; }
-    [Column("window_host_block")] public int WindowHostBlock { get; set; } = -1;
-    [Column("window_host_data")] public int WindowHostData { get; set; }
-    [Column("roof_style_id")] public long? RoofStyleId { get; set; }
-    [Column("porch_style_id")] public long? PorchStyleId { get; set; }
-    /// <summary>The house's own paint rules as a JSON list, or null.</summary>
-    [Column("paint")] public string? Paint { get; set; }
-
-    [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
-/// <summary>Everything above the eave (M0018): which form the roof takes, how steeply it climbs, how far it
-/// oversails and whether it carries a hole or a capped ridge. Its materials — the roof body, the verge and
-/// the gable face — are bands in <see cref="RoofStyleBandRow"/>.</summary>
-[Table("roof_style")]
-public sealed class RoofStyleRow : ILibraryRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("name"), NotNull] public string Name { get; set; } = "";
-    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
-    [Column("seed_key")] public string? SeedKey { get; set; }
-    /// <summary>The account that made the row, which alone may change it besides an admin; null for a seeded row
-    /// and for a row stored before rows recorded their maker.</summary>
-    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
-    [Column("form"), NotNull] public string Form { get; set; } = "gable";
-    [Column("roof_slab")] public int RoofSlab { get; set; } = -1;
-    [Column("roof_slab_data")] public int RoofSlabData { get; set; }
-    [Column("roof_stair")] public int RoofStair { get; set; } = -1;
-    [Column("pitch")] public int Pitch { get; set; } = 1;
-    [Column("overhang")] public int Overhang { get; set; } = 1;
-    [Column("roof_hole")] public bool RoofHole { get; set; }
-    [Column("ridge_cap")] public bool RidgeCap { get; set; }
-    [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
-/// <summary>One room (M0018): the air a player stands in, the windows through its walls and how its own floor
-/// is divided in plan. Its materials — the wall stack, the corner posts and the three floor zones — are
-/// bands in <see cref="StoreyStyleBandRow"/>. A house stacks these through
-/// <see cref="RoomStyleStoreyRow"/>.</summary>
-[Table("storey_style")]
-public sealed class StoreyStyleRow : ILibraryRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("name"), NotNull] public string Name { get; set; } = "";
-    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
-    [Column("seed_key")] public string? SeedKey { get; set; }
-    /// <summary>The account that made the row, which alone may change it besides an admin; null for a seeded row
-    /// and for a row stored before rows recorded their maker.</summary>
-    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
-    [Column("clear")] public int Clear { get; set; } = 3;
-    [Column("border_width")] public int BorderWidth { get; set; } = 1;
-    [Column("inlay_inset")] public int InlayInset { get; set; } = 2;
-    [Column("window_form"), NotNull] public string WindowForm { get; set; } = "none";
-    [Column("window_block")] public int WindowBlock { get; set; } = 102;
-    [Column("window_data")] public int WindowData { get; set; }
-    [Column("window_sill")] public int WindowSill { get; set; } = 2;
-    [Column("window_width")] public int WindowWidth { get; set; } = 2;
-    [Column("window_height")] public int WindowHeight { get; set; } = 2;
-    [Column("window_spacing")] public int WindowSpacing { get; set; } = 3;
-    [Column("window_host_block")] public int WindowHostBlock { get; set; } = -1;
-    [Column("window_host_data")] public int WindowHostData { get; set; }
-    [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
-/// <summary>The strip of footprint the walls give up (M0018): how deep, how far in from each end, which wall,
-/// what the canopy over it is shaped like and what the rail along its open edges is made of. No band table —
-/// a porch stands on the house's own floor and under a canopy in the roof's own material, so what is left to
-/// it is its shape.</summary>
-[Table("porch_style")]
-public sealed class PorchStyleRow : ILibraryRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("name"), NotNull] public string Name { get; set; } = "";
-    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
-    [Column("seed_key")] public string? SeedKey { get; set; }
-    /// <summary>The account that made the row, which alone may change it besides an admin; null for a seeded row
-    /// and for a row stored before rows recorded their maker.</summary>
-    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
-    [Column("depth")] public int Depth { get; set; } = 2;
-    [Column("inset")] public int Inset { get; set; }
-    [Column("edge"), NotNull] public string Edge { get; set; } = "front";
-    [Column("roof_form"), NotNull] public string RoofForm { get; set; } = "gable";
-    [Column("rail_block")] public int RailBlock { get; set; } = 85;
-    [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
 /// <summary>A tree recipe (M0030, M0035): which of the two trees it is, and the fields that form reads. A
 /// placement names it once it has been pulled into a map's dressing registry — the row is the library's copy,
 /// the registry entry the map's, so editing the row cannot rebuild a shipped map's groves.</summary>
@@ -1112,6 +954,36 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>The form of a house (M0153): its parts and their sizes, as the JSON a map states it in.</summary>
+[Table("house_style")]
+public sealed class HouseStyleRow : ILibraryRow
+{
+    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
+    [Column("name"), NotNull] public string Name { get; set; } = "";
+    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
+    [Column("seed_key")] public string? SeedKey { get; set; }
+    /// <summary>The account that made the row, or null for a seeded row.</summary>
+    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
+    [Column("form"), NotNull] public string Form { get; set; } = "{}";
+    /// <summary>The ground its card is drawn on.</summary>
+    [Column("footprint"), NotNull] public string Footprint { get; set; } = "8x8";
+    [Column("created_at")] public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>The paint of a house (M0153): paint rules on its parts, as the JSON list a map states them in.</summary>
+[Table("house_paint")]
+public sealed class HousePaintRow : ILibraryRow
+{
+    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
+    [Column("name"), NotNull] public string Name { get; set; } = "";
+    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
+    [Column("seed_key")] public string? SeedKey { get; set; }
+    /// <summary>The account that made the row, or null for a seeded row.</summary>
+    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
+    [Column("rules"), NotNull] public string Rules { get; set; } = "[]";
+    [Column("created_at")] public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>A chest loadout (M0114): the stacks a chest holds, as the JSON list a chest states its items in.</summary>
 [Table("chest_loadout")]
 public sealed class ChestLoadoutRow : ILibraryRow
@@ -1124,73 +996,6 @@ public sealed class ChestLoadoutRow : ILibraryRow
     [Column("owner_uuid")] public string? OwnerUuid { get; set; }
     [Column("items"), NotNull] public string Items { get; set; } = "[]";
     [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
-/// <summary>One band of a <see cref="RoofStyleRow"/>'s part (M0018) — <c>roof</c>, <c>verge</c> or
-/// <c>gable</c>. <see cref="RoomStyleBandRow"/>'s shape exactly — a band is one block or one pattern; its
-/// own table so it keeps a real foreign key to the roof it belongs to and dies with it.</summary>
-[Table("roof_style_band")]
-public sealed class RoofStyleBandRow : IBandRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("roof_style_id"), NotNull] public long RoofStyleId { get; set; }
-    [Column("part"), NotNull] public string Part { get; set; } = "";
-    [Column("ordinal")] public int Ordinal { get; set; }
-    [Column("style_id")] public long? StyleId { get; set; }
-    [Column("block_id")] public int? BlockId { get; set; }
-    [Column("block_data")] public int BlockData { get; set; }
-    [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("thickness")] public int Thickness { get; set; } = 1;
-}
-
-/// <summary>One band of a <see cref="StoreyStyleRow"/>'s part (M0018) — <c>wall</c>, <c>post</c>,
-/// <c>field</c>, <c>border</c> or <c>inlay</c>.</summary>
-[Table("storey_style_band")]
-public sealed class StoreyStyleBandRow : IBandRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("storey_style_id"), NotNull] public long StoreyStyleId { get; set; }
-    [Column("part"), NotNull] public string Part { get; set; } = "";
-    [Column("ordinal")] public int Ordinal { get; set; }
-    [Column("style_id")] public long? StyleId { get; set; }
-    [Column("block_id")] public int? BlockId { get; set; }
-    [Column("block_data")] public int BlockData { get; set; }
-    [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("thickness")] public int Thickness { get; set; } = 1;
-}
-
-/// <summary>One storey of a house (M0018): which <see cref="StoreyStyleRow"/> fills it and where in the stack
-/// it sits, <see cref="Ordinal"/> 0 being the ground. <see cref="Clear"/> overrides the storey style's own
-/// where it is set, so one preset is a tall ground floor in one house and an ordinary room in another without
-/// a second row of it. Unique per (room style, ordinal); cascades with its house, restricts its storey
-/// style.</summary>
-[Table("room_style_storey")]
-public sealed class RoomStyleStoreyRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("room_style_id"), NotNull] public long RoomStyleId { get; set; }
-    [Column("ordinal")] public int Ordinal { get; set; }
-    [Column("storey_style_id"), NotNull] public long StoreyStyleId { get; set; }
-    [Column("clear")] public int Clear { get; set; }
-}
-
-/// <summary>One band of a <see cref="RoomStyleRow"/>'s part (see M0012): which part, where in that part's
-/// stack (<see cref="Ordinal"/> 0 = nearest the part's own base), what it is laid in, and how many courses it
-/// runs. What it is laid in is one block written in place (<see cref="BlockId"/>, <see cref="BlockData"/>, and
-/// <see cref="BlockLaid"/> for a log lying along the run) or a <see cref="StyleRow"/> pattern, never both.
-/// Unique per (room style, part, ordinal); cascades with its room style, restricts its style.</summary>
-[Table("room_style_band")]
-public sealed class RoomStyleBandRow : IBandRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("room_style_id"), NotNull] public long RoomStyleId { get; set; }
-    [Column("part"), NotNull] public string Part { get; set; } = "";
-    [Column("ordinal")] public int Ordinal { get; set; }
-    [Column("style_id")] public long? StyleId { get; set; }
-    [Column("block_id")] public int? BlockId { get; set; }
-    [Column("block_data")] public int BlockData { get; set; }
-    [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("thickness")] public int Thickness { get; set; } = 1;
 }
 
 /// <summary>A player a lookup has already resolved (M0028) — the uuid the <c>map.xml</c> stores, the name it
@@ -1218,29 +1023,4 @@ public interface ILibraryRow
 
     /// <summary>When the row was made.</summary>
     DateTime CreatedAt { get; set; }
-}
-
-/// <summary>One band of a part's stack, whichever style's table holds it.</summary>
-public interface IBandRow
-{
-    /// <summary>The part the band belongs to.</summary>
-    string Part { get; }
-
-    /// <summary>Its place in that part's stack, 0 nearest the part's own base.</summary>
-    int Ordinal { get; }
-
-    /// <summary>The pattern it is laid in, or null where it is laid in one block.</summary>
-    long? StyleId { get; }
-
-    /// <summary>The block it is laid in, or null where it is laid in a pattern.</summary>
-    int? BlockId { get; }
-
-    /// <summary>The data value of that block.</summary>
-    int BlockData { get; }
-
-    /// <summary>Whether a log lies along the run.</summary>
-    bool BlockLaid { get; }
-
-    /// <summary>How many courses it runs.</summary>
-    int Thickness { get; }
 }

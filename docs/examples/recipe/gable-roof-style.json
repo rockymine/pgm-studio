@@ -1,5 +1,5 @@
 {
-  "summary": "A house style that states only a gable roof",
+  "summary": "A house that states only a gable roof, built in oak",
   "route": "PUT /api/map/{slug}/sketch/room-styles/{part}",
-  "body": {"roof": {"form": "gable"}}
+  "body": {"style": {"roof": {"form": "gable"}}}
 }

@@ -1,55 +1,28 @@
 @namespace PgmStudio.Client.Components
 @using PgmStudio.Vocabulary
 
-@* The knobs one window opening states, wherever it is cut. A wall states one, a storey style states its own,
-   and a gable states a third; they are one shape and one set of controls, so they are written once here.
-
-   A stair's metadata is which way it climbs and a slab's is which half it fills. The four stairs of a lattice
-   differ from each other by geometry alone, and a material resolving its data from where the cell sits would
-   turn all four the same way — a solid patch of wall rather than a window. *@
-
 <Field Label="Window form">
   <Select Options="@Select.Words(WindowForms.All, WindowForms.Name, WindowForms.Describe)"
-          Value="@Window.Form" ValueChanged="SetForm" />
+          Value="@Form" ValueChanged="form => Set(FormField, form)" />
 </Field>
-@if (Glazing)
+@if (Form != WindowForms.None)
 {
-  <Field Label="Window material">
-    <BlockPicker Blocks="Blocks" Id="Window.Block" Data="Window.Data" OnPick="PickBlock" />
-  </Field>
   <Field Label="Sill height" Unit="blocks" Help="@SillHelp">
-    <input class="field-input field-input--slim" type="number" min="1" max="16" step="1"
-           value="@Window.Sill" @onchange="SetSill" />
+    <NumberField Slim Min="1" Max="16" Value="Number(SillField)" ValueChanged="value => Set(SillField, (int)value)" />
   </Field>
-  @if (WindowForms.Canonical(Window.Form) != WindowForms.StairLattice)
+  @if (Form != WindowForms.StairLattice)
   {
     <Field Label="Window width" Unit="blocks">
-      <input class="field-input field-input--slim" type="number" min="1" max="8" step="1"
-             value="@Window.Width" @onchange="SetWidth" />
+      <NumberField Slim Min="1" Max="8" Value="Number(WidthField)" ValueChanged="value => Set(WidthField, (int)value)" />
     </Field>
   }
-  @if (WindowForms.Canonical(Window.Form) == WindowForms.Pane)
+  @if (Form is WindowForms.Pane or WindowForms.Open or WindowForms.Arched)
   {
     <Field Label="Window height" Unit="blocks">
-      <input class="field-input field-input--slim" type="number" min="1" max="8" step="1"
-             value="@Window.Height" @onchange="SetHeight" />
+      <NumberField Slim Min="1" Max="8" Value="Number(HeightField)" ValueChanged="value => Set(HeightField, (int)value)" />
     </Field>
   }
-  <Field Label="Spacing" Unit="blocks" Help="Wall left whole between one window and the next.">
-    <input class="field-input field-input--slim" type="number" min="0" max="16" step="1"
-           value="@Window.Spacing" @onchange="SetSpacing" />
-  </Field>
-  <Field Label="Set into" Term="window host">
-    <div class="panel-actions">
-      <Chip Active="@(Window.HostBlock < 0)" OnClick="ClearHost">The wall</Chip>
-      @if (Window.HostBlock >= 0)
-      {
-        <BlockPicker Blocks="Blocks" Id="Window.HostBlock" Data="Window.HostData" OnPick="PickHost" />
-      }
-      else
-      {
-        <Button OnClick="HostBand"><i data-lucide="square-dashed"></i> Separate band</Button>
-      }
-    </div>
+  <Field Label="Distance" Unit="blocks" Help="Wall left whole between one window and the next.">
+    <NumberField Slim Min="0" Max="16" Value="Number(SpacingField)" ValueChanged="value => Set(SpacingField, (int)value)" />
   </Field>
 }

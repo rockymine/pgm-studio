@@ -40,16 +40,11 @@ public sealed class LibrarySeedTests
         await Assert.That(patterns.Where(row => Slots.IsBlockKind(TerrainThemeParts.KindOf(
             TerrainThemeJson.DeserializeMaterial(row.Params))))).IsEmpty().Because("a single block is never a pattern");
 
-        var rooms = scope.ServiceProvider.GetRequiredService<RoomStyleStore>();
-        var library = new RoomStyleLibrary(rooms, scope.ServiceProvider.GetRequiredService<HousePartStore>(), styles);
-        var stored = (await rooms.ListAsync()).ToDictionary(room => room.Name, room => room.Id, StringComparer.OrdinalIgnoreCase);
-        await Assert.That(stored.Keys).IsEquivalentTo(SeedFolder.Houses.Select(house => house.Name));
-        foreach (var (name, style) in SeedFolder.Houses)
-        {
-            var back = await library.ComposeAsync(stored[name]);
-            await Assert.That(HouseStyleJson.Serialize(back!)).IsEqualTo(HouseStyleJson.Serialize(style))
-                .Because($"{name} came back from the store as another building");
-        }
+        var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
+        await Assert.That((await houses.ListStylesAsync()).Select(row => (row.Name, HouseStyleJson.Serialize(HouseLibrary.StyleOf(row)))))
+            .IsEquivalentTo(SeedFolder.Houses.Select(entry => (entry.Name, HouseStyleJson.Serialize(entry.Style))));
+        await Assert.That((await houses.ListPaintsAsync()).Select(row => (row.Name, JsonSerializer.Serialize(HouseLibrary.PaintOf(row)))))
+            .IsEquivalentTo(SeedFolder.HousePaints.Select(entry => (entry.Name, JsonSerializer.Serialize(entry.Rules))));
 
         var themes = new ThemeLibrary(styles);
         var finishes = (await styles.ListThemesAsync()).ToDictionary(theme => theme.Name, theme => theme.Id);
@@ -74,48 +69,27 @@ public sealed class LibrarySeedTests
             .IsEquivalentTo(SeedFolder.Loadouts.Select(loadout => (loadout.Name, loadout.Items.Count)));
     }
 
-    /// <summary><b>Every house composes back to the building it went in as</b>, field by field, so a house that
-    /// starts losing a knob fails here whichever knob it is.</summary>
+    /// <summary>A seeded house that differs from its entry in one field is brought back to it.</summary>
     [Test]
-    public async Task No_house_loses_anything_through_the_store()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var _ = ApiTestFactory.Shared.CreateClient();
-        using var scope = ApiTestFactory.Shared.Services.CreateScope();
-        var seed = Seed(scope);
-        await seed.SeedAsync();
-
-        foreach (var (house, lost) in await seed.VerifyAsync())
-            await Assert.That(lost).IsEmpty()
-                .Because($"{house} lost {string.Join(", ", lost)} through the store");
-    }
-
-    /// <summary>A storey or a roof many houses share is one row, which every house stacking it binds.</summary>
-    [Test]
-    public async Task A_part_many_houses_share_is_one_row()
+    public async Task A_seeded_house_takes_every_field_of_its_entry()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var _ = ApiTestFactory.Shared.CreateClient();
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
         await Seed(scope).SeedAsync();
-        var parts = scope.ServiceProvider.GetRequiredService<HousePartStore>();
+        var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
+        var (style, paint) = ((await houses.ListStylesAsync())[0], (await houses.ListPaintsAsync())[0]);
+        var (form, rules) = (style.Form, paint.Rules);
+        style.Form = HouseStyleJson.Serialize(HouseLibrary.StyleOf(style) with { Beams = 7 });
+        paint.Rules = "[]";
+        await houses.UpdateStyleAsync(style.Id, style);
+        await houses.UpdatePaintAsync(paint.Id, paint);
 
-        var storeyBands = (await parts.GetAllStoreyBandsAsync()).ToLookup(band => band.StoreyStyleId);
-        var storeys = (await parts.ListStoreysAsync())
-            .Select(row => Content(row, storeyBands[row.Id].Select(band => (band.Part, band.Ordinal,
-                band.StyleId, band.BlockId, band.BlockData, band.BlockLaid, band.Thickness))))
-            .ToList();
-        await Assert.That(storeys.Distinct().Count()).IsEqualTo(storeys.Count);
-        await Assert.That(storeys.Count).IsLessThan(SeedFolder.Houses.Sum(house => house.Style.Storeys.Count))
-            .Because("the seeded houses share storeys, and a shared storey is stored once");
+        var tally = await Seed(scope).SeedAsync();
 
-        var roofBands = (await parts.GetAllRoofBandsAsync()).ToLookup(band => band.RoofStyleId);
-        var roofs = (await parts.ListRoofsAsync())
-            .Select(row => Content(row, roofBands[row.Id].Select(band => (band.Part, band.Ordinal,
-                band.StyleId, band.BlockId, band.BlockData, band.BlockLaid, band.Thickness))))
-            .ToList();
-        await Assert.That(roofs.Distinct().Count()).IsEqualTo(roofs.Count);
-        await Assert.That(roofs.Count).IsLessThan(SeedFolder.Houses.Count);
+        await Assert.That((tally.HouseStylesUpdated, tally.HousePaintsUpdated)).IsEqualTo((1, 1));
+        await Assert.That((await houses.GetStyleAsync(style.Id))!.Form).IsEqualTo(form);
+        await Assert.That((await houses.GetPaintAsync(paint.Id))!.Rules).IsEqualTo(rules);
     }
 
     /// <summary>Seeding twice changes nothing the second time. A library is something an author edits, so a seeder
@@ -130,10 +104,10 @@ public sealed class LibrarySeedTests
         await seed.SeedAsync();
 
         var again = await seed.SeedAsync();
-        await Assert.That((again.PatternsAdded, again.PatternsUpdated, again.PartsAdded, again.PartsUpdated,
-                again.HousesAdded, again.ThemesAdded, again.RecipesAdded, again.RecipesUpdated, again.Retired,
+        await Assert.That((again.PatternsAdded, again.PatternsUpdated, again.HouseStylesAdded, again.HouseStylesUpdated,
+                again.HousePaintsAdded, again.HousePaintsUpdated, again.ThemesAdded, again.RecipesAdded, again.RecipesUpdated, again.Retired,
                 again.Released, again.LoadoutsAdded, again.LoadoutsUpdated))
-            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     /// <summary>A seeded boulder that differs from its entry in one field is brought back to it.</summary>
@@ -172,7 +146,7 @@ public sealed class LibrarySeedTests
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
         await Seed(scope).SeedAsync();
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
-        var parts = scope.ServiceProvider.GetRequiredService<HousePartStore>();
+        var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
         var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
 
         List<string?>[] kinds =
@@ -180,10 +154,8 @@ public sealed class LibrarySeedTests
             [.. (await styles.ListStylesAsync()).Select(row => row.SeedKey)],
             [.. (await styles.ListThemesAsync()).Select(row => row.SeedKey)],
             [.. (await styles.ListBiomesAsync()).Select(row => row.SeedKey)],
-            [.. (await parts.ListRoofsAsync()).Select(row => row.SeedKey)],
-            [.. (await parts.ListStoreysAsync()).Select(row => row.SeedKey)],
-            [.. (await parts.ListPorchesAsync()).Select(row => row.SeedKey)],
-            [.. (await scope.ServiceProvider.GetRequiredService<RoomStyleStore>().ListAsync()).Select(row => row.SeedKey)],
+            [.. (await houses.ListStylesAsync()).Select(row => row.SeedKey)],
+            [.. (await houses.ListPaintsAsync()).Select(row => row.SeedKey)],
             [.. (await props.ListTreesAsync()).Select(row => row.SeedKey)],
             [.. (await props.ListBouldersAsync()).Select(row => row.SeedKey)],
             [.. (await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync()).Select(row => row.SeedKey)],
@@ -278,7 +250,7 @@ public sealed class LibrarySeedTests
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
         await Seed(scope).SeedAsync();
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
-        var parts = scope.ServiceProvider.GetRequiredService<HousePartStore>();
+        var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
         var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
 
         List<string> names =
@@ -286,10 +258,8 @@ public sealed class LibrarySeedTests
             .. (await styles.ListStylesAsync()).Select(row => row.Name),
             .. (await styles.ListThemesAsync()).Select(row => row.Name),
             .. (await styles.ListBiomesAsync()).Select(row => row.Name),
-            .. (await parts.ListRoofsAsync()).Select(row => row.Name),
-            .. (await parts.ListStoreysAsync()).Select(row => row.Name),
-            .. (await parts.ListPorchesAsync()).Select(row => row.Name),
-            .. (await scope.ServiceProvider.GetRequiredService<RoomStyleStore>().ListAsync()).Select(row => row.Name),
+            .. (await houses.ListStylesAsync()).Select(row => row.Name),
+            .. (await houses.ListPaintsAsync()).Select(row => row.Name),
             .. (await props.ListTreesAsync()).Select(row => row.Name),
             .. (await props.ListBouldersAsync()).Select(row => row.Name),
         ];
@@ -304,22 +274,14 @@ public sealed class LibrarySeedTests
         await ApiTestFactory.ResetSchemaAsync();
         using var _ = ApiTestFactory.Shared.CreateClient();
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
-        var parts = scope.ServiceProvider.GetRequiredService<HousePartStore>();
-        var mine = await parts.CreateRoofAsync(new RoofStyleRow { Name = "andesite-gable-roof", Pitch = 3 }, []);
+        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var name = SeedFolder.Trees.Trees[0].Name;
+        var mine = await props.CreateTreeAsync(new TreeStyleRow { Name = name });
 
         await Seed(scope).SeedAsync();
 
-        var roofs = await parts.ListRoofsAsync();
-        await Assert.That(roofs.Single(row => row.Id == mine).Name).IsEqualTo("andesite-gable-roof");
-        await Assert.That(roofs.Select(row => row.Name)).Contains("andesite-gable-roof-2");
-    }
-
-    /// <summary>What a part row holds, as one string: every column but its id, name, seed key and creation time, and its
-    /// bands in stack order.</summary>
-    private static string Content<T>(T row, IEnumerable<(string, int, long?, int?, int, bool, int)> bands)
-    {
-        var columns = JsonSerializer.SerializeToNode(row)!.AsObject();
-        foreach (var identity in new[] { "Id", "Name", "SeedKey", "CreatedAt" }) columns.Remove(identity);
-        return columns.ToJsonString() + string.Join(";", bands.Order());
+        var trees = await props.ListTreesAsync();
+        await Assert.That(trees.Single(row => row.Id == mine).Name).IsEqualTo(name);
+        await Assert.That(trees.Select(row => row.Name)).Contains($"{name}-2");
     }
 }

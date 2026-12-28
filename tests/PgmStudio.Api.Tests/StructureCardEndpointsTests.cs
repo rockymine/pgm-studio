@@ -31,11 +31,11 @@ public sealed class StructureCardEndpointsTests
     }
 
     [Test]
-    public async Task With_a_jar_named_the_house_part_libraries_list_pictures()
+    public async Task With_a_jar_named_the_house_libraries_list_pictures()
     {
         using var client = TexturedFactory.Shared.CreateClient();
 
-        foreach (var route in new[] { "/api/room-styles", "/api/roof-styles", "/api/storey-styles", "/api/porch-styles" })
+        foreach (var route in new[] { "/api/house-styles", "/api/house-paints" })
         {
             var rows = await client.GetFromJsonAsync<JsonElement>(route);
             foreach (var row in rows.EnumerateArray().Take(2))

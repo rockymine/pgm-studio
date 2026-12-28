@@ -6,61 +6,56 @@ The library is where a material is authored once and reused. It is the only tool
 nothing about maps: no slug, no progress, no map row anywhere in it. What it holds is recipes, and the tools that
 build worlds reach into it to pick one.
 
-Nine kinds, in three families. Six **compose upward**: **Styles** (*Patterns* on screen) — a style is one
-pattern, a material mixing blocks; **Themes** — a terrain finish made of styles; **Roofs**, **Storeys** and
-**Porches** — the parts a building binds, each made of styles; **Houses** — a whole building made of parts and
-styles. Two are **recipes a click puts down**: **Trees** and **Boulders**, which compose nothing and are what a
-placement names. One places nothing at all: **Biomes**, the byte each column carries, which tints the ground
-without adding a block. A style is browsed by what it looks like, everything above it by what it composes to, a
-recipe by what it builds, and a biome by the ground it colours. A house's row is a `room_style` and composes to a
-`HouseStyle`; the surface calls it what the thing is.
+Seven kinds, in three families. **Styles** (*Patterns* on screen) — a style is one pattern, a material mixing blocks —
+and **Themes**, a terrain finish made of styles, are the ground's. **Houses** are the forms of a building, its parts and
+their sizes, and **House paints** the rules that give those parts their blocks. **Trees** and **Boulders** are recipes a
+click puts down, which a placement names. **Biomes** are the byte each column carries, which tints the ground without
+adding a block. A style is browsed by what it looks like, a theme by what it composes
+to, a recipe by what it builds, and a biome by the ground it colours.
 
-Three routes, and the rail carries the nine kinds and nothing else. `/library` is the chooser, reached by the studio bar's *Library* and the crumb — one card per kind, grouped as
-*Ground* (styles, themes, biomes), *Buildings* (houses, roofs, storeys, porches) and *Nature* (trees,
-boulders), each over the pictures of the newest three entries it holds and its count, which `GET /api/library` answers
-in one request without any kind's rows. `/library/{kind}` browses that kind: a strip carrying a name search,
-whatever else the kind filters by, and **New**, over a grid of cards. `/library/{kind}/{id}`, or
-`/library/{kind}/new`, opens one entry on a page of its own.
+Three routes, and the rail carries the kinds and nothing else. `/library` is the chooser, reached by the studio bar's
+*Library* and the crumb — one card per kind, grouped as *Ground*, *Buildings* and *Nature*, each over the pictures of
+the newest three entries it holds and its count, which `GET /api/library` answers in one request without any kind's
+rows. `/library/{kind}` browses that kind: a strip carrying a name search, whatever else the kind filters by, and
+**New**, over a grid of cards. `/library/{kind}/{id}`, or `/library/{kind}/new`, opens one entry on a page of its own.
 
-Two tools consume the library. The Sketch tool's Theme phase pulls a theme in and pushes one back out, binds a
-room style as the shell every wool cage and spawn cube is stamped with, and picks the biome the board's columns
-carry; the Decoration phase names a room style, a tree recipe or a boulder recipe on each placement, pulling the
-row it picked into the map's own registry. Nothing else reads it.
+Two tools consume the library. The Sketch tool's Theme phase pulls a theme in and pushes one back out, picks the form and
+the paint of the house every wool cage and spawn cube is stamped as, and picks the biome the map's columns carry. The
+Decoration phase picks a form and a paint, a tree recipe or a boulder recipe on each placement, pulling the row it picked
+into the map's own registry. Nothing else reads it.
 
 ## What it writes
 
-Twelve tables, one group per level: `style`; `theme` with `theme_bucket`; `roof_style` with
-`roof_style_band`, `storey_style` with `storey_style_band`, and `porch_style`; `room_style` with
-`room_style_band` and `room_style_storey`; and `chest_loadout`, the stacks a stamped chest holds.
+One table per kind: `style`; `theme` with `theme_bucket`; `house_style`, the form of a house as one document;
+`house_paint`, a list of paint rules as one document; `tree_style`, `boulder_style` and `biome_pattern`; and
+`chest_loadout`, the stacks a stamped chest holds.
 
-**Two directions, and the difference between them is the whole design.** *Inside* the library, everything is
-bound **by id**: a theme names the pattern that fills each of its parts, a room style names the bands and
-parts it is built from. So editing a style reaches every theme and every room style binding it — the editor
-says so when it saves — and deleting one is refused rather than allowed to break them.
+**Two directions, and the difference between them is the whole design.** *Inside* the library a theme names the pattern
+that fills each of its parts **by id**. So editing a style reaches every theme binding it — the editor says so when it
+saves — and deleting one is refused rather than allowed to break them. A house form and a house paint name nothing: any
+paint goes on any form.
 
 *Out of* the library, everything is **copied**. A theme applied to a sketch is stored as the painter's own JSON
-in that sketch's registry; the room shells bound in the Theme phase are snapshots; a placed building carries its
-style rather than a library id. So a library edit can never rebuild a map that already shipped, and there is no
+in that sketch's registry; the room houses bound in the Theme phase are snapshots; a placed building carries its
+form and its paint rather than a library id. So a library edit can never rebuild a map that already shipped, and there is no
 mechanism by which it could — which is the guarantee, not an omission.
 
 **A map's source may name a row rather than copy it, and what lands is still a copy.** A refinement states
-`{"library": "dunes"}` wherever it states a material, a theme, a room style, a prop style, a biome or a chest
+`{"library": "dunes"}` wherever it states a material, a theme, a house form, a house paint, a prop style, a biome or a chest
 loadout, and the
 studio copies the row in when the source is applied, so a library edit still never rebuilds a stored board. The
 refinement the map keeps records the row each name resolved to and a hash of what was copied, and
 `GET /map/{slug}/state` names the ones whose row has moved on since; the next apply takes the row as it is then.
 *Driving it without the UI* has the shape.
 
-**A slot holds one block or one pattern.** Every theme part and every band of a house, a roof and a storey
-is filled either by a block written in place — `block_id`, `block_data`, and `block_laid` for a log lying along
+**A slot holds one block or one pattern.** Every theme part is filled either by a block written in place — `block_id`, `block_data`, and `block_laid` for a log lying along
 its run — or by a `style` row bound by id, never both. A single block is not a pattern: a block is named by its
 id and variant, which the block catalogue (`GET /terrain/blocks`) already answers, so it takes no row and no name.
 What the library lists as patterns is therefore only what mixes blocks, or tints one by team.
 
 **A document states a block by its numbers, by its name, or by both.** `GET /api/blocks` lists every Java 1.8 block
 with its id, data, game name, the Bukkit name `map.xml` uses, its groupings and what its data value means. A name
-stands in `name` beside a material's `id`, and in `slabName`, `stairName`, `railBlockName` and the like beside the
-field it names. It is the game name, read without regard to case, and the studio stores the numbers. A name no block has, or one
+stands in `name` beside a material's `id`, and in the same way beside any other field holding a block. It is the game name, read without regard to case, and the studio stores the numbers. A name no block has, or one
 that is not the block its numbers state, is refused at that field.
 
 **A name is letters, digits, spaces, dashes and underscores, and names one row of its kind.** A source names a
@@ -76,12 +71,11 @@ made to it in the studio would be gone by the next start. A seeded row therefore
 or a delete with **409** `LB6`, and opens in its editor with *Save as copy* in place of *Save changes* and
 *Delete*: an author changes one by saving a copy of their own, or by changing the folder.
 
-**The library holds each pattern, roof, storey and porch once.** Two rows holding the same material are one
-pattern, so a save of a material the library already holds is refused, naming the row that holds it (`LB3`),
-and a theme import binds that row rather than adding a copy. A roof, a storey or a porch many seeded houses
-share is one row, which every house stacking it binds.
+**The library holds each pattern once.** Two rows holding the same material are one pattern, so a save of a material the
+library already holds is refused, naming the row that holds it (`LB3`), and a theme import binds that row rather than
+adding a copy.
 
-## The four levels
+## The kinds
 
 ### A style is a pattern, and a block is not one
 
@@ -111,27 +105,22 @@ reach what was filled from it.
 beside it. The author's own ground patterns keep the names their author gave them. A seed rearranges which block
 lands where and leaves what a wall looks like, so two seeded patterns never differ by their seed alone.
 
-**The house styles boards are built with are in the seed folder.** Sixty-one styles are kept as the stamper's
-own JSON, a file of each name under `Build/Library/houses` (*The seed*, under *Driving it without the UI*),
-and seeded into the room library under those names. A board names one as
-`{"library": "brick-roofed-stone-and-dark-oak-house"}` wherever it states a room style or a house prop's style,
-and gets the building the file describes: each composes back out of the store to exactly the style the file
-states, which `LibrarySeedTests` asserts style by style, and each passes the house gate and the name rule
-(`HouseStyleValidationTests`, `HouseNamesTests`). They stand on no row of the showcase, since a style carries no
-footprint.
+**The houses maps are built with are in the seed folder.** Sixty-one forms are kept under `Build/Library/houses` and
+sixty-one paints under `Build/Library/house-paints`, a form and a paint of each name (*The seed*, under *Driving it
+without the UI*). A map names one as `{"library": "brick-roofed-stone-and-dark-oak-house"}` wherever it states a house's
+`style`, and one as the same words wherever it states a `paint`. `LibrarySeedTests` asserts that each row holds what its
+file states.
 
-**A house style is named for what it is** (`HS19`): describing words — its materials, its roof, how it is put
-together — then the kind of building, `brick-roofed-stone-cottage`, `oak-stilt-house`, `hay-gambrel-barn`.
-Every word comes from one of two closed lists in `HouseNames`, which `GET /api/room-styles/name-words` answers,
-and neither holds a board's name, a role a room plays on a map, an occupation or a place: those say where a
-style was first used rather than what it is. The name is checked when a room style is saved, so the seeded
-names, the presets' included, are held to the rule a person saving a row is.
+**A house form is named for what it is** (`HS19`): describing words — its materials, its roof, how it is put together —
+then the kind of building, `brick-roofed-stone-cottage`, `oak-stilt-house`, `hay-gambrel-barn`. Every word comes from one
+of two closed lists in `HouseNames`, which `GET /api/house-styles/name-words` answers, and neither holds a map's name, a
+role a room plays on a map, an occupation or a place. A paint takes any library name.
 
 **A card is its own picture, named before it is drawn.** A library is browsed by what its entries look like, so
 every row a list answers carries its card, as an `<img loading="lazy">` of `GET /api/cards/{name}` rather than as
 the picture. The name is the picture's in the one store the render routes keep theirs in
 (`docs/world-scan/read-backs.md`): the SHA-256 of the drawer, the build of the studio, the sprites and the row's own
-stored document — a style's `params`, a theme, a composed house or part, a tree's or boulder's prop, a biome field.
+stored document — a style's `params`, a theme, a house's form or paint, a tree's or boulder's prop, a biome field.
 Naming a card costs a hash, so a list draws nothing and a browser asks only for the cards it scrolls to.
 
 **A card never changes under its name, so it is answered with a year's cache** (`public, max-age=31536000,
@@ -157,7 +146,7 @@ which it is. Measured over 53 seeded styles, sprite cards came to 446 KB against
 
 **A structure is drawn with the same sprites, seen from outside.** A house, a roof, a storey, a porch, a tree and
 a boulder are volumes, so their card is a three-quarter view of the structure on its patch of ground rather than
-a cell grid: the stamped building (cut to its part where the card is a part's), or the prop grown on the sample
+a cell grid: the stamped building, or the prop grown on the sample
 patch, drawn by `EyeScene` — the renderer `render/eye` uses — from an eye `StructurePicture` places by the
 volume's size (30° round from south, 28° down, the bounding sphere fitted to the frame). Both stand on one
 course of grass over dirt (`DressingPreview.GrassGround`, and the house sample's own ground), so the picture
@@ -254,41 +243,6 @@ what it contains where the library holds none. That import is also what the edit
 offers while a theme is being started: a whole painter theme pasted in — what an agent writes over the API,
 what a board saves out — lands as an editable row rather than a stored blob. It creates a row, so it is
 offered on a new theme and not on one that already exists.
-
-### A part is a roof, a storey or a porch
-
-One composer serves all three, because they are the same act — pick a kind, fill that kind's parts with blocks
-and patterns, turn that kind's knobs — and what differs between them is data rather than a third editor.
-
-A **roof** is everything above the eave: its form, pitch and overhang, whether it carries a hole and a ridge
-cap, the `roofSlab` a half-course rise steps on every odd course or the `roofStair` a whole-course rise steps
-in, and a material for each of its `roof`, `verge` and `gable` parts. It has no thickness: a band stack counts upward from its part's own base, which a
-wall has and a roof does not, since a slope's depth at a cell is however many courses close the step down to
-its neighbour. The slab is the roof's own rather than the house's, which is what lets the slab/pitch pairing be
-checked here as well as on a whole shell — and what makes a house binding a roof take that roof's answer, the
-way it takes its form and its pitch.
-
-A **storey** is one room: the `clear` a player stands in — never under three, because a room has to be stood up
-in — the floor's border width and inlay inset, its windows, and bands for the `wall` (which does stack) plus
-`post`, `head`, `deck`, `field`, `border` and `inlay`. The `head` is one course laid round the walls over the
-clear, such as a laid log marking where the storey ends; a storey naming one is drawn a course taller, since the
-topmost storey spends a course of its own on it. A house stacks storeys in
-order, so a shop under two flats is three bindings of two presets.
-
-A **porch** is the strip of footprint the walls give up and what stands on it: depth, inset, edge, roof and a
-rail block. It carries no bands at all — its deck is the house's floor, and its canopy is the house roof's
-material unless the house binds its `canopy` part — so what is left to it is its shape. Its roof is a gable
-unless it names another, and a shed is complained of on a porch saved here as on one bound to a house (`HS14`).
-
-Every part's picture stands it on a plain sample building, so what differs between two cards is the part and
-never the house around it.
-
-**A seeded part is named for what it is laid in.** The roofs, storeys and porches the seed cuts out of its houses
-are named by `PartNames`: a roof by its body's blocks and its form, `spruce-planks-gable-roof`; a storey by its
-wall's blocks, `cobblestone-andesite-spruce-log-storey`; a porch by its rail and edge, `jungle-fence-front-porch`.
-Where two would read alike, each takes the fewest words for what tells it apart — its pitch, its verge, its
-windows, how high it stands — so `dark-oak-planks-gable-roof-pitch-2-oak-log-verge` sits beside
-`dark-oak-planks-gable-roof-pitch-1-oak-log-verge`.
 
 ### A biome is the colour a column carries
 
@@ -416,102 +370,50 @@ role to its stacks, a refinement states it there or names a row with `{"library"
 copy (`ChestLoadouts`). A layout stating no `loadouts` builds the chests the seed folder states, so a seed edit
 reaches every map that never chose its own.
 
-### A room is a building made of parts and styles
+### A house is a form and a paint
 
-A `room_style` carries the extents and knobs of a whole shell — floor depth, wall height, roof form, pitch,
-overhang, border and inlay, the doorway's fill, width, height and head, beams, windows and gable windows, an
-optional porch — plus three ways of composing: per-part **band stacks**, optional bound **roof and porch style ids**,
-and a **storey stack**, `storeys`, whose position in the list is the position in the building, ground first, so there is no
-ordinal on the wire. Reordering the list reorders the house.
+**A form is the parts of a building and their sizes, and names no block.** Everything the stamper builds from it is oak:
+planks, logs, stairs, slabs, fences and glass panes. A form with no paint is therefore a plain oak house, which is how
+the form's own card shows it. A `house_style` row holds one such document, the same one a map states:
 
-**Every field the row stores has a control, and each sits at the part it belongs to.** Beams are the wall's
-timber frame, so they are a wall knob; the slab a roof steps in and the openings cut into the gable are roof
-knobs; the door's width and the lintel over it are the doorway's. The one shape written once is the window:
-a wall's opening, a storey style's and a gable's are the same seven knobs, so they are one `WindowFields`
-component rather than a copy per surface — which is also where an opening's **host block**, the band it is set
-into, became reachable. What a control offers first is a state that passes: a beam starts as a log (`HS1`), a
-head as stairs over a slab of the same material (`HS4`), a gable's opening as the wall's own.
+| Field | Is |
+|---|---|
+| `foundation` | how deep the plate goes, and whether a footing rings it |
+| `storeys` | the rooms from the ground up: `clear` height, `open` courses, `posts`, `bays`, `head` course, `windows`, and the `border` and `inlay` of the floor |
+| `roof` | `form`, `pitch`, `overhang`, `ridgeCap`, `ridgeSlab`, `hole`, `gableWindows`, and whether it is `laid` in blocks, stairs or slabs |
+| `porch` | `depth`, `inset`, `edge`, `roof` and `rail`, or null |
+| `doorway` | the `door`, its `width` and `height`, and the `head` over it |
+| `front` · `beams` | the wall the building fronts on, and how far beam ends stand out |
 
-**An editor loads a row through `RoomStyleDetail.AsSaveRequest()` and never through a field list of its own.**
-A house is loaded into a draft and the draft is PUT back, so what the load leaves out the save writes away —
-and a field with no control is exactly the one a hand-written list forgets. The mapping lives in one place so
-a field added later is added to it rather than around it.
+**A `clear` is never under three**, because a room has to be stood up in. A storey naming a `head` is built a course
+taller. A doorway `width` of null is the default: two on a house, the wall's own on a room. A width of 1 is a single
+door. `GET /api/house-styles/doors` answers what may fill a doorway.
 
-A band names its part, its ordinal (0 being the band nearest that part's own base), what it is laid in — a
-`block`, or a pattern's `styleId` — and how many courses it runs. `post`, `head`, `verge` and `canopy` take one material rather than a stack — a post
-is a post all the way up, a head course is one course round the walls, and a canopy is one block rim and all — so only their first band is read. A part
-with no bands keeps the built-in finish, exactly as an unbound theme part does, which is what makes a room
-style that only changes its roof worth storing.
-
-**A style states its own paint** in `paint`, a list of the map's paint rules with `of` left out. A `blocks` mask
-with `parts` names the house's own parts, and a `height` mask counts courses up from the floor, which is 0.
+**A paint is a list of the map's paint rules with `of` left out.** A `blocks` mask with `parts` names the house's parts,
+and a `height` mask counts courses from the floor of the house, which is 0. A later rule lies over an earlier one, and a
+part no rule reaches stays oak.
 `{"id":"moss","material":{"kind":"solid","id":48},"masks":[{"kind":"blocks","parts":["wall"]},{"kind":"height","from":1,"to":2}]}`
-mosses the lowest two courses of the wall on every house built from the style. The rules are laid on the house once it
-stands, the way the map's are, and a map's rule on the house lies over them.
+mosses the lowest two courses of the wall. A map's own rule on the house lies over the paint.
 
-**No house carries a footing** (author). A style's `foundation` is what it stands on: a `plate` claiming downward
-from the course players walk on, that plate's `surface` zoning, and a `footing` ringing it one block proud. The
-footing is complained of on every style saved (`HS7`), so a house's walls meet the ground flush; it is a state
-rather than a block that happens to be air, and absent is the one the author asks for. The `sill` part is what binds
-one, and the editor offers its slot only to a row that still carries it, so the binding can be taken off.
+**A painted block keeps its form.** A stair or a slab takes the same form of the material, and so do a fence and a door.
+One the material has no form for stays as it was. Which way a stair climbs is therefore the form's, and what it is made
+of the paint's.
 
-**Windows and rails are picked as a block, not as a style**, and the reason is worth keeping: their metadata is
-*geometry* — which way a stair climbs, which half a slab fills — while a material resolves its own data from
-where the cell sits, which would turn every stair in a wall the same way. A window's `hostBlock` names the
-block it may be cut into, so a seat chosen by spacing on a banded wall does not land half in one band.
+**The parts are the ones the form builds.** They are `foundation`, `footing`, `floor`, `border`, `inlay`, `wall`, `head`,
+`post`, `bay`, `beam`, `door`, `window`, `roof`, `verge`, `gable`, `gableWindow`, `canopy`, `canopyVerge`, `porchPost`,
+`rail` and `wayUp`. `door` includes the head over it. A rule for a part
+the house does not have paints nothing.
 
-**Six fields name a block for that geometry rather than for what it is made of, and `GET
-/room-styles/block-kinds` is the catalogue of them.** It answers, per field, the kind of block it takes
-(`stair`, `slab`, `log`), the other statement that puts it in play — a door head's `fill`, a window's `form` —
-and the sentence saying what the geometry does with it; then, per kind, every id that carries it with the
-material it is cut from. Both halves are the table `HS1` refuses from, so a block it offers is one the gate
-accepts, the `means` a field carries is the sentence the refusal names it with, and the `material` shown is
-the one `HS4` pairs a head's stair and its slab fill by. The kinds are membership by id alone: `stair` is the
-thirteen stair ids, `slab` the three **single** slabs (a double slab is a full cube wearing the name), `log`
-the two id pairs the six woods split across.
+**No house carries a footing** (author). A form stating one is complained of when it is saved (`HS7`), so a house's walls
+meet the ground flush.
 
-A room style previews as the building standing up: the preview answers the stamped world's own per-column runs
-and the editor turns them in 3-D. A library card carries one picture of it: the textured view of the building
-where the studio has sprites, the isometric one where it has not, since a grid of rows can afford one picture
-each and not a world each.
+**The form's editor and the paint's are two pages.** The form's page shows the house in oak, on the sample shell its dock
+picks: 6×6, 8×8, 10×15 or 16×16, saved with the row as its `footprint`. The paint's page shows its rules on a form the
+page picks, which is saved nowhere. A paint's card is drawn on the form of the same name, or on the sample where no form
+has it. `POST /house-styles/preview` takes a `style`, a `paint` or both.
 
-The picture is drawn on the shell the `footprint` word names, asked in the dock at the foot of the stage rather
-than among the views: which view and at what proportion are two questions, and a row of nine capsules in one
-corner reads as one long list of neither. Neither is part of the building a map stamps. The view is the
-editor's alone; the footprint a house editor's dock chooses is the row's `footprint`, saved with it, and the
-house's card is drawn on that shell — so a long hall is browsed as the long hall its author judged it at
-rather than squeezed onto the 8×8 default. A roof, storey or porch editor's dock saves nothing, and their
-cards stand on the default shell.
-
-### A seeded house, written out
-
-`brick-roofed-sandstone-house` is one of the presets the seed puts in: end stone and sandstone under a brick
-roof, between pillars of smooth sandstone. Two courses of end stone run under five of sandstone, and at each
-corner a smooth sandstone pillar stands the wall's height, the same stone dressed. The roof and its verge are
-one material, which is what a roof laid in a single thing looks like, and the gable face comes back down to the
-end stone the base is in so the two ends of the building answer each other. Its doorway wears a door head:
-birch stairs in the two corners of the opening's top course, so the doorway loses its square top.
-
-This is what `GET /api/room-styles/{id}/json` answers for it, unwrapped from its `styleJson` string — the form
-the stamper takes, a sketch's Theme phase stores, and a placed building carries:
-
-Example: [`seeded-house-style`](../examples/recipe/seeded-house-style.json).
-
-Read it against the levels above and the whole model is visible in one object. **A part the building has more
-than one statement about is an object of its own**: `foundation` is what the building stands on — its plate,
-the footing round it and how the plate's top course is zoned; `roof` is everything above the eave, its three
-materials and the seven numbers that shape them; and `doorway` is the way in, its size, what fills it — open,
-cobweb, glass, panes, or an oak, spruce or dark oak door, the choices `GET /api/room-styles/doors` serves — and
-the beam over it. A `width` of `null` is the default — two on a house, the wall's own on a room — and a
-width of 1 is a single door, a wooden leaf in the opening whatever fills a wider one. None of the three appears as a field beside the rest. Which wall the doorway is cut through is
-**not** one of them: that is `front`, the wall the whole building fronts on and the one a shed roof falls
-toward, which is why it is the style's own. `wall` and the foundation's `plate` are **band stacks** — a
-material and how many courses it runs, counted from the part's own base, with an `ending` saying what happens
-past the last band — while `post`, `head` and the roof's `body`, `verge` and `gable` are **single materials**, which
-is why the two end-stone-and-sandstone courses are a list and the brick roof is not. `footing: null` is the
-absence of a part, not an empty one — the course a building would otherwise stand proud of the ground on, which
-no style is saved with. `storeys` is empty because the shell is one room rather than a stack, and `porch` is
-null for the same reason.
+Example: [`seeded-house-style`](../examples/recipe/seeded-house-style.json), a gable-roofed sandstone house as a
+map states it.
 
 ## The editor page
 
@@ -543,7 +445,7 @@ stack's layers and a field's stops are each a row, indented by how deep they sit
 five rows rather than five boxes inside one another.
 
 **`LibraryEditor` takes one parameter that decides how the outline and the fields meet, `Nests`.** A
-**nesting** document — a style's recursive material tree, a house's parts, a house part — draws the node the
+**nesting** document — a style's recursive material tree, a house's parts, a paint's rules — draws the node the
 outline has picked, under a header naming it: its kind, its scalars, its own entries as the rows the outline
 is already carrying. A **flat** document draws every section at once in a responsive grid instead, and the
 outline becomes a way to reach a section rather than a way to choose which one exists. A theme is the one flat
@@ -554,7 +456,7 @@ that lands mid-column still says which row was asked for; each part carries the 
 paints, from the same preview call the composed picture answers.
 
 **What the outline shows, the preview answers.** A style draws its plan and its section side by side. A house, a
-part, a tree and a boulder draw the sample standing in 3-D, and a house adds a dock beneath the picture for the
+paint, a tree and a boulder draw the sample standing in 3-D, and a house adds a dock beneath the picture for the
 shell size — 6×6, 8×8, 10×15 or 16×16 — the sample stands on.
 
 **The browser draws it, not the server.** The preview answers the stamped world's own per-column runs and the
@@ -578,17 +480,14 @@ Composing a theme is three calls and a hand-off: `POST /styles` for each pattern
 form — which is what goes into a sketch's own `themes` registry, keyed under a name, with `mapTheme` or a
 shape's `theme` pointing at it. `POST /themes/import` collapses the first two when a theme JSON already exists.
 
-A building is the same shape one level up: `POST /roof-styles`, `/storey-styles` and `/porch-styles` for the
-parts, `POST /room-styles` binding them with the shell's own knobs and bands, then `GET
-/room-styles/{id}/json` for the stamper's form — which a sketch's Theme phase stores as its `wool` or `spawn`
-snapshot, or a placed building carries as its `style`.
-
-Both `/json` endpoints answer a **string in a field** rather than the document — `{themeJson: "…"}` and
-`{styleJson: "…"}` — so what a sketch stores is the parse of that string, not the response.
+A house is two calls: `POST /house-styles` for its form and `POST /house-paints` for its paint. `GET /house-styles/{id}`
+and `GET /house-paints/{id}` answer the documents as a map states them: the `style` and the `paint` of a room or a
+placed building. `GET /themes/{id}/json` answers a **string in a field**, `{themeJson: "…"}`, so what a sketch stores is
+the parse of that string.
 
 **A map's source names a row by what it is called.** `{"library": "dunes"}` — or `{"library": 12}` by id — stands wherever a refinement states a thing the library holds, and what it names is
-decided by where it stands. An entry of `themes` is a theme, of `roomStyles` a room style, a house prop's own
-`style` a room style too, of `dressing.styles` the prop style its `kind` says, the `biome` a biome, an entry of
+decided by where it stands. An entry of `themes` is a theme, the `style` of a room and of a house prop is a house form and
+their `paint` a house paint, an entry of `dressing.paints` a house paint, of `dressing.styles` the prop style its `kind` says, the `biome` a biome, an entry of
 `loadouts` a chest loadout, and anything else a material. The schema publishes a name
 as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
 
@@ -598,10 +497,9 @@ in its turn and replaces what it stands in:
 
 Example: [`refinement-themes`](../examples/material/refinement-themes.json).
 
-**A room style is stated as the shell's own fields beside its name.** Under `roomStyles.<part>` and a house
-prop's own `style`, the `{library, kind: "house", shell: {…}}` a `dressing.styles` recipe takes refuses the
-source, `422` with `RQ1` naming the path: its `kind` and `shell` would be laid over the shell as two members
-nothing reads, and the room would be built from the bare row.
+**A form's own fields stand beside its name.** Under `roomStyles.<part>.style` and a house prop's own `style`, the
+`{library, kind: "house", shell: {…}}` that a `dressing.styles` recipe takes refuses the source, `422` with `RQ1` naming
+the path. A paint is a list, so a name takes its whole place: a map that changes one rule copies the list.
 
 **A name that names no row refuses the source**, `422` with `SR6` naming the nearest names the library holds.
 A name is compared without case, as the library keeps it one row of its kind. A theme or a biome copied this way is recorded in the layout's
@@ -612,70 +510,50 @@ A name is compared without case, as the library keeps it one row of its kind. A 
 
 **What a fresh library holds is one folder, `src/PgmStudio.Build/Library`, read by one seeder.**
 `patterns.json` is every pattern, the author's own ground patterns first, `shore` among them as the bank a
-channel starts with; `themes/` holds a finish per file and
-`houses/` a house per file, each in its own document's form — the painter's theme, the stamper's style;
+channel starts with; `themes/` holds a finish per file, `houses/` a house form per file and `house-paints/` a paint
+per file, each as a map states it;
 `boulders.json` is the boulder recipes, `trees.json` the trees cut out of the showcase world and
 `loadouts.json` the chest loadouts by role. `SeedFolder`
-reads it, and nothing else states a seeded row. Every pattern a seeded house or theme lays is one of
+reads it, and nothing else states a seeded row. Every pattern a seeded theme lays is one of
 `patterns.json`'s, every block it lays is written into the slot, and the folder's own test holds it to that:
 no pattern is one block, no two hold the same material, none differs from another by its seed alone.
 
 **Two seeds are computed rather than stated, and stay code for that reason.** A template tree per species at
 its natural height is read off the species table, and a flat biome pattern per biome off the biome table, so
-a board that is simply desert needs nothing authored and the select that picks one is never empty. The roofs,
-storeys and porches the libraries list are the seeded houses' own, cut out of them and named by `PartNames`.
+a board that is simply desert needs nothing authored and the select that picks one is never empty.
 
 **A seeded row carries the key of the entry it holds, and is the folder's.** `seed_key` is a pattern's, a
-house's, a theme's, a boulder's or a loadout's name in the folder, a roof's, storey's or porch's content hashed, a copied
-tree's cut (`tree-showcase 8 1 -493`), a template's species (`template oak`) and a biome's id (`biome 2`); an
+house form's, a house paint's, a theme's, a boulder's or a loadout's name in the folder, a copied tree's cut (`tree-showcase 8 1 -493`), a template's species (`template oak`) and a biome's id (`biome 2`); an
 author's row carries none, and no two rows of a kind carry one. `LibrarySeed` runs as the API comes up and
 rewrites every keyed row to what its entry states, keeping its id, which is what everything binding it depends
 on. The studio refuses to edit or delete one (`LB6`), so a seeded row is changed by changing the folder.
 
 **An entry no row carries takes the row already holding it.** A row with no key, or one whose entry has left the
 folder, that holds the entry is keyed to it rather than a second row added beside it: a pattern holding the same
-material, else carrying the entry's name; a part holding the same content; a house, a theme, a boulder, a
+material, else carrying the entry's name; a house form, a house paint, a theme, a boulder, a
 template or a biome under the entry's name; a tree cut at the same foot. Where a name the entry wants is an
 author's row's, the seeded row counts on, `-2`. A library stored before the keys existed comes to carry them this
 way on its first start, and a second start changes nothing.
 
 **A row whose entry has left the folder is retired.** It is deleted where the studio would let an author delete it
-— a theme, a house, a tree, a boulder or a biome always, a pattern or a part nothing binds — and handed to its
-author, key cleared and content kept, where a theme, a house or a part still binds it. A map that copied the row
+— a theme, a house form or paint, a tree, a boulder or a biome always, a pattern nothing binds — and handed to its
+author, key cleared and content kept, where a theme still binds it. A map that copied the row
 keeps its copy, and its state lists the name under `behind` as gone (`GET /map/{slug}/state`,
-`docs/tools/flow.md`). The houses,
-themes and recipes go before the parts and patterns they bind, so a row the folder no longer lays is unbound by
+`docs/tools/flow.md`). The themes go before the patterns they bind, so a row the folder no longer lays is unbound by
 the time it is reached, and a start that deleted a row runs once more, so a name the deleted row held goes to the
 entry that wanted it.
 
 A seed that fails is logged rather than fatal — an empty library is a usable studio and refusing to serve over
 one would be worse. `LibrarySeedTests` asserts that a fresh library is the folder: each pattern under its name,
-each house and theme composing back to its file, each copied tree to its cut, every row keyed; and that a row
+each theme composing back to its file, each house form and paint as its file states it, each copied tree to its cut, every row keyed; and that a row
 whose entry left is deleted or handed over.
 
-**What the seed cannot do to a stored row is a migration's.** `M0055` gave
-the house styles the names the author's review gave them, each with the parts filed under its name, and took out
-the twenty-four the reviews rejected together with the parts nothing else binds; the refinement each map last
-stated names a renamed style by its new name, and its change history keeps the name it was written with.
-`M0056` makes a gable the database's default porch form, as it is the code's. `M0058` moved every single block
-out of the pattern library into the slots that lay it, merged the patterns, roofs, storeys and porches holding the
-same thing into one row each, and gave each seeded pattern the name the folder states it under; a map's current
-refinement naming a block's row holds the block instead, and one naming a merged pattern names the row kept.
-`M0059` gives a room style the wall its doorway faces, which a house style could state and the row had nowhere
-to keep. `M0095` made a doorway width of 2 the default it always was: `door_width` turned nullable and its 2s
-null, and every snapshot a map, a composed board or a recorded change keeps had its `doorway.width` of 2 written
-as `null`. `M0096` gave every room style the `footprint` its card is drawn on, `8x8` for every stored row. `M0060` made every stored name a library name — a `+` spelled `plus`, any other character a name may not
-hold a space — gave each later row sharing a name, compared without case, the first free count after it, put a
-unique index over every table's names, and made each map's current refinement follow a renamed row. `M0061`
-gave the nine tables `seed_key`, empty, which the next start fills. `M0114` added `chest_loadout`, which the
-next start seeds. Nothing stored is rewritten for the
-review's rules, which complain rather than refuse: a row keeps what it states, and a map keeps the houses it
-was built with, so an old board keeps the houses of its day (author).
+**What the seed cannot do to a stored row is a migration's.** `M0156` split every stored house into a form and a paint of
+one name, in the library and on the maps, and took the separate roofs, storeys and porches out. Nothing stored is
+rewritten for a rule that complains: a row keeps what it states, and a map keeps the houses it was built with.
 
-`dotnet run tools/seed-library.cs` runs the same seeder against a database of the caller's choosing, says what it
-added, updated, deleted and handed over, and
-finishes by composing each seeded room style back out of the library and reporting any field that came back
-different — the only honest way to say whether a house survived being stored.
+`dotnet run tools/seed-library.cs` runs the same seeder against a database of the caller's choosing, and says what it
+added, updated, deleted and handed over.
 
 ## Where the rest is
 
@@ -699,26 +577,15 @@ with the app that the live one exists to retire.
 
 A theme and a house's own proportions are still saved as stated — a style, a theme, and every knob that is
 not one of the faults above; the previews are the only feedback on those, and they show what would be built
-rather than judging it. A room, a roof, a storey and a porch style are checked for the faults the rules name
-(Refusals, above) — the kind of block a form needs, a door's clearance, a roof's materials and form, how the
-frame, the floors and the walls are put together, and a room style's name — not for whether the composition as
-a whole reads well.
+rather than judging it. A house form is checked for the faults the rules name — a door's clearance, a roof's form, how
+the frame, the floors and the walls are put together, and its name — and a paint for rules that cannot be read or that
+name no part, not for whether the two together read well.
 
 **The six shipped themes are a spread rather than a survey.** They are one green, one desert, one ashen, one
 snow, one clay and one overgrown stone, written to show what a rim, a wall, a surface and a fill each do to a
 plateau — not to cover what a board can be finished in. A sketch's themes still live in the sketch until
 someone saves one out to the library, and the library never reaches back into a map that took a copy: bringing
 a board's copy up to date is copying the library's in again over the same name.
-
-**A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
-knobs as columns, and none of them holds a `bays`, so a library house
-cannot carry one, neither editor offers a control, and a house that wants them is a prop's or a map's own
-style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
-columns, and the period and post controls in the storey editor beside its head.
-
-Windows and rails are chosen as blocks rather than as styles, which means the patterns a style can hold are not
-available to them. That is deliberate — their metadata is geometry, not material — but it does mean a window
-frame cannot be a voronoi.
 
 All fourteen kinds are reachable in the UI, and the editor takes their shapes from the schema `GET
 /api/terrain/patterns` publishes rather than from a list of its own, so a kind added to the painter is

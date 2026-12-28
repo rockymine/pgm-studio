@@ -77,7 +77,7 @@ public static class TerrainThemeJson
     }
 
     /// <summary>Rewrites a stored theme onto the current model, in place, painting what it painted before.</summary>
-    internal static void Upgrade(JsonNode? node, string path = "")
+    public static void Upgrade(JsonNode? node, string path = "")
     {
         if (node is JsonArray array)
         {
@@ -103,9 +103,8 @@ public static class TerrainThemeJson
         foreach (var (name, child) in obj.ToList()) Upgrade(child, path.Length == 0 ? name : $"{path}.{name}");
     }
 
-    /// <summary>A stored list of bands as the stack it is now, reading each band's thickness from the key
-    /// that list spelled it with. Such a list owned its whole space, so the stack holds.</summary>
-    internal static JsonObject Stacked(JsonArray bands, string thickness)
+    /// <summary>A stored list of bands as a stack that holds.</summary>
+    public static JsonObject Stacked(JsonArray bands, string thickness)
     {
         var carried = new JsonArray();
         foreach (var band in bands.OfType<JsonObject>())

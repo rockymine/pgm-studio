@@ -4,11 +4,7 @@ using PgmStudio.Data.Schema;
 
 namespace PgmStudio.Data.Theme;
 
-/// <summary>
-/// The seed key a library row carries (<see cref="StyleRow.SeedKey"/> and its eight siblings): set where the seed
-/// takes a row as the folder entry it holds, cleared where the seed hands a row whose entry has left to the author
-/// still using it. No other write touches it, so an edit never moves a row in or out of the folder's hands.
-/// </summary>
+/// <summary>Sets and clears the key a library row carries as an entry of the seed folder.</summary>
 public sealed class SeedKeyStore(PgmDb db)
 {
     /// <summary>Row <paramref name="id"/> of <typeparamref name="TRow"/>'s table now carries <paramref name="key"/>.</summary>

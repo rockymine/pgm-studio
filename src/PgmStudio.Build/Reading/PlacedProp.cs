@@ -332,14 +332,17 @@ public sealed record HouseProp : PlacedProp
     /// every image of its orbit, or a mirrored pair both open toward the same side of the map.</summary>
     public Side? Front { get; init; }
 
-    /// <summary>The shell's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
+    /// <summary>The key of its form in <see cref="DressingDoc.Styles"/>.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
-    /// <summary>The shell itself, resolved out of the registry when the document was read. A registry entry
-    /// rather than a snapshot on every building: a board raises far more buildings than it has shells, and one
-    /// entry is what an author edits to change all of them. The registry is still the document's, so editing
-    /// the library row a shell was pulled from never rebuilds a shipped map's scenery.</summary>
+    /// <summary>Its form, read by its key.</summary>
     [JsonIgnore] public HouseStyle Style { get; init; } = new();
+
+    /// <summary>The key of its paint in <see cref="DressingDoc.Paints"/>, or null for plain oak.</summary>
+    [JsonPropertyName("paint"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? PaintKey { get; init; }
+
+    /// <summary>The paint rules laid over it, read by their key.</summary>
+    [JsonIgnore] public IReadOnlyList<PaintRuleJson> Paint { get; init; } = [];
 
     /// <summary>The plan this prop stamps, or null where <see cref="Check"/> refuses.</summary>
     public BuildingPlan? Plan() => Check().Refuses ? null : Read();

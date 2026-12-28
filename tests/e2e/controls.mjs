@@ -39,13 +39,9 @@ const style = await api("/styles", { method: "POST", body: {
   name: "E2E control row", kind: "banded",
   params: JSON.stringify({ kind: "banded", stack: { bands: [{ thickness: 1, material: voronoi }], ending: "hold" } }),
 } });
-const room = await api("/room-styles", { method: "POST", body: {
-  name: "flat-roofed-stone-hall", floorDepth: 1, wallHeight: 5, roofThickness: 1,
-  roofForm: "flat", roofHole: false, door: "oak_door", doorHeight: 3,
-  windows: { form: "none", block: 0, data: 0, sill: 0, width: 0, height: 0, spacing: 0 },
-  storeys: [],
-  bands: [{ part: "wall", ordinal: 0, styleId: style.id, thickness: 2 }],
-} });
+await api("/house-styles", { method: "POST", body: { name: "flat-roofed-stone-hall", style: { roof: { form: "flat" } } } });
+await api("/house-paints", { method: "POST", body: { name: "E2E control walls", paint: [
+  { id: "walls", masks: [{ kind: "blocks", parts: ["wall"] }], material: { kind: "banded", stack: { bands: [{ thickness: 1, material: voronoi }], ending: "hold" } } }] } });
 
 const ROWS = ".material-editor-head, .block-picker-row, .lib-bind";
 
@@ -158,16 +154,24 @@ await page.goto(`${BASE}/library/houses`, { waitUntil: "networkidle", timeout: 3
 await page.waitForSelector(".lib-card", { timeout: 20000 });
 await page.locator(".lib-card", { hasText: "flat-roofed-stone-hall" }).locator(".lib-card-fig").click();
 await page.waitForSelector(".lib-outline-row", { timeout: 20000 });
-await page.locator(".lib-outline-row", { hasText: "Walls" }).click();
-await page.waitForSelector(".lib-bind", { timeout: 20000 });
-await measureRows("house editor");
-await measureUnconstrainedSelect("house editor");
+await page.locator(".lib-outline-row", { hasText: "Roof" }).first().click();
+await measureUnconstrainedSelect("house form editor");
+await measureGlyphs("house form editor");
+
+clearFaults(page);
+await page.goto(`${BASE}/library/house-paints`, { waitUntil: "networkidle", timeout: 30000 });
+await page.waitForSelector(".lib-card", { timeout: 20000 });
+await page.locator(".lib-card", { hasText: "E2E control walls" }).locator(".lib-card-fig").click();
+await page.waitForSelector(".stack-row", { timeout: 20000 });
+await page.locator(".stack-row", { hasText: "walls" }).click();
+await page.waitForSelector(".lib-bind-swatch, .block-picker-row .block-chip, .material-editor-head .action-btn--icon", { timeout: 20000 });
+await measureRows("house paint editor");
 
 // ── the icon scale ───────────────────────────────────────────────────────────────────────────────
-// The house editor is still open, so this pass covers the outline and the inspector — surfaces the resting
+// The paint editor is still open, so this pass covers its list and the fields of a rule — surfaces the resting
 // routes below never render.
 checks.section("every glyph lands on the icon scale");
-await measureGlyphs("house editor (open)");
+await measureGlyphs("house paint editor (open)");
 
 for (const route of ["/", "/library/styles", "/maps", "/catalog"]) {
   clearFaults(page);

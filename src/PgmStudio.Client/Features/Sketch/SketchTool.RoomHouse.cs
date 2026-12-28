@@ -17,14 +17,14 @@ public partial class SketchTool
 {
     [Inject] private TerrainLibraryClient Library { get; set; } = default!;
 
-    /// <summary>The picked room's house, <c>{wings, style?}</c>; null unless a room's wing is picked in Layout.</summary>
     private JsonObject? roomHouse;
 
     /// <summary>The room the house is of, and which of its wings is picked, counted from 0.</summary>
     private string? houseRoom;
     private int houseWing;
 
-    private IReadOnlyList<RoomStyleSummary> houseShells = [];
+    private IReadOnlyList<HouseStyleSummary> houseShells = [];
+    private IReadOnlyList<HousePaintSummary> housePaints = [];
 
     private static readonly Regex WingId = new(@"-building(?:-(\d+))?$", RegexOptions.CultureInvariant);
 
@@ -39,7 +39,8 @@ public partial class SketchTool
         var wing = found.Groups[1].Success ? int.Parse(found.Groups[1].Value) - 1 : 0;
         try
         {
-            if (houseShells.Count == 0) houseShells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
+            if (houseShells.Count == 0) houseShells = await Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
+            if (housePaints.Count == 0) housePaints = await Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
             var intent = await Http.GetFromJsonAsync<JsonObject>($"api/map/{Slug}/intent");
             // A pick made while this read was out is the one the inspector shows.
             if (selectedStructural?.Id != piece.Id) return;
@@ -97,13 +98,24 @@ public partial class SketchTool
         return WriteRoomHouse(house, change.Wing);
     }
 
-    /// <summary>Dress the house in a style: <see cref="SketchRoomHouse.Choice"/> says which.</summary>
     private Task SetRoomHouseStyle(SketchRoomHouse.Choice choice)
     {
         if (roomHouse?.DeepClone() is not JsonObject house) return Task.CompletedTask;
         house.Remove("style");
         if (choice.OpenGround) house["style"] = null;
-        else if (choice.Shell is { } shell) house["style"] = JsonNode.Parse(shell.Style);
+        if (choice.Shell is not { } shell) house.Remove("paint");
+        else
+        {
+            house["style"] = JsonNode.Parse(shell.Style);
+            if (housePaints.FirstOrDefault(paint => paint.Name == shell.Name) is { } own) house["paint"] = JsonNode.Parse(own.Paint);
+        }
+        return WriteRoomHouse(house, houseWing);
+    }
+
+    private Task SetRoomHousePaint(HousePaintSummary? paint)
+    {
+        if (roomHouse?.DeepClone() is not JsonObject house) return Task.CompletedTask;
+        house.SetOrRemove("paint", paint is null ? null : JsonNode.Parse(paint.Paint));
         return WriteRoomHouse(house, houseWing);
     }
 }

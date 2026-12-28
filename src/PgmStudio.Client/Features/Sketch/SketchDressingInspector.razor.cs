@@ -40,6 +40,7 @@ public partial class SketchDressingInspector
     /// <summary>The document's recipe registry, so a preview of one placement can resolve the key it names —
     /// a prop on its own has no document behind it.</summary>
     private JsonObject? styleRegistry;
+    private JsonObject? paintRegistry;
     private string previewedFor = "";
     private bool previewing;
     /// <summary>The fields a slider has moved and not yet pushed; its release pushes them as one patch.</summary>
@@ -78,7 +79,7 @@ public partial class SketchDressingInspector
         propCount = 0;
         pickedWing = 0;
         note = null;
-        styleRegistry = null;
+        (styleRegistry, paintRegistry) = (null, null);
 
         if (string.IsNullOrWhiteSpace(StateJson)) return;
         JsonNode? root;
@@ -86,7 +87,7 @@ public partial class SketchDressingInspector
         if (root is not JsonObject state) return;
 
         propCount = (state["props"] as JsonArray)?.Count ?? 0;
-        styleRegistry = state["styles"] as JsonObject;
+        (styleRegistry, paintRegistry) = (state["styles"] as JsonObject, state["paints"] as JsonObject);
         pickedWing = state["wing"]?.GetValue<int>() ?? 0;
         note = state["note"]?.GetValue<string>();
         if (state["selected"] is JsonObject selected)
@@ -114,24 +115,28 @@ public partial class SketchDressingInspector
         if (styles.Count == 0 && kind is PieceKinds.Boulder) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
-        if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
+        if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
+        if (kind == PieceKinds.House && housePaints.Count == 0) housePaints = await Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
         if (kind == PieceKinds.Tree && trees.Count == 0) trees = await Library.ListAsync<TreeStyleSummary>(LibraryKinds.Trees);
     }
 
-    /// <summary>The shell a building would be raised in, offered as the library's own cards. Picking one pulls
-    /// it into the document's registry and names the key the registry gave it on the placement — the same road
-    /// a tree and a boulder take, so one doctrine covers all three. The registry is the document's, so editing
-    /// that library row later cannot rebuild a map's scenery.</summary>
-    private async Task PickShell(RoomStyleSummary shell)
+    private async Task PickShell(HouseStyleSummary shell)
     {
         if (Handle is null) return;
-        if (await Library.DocumentAsync(LibraryKinds.Houses, shell.Id) is not { } json) return;
-        // A room style composes to the stamper's own `HouseStyle`; the registry holds recipes, so it rides
-        // under the `house` kind the way a tree's rides under `tree`.
-        var recipe = new JsonObject { ["kind"] = "house", ["shell"] = JsonNode.Parse(json) };
+        var recipe = new JsonObject { ["kind"] = PieceKinds.House, ["shell"] = JsonNode.Parse(shell.Style) };
         if (await Handle.InvokeAsync<string?>("pullRecipe", shell.Name, recipe.ToJsonString()) is not { } key) return;
+        if (housePaints.FirstOrDefault(paint => paint.Name == shell.Name) is { } own) await PickPaint(own);
         await Set(PropFields.Style, JsonValue.Create(key));
     }
+
+    private async Task PickPaint(HousePaintSummary? paint)
+    {
+        if (Handle is null) return;
+        var key = paint is null ? null : await Handle.InvokeAsync<string?>("pullPaint", paint.Name, paint.Paint);
+        if (paint is null || key is not null) await Set(PropFields.Paint, key is null ? null : JsonValue.Create(key));
+    }
+
+    private string? paintName => Text(PropFields.Paint, string.Empty) is { Length: > 0 } key ? key : null;
 
     /// <summary>Which shell the building names. Read off the prop, so a reopened map shows the card in use.</summary>
     private string? shellName => Text(PropFields.Style, string.Empty) is { Length: > 0 } key ? key : null;
@@ -143,7 +148,8 @@ public partial class SketchDressingInspector
         => key is not null && (key == name
             || (key.Length > name.Length + 1 && key.StartsWith(name, StringComparison.Ordinal)
                 && key[name.Length] == '-' && key[(name.Length + 1)..].All(char.IsAsciiDigit)));
-    private IReadOnlyList<RoomStyleSummary> shells = [];
+    private IReadOnlyList<HouseStyleSummary> shells = [];
+    private IReadOnlyList<HousePaintSummary> housePaints = [];
 
     // ── trees ──────────────────────────────────────────────────────────────────
     /// <summary>A placement names a recipe in the document's registry. A generated tree's recipe is its species
@@ -298,6 +304,7 @@ public partial class SketchDressingInspector
         if (prop is null || kind is PieceKinds.Paint or PieceKinds.Flora || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
         var dressing = new JsonObject { ["props"] = new JsonArray(prop.DeepClone()) };
         if (styleRegistry is not null) dressing["styles"] = styleRegistry.DeepClone();
+        if (paintRegistry is not null) dressing["paints"] = paintRegistry.DeepClone();
         var json = new JsonObject { ["dressing"] = dressing }.ToJsonString();
         if (json == previewedFor) return;
         previewedFor = json;
@@ -507,6 +514,8 @@ public static class PropFields
     public const string Front = "front";
     /// <summary>The recipe a placement names.</summary>
     public const string Style = "style";
+    /// <summary>The house paint a house names.</summary>
+    public const string Paint = "paint";
     public const string Depth = "depth";
     /// <summary>How the edge of an outline wanders.</summary>
     public const string Rough = "rough";

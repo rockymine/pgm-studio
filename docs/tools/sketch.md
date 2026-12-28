@@ -2315,24 +2315,24 @@ opened the question exports as; with no default theme it reads *Stone*, for the 
 is: one shell for every wool cage and one for every spawn cube. What separates them from the theme and the
 biome is reach, not kind — a shell finishes only where a room stands — which is why they are rows in the same
 section rather than a section of their own, and why a bound shell says its name and draws nothing: a shell's
-picture is the house library's card, and a house style in a posted sketch is drawn by `POST /preview`. Two bindings and no more — rooms are fanned
+picture is the house library's card, and a house in a posted sketch is drawn by `POST /preview`. Two bindings and no more — rooms are fanned
 across the symmetry orbit so both sides face the same building, and a per-room shell would be a sightline that
-differed between teams. What is stored is the composed style's **JSON snapshot**, not the library id it came
+differed between teams. What is stored is a **copy** of the form and the paint, `{style, paint}`, not the library ids they came
 from, so editing the library afterwards cannot rebuild a shipped map's rooms. Each binding has three states,
-and they are genuinely distinct: absent stamps that kind's bedrock box, an object stamps the bound style,
-and an explicit null means no building at all — a pad on open ground. The finish records the shell but not
-the row it was snapshotted from, so the select says which row is held by matching the snapshot against each
+and they are genuinely distinct: absent stamps that kind's bedrock box, an object stamps the bound house,
+and an explicit null means no building at all — a pad on open ground. The finish records the house but not
+the rows it was copied from, so the selects say which rows are held by matching the copy against each
 library row's **document**, the way the biome select does: a board read back after a reload, and one written
 straight to the endpoint, resolve the same way one bound in the phase does. A snapshot no row matches reads
 as `(a shell the library does not hold)` rather than as the bedrock box.
 
 Example: [`no-spawn-shell`](../examples/recipe/no-spawn-shell.json).
 
-That map stamps its wool cages with the bound style and gives its spawns no building at all. Leaving `spawn`
+That map stamps its wool cages as the bound house and gives its spawns no building at all. Leaving `spawn`
 out entirely — rather than writing `null` — is the third state, and stamps the spawn bedrock box.
 
-**All three are one select per kind**: *Bedrock box*, *No building*, then every room style the
-library holds. The row's ✕ appears once a kind is off the bedrock box and returns it there, which is the state
+**All three are one select per kind**: *Bedrock box*, *No building*, then every house form the
+library holds, with the house paints in a select of their own beside a form. The row's ✕ appears once a kind is off the bedrock box and returns it there, which is the state
 with no snapshot to store. A binding is a wish rather than a guarantee — a footprint too small to carry walls
 raises nothing whatever is bound, one under 5 blocks across is complained of (`WX2`), and the room's pad, chests and
 monuments are stamped either way.
@@ -2354,7 +2354,7 @@ interior. The bedrock floor is claimed first, then from the top down the rim on 
 an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled part
 claimed. Each band takes only what the band above left, so a short column runs out of stone without overlap.
 The theme a cell paints with is its shape's own, else the map default, and a stamped structure is never
-painted. A room shell and the Decoration phase's building prop are both stamped from the room-style library
+painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
 (`docs/tools/library.md`).
 
 ### Decoration
@@ -2395,7 +2395,7 @@ the symmetry orbit, so one half of a map is dressed and both halves match. Each 
 of the same kind and knobs differ from each other while any one prop re-exports identically.
 
 The decoration pass this phase feeds runs last over the built world, after the painter, and raises the `DR*`
-rules `GET /api/rules?family=DR` serves. The building prop stamps a house from the room-style library, which
+rules `GET /api/rules?family=DR` serves. The building prop stamps a house from the library's forms and paints, which
 is why what it can be made of runs past what this phase can state.
 
 Seven things can be placed, in three placement geometries.
@@ -2405,7 +2405,7 @@ Seven things can be placed, in three placement geometries.
 | Painted path | a paint rule | tracing a line | gravel, 5 blocks wide, labelled `path` |
 | Fluid | `fluid` | tracing a line | water, radius 3 with a straight edge, cut 2 deep; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
 | Ground cover | a paint rule | tracing a ring | grass and ferns on 45 % of the grass blocks, none under a tree's crown |
-| Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
+| Building | `house` | dragging a rectangle | no style of its own until one is picked from the library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a round boulder of size 4, until it is tuned |
 | Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
@@ -2642,14 +2642,14 @@ Every image of a building carries the statements of the authored one. A quarter 
 ridge, the porch's edge and the front with the rectangle. The tie of a square wing is settled on the authored
 building, so its copies have their roofs turned with them.
 
-**A wing's `spec` is the six things it can say about itself**, every one optional, and a wing that says nothing
+**A wing's `spec` is the five things it can say about itself**, every one optional, and a wing that says nothing
 is a rectangle wearing the building's own everything — which is what every wing meant before there was
 anything else to say, and why a stored document whose wings are bare corner pairs reads unchanged.
 
 | Field | Is |
 |---|---|
-| `storeysHigh` | how many of the style's storeys stand on this wing; nought takes them all. Deliberately not `storeys`, which on a **style** is the list of storey styles a building is made of |
-| `form` · `pitch` · `roofSlab` | the roof this wing wears where it does not wear the building's — the same three the style names, resolved as one decision rather than three |
+| `storeysHigh` | how many of the style's storeys stand on this wing; nought takes them all. Deliberately not `storeys`, which on a **style** is the list of storeys a building is made of |
+| `form` · `pitch` | the roof this wing wears where it does not wear the building's |
 | `ridge` | `alongX` or `alongZ`, where the wing's own proportions should not decide |
 | `projects` | whether the wing carries its roof across the hall instead of marching into it |
 
@@ -2736,7 +2736,7 @@ identical recipes collapse onto one key and each placement is left carrying it.
 **The registry is the document's, not the library's.** The export reads a stored layout and has no database to
 resolve a library row against, and a shipped map must build the same way next year as it did today. A library
 row is *pulled in* — copied into the registry under a key — and editing that row afterwards changes the next
-pull rather than a map already written. That is the same rule a bound room style follows, kept by referencing
+pull rather than a map already written. That is the same rule a bound house follows, kept by referencing
 inside the document rather than by copying onto every placement.
 
 **So a recipe is identified by what it is made of and named by what an author reads it as.** A library row's
@@ -3313,8 +3313,7 @@ is a 400 naming the ones it does.
 
 **A thing that stands is drawn as a picture or turned in 3-D.** The card sets (`/terrain/boulder-forms`,
 `/terrain/species`) and the library cards answer a picture of it, textured where the studio has sprites and
-isometric where it has not. `POST /room-styles/preview`, `/roof-styles/preview`, `/storey-styles/preview`,
-`/porch-styles/preview`, `/tree-styles/preview` and `/boulder-styles/preview` answer the stamped blocks as
+isometric where it has not. `POST /house-styles/preview`, `/tree-styles/preview` and `/boulder-styles/preview` answer the stamped blocks as
 columns for the editor to turn. To look at one as an agent, post it in a sketch to `POST /preview`.
 
 **After the first build**, the map holds rasterized world geometry and three more reads open up:
@@ -3465,7 +3464,7 @@ export for every group that opted in; nothing stops an author drawing across the
 the two halves agree.
 
 Almost nothing refuses a sketch. The only questions that stop one are whether anything was drawn at all and
-whether a bound room style is one its own geometry can be built from; the board rules above are complaints a
+whether a bound house form is one its own geometry can be built from; the board rules above are complaints a
 map's findings carry, and there is no score over the drawing itself. What a board plays like is Configure's pre-flight and, past that, a human's.
 
 **Only a stored board is pictured.** The world reads and the Review phase draw the world the *stored* layout

@@ -17,49 +17,9 @@ public sealed record DoorOptionDto(string Slug, string Label);
 public sealed record BiomeOptionDto(int Id, string Name, string Hex, string Foliage, string Water,
                                     IReadOnlyList<string> SharesTintWith);
 
-/// <summary>One house-style field that names a block for its <b>geometry</b>
-/// (<c>GET /api/room-styles/block-kinds</c>). A stair turns a corner by its own facing and a slab fills half
-/// its cube, so a field asking for one gets nothing it can use from the other — which is what <c>HS1</c>
-/// refuses, in these very words.</summary>
-/// <param name="Field">The field's name in the document a style is saved as.</param>
-/// <param name="Kind">The kind of block it takes.</param>
-/// <param name="When">The other statement that puts the field in play — a door head's fill, a window's
-/// form — or null for a field that takes its kind whenever it names a block at all.</param>
-/// <param name="Means">What the geometry does with the block, and what a block of another kind builds
-/// instead.</param>
-/// <param name="AlsoAt">The other paths the same field is stated at.</param>
-public sealed record HouseBlockFieldDto(
-    string Field, [property: WordSet(typeof(BlockKinds))] string Kind, string? When, string Means,
-    IReadOnlyList<string> AlsoAt);
-
-/// <summary>One kind of block a house-style field may ask for, with every id of it
-/// (<c>GET /api/room-styles/block-kinds</c>).</summary>
-/// <param name="Kind">The word a field names the kind by.</param>
-/// <param name="Blocks">Every block that carries the geometry, with the material it is cut from — which is
-/// what <c>HS4</c> pairs a door head's stair and its slab fill by.</param>
-public sealed record HouseBlockKindDto(
-    [property: WordSet(typeof(BlockKinds))] string Kind, IReadOnlyList<HouseBlockOptionDto> Blocks);
-
-/// <summary>One block of a kind, as a picker receives it.</summary>
-/// <param name="Id">The block id the export places.</param>
-/// <param name="Data">Its variant nibble — which wood, which stone.</param>
-/// <param name="Name">The block as an author reads it.</param>
-/// <param name="Material">What it is cut from — <c>sandstone</c>, <c>dark oak</c>.</param>
-/// <param name="Hex">The colour the export places, so a swatch cannot promise another.</param>
-public sealed record HouseBlockOptionDto(int Id, int Data, string Name, string Material, string Hex);
-
-/// <summary>What kind of block each house-style field takes, and the blocks of each kind
-/// (<c>GET /api/room-styles/block-kinds</c>).</summary>
-/// <param name="Fields">Every field that names a block for its geometry.</param>
-/// <param name="Kinds">The kinds those fields name, each with its ids.</param>
-public sealed record HouseBlockKindsDto(
-    IReadOnlyList<HouseBlockFieldDto> Fields, IReadOnlyList<HouseBlockKindDto> Kinds);
-
-/// <summary>The words a library house style's name is made of (<c>GET /api/room-styles/name-words</c>) — the
-/// two lists <c>HS19</c> reads a name against.</summary>
-/// <param name="Describing">What may come before the last word: materials, colours, roof forms and how the
-/// building is put together.</param>
-/// <param name="Buildings">What the last word may be: the kind of building it is.</param>
+/// <summary>The words a house form's name is made of (<c>GET /api/house-styles/name-words</c>).</summary>
+/// <param name="Describing">The words before the last: materials, colours, roof forms and construction.</param>
+/// <param name="Buildings">The last word: the kind of building.</param>
 public sealed record HouseNameWordsDto(IReadOnlyList<string> Describing, IReadOnlyList<string> Buildings);
 
 /// <summary>One block of the game's version (<c>GET /api/blocks</c>).</summary>

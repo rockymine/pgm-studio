@@ -1,0 +1,110 @@
+[
+ {
+  "id": "foundation",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "foundation",
+     "floor"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": -1
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 4,
+   "data": 0
+  }
+ },
+ {
+  "id": "wall",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall",
+     "gable"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 159,
+   "data": 0
+  }
+ },
+ {
+  "id": "wall-2",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "wall"
+    ]
+   },
+   {
+    "kind": "height",
+    "from": 1,
+    "to": 1
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 4,
+   "data": 0
+  }
+ },
+ {
+  "id": "post",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "post"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 162,
+   "data": 1
+  }
+ },
+ {
+  "id": "roof",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "roof"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
+  }
+ },
+ {
+  "id": "verge",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "verge",
+     "door"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 5
+  }
+ }
+]

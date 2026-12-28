@@ -217,8 +217,8 @@ try {
     (await page.locator('a[href*="api/auth/discord"]').count()) === 1 && (await page.locator(".topbar .readonly-tag").count()) === 0);
 
   checks.section("a signed-out visitor's library entry draws no preview");
-  const [roof] = await fetch(`${invited}/api/roof-styles`).then(r => r.json());
-  await visit(invited, `/library/roofs/${roof.id}`);
+  const [form] = await fetch(`${invited}/api/house-styles`).then(r => r.json());
+  await visit(invited, `/library/houses/${form.id}`);
   await page.waitForSelector(".lib-fields", { timeout: 20000 }).catch(() => {});
   checks.add("the entry's fields are there", (await page.locator(".lib-fields").count()) === 1);
   checks.add("and no preview column, which is a build", (await page.locator(".lib-preview").count()) === 0);

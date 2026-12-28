@@ -9,10 +9,10 @@ public static class FoundationBuilder
     public static void Lay(HouseDesign house, HouseBlocks blocks)
     {
         var (ground, foundation) = (house.Ground, house.Style.Foundation);
-        if (foundation.Footing is { } footing)
-            foreach (var at in ground.Around) blocks.Put(StampParts.Footing, at, house.FloorY, footing, ground);
+        if (foundation.Footing)
+            foreach (var at in ground.Around) blocks.Set(StampParts.Footing, at, house.FloorY);
         foreach (var at in ground.Cells)
             for (var step = 0; step < foundation.Depth; step++)
-                blocks.PutCourse(StampParts.Foundation, at, house.FloorY - step, foundation.Plate, step, ground);
+                blocks.Set(StampParts.Foundation, at, house.FloorY - step);
     }
 }

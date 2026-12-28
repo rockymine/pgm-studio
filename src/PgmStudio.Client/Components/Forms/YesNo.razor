@@ -1,0 +1,13 @@
+@namespace PgmStudio.Client.Components
+
+<div class="chip-row">
+  <Chip Active="@(!On)" OnClick="() => Pick(false)">No</Chip>
+  <Chip Active="On" OnClick="() => Pick(true)">Yes</Chip>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public bool On { get; set; }
+    [Parameter] public EventCallback<bool> OnSet { get; set; }
+
+    private Task Pick(bool on) => on == On ? Task.CompletedTask : OnSet.InvokeAsync(on);
+}

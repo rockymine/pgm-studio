@@ -134,9 +134,9 @@ public sealed class SketchShellBiomeEndpointsTests
     {
         using var client = await SketchBoard.FreshAsync();
 
-        var resp = await client.PutAsync($"{Shells}/wool", Json("""{"wallz":{"kind":"solid","id":5}}"""));
+        var resp = await client.PutAsync($"{Shells}/wool", Json("""{"style":{"wallz":5}}"""));
 
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "wallz" });
+        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "style.wallz" });
     }
 }

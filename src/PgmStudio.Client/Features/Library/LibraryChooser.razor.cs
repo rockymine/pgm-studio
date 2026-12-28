@@ -26,7 +26,7 @@ public partial class LibraryChooser
     private static readonly (string Group, string[] Slugs)[] Groups =
     [
         ("Ground", [LibraryKinds.StylesSlug, LibraryKinds.ThemesSlug, LibraryKinds.BiomesSlug]),
-        ("Buildings", [LibraryKinds.HousesSlug, LibraryKinds.RoofsSlug, LibraryKinds.StoreysSlug, LibraryKinds.PorchesSlug]),
+        ("Buildings", [LibraryKinds.HousesSlug, LibraryKinds.HousePaintsSlug]),
         ("Nature", [LibraryKinds.TreesSlug, LibraryKinds.BouldersSlug]),
     ];
 

@@ -1,66 +1,103 @@
-using PgmStudio.Build.Builder;
-using PgmStudio.Geom;
-using PgmStudio.Measures;
 using System.Text.Json;
-using PgmStudio.Build;
-using PgmStudio.Minecraft;
+using PgmStudio.Build.Masks;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Recipes.Houses;
-using PgmStudio.Vocabulary;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// The room styles a map's shells are stamped with: the snapshots on the
-/// <see cref="SketchLayout"/> read back into the stamper's model. <see cref="TerrainThemeScope"/>'s sibling,
-/// with one difference that is the point — there is no scope to resolve.
-///
-/// <para>The map binds one shell for every wool room and one for every spawn room, and a room's house may
-/// state a style of its own over it (<see cref="StyleOf"/>). A room is stored once and fanned across the
-/// symmetry orbit, so every team's image of it wears the same style either way.</para>
-/// </summary>
+/// <summary>The house a kind of room is built as: a form and its paint.</summary>
+/// <param name="Style">The form.</param>
+/// <param name="Paint">The paint rules laid over it, none for plain oak.</param>
+public sealed record RoomShell(HouseStyle Style, IReadOnlyList<PaintRuleJson> Paint)
+{
+    /// <summary>The wool room of a map that states none: bedrock with a band in the wool's colour.</summary>
+    public static RoomShell Wool { get; } = new(HouseStyle.Wool, Bedrock(Blocks.Wool));
+
+    /// <summary>The spawn of a map that states none: bedrock with a band in the team's colour.</summary>
+    public static RoomShell Spawn { get; } = new(HouseStyle.Spawn, Bedrock(Blocks.StainedClay));
+
+    private static IReadOnlyList<PaintRuleJson> Bedrock(int band) =>
+    [
+        new() { Id = "bedrock", Masks = [new() { Kind = MaskKinds.Height, From = 0 }], Material = Stated(new SolidMaterial(Blocks.Bedrock)) },
+        new()
+        {
+            Id = "band", Masks = [new() { Kind = MaskKinds.Blocks, Parts = [StampParts.Wall] }, new() { Kind = MaskKinds.Height, From = 4, To = 4 }],
+            Material = Stated(new TeamTintedMaterial(band, new SolidMaterial(Blocks.Bedrock))),
+        },
+    ];
+
+    private static JsonElement Stated(TerrainMaterial material) => JsonSerializer.SerializeToElement(material, TerrainThemeJson.Options);
+}
+
+/// <summary>The house of each kind of room, null for a kind that stands on open ground.</summary>
+/// <param name="Wool">The house of a wool room.</param>
+/// <param name="Spawn">The house of a spawn.</param>
+public readonly record struct RoomShells(RoomShell? Wool, RoomShell? Spawn)
+{
+    /// <summary>What a map that states neither is built with.</summary>
+    public static RoomShells BuiltIn { get; } = new(RoomShell.Wool, RoomShell.Spawn);
+}
+
+/// <summary>Reads the houses a map gives its rooms.</summary>
 public static class RoomStyleScope
 {
-    /// <summary>The shells a map binds: null asks for open ground, an absent or unreadable one is the bedrock box.</summary>
-    /// <param name="layoutJson">The layout that binds them, or null for a map without one.</param>
+    /// <summary>The houses a map gives its rooms, the built-in ones where it states none.</summary>
+    /// <param name="layoutJson">The layout that states them, or null for a map without one.</param>
     public static RoomShells StylesOf(string? layoutJson)
     {
         var bound = layoutJson is null ? null : SketchLayout.Parse(layoutJson)?.RoomStyles;
-        return new RoomShells(Shell(bound?.Wool, HouseStyle.Wool), Shell(bound?.Spawn, HouseStyle.Spawn));
+        return new RoomShells(Shell(bound?.Wool, RoomShell.Wool), Shell(bound?.Spawn, RoomShell.Spawn));
     }
 
-    /// <summary>The refusal of a style too tall for a house <see cref="RoomFrames.LeastSpan"/> across, or none.</summary>
+    /// <summary>The refusal of a form too tall for the smallest room, or none.</summary>
     public static Findings Check(HouseStyle? style, string field)
     {
-        if (style is null) return Findings.None;       // open ground carries no shell to be too tall
+        if (style is null) return Findings.None;
         var span = RoomFrames.LeastSpan;
-        var reach = style.TopCourseOver(span, span);
-        return StatedCheck.Of([new StatedRect(LayoutRoles.RoomShell, ColumnRect.FromSize(0, 0, span, span), Top: reach)], field: field);
+        return StatedCheck.Of([new StatedRect(LayoutRoles.RoomShell, ColumnRect.FromSize(0, 0, span, span), Top: style.TopCourseOver(span, span))], field: field);
     }
 
-    /// <summary>The style a room's house is stamped in: its own, null for open ground, else the map's, else the built-in.</summary>
-    public static HouseStyle? StyleOf(PgmStudio.Intent.RoomHouse? house, HouseStyle? mapWide, HouseStyle builtIn) =>
-        house is { Style.ValueKind: not JsonValueKind.Undefined } ? Shell(house.Style, mapWide ?? builtIn) : mapWide;
-
-    private static HouseStyle? Shell(JsonElement? snapshot, HouseStyle builtIn) => snapshot?.ValueKind switch
+    /// <summary>The house a room is built as, or null for open ground.</summary>
+    /// <param name="house">What the room states.</param>
+    /// <param name="mapWide">What the map gives its kind.</param>
+    /// <param name="builtIn">What a form that cannot be read falls back to.</param>
+    public static RoomShell? ShellOf(RoomHouse? house, RoomShell? mapWide, RoomShell builtIn)
     {
-        JsonValueKind.Null => null,                    // asked for open ground
-        null or JsonValueKind.Undefined => builtIn,    // never asked
-        _ => HouseStyleJson.DeserializeOr(snapshot.Value.GetRawText(), builtIn),
+        if (StyleOf(house, mapWide?.Style, builtIn.Style) is not { } style) return null;
+        var given = mapWide ?? builtIn;
+        return new RoomShell(style, PaintIn(house?.Paint) ?? (ReferenceEquals(style, given.Style) ? given.Paint : []));
+    }
+
+    /// <summary>The form of the house a room is built as, or null for open ground.</summary>
+    /// <param name="house">What the room states.</param>
+    /// <param name="mapWide">What the map gives its kind.</param>
+    /// <param name="builtIn">What a form that cannot be read falls back to.</param>
+    public static HouseStyle? StyleOf(RoomHouse? house, HouseStyle? mapWide, HouseStyle builtIn) => house?.Style.ValueKind switch
+    {
+        null or JsonValueKind.Undefined => mapWide,
+        JsonValueKind.Null => null,
+        _ => HouseStyleJson.DeserializeOr(house.Style.GetRawText(), mapWide ?? builtIn),
     };
-}
 
-/// <summary>The shell each kind of room is stamped in, as <see cref="RoomStyleScope.StylesOf(string)"/> resolves it
-/// from a board's finish: a bound style, that kind's bedrock box, or <b>null</b> for open ground.
-///
-/// <para>It travels rather than being re-asked because a room with no building over it takes its whole
-/// region, while one with a shell is inset by a wall (<see cref="RoomFrames"/>), sizes a different default
-/// rectangle and cuts the door its doorway states (<c>WX7</c>); the frame resolvers take it and ask each room's house over it (<see cref="RoomStyleScope.StyleOf"/>).
-/// A caller that guesses names a different room from the one the export stamps.</para></summary>
-public readonly record struct RoomShells(HouseStyle? Wool, HouseStyle? Spawn)
-{
+    /// <summary>The rules of a stated paint; null for one that does not read.</summary>
+    public static IReadOnlyList<PaintRuleJson>? PaintIn(JsonElement? stated)
+    {
+        if (stated is not { ValueKind: JsonValueKind.Array } rules) return null;
+        try { return rules.Deserialize<List<PaintRuleJson>>(); }
+        catch (JsonException) { return null; }
+    }
 
-    /// <summary>Both kinds on their bedrock box: what a board that bound nothing is stamped with, and the
-    /// pair to state where there is no board to read one from.</summary>
-    public static RoomShells BuiltIn { get; } = new(HouseStyle.Wool, HouseStyle.Spawn);
+    private static RoomShell? Shell(JsonElement? bound, RoomShell builtIn)
+    {
+        if (bound is not { } stated || stated.ValueKind == JsonValueKind.Undefined) return builtIn;
+        if (stated.ValueKind != JsonValueKind.Object) return stated.ValueKind == JsonValueKind.Null ? null : builtIn;
+        return ShellOf(new RoomHouse { Style = Member(stated, "style") ?? default, Paint = Member(stated, "paint") }, builtIn, builtIn);
+    }
+
+    private static JsonElement? Member(JsonElement stated, string name) => stated.TryGetProperty(name, out var member) ? member : null;
 }

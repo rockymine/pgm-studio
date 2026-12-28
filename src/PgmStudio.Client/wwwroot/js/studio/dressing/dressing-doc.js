@@ -266,6 +266,20 @@ function canonicalBody(value) {
     .map(key => `${JSON.stringify(key)}:${canonicalBody(value[key])}`).join(",")}}`;
 }
 
+function freeKey(registry, name) {
+  if (!(name in registry)) return name;
+  for (let n = 2; ; n++) if (!(`${name}-${n}` in registry)) return `${name}-${n}`;
+}
+
+function pulled(registry, name, body) {
+  if (!name || !body) return null;
+  const said = canonicalBody(body);
+  for (const [key, held] of Object.entries(registry)) if (canonicalBody(held) === said) return key;
+  const key = freeKey(registry, name);
+  registry[key] = body;
+  return key;
+}
+
 /**
  * The dressing document: props in the order they were placed, with ids minted here so a canvas can select,
  * move and delete one among many. Mutating methods return the document so a caller can chain; the caller owns
@@ -281,6 +295,8 @@ export class DressingDoc {
   // however many placements wear it. A library row is pulled in here and the key is what a placement carries;
   // the registry is the document's, so retuning the library row afterwards leaves this map alone.
   #styles = {};
+
+  #paints = {};
 
   #placement = null;
 
@@ -298,6 +314,7 @@ export class DressingDoc {
       doc.#props.push({ ...prop, id: prop.id || doc.#mintId() });
     }
     if (stored?.styles && typeof stored.styles === "object") doc.#styles = { ...stored.styles };
+    if (stored?.paints && typeof stored.paints === "object") doc.#paints = { ...stored.paints };
     if (Array.isArray(stored?.placement)) doc.#placement = stored.placement;
     doc.#nextId = Math.max(doc.#nextId, ...doc.#props.map(p => (parseInt(String(p.id).replace(/\D/g, ""), 10) || 0) + 1));
     return doc;
@@ -306,46 +323,32 @@ export class DressingDoc {
   /** The stored form — exactly what the pass deserializes. The registry rides with the placements, because a
    *  key naming no recipe is a refusal and a document is the only thing that can carry both. */
   toJSON() {
-    const stored = Object.keys(this.#styles).length ? { props: this.#props, styles: this.#styles } : { props: this.#props };
-    return this.#placement ? { ...stored, placement: this.#placement } : stored;
+    return {
+      props: this.#props,
+      ...Object.keys(this.#styles).length ? { styles: this.#styles } : {},
+      ...Object.keys(this.#paints).length ? { paints: this.#paints } : {},
+      ...this.#placement ? { placement: this.#placement } : {},
+    };
   }
 
   /** The recipes this document names. */
   get styles() { return this.#styles; }
 
-  /** Put a library row in the registry and answer the key it is stated under, which is what a placement then
-   *  names. A recipe is identified by what it is made of and named by what an author reads it as: pulling a
-   *  recipe the registry already holds is one entry however many rows carry that name, and a different recipe
-   *  arriving under a name already taken is numbered rather than put in its place — two rows sharing a display
-   *  name are two recipes, and the second may not quietly become the first under every placement already down.
-   *  The sibling of `DressingJson.Named`, which keys a document assembled in code the same way. */
-  pull(name, recipe) {
-    if (!name || !recipe) return null;
-    const body = canonicalBody(recipe);
-    for (const [key, held] of Object.entries(this.#styles))
-      if (canonicalBody(held) === body) return key;
-    const key = this.#freeKey(name);
-    this.#styles[key] = recipe;
-    return key;
-  }
+  /** The paints its houses name. */
+  get paints() { return this.#paints; }
 
-  /** The name, numbered where it is taken. `-2` before `-3`, so the second recipe to read a way is the second
-   *  one an author sees. */
-  #freeKey(name) {
-    if (!(name in this.#styles)) return name;
-    for (let n = 2; ; n++) if (!(`${name}-${n}` in this.#styles)) return `${name}-${n}`;
-  }
+  /** Puts a recipe in the registry and returns its key; an equal recipe keeps the key it has. */
+  pull(name, recipe) { return pulled(this.#styles, name, recipe); }
 
-  /** Every key no placement names — what a save drops, so a registry does not grow a row per recipe an author
-   *  tried and moved off. */
-  #unused() {
-    const named = new Set(this.#props.map(prop => prop.style).filter(Boolean));
-    return Object.keys(this.#styles).filter(key => !named.has(key));
-  }
+  /** Puts a house paint in the registry of paints and returns its key. */
+  pullPaint(name, rules) { return pulled(this.#paints, name, rules); }
 
-  /** Drop the recipes nothing names. */
+  /** Drop the recipes and paints no placement names, so a registry holds nothing an author tried and left. */
   prune() {
-    for (const key of this.#unused()) delete this.#styles[key];
+    for (const [registry, field] of [[this.#styles, "style"], [this.#paints, "paint"]]) {
+      const named = new Set(this.#props.map(prop => prop[field]));
+      for (const key of Object.keys(registry)) if (!named.has(key)) delete registry[key];
+    }
     return this;
   }
 

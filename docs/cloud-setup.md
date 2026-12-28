@@ -130,7 +130,7 @@ calls `Composer` directly.
 
 The Data suite's migration tests roll the schema back and apply it again, and the test database is kept between
 runs. MariaDB drops a column instantly, leaving it in the table's row format, so `SchemaMigrator.MigrateDown`
-rebuilds every table after a rollback; without that, a wide table such as `room_style` passes the 8126-byte row
+rebuilds every table after a rollback; without that, a wide table passes the 8126-byte row
 limit after a few dozen cycles and a later run fails with *Row size too large*.
 
 ## Block textures for `render/eye`

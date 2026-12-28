@@ -6,14 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Library;
 
-/// <summary>
-/// The editor for the two recipes a placement names: a tree and a boulder.
-///
-/// <para>One component for both, the way <c>HousePartEditor</c> serves the three house parts — they share a
-/// frame, a save path and a card, and differ only in the fields between. What they have in common is more
-/// interesting than what separates them: each is what a <em>click</em> puts down, so neither has a geometry to
-/// draw and both are wholly described by their numbers plus a picture of the result.</para>
-/// </summary>
+/// <summary>The editor of a tree and of a boulder.</summary>
 public partial class PropRecipeEditor
 {
     [Parameter, EditorRequired] public LibraryKind Kind { get; set; } = default!;
