@@ -17,11 +17,13 @@ namespace PgmStudio.Api.Endpoints;
 internal sealed record PieceAsk(string Said, IReadOnlyList<string> Kinds, IReadOnlyList<IReadOnlyList<PieceWord>> Names,
     IReadOnlySet<string> Runs, IReadOnlyList<PieceWord> Copies)
 {
+    /// <summary>Whether <paramref name="piece"/> is one of the pieces named, read from <paramref name="record"/>.</summary>
+    public bool Means(PieceId piece, WorldProvenance record) =>
+        Kinds.Any(kind => record.Is(piece, kind)) || Names.Any(names => names.Any(PieceWord.Of(piece.ToString()).Meets));
+
     /// <summary>Whether <paramref name="step"/> is a step of a piece named, read from <paramref name="record"/>.</summary>
     public bool Takes(BuildStep step, WorldProvenance record) =>
-        Kinds.Any(kind => record.Is(step.Piece, kind))
-        || Names.Any(names => names.Any(PieceWord.Of(step.Piece.ToString()).Meets))
-        || (step.Move is { } run && Runs.Contains(run));
+        Means(step.Piece, record) || (step.Move is { } run && Runs.Contains(run));
 }
 
 /// <summary>The words that narrow a read by what the build record holds.</summary>
