@@ -62,7 +62,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Whether the subject's word and part name <paramref name="piece"/> of <paramref name="record"/> and the part of it given.</summary>
     public bool Names(WorldProvenance record, PieceId piece, string? part = null) =>
-        Kind == SubjectKind.Piece && (Called is not null ? piece.Unit == Called || record.Listed(piece)?.Recipe == Called
+        Kind == SubjectKind.Piece && (Called is not null ? piece.Unit == Called || PieceWord.Of(Called).Meets(PieceWord.Of(piece.ToString())) || record.Listed(piece)?.Recipe == Called
             : Word is null ? Only is not null || !piece.OfTheGround : record.Is(piece, Word)) && Takes(record, piece) && (Part is null || part == Part);
 
     /// <summary>Whether <paramref name="piece"/> is one of the kinds or uses asked for and none of those left out.</summary>
