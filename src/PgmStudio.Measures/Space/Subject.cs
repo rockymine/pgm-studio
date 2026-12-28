@@ -70,7 +70,24 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         Only?.Any(word => record.Is(piece, word)) != false && Without?.Any(word => record.Is(piece, word)) != true;
 
     /// <summary>The blocks the subject owns, column by column.</summary>
-    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => Part is null ? record.WholeOf(OnePiece()) : record.BlocksOf(OnePiece(), Part);
+    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record)
+    {
+        var piece = OnePiece();
+        if (Part is null) return record.WholeOf(piece);
+        var part = record.BlocksOf(piece, Part);
+        return part.Count > 0 || Part != StampParts.Foot || piece.Kind != PieceKinds.Object
+            || !record.Steps.Any(step => step.Piece == piece && step.Stage == BuildStages.Populate) ? part : LowestCourse(record.BlocksOf(piece));
+    }
+
+    /// <summary>The course of a thing stated block by block that is its foot: its lowest.</summary>
+    public static int FootCourse(IEnumerable<int> courses) => courses.Min();
+
+    private static IReadOnlyDictionary<Column, CourseSet> LowestCourse(IReadOnlyDictionary<Column, CourseSet> blocks)
+    {
+        if (blocks.Count == 0) return blocks;
+        var lowest = FootCourse(blocks.Values.Select(courses => courses.Lowest));
+        return blocks.Where(column => column.Value.Contains(lowest)).ToDictionary(column => column.Key, _ => CourseSet.Span(lowest, lowest));
+    }
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
     public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>

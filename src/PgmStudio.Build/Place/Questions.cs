@@ -208,7 +208,7 @@ public static class Questions
     private static IEnumerable<PartBlock> Footed(PropSite seat)
     {
         if (seat.Prop is not RecipeProp || seat.Wanted.Count == 0) return seat.Wanted;
-        var lowest = seat.Wanted.Min(at => at.Block.Y);
+        var lowest = Subject.FootCourse(seat.Wanted.Select(at => at.Block.Y));
         return seat.Wanted.Select(at => at.Block.Y == lowest ? at with { Part = StampParts.Foot } : at);
     }
 

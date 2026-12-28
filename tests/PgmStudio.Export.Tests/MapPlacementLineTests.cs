@@ -127,6 +127,22 @@ public sealed class MapPlacementLineTests
         await Assert.That(Lost("""{"id":"object stands whole","for":["asked"]}""")).IsEqualTo("");
     }
 
+    [Test]
+    public async Task A_distance_of_an_object_is_judged_on_the_finished_map_when_it_stood_first()
+    {
+        const string crate = """{"kind":"recipe","label":"object","parts":[{"name":"box","blocks":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,126,0],[1,1,0,126,0]]}]}""";
+        const string clear = """{"id":"clear of the other","for":["asked"],"masks":[{"kind":"blocks","of":"other","side":"across","within":6,"not":true}]}""";
+        var map = Map.Replace("\"elm\":", $"\"crate\":{crate},\"elm\":");
+        string Crate(string id, int x) => $$"""{"kind":"recipe","id":"{{id}}","style":"crate","x":{{x}},"z":0}""";
+
+        var near = Judged(With(map, Crate("other", 0), [Crate("asked", 5), clear]));
+        var far = Judged(With(map, Crate("other", 0), [Crate("asked", 14), clear]));
+
+        await Assert.That(near.Where(one => !one.Met && one.Criterion.Name == "clear of the other").Select(one => one.Subject.Stated))
+            .IsEquivalentTo(new[] { "object:asked" });
+        await Assert.That(far.Where(one => !one.Met && one.Criterion.Name == "clear of the other")).IsEmpty();
+    }
+
     private static string Cart(string id, int x) => $$"""{"kind":"recipe","id":"{{id}}","style":"cart","x":{{x}},"z":0}""";
 
     private static IReadOnlyList<Judgement> Judged(string map) => CriteriaCatalogue.Judge(
