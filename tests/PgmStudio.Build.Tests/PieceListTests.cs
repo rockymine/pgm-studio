@@ -320,7 +320,7 @@ public sealed class PieceListTests
     private static IEnumerable<TeamDef> Teams(params string[] ids) => ids.Select(id => new TeamDef { Id = id, Color = id });
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default)], Rules = [new PaintRule(new SolidMaterial(13), [], "scree"), new PaintRule(new SolidMaterial(13), [], "road") { Label = PaintLabels.Path }, new PaintRule(new SolidMaterial(13), [], "moss") { Late = true }, new PaintRule(new SolidMaterial(31, 1), [], "tufts") { Grows = true }, new PaintRule(new SolidMaterial(13), [], "trail") { Late = true, Label = PaintLabels.Path }] },
+        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", ThemePaint.Plain)], Rules = [new PaintRule(new SolidMaterial(13), [], "scree"), new PaintRule(new SolidMaterial(13), [], "road") { Label = PaintLabels.Path }, new PaintRule(new SolidMaterial(13), [], "moss") { Late = true }, new PaintRule(new SolidMaterial(31, 1), [], "tufts") { Grows = true }, new PaintRule(new SolidMaterial(13), [], "trail") { Late = true, Label = PaintLabels.Path }] },
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,

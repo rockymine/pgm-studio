@@ -8,15 +8,12 @@ using PgmStudio.World;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Paint;
 
-/// <summary>One vertical run of a column assigned to a bucket, min-inclusive / max-exclusive in Y.</summary>
-public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Bucket);
-
 /// <summary>What paints one cell: its theme, the image it lies on and the theme's name.</summary>
 /// <param name="Theme">What paints the column.</param>
 /// <param name="Image">The image whose piece paints it, 0 for the drawn one.</param>
 /// <param name="Name">The theme's name in the build record.</param>
 /// <param name="Over">What the painted shape stands on, or null for a whole column.</param>
-public readonly record struct CellPaint(TerrainTheme Theme, int Image = 0, string Name = PieceDefaults.Theme, StoodOn? Over = null);
+public readonly record struct CellPaint(ThemePaint Theme, int Image = 0, string Name = PieceDefaults.Theme, StoodOn? Over = null);
 
 /// <summary>What paints one column.</summary>
 /// <param name="Column">The column's facts.</param>
@@ -26,20 +23,11 @@ public readonly record struct CellPaint(TerrainTheme Theme, int Image = 0, strin
 /// <param name="Turn">The turn of the piece that paints it.</param>
 public readonly record struct ColumnDecision(ColumnProfile Column, Column Sample, CellPaint Paint, TerrainMaterial? Top, Turn Turn = Turn.None);
 
-/// <summary>
-/// Terrain painting: dresses the raw stone a finished world exports —
-/// clay walls, quartz rims, grass surface — reading the <see cref="TerrainProfile"/> core and a
-/// <see cref="TerrainTheme"/>. Two remaining stages sit here: the pure band <see cref="Resolve"/> (which Y is
-/// bedrock / fill / wall / surface / rim) and the paint loop that resolves each band's
-/// material and writes it. It touches <b>only stone</b>, so bedrock and every stamped structure are left
-/// exactly as the terrain builder and stampers placed them and a re-run is idempotent. That rule is
-/// taken block by block, which is what paints the ground under a room: a plate is one stated course and the
-/// stone beneath it is ground.
-/// </summary>
+/// <summary>Paints the bare stone of the ground with the themes of a map, stamps left as they stand.</summary>
 public static class TerrainPainter
 {
     /// <summary>Paints the whole footprint with one theme.</summary>
-    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, TerrainTheme theme,
+    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, ThemePaint theme,
         Func<int, int, int>? teamDamageAt = null, Func<int, int, Column>? sampleOf = null)
         => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, sampleOf);
 
@@ -80,26 +68,20 @@ public static class TerrainPainter
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt, sampleOf: sampleOf);
         var painted = new OrderedDictionary<PieceId, OrderedDictionary<string, List<LaidBlock>>>();
+        var themes = new ThemeColumns(new MaskSurroundings(world, sampleOf ?? ((x, z) => (x, z))), profile.Ground, team);
         var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt, images);
-        foreach (var (cell, whole) in Decide(profile, paintAt, team, sampleOf, images))
-        foreach (var (decided, from) in own.Split(cell, whole, team(cell.X, cell.Z), profile.Ground))
+        foreach (var (cell, whole) in Decide(profile, paintAt, themes, sampleOf, images))
+        foreach (var (decided, from) in own.Split(cell, whole, themes))
         {
-            var bands = Resolve(decided.Column, decided.Paint.Theme);
             var piece = new PieceId(PieceKinds.Paint, decided.Paint.Name, decided.Paint.Image);
             if (!painted.TryGetValue(piece, out var parts)) painted[piece] = parts = [];
-            foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
-                         team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Turn, decided.Top))
+            foreach (var (y, id, data, rule) in themes.Of(cell, decided))
             {
                 if (y < from) continue;
-                // The stone-only invariant, over the whole block and not its id alone: stone's id is shared
-                // by granite, diorite, andesite and their polished forms, so a course a lower layer has
-                // already finished in one of those is still unpainted ground to an id-only test and the next
-                // layer's pass writes straight through it.
                 var top = decided.Column.SurfaceTop - 1;
                 if (!OnBareStone.Holds(new MaskPosition(cell, decided.Sample, top, top - y, decided.Column.Slope,
                         There: BlockRead.Of(world, cell.X, y, cell.Z).Block))) continue;
-                var part = PartAt(bands, y);
-                if (!parts.TryGetValue(part, out var blocks)) parts[part] = blocks = [];
+                if (!parts.TryGetValue(rule, out var blocks)) parts[rule] = blocks = [];
                 blocks.Add(new LaidBlock(cell.X, y, cell.Z, id, data));
             }
         }
@@ -111,16 +93,9 @@ public static class TerrainPainter
     /// <summary>The turn of the piece that lays <paramref name="paint"/>, none where no images are given.</summary>
     internal static Turn TurnOf(IReadOnlyList<Frame>? images, in CellPaint paint) => images?[paint.Image].Turn ?? Turn.None;
 
-    private static string PartAt(IReadOnlyList<BucketSpan> bands, int y)
-    {
-        foreach (var band in bands)
-            if (y >= band.YFloor && y < band.YTop) return band.Bucket.ToString().ToLowerInvariant();
-        return "unbanded";
-    }
-
     /// <summary>What paints each column of <paramref name="profile"/>, dropped patches settled (<see cref="SurfacePatches"/>).</summary>
     public static IEnumerable<KeyValuePair<Column, ColumnDecision>> Decide(
-        TerrainProfile profile, Func<int, int, CellPaint> paintAt, Func<int, int, int> teamDamageAt,
+        TerrainProfile profile, Func<int, int, CellPaint> paintAt, ThemeColumns themes,
         Func<int, int, Column>? sampleOf = null, IReadOnlyList<Frame>? images = null)
     {
         var decided = new List<KeyValuePair<Column, ColumnDecision>>();
@@ -130,9 +105,9 @@ public static class TerrainPainter
             var sample = sampleOf?.Invoke(cell.X, cell.Z) ?? cell;
             var paint = paintAt(cell.X, cell.Z);
             var turn = TurnOf(images, paint);
-            decided.Add(new(cell, new ColumnDecision(column, sample, paint, null, turn)));
-            if (!column.Structure
-                && Choice(cell.X, cell.Z, column, paint.Theme, teamDamageAt(cell.X, cell.Z), sample, profile.Ground, turn) is { } choice)
+            var decision = new ColumnDecision(column, sample, paint, null, turn);
+            decided.Add(new(cell, decision));
+            if (!column.Structure && themes.Choice(cell, decision) is { } choice)
                 patchColumns[cell] = new PatchColumn(choice, paint.Theme, sample);
         }
         var settled = SurfacePatches.Settle(patchColumns);
@@ -143,113 +118,5 @@ public static class TerrainPainter
             : entry);
     }
 
-    /// <summary>The blocks one column paints, top course first, over whatever the world holds there.</summary>
-    /// <param name="x">The column's east coordinate.</param>
-    /// <param name="z">The column's south coordinate.</param>
-    /// <param name="column">The column's facts.</param>
-    /// <param name="theme">What paints it.</param>
-    /// <param name="teamDamage">The team colour of the cell, or -1.</param>
-    /// <param name="sample">The column whose noise it shares, itself where null.</param>
-    /// <param name="ground">What a height stack measures from, world Y where null.</param>
-    /// <param name="turn">The turn of the piece that paints it.</param>
-    /// <param name="top">The material a dropped patch takes, or null.</param>
-    public static IEnumerable<(int Y, int Id, int Data)> ColumnBlocks(
-        int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None, TerrainMaterial? top = null)
-    {
-        var spans = Resolve(column, theme);
-        for (var i = spans.Count - 1; i >= 0; i--)   // top band first — the preview wants only its top cell
-        {
-            var span = spans[i];
-            var material = span.Bucket == TerrainBucket.Bedrock ? Bedrock
-                : top is not null && i == spans.Count - 1 ? top
-                : theme.MaterialFor(span.Bucket);
-            for (var y = span.YTop - 1; y >= span.YFloor; y--)
-            {
-                var (id, data) = material.Resolve(
-                    new BucketContext(x, y, z, span.Bucket, span.YTop - 1 - y, teamDamage, column.PerimeterArc,
-                        y - span.YFloor, column.PerimeterTurn, column.PerimeterRun, column.Inset, column.Slope)
-                    { Sample = sample ?? (x, z), Ground = ground, Turn = turn });
-                yield return (y, id, data);
-            }
-        }
-    }
-
-    /// <summary>What decided a column's top courses (<see cref="SurfaceChoice"/>), read at its top course; null
-    /// for a column with no top of its own — one something rests on, or one that is bedrock to the top.</summary>
-    public static SurfaceChoice? Choice(
-        int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None)
-    {
-        if (column.Covered) return null;
-        var spans = Resolve(column, theme);
-        if (spans.Count == 0 || spans[^1] is not { Bucket: not TerrainBucket.Bedrock } span) return null;
-        var y = span.YTop - 1;
-        var context = new BucketContext(x, y, z, span.Bucket, 0, teamDamage, column.PerimeterArc, y - span.YFloor,
-                column.PerimeterTurn, column.PerimeterRun, column.Inset, column.Slope)
-            { Sample = sample ?? (x, z), Ground = ground, Turn = turn };
-        return new SurfaceChoice(span.Bucket, Materials.Decided(theme.MaterialFor(span.Bucket), in context));
-    }
-
-    /// <summary>The block a column shows from directly above — <see cref="ColumnBlocks"/>'s first entry, which
-    /// is the top cell of the topmost band. Null only for a column that paints nothing at all.</summary>
-    public static (int Y, int Id, int Data)? TopBlock(
-        int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None, TerrainMaterial? top = null)
-    {
-        foreach (var block in ColumnBlocks(x, z, column, theme, teamDamage, sample, ground, turn, top)) return block;
-        return null;
-    }
-
     private static readonly BlockMask OnBareStone = new([(Blocks.Stone, 0)]);
-    private static readonly TerrainMaterial Bedrock = new SolidMaterial(Blocks.Bedrock);
-
-    /// <summary>The pure band resolver: split one column into bedrock / fill / wall / (rim|surface) by the
-    /// theme's depth knobs and toggles. Resolution order is bottom-up bedrock, then top-down rim-or-surface,
-    /// then the wall filling the exposed riser below the top course, then fill takes the middle — each band
-    /// claiming only what the band above it left.</summary>
-    public static IReadOnlyList<BucketSpan> Resolve(ColumnProfile column, TerrainTheme theme)
-    {
-        var top = column.SurfaceTop;
-        var spans = new List<BucketSpan>();
-
-        var paintFloor = column.Base > 0 ? column.Base : theme.Bedrock.PaintFloor(top);
-        if (column.Base == 0) spans.Add(new BucketSpan(0, paintFloor, TerrainBucket.Bedrock));
-        if (paintFloor >= top) return spans;
-
-        // The top course: the rim on an edge (else it falls to the surface), the surface on an interior.
-        // Which edges count is the theme's — the void alone, every drop, or every plateau boundary.
-        var isRim = theme.RimEdges switch
-        {
-            RimEdges.Void => column.VoidEdge,
-            RimEdges.Boundary => column.ClosedEdge,
-            _ => column.OpenEdge,
-        };
-        // A column something already rests on has no top course of its own: the wall takes it where its
-        // face is exposed and the fill where it is not, so ground under another layer's stone reads as rock in
-        // the face it shows rather than as a buried stripe of turf.
-        TerrainBucket topBucket;
-        int topDepth;
-        if (column.Covered) { topBucket = TerrainBucket.Fill; topDepth = 0; }
-        else if (isRim && theme.Rim.Enabled) { topBucket = TerrainBucket.Rim; topDepth = Math.Max(1, theme.Rim.Depth); }
-        else if (theme.Surface.Enabled && theme.Surface.DepthAt(column.Slope) is > 0 and var soil)
-        { topBucket = TerrainBucket.Surface; topDepth = soil; }
-        else { topBucket = TerrainBucket.Fill; topDepth = 0; }
-        var treatLo = topDepth > 0 ? Math.Max(paintFloor, top - topDepth) : top;
-
-        // The wall is the exposed riser below the top course, from the shallowest drop up. Off, or a
-        // drop shallower than one course, leaves no wall — those blocks stay fill.
-        var drop = -1;
-        if (theme.WallEnabled)
-            drop = MinNonNeg(column.VoidDrop, theme.WallOnTerrainFaces ? column.TerrainDrop : -1);
-        var wallLo = drop >= 0 ? Math.Clamp(drop, paintFloor, treatLo) : treatLo;
-
-        if (paintFloor < wallLo) spans.Add(new BucketSpan(paintFloor, wallLo, TerrainBucket.Fill));
-        if (wallLo < treatLo) spans.Add(new BucketSpan(wallLo, treatLo, TerrainBucket.Wall));
-        if (treatLo < top) spans.Add(new BucketSpan(treatLo, top, topBucket));
-        return spans;
-    }
-
-    private static int MinNonNeg(int a, int b)
-        => a < 0 ? b : b < 0 ? a : Math.Min(a, b);
 }

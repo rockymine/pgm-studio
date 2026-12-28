@@ -2,17 +2,13 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Paint;
 
-/// <summary>The bucket of a column's top band and the material its ground conditions picked (<see cref="Materials.Decided"/>).</summary>
-public readonly record struct SurfaceChoice(TerrainBucket Bucket, TerrainMaterial Material);
+/// <summary>The rule that lays a column's top course and the material its ground conditions picked (<see cref="Materials.Decided"/>).</summary>
+public readonly record struct SurfaceChoice(string Rule, TerrainMaterial Material);
 
 /// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
-public readonly record struct PatchColumn(SurfaceChoice Choice, TerrainTheme Theme, Column Fold);
+public readonly record struct PatchColumn(SurfaceChoice Choice, ThemePaint Theme, Column Fold);
 
-/// <summary>
-/// The patch floor: a connected patch of one surface smaller
-/// than its theme's <see cref="TerrainTheme.PatchFloor"/> takes the surface of the ground around it, so a cut placed
-/// on a common slope paints a few patches rather than a speckle.
-/// </summary>
+/// <summary>Gives a connected patch below its theme's <see cref="ThemePaint.PatchFloor"/> the surface of the ground round it.</summary>
 public static class SurfacePatches
 {
     /// <summary>The choice each column of a dropped patch takes: the one most of its kept bordering columns hold.</summary>
@@ -49,7 +45,7 @@ public static class SurfacePatches
                 {
                     if (!seen.Add(next) || !patchOf.TryGetValue(next, out var at) || at == index || dropped[at]) continue;
                     var border = columns[next];
-                    if (border.Choice.Bucket != own.Choice.Bucket || !border.Theme.Equals(own.Theme)) continue;
+                    if (border.Choice.Rule != own.Choice.Rule || !border.Theme.Equals(own.Theme)) continue;
                     var found = tally.FindIndex(entry => entry.Choice.Equals(border.Choice));
                     if (found < 0) tally.Add((border.Choice, 1, border.Fold));
                     else tally[found] = (tally[found].Choice, tally[found].Count + 1, tally[found].Least.CompareTo(border.Fold) <= 0 ? tally[found].Least : border.Fold);
@@ -61,7 +57,7 @@ public static class SurfacePatches
         return settled;
     }
 
-    private static int Floor(TerrainTheme theme) => Math.Max(0, theme.PatchFloor ?? TerrainTheme.DefaultPatchFloor);
+    private static int Floor(ThemePaint theme) => Math.Max(0, theme.PatchFloor);
 
     private static bool SamePatch(PatchColumn one, PatchColumn other) =>
         one.Choice.Equals(other.Choice) && one.Theme.Equals(other.Theme);
