@@ -81,19 +81,18 @@ public sealed class LibraryNamesTests
     }
 
     [Test]
-    public async Task What_is_stated_beside_a_name_is_laid_over_the_copy_and_a_material_inside_is_named_too()
+    public async Task A_name_takes_the_rows_copy_and_a_material_inside_is_named_too()
     {
         using var client = await FreshAsync();
         await LibraryAsync(client);
 
         var stored = await client.PutAsJsonAsync(Source, Body(new
         {
-            themes = new { heath = new { library = "weir-dunes", note = "kept" }, scree = new { paint = new[] { new { id = "wall", material = new { library = "weir-sand" } } } } },
+            themes = new { heath = new { library = "weir-dunes" }, scree = new { paint = new[] { new { id = "wall", material = new { library = "weir-sand" } } } } },
         }));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var themes = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("themes");
-        await Assert.That(themes.GetProperty("heath").GetProperty("note").GetString()).IsEqualTo("kept");
         await Assert.That(FirstStop(themes.GetProperty("heath").GetProperty("paint")[0].GetProperty("material"))).IsEqualTo(12)
             .Because("what was not stated beside the name is the row's");
         await Assert.That(FirstStop(themes.GetProperty("scree").GetProperty("paint")[0].GetProperty("material"))).IsEqualTo(12)
@@ -203,10 +202,10 @@ public sealed class LibraryNamesTests
                                                 "shell": {"doorway": {"height": 4}}}}}}
             """).RootElement));
         var text = await refused.Content.ReadAsStringAsync();
-        await Assert.That((int)refused.StatusCode).IsEqualTo(422).Because(text);
+        await Assert.That((int)refused.StatusCode).IsEqualTo(400).Because(text);
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo("RQ1");
-        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("refinement.roomStyles.spawn.style");
+        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("refinement.roomStyles.spawn.style.kind");
 
         var stated = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse("""
             {"roomStyles": {"spawn": {"style": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}}}}}

@@ -24,7 +24,7 @@ public sealed class ComplaintChannelTests
     {
         using var client = await SeedAsync("warnmap");
 
-        var resp = await client.PutAsync("/api/map/warnmap/sketch", Layout(", \"thisFieldIsNotRead\": 7"));
+        var resp = await client.PutAsync("/api/map/warnmap/sketch", Layout(""", "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"type":"ellipse","center_x":0,"center_z":0,"radius":5}]}}]"""));
         var body = await resp.Content.ReadAsStringAsync();
 
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(body);

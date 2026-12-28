@@ -150,16 +150,7 @@ public static class DressingJson
         };
 
     /// <summary>Every prop, parsed and upgraded; none for a document without <c>props</c>.</summary>
-    public static DressingDoc Deserialize(string json) => Deserialize(json, out _);
-
-    /// <summary>Every prop, parsed and upgraded, and the fields of the document that went unread.</summary>
-    public static DressingDoc Deserialize(string json, out IReadOnlyList<string> unread)
-    {
-        var node = ParseNode(json, "the document");
-        var doc = Read(node);
-        unread = DocumentShape.Unread(node, doc);
-        return doc;
-    }
+    public static DressingDoc Deserialize(string json) => Read(ParseNode(json, "the document"));
 
     private static DressingDoc Read(JsonNode? node)
     {
@@ -447,9 +438,6 @@ public static class DressingJson
     private static JsonNode Upgraded(string json)
     {
         var node = JsonNode.Parse(json) ?? throw new JsonException("is null");
-        // Either a whole document or one bare prop — both readers upgrade, since a prop is edited on its own.
-        var props = node is JsonObject doc && doc["props"] is JsonArray list ? list.AsEnumerable() : [node];
-        foreach (var prop in props) UpgradeProp(prop as JsonObject);
         TerrainThemeJson.Upgrade(node);
         if (node is JsonObject document)
             Registered(document);
@@ -523,6 +511,15 @@ public static class DressingJson
         if (paints is not null) document["paints"] = paints;
     }
 
+    private static IReadOnlyList<string> InlineRecipe(string kind) => kind switch
+    {
+        PieceKinds.Tree => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
+                            "leafSize", "body", "cut", "builder"],
+        PieceKinds.Boulder => ["form", "size", "rock"],
+        StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
+        _ => [],
+    };
+
     /// <summary>One placement's inline recipe, taken off it — the fields that say what it is made of, leaving
     /// the ones that say where it stands.</summary>
     private static JsonObject? Lifted(JsonObject prop, string kind)
@@ -532,16 +529,8 @@ public static class DressingJson
                 ? new JsonObject { ["kind"] = "house", ["shell"] = shell.DeepClone() }
                 : new JsonObject { ["kind"] = "house", ["shell"] = new JsonObject() };
 
-        string[] fields = kind switch
-        {
-            "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
-                       "leafSize", "body", "cut", "builder"],
-            StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
-            _ => ["form", "size", "rock"],
-        };
-
         var recipe = new JsonObject { ["kind"] = kind };
-        foreach (var field in fields)
+        foreach (var field in InlineRecipe(kind))
             if (prop[field] is { } value) { recipe[field] = value.DeepClone(); prop.Remove(field); }
         return recipe;
     }
@@ -577,38 +566,4 @@ public static class DressingJson
         if (styles is not null) foreach (var (key, _) in styles) used.Add(key);
         return FreeName.For(name, used);
     }
-
-    private static void UpgradeProp(JsonObject? prop)
-    {
-        if (prop is null) return;
-        var kind = prop["kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
-
-        if (kind == "boulder" && prop["rock"] is null && prop["blockId"] is JsonValue id)
-        {
-            prop["rock"] = Solid(id, prop["blockData"]);
-            prop.Remove("blockId");
-            prop.Remove("blockData");
-        }
-
-        if (kind == "house" && prop["wings"] is null && prop["points"] is JsonArray points)
-        {
-            prop["wings"] = new JsonArray(points.DeepClone());
-            prop.Remove("points");
-        }
-
-        // A wing is a rectangle plus what it states about itself, so a stored corner pair on its own
-        // becomes an entry that states nothing and therefore wears the building's
-        // own everything, which is exactly what a bare corner pair means.
-        if (kind == "house" && prop["wings"] is JsonArray wings)
-            for (var index = 0; index < wings.Count; index++)
-                if (wings[index] is JsonArray corners)
-                    wings[index] = new JsonObject { ["corners"] = corners.DeepClone() };
-    }
-
-    private static JsonObject Solid(JsonNode? id, JsonNode? data) => new()
-    {
-        ["kind"] = "solid",
-        ["id"] = id?.DeepClone() ?? 1,
-        ["data"] = data?.DeepClone() ?? 0,
-    };
 }

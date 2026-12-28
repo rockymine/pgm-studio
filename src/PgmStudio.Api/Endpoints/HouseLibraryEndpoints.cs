@@ -112,10 +112,8 @@ public sealed class HousePreviewEndpoint : Endpoint<HousePreviewRequest, Turnabl
 
     public override async Task HandleAsync(HousePreviewRequest req, CancellationToken ct)
     {
-        IReadOnlyList<string> unread = [], dropped = [];
-        var (style, faults) = req.Style is { } form ? HouseLibrary.Read(form, out unread) : (HousePreview.Sample, Findings.None);
-        var (paint, paintFaults) = req.Paint is { } rules ? PaintSaves.Read(rules, HousePaintFields.Check, out dropped) : ([], Findings.None);
-        Complaints.Unread(HttpContext, [.. unread, .. dropped]);
+        var (style, faults) = req.Style is { } form ? HouseLibrary.Read(form) : (HousePreview.Sample, Findings.None);
+        var (paint, paintFaults) = req.Paint is { } rules ? PaintSaves.Read(rules, HousePaintFields.Check) : ([], Findings.None);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house", faults.And(paintFaults), ct)) return;
         await Send.OkAsync(HousePreview.Turnable(style!, paint!, HttpContext.Footprint(), HttpContext.Part()), ct);
     }
@@ -202,8 +200,7 @@ internal static class HouseSaves
     public static async Task<Data.Schema.HouseStyleRow?> ReadAsync(HttpContext http, HouseStore houses, HouseStyleSaveRequest req, long? self, CancellationToken ct)
     {
         if (await LibraryNaming.RefusedAsync(http, req.Name, self, (await houses.ListStylesAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return null;
-        var (style, faults) = HouseLibrary.Read(req.Style, out var unread);
-        Complaints.Unread(http, unread);
+        var (style, faults) = HouseLibrary.Read(req.Style);
         return await Refusals.StopAsync(http, 400, "invalid house", faults.And(FieldCheck.Of(HouseStyleFields.Name, req.Name)), ct) ? null : HouseLibrary.RowOf(req, style!);
     }
 

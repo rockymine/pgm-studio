@@ -33,11 +33,7 @@ public static class SketchDressingWrite
         return DressingScope.DocOf(layoutJson);
     }
 
-    /// <summary>The layout with <paramref name="doc"/> in its <c>dressing</c> key and everything else exactly
-    /// as it was stored. A key swap rather than a re-serialize of the whole layout, for the reason the GET
-    /// answers the stored bytes: a round trip through the typed model drops whatever the reader has no field
-    /// for, and losing an author's work to a write they did not make is what <c>RQ3</c> reports rather than
-    /// causes.</summary>
+    /// <summary>The layout with <paramref name="doc"/> as its <c>dressing</c>, every other key as stored.</summary>
     public static string With(string? layoutJson, DressingDoc doc)
     {
         var layout = string.IsNullOrWhiteSpace(layoutJson)

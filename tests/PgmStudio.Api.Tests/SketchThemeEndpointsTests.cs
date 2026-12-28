@@ -93,7 +93,7 @@ public sealed class SketchThemeEndpointsTests
 
         var resp = await client.PutAsJsonAsync($"{Themes}/bad", new
         {
-            paint = new[] { new { id = "fill", material = new { kind = "voronoi", seed = 1, cellSize = 7, bands = new[] { new { kind = "solid", id = 1 } } } } },
+            paint = new[] { new { id = "fill", material = new { kind = "voronoi", seed = 1, cellSize = 7, bands = new[] { new { } } } } },
         });
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
@@ -113,20 +113,4 @@ public sealed class SketchThemeEndpointsTests
             .IsEqualTo(HttpStatusCode.NotFound);
     }
 
-    /// <summary>A theme posted with a field no theme has is stored, and the answer names the field — a
-    /// misspelled field paints nothing in silence otherwise.</summary>
-    [Test]
-    public async Task A_theme_field_it_does_not_have_is_answered_unread()
-    {
-        using var client = await SketchBoard.FreshAsync();
-        var theme = JsonSerializer.SerializeToNode(SketchBoard.Theme())!.AsObject();
-        theme["surfase"] = JsonSerializer.SerializeToNode(new { material = new { kind = "solid", id = 12 }, depth = 1 });
-
-        var resp = await client.PutAsJsonAsync($"{Themes}/meadow", theme);
-
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        var warnings = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings").EnumerateArray()
-            .Where(w => w.GetProperty("rule").GetString() == "RQ3").Select(w => w.GetProperty("field").GetString()!);
-        await Assert.That(warnings).IsEquivalentTo(new[] { "themes.meadow.surfase" });
-    }
 }

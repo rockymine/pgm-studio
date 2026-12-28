@@ -22,9 +22,13 @@ checks.section("placed dressing survives PUT → GET");
 const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const dressed = structuredClone(layout);
 dressed.dressing = {
+  styles: {
+    "birch-22": { kind: "tree", species: "birch", height: 22 },
+    "cairn-4": { kind: "boulder", form: "cairn", size: 4 },
+  },
   props: [
-    { kind: "tree", id: "t1", x: 10, z: 12, species: "birch", height: 22, seed: 9 },
-    { kind: "boulder", id: "b1", x: -8, z: 4, form: "cairn", size: 4, seed: 11 },
+    { kind: "tree", id: "t1", x: 10, z: 12, style: "birch-22", seed: 9 },
+    { kind: "boulder", id: "b1", x: -8, z: 4, style: "cairn-4", seed: 11 },
   ],
 };
 dressed.paint = [{ id: "p1", label: "path", outline: { type: "polyline", vertices: [[0, 0], [24, 6], [40, 24]], radius: 3 },

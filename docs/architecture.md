@@ -370,11 +370,8 @@ a success. `modifiers` written inside `layout` rather than at the document root 
 over 192 columns, or a wing under three blocks, is dropped without a word; seven of seven houses
 vanished that way.
 
-**The studio has the mechanism that catches every one of those.** `DocumentShape.Unread` walks a parsed
-document beside the value it deserialized to and names every property nothing could keep — `RQ3`, a complaint
-on the success response, by path. It runs on nine write routes, the house library and the terrain
-previews among them, and on both of the documents an agent authors: the sketch layout and the intent each
-answer a misspelled field rather than dropping it in silence.
+**The studio refuses every one of those that is a matter of form.** A request body is read against the form its
+route publishes (`BodyForm`), so a misspelled field answers `400` with its path instead of being dropped.
 
 **A refusal that cannot say what would satisfy it is a refusal a driver works around.** Run 4's board hit
 `PL11`, `WX6` and `SP1` on a capture-the-wool plan, and the run's own report says what happened next:

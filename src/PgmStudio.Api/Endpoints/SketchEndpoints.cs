@@ -91,9 +91,6 @@ public sealed class SketchGetEndpoint(MapRepository repo, MapArtifactStore artif
     public override void Configure()
     {
         Get("/map/{slug}/sketch");
-        // Declared rather than sent as the record: the blob is answered exactly as it was stored, and
-        // re-serialising it through SketchLayout would drop whatever the reader has no field for — which is
-        // the loss RQ3 exists to report on the way in, not to cause on the way out.
         Description(b => b.Produces<SketchLayout>(200, "application/json").Refuses(404));
     }
 
@@ -129,8 +126,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // The document's own gate, read but never fatal: the layout is stored and the author is told what
         // will not be built, which is what a working document owes them. It reads the board with its rooms,
         // which is the board the build makes.
-        Complaints.Unread(HttpContext, UnreadFields.OfLayout(layoutJson));
-        Complaints.UnreadParts(HttpContext, layoutJson);
+        Complaints.UnreadModifiers(HttpContext, layoutJson);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var document = SketchLayoutCheck.Check(ProjectedLayout.Of(layoutJson, intent));
         Complaints.Add(HttpContext, document.AsComplaints());

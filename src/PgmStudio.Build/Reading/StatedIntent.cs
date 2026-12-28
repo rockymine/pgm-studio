@@ -19,7 +19,7 @@ public static class StatedIntent
 
     /// <summary>What keeps a body from being read as an intent, or null; its fields are named under <paramref name="member"/>.</summary>
     public static Finding? Unreadable(string json, string member = "") =>
-        DocumentBinding.Unbindable(member, json, body => Bound(body)) ?? Footprinted(json, member);
+        DocumentBinding.Unbindable(member, json, body => Bound(body));
 
     /// <summary>What keeps an intent from being stored: a name, a house, a wall, a region or an id, or null.</summary>
     /// <param name="intent">The intent as read.</param>
@@ -27,23 +27,6 @@ public static class StatedIntent
     public static Refusal? Refused(MapIntent intent, string member = "") =>
         Unnamable(intent, member) ?? Unbuildable(intent, member)
         ?? (PlayIds.Duplicates(intent, member).ToList() is { Count: > 0 } twice ? new Refusal(409, "id taken", twice) : null);
-
-    private static Finding? Footprinted(string json, string member)
-    {
-        var prefix = member.Length == 0 ? "" : member + ".";
-        JsonNode? root;
-        try { root = JsonNode.Parse(json); }
-        catch (JsonException) { return null; }
-        foreach (var list in new[] { "spawns", "wools" })
-            if (root?[list] is JsonArray rooms)
-                for (var at = 0; at < rooms.Count; at++)
-                    if (rooms[at] is JsonObject room && room.ContainsKey("footprint"))
-                        return new Finding(RequestRules.Unreadable,
-                            $"`{prefix}{list}[{at}].footprint` is not a field: a room's building is its `house`, "
-                            + "`{\"wings\": [{\"corners\": [[minX, minZ], [maxX, maxZ]]}]}` over its first and last cells",
-                            Field: $"{prefix}{list}[{at}].footprint");
-        return null;
-    }
 
     private static MapIntent? Bound(string json) => JsonSerializer.Deserialize<MapIntent>(json, JsonSerializerOptions.Web);
 

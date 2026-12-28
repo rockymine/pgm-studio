@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -5,16 +6,8 @@ using System.Text.Json;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// A field the reader had nowhere to keep is named on every write that takes one of the three documents an
-/// author or an agent actually posts — the plan, the sketch layout and the intent — and a document read whole
-/// says nothing.
-///
-/// <para><b>Both halves are the test.</b> A misspelled property is dropped by the deserializer and the request
-/// answers 200, so the loss is invisible from the response: fourteen rectangles keyed <c>x</c>/<c>z</c>/
-/// <c>w</c>/<c>h</c> covered no ground under an <c>{"ok": true}</c>, and a <c>modifiers</c> list written one level too
-/// deep dropped without a word. But a check that fires on a correct document is worse than none, because an
-/// author learns to ignore the warnings and then misses the real one — so the silence is asserted at least as
-/// hard as the complaint.</para>
+/// A field a document does not have is refused at its place on every write of the two documents an author or an
+/// agent posts, the sketch layout and the intent, and a document read whole goes through.
 /// </summary>
 [NotInParallel("api-db")]
 public sealed class UnreadFieldTests
@@ -44,20 +37,20 @@ public sealed class UnreadFieldTests
 
 
     [Test]
-    public async Task A_document_read_whole_carries_no_unread_complaint()
+    public async Task A_document_read_whole_goes_through()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await OriginateAsync(client);
 
-        await Silent(await client.PutAsync($"/api/map/{slug}/sketch", Json(Layout)), "PUT sketch");
-        await Silent(await client.PutAsync($"/api/map/{slug}/intent", Json(Intent)), "PUT intent");
+        await Taken(await client.PutAsync($"/api/map/{slug}/sketch", Json(Layout)), "PUT sketch");
+        await Taken(await client.PutAsync($"/api/map/{slug}/intent", Json(Intent)), "PUT intent");
     }
 
     /// <summary>The board that was actually lost: a rectangle stating the corner-and-extent keys the studio
     /// does not have, which rasterizes to nothing.</summary>
     [Test]
-    public async Task A_rectangle_keyed_by_extent_is_named_field_by_field()
+    public async Task A_rectangle_keyed_by_extent_is_refused_field_by_field()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -66,7 +59,7 @@ public sealed class UnreadFieldTests
         var layout = Layout.Replace(
             """ "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,""", """ "x":-20,"z":-20,"w":40,"h":40,""");
 
-        var fields = await Unread(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch");
+        var fields = await Refused(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch");
         await Assert.That(fields).IsEquivalentTo([
             "layers[0].layout.shapes[0].x", "layers[0].layout.shapes[0].z",
             "layers[0].layout.shapes[0].w", "layers[0].layout.shapes[0].h",
@@ -76,7 +69,7 @@ public sealed class UnreadFieldTests
     /// <summary>And a part of the document written one level too deep, which is the same loss with no
     /// misspelling in it — the name is right and the place is not.</summary>
     [Test]
-    public async Task A_part_written_one_level_too_deep_is_named_by_its_path()
+    public async Task A_part_written_one_level_too_deep_is_refused_by_its_path()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -84,14 +77,12 @@ public sealed class UnreadFieldTests
 
         var layout = Layout.Replace("\"groups\":[", "\"modifiers\":[],\"groups\":[");
 
-        await Assert.That(await Unread(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch"))
+        await Assert.That(await Refused(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch"))
             .IsEquivalentTo(["layers[0].layout.modifiers"]);
     }
 
-    /// <summary>The group-keyed <c>relief</c> a layout used to carry is a name nothing reads any more, so a document
-    /// still stating it is told so rather than built without it in silence.</summary>
     [Test]
-    public async Task A_relief_at_the_root_of_a_layout_is_named_unread()
+    public async Task A_relief_at_the_root_of_a_layout_is_refused()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -99,40 +90,36 @@ public sealed class UnreadFieldTests
 
         var layout = Layout.Replace("\"layers\":[", "\"relief\":{\"i\":{\"base\":6}},\"layers\":[");
 
-        await Assert.That(await Unread(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch"))
+        await Assert.That(await Refused(await client.PutAsync($"/api/map/{slug}/sketch", Json(layout)), "PUT sketch"))
             .IsEquivalentTo(["relief"]);
     }
 
     [Test]
-    public async Task A_misspelled_intent_slice_is_named()
+    public async Task A_misspelled_intent_slice_is_refused()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await OriginateAsync(client);
 
-        await Assert.That(await Unread(
+        await Assert.That(await Refused(
                 await client.PutAsync($"/api/map/{slug}/intent", Json(Intent.Replace("\"spawns\"", "\"spawnz\""))),
                 "PUT intent"))
             .IsEquivalentTo(["spawnz"]);
     }
 
-    /// <summary>The <c>RQ3</c> paths on a success, or an empty list where the response carries no complaints
-    /// at all — a success with nothing to say answers no <c>warnings</c> key.</summary>
-    private static async Task<IReadOnlyList<string>> Unread(HttpResponseMessage response, string route)
+    /// <summary>The paths a refused write names.</summary>
+    private static async Task<IReadOnlyList<string>> Refused(HttpResponseMessage response, string route)
     {
-        await Assert.That(response.IsSuccessStatusCode).IsTrue()
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest)
             .Because($"{route} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        if (!body.TryGetProperty("warnings", out var warnings)) return [];
-        return [.. warnings.EnumerateArray()
-            .Where(finding => finding.GetProperty("rule").GetString() == "RQ3")
-            .Select(finding => finding.GetProperty("field").GetString()!)];
+        return [.. body.GetProperty("findings").EnumerateArray().Select(finding => finding.GetProperty("field").GetString()!)];
     }
 
-    private static async Task Silent(HttpResponseMessage response, string route) =>
-        await Assert.That(await Unread(response, route)).IsEmpty()
-            .Because($"{route} was posted a document every part of which the reader keeps");
+    private static async Task Taken(HttpResponseMessage response, string route) =>
+        await Assert.That(response.IsSuccessStatusCode).IsTrue()
+            .Because($"{route} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
 
     private static async Task<string> OriginateAsync(HttpClient client) =>
         (await (await client.PostAsJsonAsync("/api/sketch", new { name = "unread fields" }))

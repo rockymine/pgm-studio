@@ -12,8 +12,8 @@ public sealed class MeasureReadEndpointTests
     private const string Board = """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":10}],"groups":[]} }],
-         "dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":8}},
-           "props":[{"kind":"tree","id":"first","style":"oak","x":-10,"z":0},{"kind":"boulder","id":"rock","x":10,"z":0,"size":2}]}}
+         "dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":8},"small":{"kind":"boulder","size":2}},
+           "props":[{"kind":"tree","id":"first","style":"oak","x":-10,"z":0},{"kind":"boulder","id":"rock","x":10,"z":0,"style":"small"}]}}
         """;
 
     private const string Distance = "distance, flat line, least";

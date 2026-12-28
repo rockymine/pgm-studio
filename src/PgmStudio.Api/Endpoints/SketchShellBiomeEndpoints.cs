@@ -82,13 +82,12 @@ public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifact
         }
 
         var body = await RawBody.ReadAsync(HttpContext, ct);
-        if (!SketchFinishWrite.RoomStated(body, out var stated, out var unread))
+        if (!SketchFinishWrite.RoomStated(body, out var stated))
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed room style",
                 "the request's body is not a `style` and a `paint`, or `null` for open ground", ct, field: $"roomStyles.{part}");
             return;
         }
-        Complaints.Unread(HttpContext, unread);
 
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var edited = SketchFinishWrite.WithRoomStyle(layoutJson, part, stated, unbind: false);

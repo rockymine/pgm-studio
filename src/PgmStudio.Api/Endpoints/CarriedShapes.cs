@@ -5,6 +5,7 @@ using Namotion.Reflection;
 using NJsonSchema;
 using NJsonSchema.Generation;
 using PgmStudio.World;
+using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Build.Recipes.Houses;
@@ -53,7 +54,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
             [typeof(SketchShape), typeof(ShapeJoin)], CarriedJoin.AllOf),
         new(typeof(Refinement), nameof(Refinement.ShapePropsById), CarriedForm.Values, [typeof(SketchShape)]),
         new(typeof(Refinement), nameof(Refinement.ShapePropsByHeight), CarriedForm.Values, [typeof(SketchShape)]),
-        new(typeof(Refinement), nameof(Refinement.Authors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
+        new(typeof(Refinement), nameof(Refinement.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)]),
         new(typeof(StatedName), nameof(StatedName.Library), CarriedForm.Whole, [typeof(string), typeof(long)]),
 
         // What a converter reads in more than one shape: a person by name or by record.
@@ -61,10 +62,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 
         new(typeof(MapMetadataRequest), nameof(MapMetadataRequest.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)], Null: true),
-        new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string), typeof(HouseStyle)]),
-        new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string), typeof(List<PaintRuleJson>)], Null: true),
-        new(typeof(HouseProp), nameof(HouseProp.Wings), CarriedForm.Items, [typeof(AuthoredWing), typeof(List<double[]>)]),
-        new(typeof(TreeProp), nameof(TreeProp.Height), CarriedForm.Whole, [typeof(PgmStudio.World.Height), typeof(double)], Null: true),
+        new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string)]),
+        new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string)], Null: true),
 
         // A region's numbers: each a number, or the infinity map.xml spells as a word.
         new(typeof(RegionExtentDto), nameof(RegionExtentDto.MinX), CarriedForm.Whole, [typeof(double), typeof(string)]),
@@ -102,9 +101,10 @@ internal sealed class CarriedShapes : ISchemaProcessor
                 MinProperties = 1,
                 MaxProperties = 1,
                 AllowAdditionalProperties = false,
-                Description = "How high a piece stands: `{\"over\": n}` blocks over the ground, or `{\"at\": y}` at an absolute course.",
+                Description = "How high a piece stands: `{\"over\": n}` blocks over the ground, `{\"each\": n}` over the ground of each of its columns, or `{\"at\": y}` at an absolute course. A goal takes `over` or `at`.",
             };
             height.Properties[HeightJson.Over] = new JsonSchemaProperty { Type = JsonObjectType.Integer, Description = "Blocks over the ground." };
+            height.Properties[HeightJson.Each] = new JsonSchemaProperty { Type = JsonObjectType.Integer, Description = "Blocks over the ground of each column." };
             height.Properties[HeightJson.At] = new JsonSchemaProperty { Type = JsonObjectType.Integer, Description = "An absolute course." };
             return height;
         },

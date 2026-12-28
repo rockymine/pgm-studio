@@ -26,18 +26,13 @@ public static class HouseStyleJson
     public static string Serialize(HouseStyle style) => JsonSerializer.Serialize(style, Options);
 
     /// <summary>Reads a form, refused where the record cannot hold a part of it.</summary>
-    public static HouseStyle Deserialize(string json) => Deserialize(json, out _);
-
-    /// <summary>Reads a form and names every field of it that was not read.</summary>
-    public static HouseStyle Deserialize(string json, out IReadOnlyList<string> unread)
+    public static HouseStyle Deserialize(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) throw new JsonException("is empty");
         var node = JsonNode.Parse(json) ?? throw new JsonException("is null");
         if (Unreadable(node) is { } fault)
             throw new DocumentFault(fault.Field, fault.Detail, NoneEdit(DocumentNames.Request, fault));
-        var style = node.Deserialize<HouseStyle>(Options)!;
-        unread = DocumentShape.Unread(node, style);
-        return style;
+        return node.Deserialize<HouseStyle>(Options)!;
     }
 
     /// <summary>Reads a form, or answers <paramref name="fallback"/> where none can be read.</summary>

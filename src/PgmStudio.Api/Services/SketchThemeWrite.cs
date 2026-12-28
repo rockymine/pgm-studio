@@ -6,17 +6,7 @@ using PgmStudio.Export.Authors;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// One entry of a map's terrain-theme registry, read and written without the caller holding the layout.
-///
-/// <para>The registry is a <b>snapshot store</b>: a theme copied in from the library is a frozen copy, so
-/// editing a library row never repaints a shipped map. That is what makes an entry addressable on its own —
-/// it belongs to this map and to nothing else.</para>
-///
-/// <para>The entry is spliced in as the <b>JSON that was posted</b>, once it has been read as a theme to
-/// prove it is one. Round-tripping it through <see cref="TerrainTheme"/> would drop whatever the reader has
-/// no field for, which is the loss <c>RQ3</c> exists to report on the way in rather than to cause.</para>
-/// </summary>
+/// <summary>One entry of a map's terrain themes, read and written without the whole layout.</summary>
 public static class SketchThemeWrite
 {
     /// <summary>Whether the registry carries this id at all — what tells a delete from a 404, and asked of

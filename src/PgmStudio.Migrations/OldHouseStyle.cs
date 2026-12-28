@@ -51,7 +51,26 @@ internal static class OldHouseStyle
         Restack((style["foundation"] as JsonObject)?["plate"]);
         foreach (var storey in style["storeys"] as JsonArray ?? []) Restack((storey as JsonObject)?["wall"]);
         Number(style);
+        Band(style);
         TerrainThemeJson.Upgrade(style);
+    }
+
+    private static void Band(JsonNode? node)
+    {
+        if (node is JsonArray list) foreach (var entry in list) Band(entry);
+        if (node is not JsonObject part) return;
+        if (part["kind"] is JsonValue kind && kind.TryGetValue<string>(out var word) && word == "voronoi" && part["bands"] is null)
+        {
+            var bands = new JsonArray();
+            var rimWidth = part["rimWidth"] is JsonValue width && width.TryGetValue<int>(out var stated) ? stated : 0;
+            if (rimWidth > 0 && part["rim"] is JsonObject rim)
+                bands.Add(new JsonObject { ["material"] = rim.DeepClone(), ["depth"] = rimWidth });
+            if (part["palette"] is JsonArray palette && palette.Count > 0 && palette[0] is { } fill)
+                bands.Add(new JsonObject { ["material"] = fill.DeepClone(), ["depth"] = 1 });
+            if (bands.Count > 0) part["bands"] = bands;
+            part.Remove("palette"); part.Remove("rim"); part.Remove("rimWidth");
+        }
+        foreach (var (_, child) in part.ToList()) Band(child);
     }
 
     private static void Number(JsonNode? node)

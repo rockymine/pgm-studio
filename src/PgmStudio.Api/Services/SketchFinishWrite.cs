@@ -19,18 +19,12 @@ public static class SketchFinishWrite
     /// <summary>Whether a body states the house of a room: a form and a paint, or <c>null</c> for open ground.</summary>
     /// <param name="json">The body.</param>
     /// <param name="room">What it states.</param>
-    /// <param name="unread">The fields of the form that are dropped.</param>
-    public static bool RoomStated(string json, out JsonNode? room, out IReadOnlyList<string> unread)
+    public static bool RoomStated(string json, out JsonNode? room)
     {
-        (room, unread) = (null, []);
+        room = null;
         try { room = JsonNode.Parse(json); }
         catch (JsonException) { return false; }
-        if (room is null) return true;
-        if (room is not JsonObject stated || stated["style"] is not JsonObject form) return false;
-        try { HouseStyleJson.Deserialize(form.ToJsonString(), out unread); }
-        catch (JsonException) { return true; }
-        unread = [.. unread.Select(field => $"style.{field}")];
-        return true;
+        return room is null || room is JsonObject stated && stated["style"] is JsonObject;
     }
 
     /// <summary>What a body states as a biome field, or null where it states none.</summary>

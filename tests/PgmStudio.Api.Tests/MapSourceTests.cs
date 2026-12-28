@@ -292,12 +292,10 @@ public sealed class MapSourceTests
         await Assert.That(maps.EnumerateArray().Any(m => m.GetProperty("slug").GetString() == "empty")).IsFalse();
     }
 
-    /// <summary>Several documents in one body, so a name none of them can keep is named with the member it was
-    /// posted under. A single-document write answers <c>RQ3</c> for its own body; this one has to say which of
-    /// them said it, or the complaint cannot be acted on — and a member the source itself does not have is
-    /// named bare.</summary>
+    /// <summary>Several documents in one body, so a field none of them has is named with the member it was posted
+    /// under, and a member the source itself does not have is named bare.</summary>
     [Test]
-    public async Task Every_document_answers_for_the_fields_it_could_not_keep()
+    public async Task Every_document_is_refused_for_the_fields_it_does_not_have()
     {
         using var client = await FreshAsync();
 
@@ -309,18 +307,11 @@ public sealed class MapSourceTests
             refinment = JsonDocument.Parse("{}").RootElement,
             name = "Weirgate",
         });
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
+        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(await resp.Content.ReadAsStringAsync());
 
-        var loaded = await resp.Content.ReadFromJsonAsync<JsonElement>();
-        var named = loaded.GetProperty("warnings").EnumerateArray()
-            .Where(warning => warning.GetProperty("rule").GetString() == "RQ3")
-            .Select(warning => warning.GetProperty("field").GetString())
-            .ToList();
-
-        await Assert.That(named).Contains("layout.setupp");
-        await Assert.That(named).Contains("intent.teamz");
-        await Assert.That(named).Contains("refinement.themeByHeigth");
-        await Assert.That(named).Contains("refinment");
+        var named = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings").EnumerateArray()
+            .Select(finding => finding.GetProperty("field").GetString()!);
+        await Assert.That(named).IsEquivalentTo(["layout.setupp", "intent.teamz", "refinement.themeByHeigth", "refinment"]);
     }
 
     [Test]
@@ -328,7 +319,7 @@ public sealed class MapSourceTests
     {
         using var client = await FreshAsync();
 
-        var resp = await PutRefinedAsync(client, """{"themes":{"orchard":{"fill":{"kind":"solid","id":1}}}}""");
+        var resp = await PutRefinedAsync(client, """{"themes":{"orchard":{}}}""");
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That((await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0].GetProperty("field").GetString())
@@ -337,28 +328,28 @@ public sealed class MapSourceTests
     }
 
     [Test]
-    public async Task What_a_theme_a_biome_and_a_modifier_do_not_read_is_named_when_the_source_is_stored()
+    public async Task A_number_a_modifier_does_not_read_is_named_when_the_source_is_stored()
     {
         using var client = await FreshAsync();
 
         var resp = await PutRefinedAsync(client, """
-            {"themes":{"orchard":{"paint":[{"id":"fill","dept":2,"material":{"kind":"solid","id":1}}]}},"biome":{"kind":"solid","id":35,"sede":1},
+            {"themes":{"orchard":{"paint":[{"id":"fill","material":{"kind":"solid","id":1}}]}},"biome":{"kind":"solid","id":35},
              "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":0,"radius":5}]}}]}
             """);
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
 
         var named = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings").EnumerateArray()
             .Where(warning => warning.GetProperty("rule").GetString() == "RQ3").Select(warning => warning.GetProperty("field").GetString()!);
-        await Assert.That(named).IsEquivalentTo(["themes.orchard.paint[0].dept", "biome.sede", "modifiers[0].depth"]);
+        await Assert.That(named).IsEquivalentTo(["modifiers[0].depth"]);
         await Assert.That((await client.GetAsync("/api/map/weirgate/report")).StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
     [Test]
-    public async Task A_wing_under_other_field_names_is_named_when_stored_and_refused_in_the_report()
+    public async Task A_wing_with_one_corner_is_refused_in_the_report()
     {
         using var client = await FreshAsync();
         var layout = Layout.Replace("{\"layers\"", """
-            {"dressing":{"props":[{"kind":"house","id":"hall","seed":1,"wings":[{"corner1":[-4,-4],"corner2":[4,4]}]}]},"layers"
+            {"dressing":{"props":[{"kind":"house","id":"hall","seed":1,"wings":[{"corners":[[-4,-4]]}]}]},"layers"
             """);
 
         var stored = await client.PutAsJsonAsync(Source, new
@@ -367,8 +358,7 @@ public sealed class MapSourceTests
             intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
             name = "Weirgate",
         });
-        var answer = await stored.Content.ReadAsStringAsync();
-        await Assert.That(answer).Contains("dressing.props[0].wings[0].corner1").And.Contains("dressing.props[0].wings[0].corner2");
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var report = await client.GetAsync("/api/map/weirgate/report?format=text");
         await Assert.That(report.StatusCode).IsEqualTo(HttpStatusCode.OK);
@@ -421,7 +411,6 @@ public sealed class MapSourceTests
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var finding = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("plan");
-        await Assert.That(finding.GetProperty("message").GetString()).Contains("state the `layout` and the `intent`");
     }
 
     /// <summary>One field the binder cannot read is a refusal naming it, not a default intent with no teams,
@@ -534,7 +523,7 @@ public sealed class MapSourceTests
 
         var intent = await client.PutAsync("/api/map/weirgate/intent", new StringContent("""
             {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]},
-             "teams":[{"id":"red","name":"Red","color":"red","size":8}],
+             "teams":[{"id":"red","name":"Red","color":"red"}],
              "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
                         "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}]}]}
             """, Encoding.UTF8, "application/json"));

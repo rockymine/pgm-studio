@@ -352,9 +352,7 @@ answered *could not build layout*, and the sketch canvas reported "no WebGL" for
 forty-three stored intents in the development database were in that state.
 
 So the intent reads the retired shape and writes the current one — a bare string is the name it always was
-(`AuthorIntentJson`). This is the discipline the studio already keeps for stored documents:
-`HouseStyleJson.Upgrade` and `TerrainThemeJson.Upgrade` carry retired names forward, and `RQ3` is a complaint
-rather than a refusal for the same reason (`docs/refusals.md`). A migration would have fixed the rows in one
+(`AuthorIntentJson`). A migration would have fixed the rows in one
 database and still failed on the next document exported before the change; upgrading on read fixes both, and
 the document is stored in today's shape the first time it is saved.
 

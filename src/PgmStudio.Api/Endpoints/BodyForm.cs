@@ -26,7 +26,16 @@ internal sealed class BodyForm
                 if (operation is JsonObject op
                     && op["requestBody"]?["content"]?["application/json"]?["schema"] is JsonObject schema)
                     forms._routes[Key(verb, path)] = forms.Compile(schema);
+        foreach (var (path, verbs) in document["paths"]!.AsObject())
+            forms.TakeBack(path, verbs!.AsObject());
         return forms;
+    }
+
+    private void TakeBack(string path, JsonObject verbs)
+    {
+        if (_routes.TryGetValue(Key("put", path), out var written)
+            && verbs["get"]?["responses"]?["200"]?["content"]?["application/json"]?["schema"] is JsonObject answered)
+            Resolve(written).AlsoRead.UnionWith(Resolve(Compile(answered)).Fields.Keys);
     }
 
     /// <summary>The key of a route: the verb and the path without its parameters' constraints.</summary>
@@ -54,7 +63,9 @@ internal sealed class BodyForm
         public Form? Alias;
         public Form? Items;
         public Form? Values;
-        public Dictionary<string, (string Name, Form Form)> Fields = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, (string Name, Form Form)> Fields = new(StringComparer.Ordinal);
+        /// <summary>The names a <c>PUT</c> takes back from the <c>GET</c> of its path.</summary>
+        public HashSet<string> AlsoRead = new(StringComparer.Ordinal);
         public List<JsonElement>? Words;
         public List<Form>? Branches;
         public string? Discriminator;
@@ -177,7 +188,7 @@ internal sealed class BodyForm
         return Resolve(form, ref nullable);
     }
 
-    private void Walk(Form stated, JsonElement value, string path, bool patch, Holder holder, List<Finding> found, bool names = false)
+    private void Walk(Form stated, JsonElement value, string path, bool patch, Holder holder, List<Finding> found, bool names = false, string? tag = null)
     {
         var nullable = false;
         var form = Resolve(stated, ref nullable);
@@ -217,7 +228,7 @@ internal sealed class BodyForm
             foreach (var branch in form.Branches!.Where(branch => Matches(branch, value) && (named || !Resolve(branch).Name)))
             {
                 var tried = new List<Finding>();
-                Walk(branch, value, path, patch, holder, tried, names);
+                Walk(branch, value, path, patch, holder, tried, names, tag);
                 if (tried.Count == 0) return;
                 if (fewest is null || tried.Count < fewest.Count) fewest = tried;
             }
@@ -254,6 +265,9 @@ internal sealed class BodyForm
                     Walk(field.Form, property.Value, under, patch, Holder.Field, found, names);
                 else if (form.Values is { } values)
                     Walk(values, property.Value, under, patch, Holder.Entry, found, names);
+                else if (form.Fields.Count > 0 && !form.AlsoRead.Contains(property.Name) && !(names && named && IsNameKey(property.Name))
+                    && property.Name != tag)
+                    found.Add(Fault(under, $"{Said(under)} is not a field; {Said(path)} takes {OneOf(form.Fields.Values.Select(known => known.Name))}"));
             }
         }
     }
@@ -267,10 +281,10 @@ internal sealed class BodyForm
         }
         var name = form.Discriminator!;
         var at = path.Length == 0 ? name : $"{path}.{name}";
-        var stated = value.EnumerateObject().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Value;
+        var stated = value.EnumerateObject().FirstOrDefault(p => p.Name == name).Value;
         if (stated.ValueKind == JsonValueKind.String && form.Mapping!.TryGetValue(stated.GetString()!, out var leaf))
         {
-            Walk(leaf, value, path, patch, Holder.Body, found, names);
+            Walk(leaf, value, path, patch, Holder.Body, found, names, name);
             return;
         }
         if (stated.ValueKind == JsonValueKind.Undefined)
@@ -283,10 +297,13 @@ internal sealed class BodyForm
         found.Add(Fault(at, $"{Said(at)} is {stated.GetRawText()}; it takes {OneOf(form.Mapping!.Keys)}"));
     }
 
+    private static bool IsNameKey(string name) =>
+        name is StatedName.UseKey or StatedName.LibraryKey or StatedName.RowKey or StatedName.HashKey;
+
     private static Form AnyLeaf(Form form)
     {
-        var merged = new Form { Kind = Kind.Object, Fields = new(form.Fields, StringComparer.OrdinalIgnoreCase) };
-        foreach (var group in form.Mapping!.Values.SelectMany(leaf => Resolve(leaf).Fields).GroupBy(field => field.Key, StringComparer.OrdinalIgnoreCase))
+        var merged = new Form { Kind = Kind.Object, Fields = new(form.Fields, StringComparer.Ordinal) };
+        foreach (var group in form.Mapping!.Values.SelectMany(leaf => Resolve(leaf).Fields).GroupBy(field => field.Key, StringComparer.Ordinal))
         {
             var forms = group.Select(field => field.Value.Form).Distinct().ToList();
             merged.Fields[group.Key] = (group.First().Value.Name,
