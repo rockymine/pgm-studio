@@ -52,13 +52,8 @@ public static class TerrainPreview
 
         // A top-down preview shows what a board looks like from above, so each cell resolves its theme on the
         // layer whose surface is the one being seen — the highest that reaches this cell's top.
-        var topLayer = new Dictionary<Column, string>(surface.Count);
-        foreach (var (layer, tops) in terrain.SurfaceByLayer)
-            foreach (var (cell, top) in tops)
-                if (surface.TryGetValue(cell, out var whole) && top == whole) topLayer[cell] = layer;
-
         var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
-            profile, (x, z) => paint.At(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt, fold.Canonical, paint.Images));
+            profile, (x, z) => paint.At(terrain.LayerAt((x, z), surface[(x, z)]) ?? "", x, z), teamAt, fold.Canonical, paint.Images));
 
         var painted = new Dictionary<Column, (int Id, int Data)>(surface.Count);
         var ground = new Dictionary<Column, RuledColumn>(surface.Count);
@@ -78,7 +73,8 @@ public static class TerrainPreview
                 painted[cell] = (standing.Id, standing.Data);
         }
 
-        var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical), paint.Images);
+        var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical), paint.Images,
+            new(() => terrain.EdgeByLayer(fold.Canonical)));
         var laid = new List<(string Rule, Columns? Columns)>();
         var taken = new List<(string Rule, Columns? Columns)>();
         var biomes = new Dictionary<Column, byte>();

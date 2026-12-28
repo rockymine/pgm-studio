@@ -103,7 +103,7 @@ public sealed class HouseDesign
     /// <param name="part">The part, a word of <see cref="StampParts.OfHouse"/>.</param>
     /// <param name="at">The column, as the house is drawn.</param>
     /// <param name="y">The course.</param>
-    public PlanPlace PlaceOf(string part, Column at, int y)
+    public EdgePlace PlaceOf(string part, Column at, int y)
     {
         var plan = part switch
         {

@@ -226,6 +226,8 @@ DistanceTransform.Inmost(Columns)	O6	The column of held farthest from every colu
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(ColumnRect,Func<Column,bool>)	O6	The distance from each column of grid to the nearest column in it that source holds, placed as ColumnRect.IndexOf counts.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
+EdgePlace	O8	Where a column lies by the outer edge of a set of columns: arc, turn, run and steps in.	
+EdgePlace.None	O8	A column off the set.	
 EdgeRun	O8	Block edges in one straight line with their inside on one side, from corner to corner.	
 EdgeRun.Inside	O8	The row of blocks along its inner side.	
 EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joins into, those along z first.	
@@ -311,6 +313,9 @@ GridBoundary.RunsBothWays	O8	The loop turns here, so the cell has an exposed fac
 GridBoundary.TracePerimeter(IEnumerable<Column>)	O8	Clockwise Moore-neighbour boundary trace of one landmass, returning each outer boundary cell mapped to its 0-based arc index.	
 GridBoundary.TurnAt(IReadOnlyList<Column>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
 GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
+GroundEdge	O8	The outer edge of a piece of ground, read off its columns alone.	
+GroundEdge..ctor(Columns,Func<int,int,Column>)	O8	Reads the edge of a set of columns, the arc shared with the column sampleOf names.	
+GroundEdge.At(Column)	O8	Where a column lies by the edge.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.Away(double,double)	out	How many blocks a point lies from the plane's line.	
 HalfPlane.Between((doubleX,doubleZ),(doubleX,doubleZ))	out	The plane whose line lies equally far from two points.	
