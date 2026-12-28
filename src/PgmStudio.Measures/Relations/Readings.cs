@@ -229,11 +229,19 @@ internal static class Readings
     private static IEnumerable<Reading>? Loose(Space space, Subject map, Other carrying, bool touching)
     {
         if (space is not { World: { } world, Record: var record }) return null;
-        return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
+        var groups = space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)));
+        var unheld = space.Once($"unheld blocks {carrying}", () => groups.SelectMany(group => group.Blocks).ToHashSet());
+        bool Stands(IReadOnlyList<BlockPlace> blocks, int air) => blocks.Any(block =>
+            block.Y - air - 1 is >= 0 and var y && Cover.Below(world, block.X, block.Y, block.Z).Count == air
+            && (BlockRead.Of(world, block.X, y, block.Z).Is(PgmStudio.Minecraft.Palette.BlockTag.Liquid)
+                || (record.BlockAt(block.X, y, block.Z) is { } met && Distance.Carries(record, met.Piece, carrying) && !unheld.Contains((block.X, y, block.Z)))));
+        return groups
             .Where(group => !Distance.RestsOnLiquid(world, record, group.Blocks))
             .Where(group => !OnTheWay(space, group.Blocks))
             .Where(group => group.Touches == touching && !Joined.Beside(space, map.Apart, group.Blocks[0])).OrderByDescending(group => group.Blocks.Count)
-            .Select(group => new Reading(false, Where: group.Blocks,
+            .Select(group => (group.Blocks, Air: touching ? 0 : Cover.AirUnder(world, group.Blocks)))
+            .Select(group => new Reading(false, Where: group.Blocks, Air: group.Air > 0 && Stands(group.Blocks, group.Air) ? group.Air : null,
+                Says: group.Air > 0 ? $"{Wording.Count(group.Air, "block")} of air under it" : null,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }
 

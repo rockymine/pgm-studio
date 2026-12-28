@@ -48,6 +48,25 @@ public class FindingFilterTests
     }
 
     [Test]
+    public async Task A_stage_a_range_of_steps_and_a_block_keep_the_same_findings_as_filtering_by_hand()
+    {
+        var blocks = FoundBlocks.Of([(3, 9, 4), (4, 9, 4)]);
+        Finding[] every =
+        [
+            About("a") with { Stage = BuildStages.Paint, Step = 4, Blocks = blocks },
+            About("b") with { Stage = BuildStages.Populate, Step = 9 },
+            About("c"),
+        ];
+
+        await Assert.That(new FindingFilter { Stages = new HashSet<string> { BuildStages.Populate } }.Of(every)).IsEquivalentTo(new[] { every[1] });
+        await Assert.That(new FindingFilter { After = 4 }.Of(every)).IsEquivalentTo(new[] { every[1] });
+        await Assert.That(new FindingFilter { Through = 4 }.Of(every)).IsEquivalentTo(new[] { every[0] });
+        await Assert.That(new FindingFilter { Block = (x, _, _) => x == 4 }.Of(every)).IsEquivalentTo(new[] { every[0] });
+        await Assert.That(new FindingFilter { Runs = new HashSet<int> { 9 } }.Of(every)).IsEquivalentTo(new[] { every[1] });
+        await Assert.That(new FindingFilter { OfKind = subject => subject == "c" }.Of(every)).IsEquivalentTo(new[] { every[2] });
+    }
+
+    [Test]
     public async Task The_words_narrow_together_and_none_keeps_every_finding()
     {
         Finding[] every = [About("a", null), About("b"), About("a"), About("a", Severity.Refusal), About("c", Severity.Decline)];
