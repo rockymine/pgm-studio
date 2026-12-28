@@ -10,49 +10,41 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Overlay;
 
-/// <summary>Lays everything that covers the ground: flora and snow.</summary>
+/// <summary>Lays everything that covers the ground, which is snow.</summary>
 public static class OverlayOperations
 {
-    /// <summary>Lays a cover on the site and tells the props what it covered.</summary>
-    public static void Lay(BuildSite site, GroundCover cover)
-    {
-        var piece = cover.Piece;
-        var covered = Lay(site.World, site.Log, cover, site.Around);
-        if (piece.Settings is PlacedProp) site.Placed.Cover(piece, covered);
-    }
+    /// <summary>Lays a cover on the site.</summary>
+    public static void Lay(BuildSite site, GroundCover cover) => Lay(site.World, site.Log, cover, site.Around);
 
-    /// <summary>Lays a cover and answers the columns that took a block.</summary>
+    /// <summary>Lays a cover.</summary>
     /// <param name="world">The world it is laid in.</param>
     /// <param name="log">The log its step is appended to.</param>
     /// <param name="cover">What is laid.</param>
     /// <param name="around">What its masks look at.</param>
-    public static IReadOnlyList<Column> Lay(VoxelWorld world, WorldProvenance log, GroundCover cover, MaskSurroundings around)
+    public static void Lay(VoxelWorld world, WorldProvenance log, GroundCover cover, MaskSurroundings around)
     {
         var laying = new Laying(world);
         around = around with { World = laying };
-        List<Column> covered = [.. cover.Cells.Where(cell => Covers(cover, around, laying, cell))];
+        foreach (var cell in cover.Cells) Cover(cover, around, laying, cell);
         laying.Lay(log, BuildOperations.Overlay);
-        return covered;
     }
 
-    private static bool Covers(GroundCover cover, MaskSurroundings around, Laying laying, Column cell)
+    private static void Cover(GroundCover cover, MaskSurroundings around, Laying laying, Column cell)
     {
-        if (!cover.Ground.TryGetValue(cell, out var top) || top < 1) return false;
+        if (!cover.Ground.TryGetValue(cell, out var top) || top < 1) return;
         var writes = cover.Piece.Placement.Writes;
         var (into, landsOn) = (writes == Writes.Replace, Placer.Into(writes));
         var first = into ? top - 1 : StandingWater.In(laying, cell.X, top, cell.Z) is { Surface: var water } ? water + 1 : top;
         var position = new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), top - 1, Around: around).At(first);
-        if (!Mask.AllHold(cover.Masks, in position)) return false;
-        if (cover.Entries.FirstOrDefault(entry => Mask.AllHold(entry.Masks, in position)) is not { } laid) return false;
+        if (!Mask.AllHold(cover.Masks, in position)) return;
+        if (cover.Entries.FirstOrDefault(entry => Mask.AllHold(entry.Masks, in position)) is not { } laid) return;
 
         var blocks = laid.Material(position);
         var step = into ? -1 : 1;
         bool Fits(int course) => position.At(first + step * course) is var at
-            && Placer.Lands(in at, landsOn) && Mask.AllHold(laid.Carried, in at);
+            && Placer.Lands(in at, landsOn);
         var courses = Enumerable.Range(0, blocks.Count).TakeWhile(Fits).Count();
-        if (courses == 0 || (laid.Whole && courses < blocks.Count)) return false;
         for (var course = 0; course < courses; course++)
             laying.Set(cover.Piece.Id, cell.X, first + step * course, cell.Z, blocks[course].Id, blocks[course].Data, cover.Part);
-        return true;
     }
 }

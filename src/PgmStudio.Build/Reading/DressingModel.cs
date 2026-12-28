@@ -10,39 +10,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The ground cover a flora overlay scatters, and how thickly.</summary>
-/// <param name="Coverage">0 to 1; the share of eligible ground that carries anything.</param>
-/// <param name="Scale">How wide the thick and thin patches are, in blocks.</param>
-/// <param name="Octaves">Octaves of the clumping field; more is finer-grained.</param>
-/// <param name="FernShare">0 to 1; how much plain cover is fern.</param>
-/// <param name="FlowerShare">0 to 1; how much ground the flower fields claim.</param>
-/// <param name="FlowerScale">How big a patch of one flower colour gets.</param>
-/// <param name="TallShare">0 to 1; tall grass share of plain cover, off goals.</param>
-/// <param name="DeadBushShare">0 to 1; dead bush on dry sand, clay and dirt.</param>
-/// <param name="CactusShare">0 to 1; cactus on sand, up to <see cref="PlantPalette.CactusTallest"/> tall.</param>
-/// <param name="LilyShare">0 to 1; lily rafts over open still water; lava floats none.</param>
-/// <param name="MushroomShare">0 to 1; mushrooms on podzol and mycelium, two in three brown.</param>
-/// <param name="CropShare">0 to 1; share of farmland sown, not thinned by coverage.</param>
-/// <param name="Crops">What is sown, one crop per plot; unstated is wheat.</param>
-/// <param name="Ripeness">0 to 1; how far crops have grown, varying by plot.</param>
-public sealed record FloraSpec(
-    double Coverage = 0.45,
-    int Scale = 12,
-    int Octaves = 3,
-    double FernShare = 0.25,
-    double FlowerShare = 0.18,
-    int FlowerScale = 18,
-    double TallShare = 0.0,
-    double DeadBushShare = 0.0,
-    double CactusShare = 0.0,
-    double LilyShare = 0.0,
-    double MushroomShare = 0.0,
-    double CropShare = 0.0,
-    [property: WordSet(typeof(CropKinds))]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<string>? Crops = null,
-    double Ripeness = 1.0);
-
 /// <summary>The shape family a boulder takes, each a list of parts of the one boulder brush (see
 /// <see cref="BoulderShapes"/>).</summary>
 public enum BoulderForm

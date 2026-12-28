@@ -421,7 +421,7 @@ public static class SketchGeometryEdit
         if (prop is null) return MaskAt(root, id, out outline);
 
         var kind = prop["kind"].Word();
-        if (kind is not (PieceKinds.Fluid or PieceKinds.Flora))
+        if (kind is not PieceKinds.Fluid)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline to edit",
                 Field: "kind", Subjects: [id]));

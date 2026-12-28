@@ -994,19 +994,6 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(21, 7, 20).Id).IsEqualTo(Blocks.Gravel);
     }
 
-    [Test]
-    public async Task Nothing_grows_through_a_road()
-    {
-        var (world, top) = Plateau();
-        PaintedRoads.Decorate(world, Context(top,
-        [
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
-        ]), [PaintedRoads.Road("p", [[4, 20], [35, 20]], radius: 3)]);
-
-        var overRoad = Placed(world, [(20, 20), (18, 20), (24, 20)], 8, 10).ToList();
-        await Assert.That(overRoad).IsEmpty();
-    }
-
     /// <summary>A template willow is written in the willow's own wood — dark-oak bark under oak leaves that
     /// never decay — and its curtains reach down toward the ground it stands on.</summary>
     [Test]
@@ -1027,274 +1014,6 @@ public sealed class DecoratorTests
         await Assert.That(leaves.All(cell => world.GetBlock(cell.X, cell.Y, cell.Z).Data == PlantPalette.LeafNoDecay))
             .IsTrue();
         await Assert.That(leaves.Min(cell => cell.Y)).IsLessThanOrEqualTo(11);
-    }
-
-    /// <summary>On sand the overlay grows what 1.8 lets stand on it and nothing else: dead bushes, never a
-    /// grass tuft, fern or flower, which drop off sand at the first update.</summary>
-    [Test]
-    public async Task Sand_grows_dead_bushes_and_never_grass_or_flowers()
-    {
-        var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, DeadBushShare: 1.0), Seed = 7 }]));
-
-        var grown = Enumerable.Range(0, 40).SelectMany(x => Enumerable.Range(0, 40).Select(z => world.GetBlock(x, 8, z).Id))
-            .Where(id => id != Blocks.Air).ToList();
-        await Assert.That(grown.Count).IsGreaterThan(20);
-        await Assert.That(grown.All(id => id == Blocks.DeadBush)).IsTrue();
-    }
-
-    /// <summary><b>A plant does not ask how steep the ground is</b> (the author's ruling): one block, held up by
-    /// the block under it, grows on a face exactly as on a meadow. A grass ramp rising two courses a cell, 63°,
-    /// grows its cover in every column.</summary>
-    [Test]
-    public async Task A_plant_grows_on_a_face_as_on_a_meadow()
-    {
-        var world = new VoxelWorld();
-        var top = new Dictionary<Column, int>();
-        for (var z = 0; z < 20; z++)
-        for (var x = 0; x < 20; x++)
-        {
-            var height = 8 + 2 * x;
-            for (var y = 0; y < height - 1; y++) world.SetBlock(x, y, z, Blocks.Stone);
-            world.SetBlock(x, height - 1, z, Blocks.Grass);
-            top[(x, z)] = height;
-        }
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
-
-        var face = top.Keys.Where(cell => cell.X is > 1 and < 18 && cell.Z is > 1 and < 18).ToList();
-        await Assert.That(face.All(cell => SurfaceGradient.Degrees(top, cell.X, cell.Z) >= 60)).IsTrue();
-        await Assert.That(face.All(cell => world.GetBlock(cell.X, top[cell], cell.Z).Id != Blocks.Air)).IsTrue();
-    }
-
-    /// <summary>A plateau painted in three strips across x: grass to x 12, podzol to x 25, mycelium beyond.</summary>
-    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Strips()
-    {
-        var (world, top) = Plateau();
-        for (var z = 0; z < 40; z++)
-        for (var x = 13; x < 40; x++)
-            world.SetBlock(x, 7, z, x < 26 ? Blocks.Dirt : Blocks.Mycelium, x < 26 ? PlantPalette.PodzolData : 0);
-        return (world, top);
-    }
-
-    private static bool IsMushroom(int blockId) =>
-        blockId is Blocks.BrownMushroom or Blocks.RedMushroom;
-
-    /// <summary>What stands on each strip's surface, column by column.</summary>
-    private static List<(int X, int Id)> Grown(VoxelWorld world, Dictionary<Column, int> top) =>
-        top.Keys.Select(cell => (cell.X, world.GetBlock(cell.X, 8, cell.Z).Id)).Where(cell => cell.Id != Blocks.Air).ToList();
-
-    /// <summary><b>Podzol and mycelium grow mushrooms, and grass never does.</b> A mushroom keeps by day only to
-    /// those two, so the share is drawn there alone: podzol grows the rest of its cover as any dirt does, and
-    /// mycelium grows nothing else. Brown outnumbers red, two in three.</summary>
-    [Test]
-    public async Task Podzol_and_mycelium_grow_mushrooms_and_grass_never_does()
-    {
-        var (world, top) = Strips();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, MushroomShare: 0.5), Seed = 7 }]));
-
-        var grown = Grown(world, top);
-        var grass = grown.Where(cell => cell.X < 13).ToList();
-        var podzol = grown.Where(cell => cell.X is >= 13 and < 26).ToList();
-        var mycelium = grown.Where(cell => cell.X >= 26).ToList();
-        await Assert.That(grass.Count).IsGreaterThan(200);
-        await Assert.That(grass.Any(cell => IsMushroom(cell.Id))).IsFalse();
-        await Assert.That(podzol.Count(cell => IsMushroom(cell.Id))).IsGreaterThan(40);
-        await Assert.That(podzol.Count(cell => cell.Id == Blocks.TallGrass)).IsGreaterThan(40);
-        await Assert.That(mycelium.Count).IsGreaterThan(40);
-        await Assert.That(mycelium.All(cell => IsMushroom(cell.Id))).IsTrue();
-        var red = grown.Count(cell => cell.Id == Blocks.RedMushroom);
-        await Assert.That(red).IsGreaterThan(0);
-        await Assert.That(grown.Count(cell => cell.Id == Blocks.BrownMushroom)).IsGreaterThan(red);
-    }
-
-    /// <summary><b>Without a mushroom share nothing grows one</b>: podzol carries grass and fern as any dirt
-    /// does, and mycelium stays bare.</summary>
-    [Test]
-    public async Task Without_a_mushroom_share_mycelium_stays_bare()
-    {
-        var (world, top) = Strips();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
-
-        var grown = Grown(world, top);
-        await Assert.That(grown.Any(cell => IsMushroom(cell.Id))).IsFalse();
-        await Assert.That(grown.Count(cell => cell.X is >= 13 and < 26)).IsGreaterThan(200);
-        await Assert.That(grown.Any(cell => cell.X >= 26)).IsFalse();
-    }
-
-    /// <summary>A plateau of farmland from x 13 on, grass before it.</summary>
-    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Field()
-    {
-        var (world, top) = Plateau();
-        for (var z = 0; z < 40; z++)
-        for (var x = 13; x < 40; x++)
-            world.SetBlock(x, 7, z, Blocks.Farmland, 7);
-        return (world, top);
-    }
-
-    /// <summary>The farmland cells the outline <see cref="AreaOver"/>(40) covers: its far row and column fall
-    /// outside the ring.</summary>
-    private static IEnumerable<Column> Sown(Dictionary<Column, int> top) =>
-        top.Keys.Where(cell => cell.X is >= 13 and < 39 && cell.Z < 39);
-
-    private static bool IsCrop(int blockId) =>
-        blockId is Blocks.Wheat or Blocks.Carrots or Blocks.Potatoes;
-
-    /// <summary><b>Farmland grows a crop and nothing else, and grass never grows one.</b> A field is sown rather
-    /// than grown wild, so a thin <c>Coverage</c> does not thin it: at a crop share of 1 every farmland cell
-    /// carries a crop, and both crops the spec names come up.</summary>
-    [Test]
-    public async Task Farmland_is_sown_whole_and_grass_never_grows_a_crop()
-    {
-        var (world, top) = Field();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp
-            {
-                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 7,
-                Spec = new FloraSpec(Coverage: 0.2, CropShare: 1.0, Crops: [CropKinds.Wheat, CropKinds.Potatoes], Scale: 6),
-            }]));
-
-        var grown = Grown(world, top);
-        await Assert.That(Sown(top).All(cell => IsCrop(world.GetBlock(cell.X, 8, cell.Z).Id))).IsTrue();
-        await Assert.That(grown.Any(cell => cell.X < 13 && IsCrop(cell.Id))).IsFalse();
-        await Assert.That(grown.Any(cell => cell.X >= 13 && !IsCrop(cell.Id))).IsFalse();
-        await Assert.That(grown.Any(cell => cell.Id == Blocks.Wheat)).IsTrue();
-        await Assert.That(grown.Any(cell => cell.Id == Blocks.Potatoes)).IsTrue();
-        await Assert.That(grown.Any(cell => cell.Id == Blocks.Carrots)).IsFalse();
-    }
-
-    /// <summary><b>One crop to a plot, at one ripeness give or take a stage.</b> Every plot of
-    /// <c>Scale</c> blocks across carries a single crop, and its stages span at most three adjacent ones: the
-    /// plot's own, and a fifth of its cells one behind.</summary>
-    [Test]
-    public async Task A_plot_is_one_crop_at_one_ripeness()
-    {
-        var (world, top) = Field();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp
-            {
-                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 11,
-                Spec = new FloraSpec(CropShare: 1.0, Crops: [.. CropKinds.All], Ripeness: 0.5, Scale: 8),
-            }]));
-
-        var plots = Sown(top).Where(cell => cell.X >= 16)
-            .Select(cell => (Plot: (cell.X / 8, cell.Z / 8), Block: world.GetBlock(cell.X, 8, cell.Z)))
-            .GroupBy(cell => cell.Plot).ToList();
-        await Assert.That(plots.All(plot => plot.Select(cell => cell.Block.Id).Distinct().Count() == 1)).IsTrue();
-        await Assert.That(plots.All(plot => plot.Max(cell => cell.Block.Data) - plot.Min(cell => cell.Block.Data) <= 1)).IsTrue();
-        await Assert.That(plots.Select(plot => plot.First().Block.Id).Distinct().Count()).IsGreaterThan(1);
-    }
-
-    /// <summary><b>Ripeness moves the whole field</b>: just sown stands at the first stages, ready at the last,
-    /// and nothing passes the crop's last stage.</summary>
-    [Test]
-    public async Task Ripeness_moves_the_whole_field()
-    {
-        IReadOnlyList<int> Stages(double ripeness)
-        {
-            var (world, top) = Field();
-            PropGround.Decorate(world, Context(top,
-                [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 5, Spec = new FloraSpec(CropShare: 1.0, Ripeness: ripeness) }]));
-            return [.. Sown(top).Select(cell => world.GetBlock(cell.X, 8, cell.Z).Data)];
-        }
-
-        var sown = Stages(0.0);
-        var ready = Stages(1.0);
-        await Assert.That(sown.Max()).IsLessThanOrEqualTo(1);
-        await Assert.That(ready.Min()).IsGreaterThanOrEqualTo(PlantPalette.CropRipe - 2);
-        await Assert.That(ready.Max()).IsEqualTo(PlantPalette.CropRipe);
-        await Assert.That(ready.Count(stage => stage == PlantPalette.CropRipe)).IsGreaterThan(ready.Count / 2);
-    }
-
-    /// <summary><b>Without a crop share farmland stays bare</b>: no crop, and no grass or flower either.</summary>
-    [Test]
-    public async Task Without_a_crop_share_farmland_stays_bare()
-    {
-        var (world, top) = Field();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
-
-        var grown = Grown(world, top);
-        await Assert.That(grown.Count(cell => cell.X < 13)).IsGreaterThan(200);
-        await Assert.That(grown.Any(cell => cell.X >= 13)).IsFalse();
-    }
-
-    /// <summary>A field fanned about the board's centre is sown alike at every image: the same crop at the
-    /// same stage.</summary>
-    [Test]
-    public async Task A_mirrored_field_is_sown_alike()
-    {
-        var (world, top) = Plateau(surfaceBlock: Blocks.Farmland);
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp
-            {
-                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] }, Seed = 3,
-                Spec = new FloraSpec(CropShare: 0.8, Crops: [.. CropKinds.All], Ripeness: 0.6, Scale: 5),
-            }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
-
-        var sown = 0;
-        for (var x = 0; x < 40; x++)
-        for (var z = 0; z < 20; z++)
-        {
-            var cell = world.GetBlock(x, 8, z);
-            var image = world.GetBlock(39 - x, 8, 39 - z);
-            if (IsCrop(cell.Id)) sown++;
-            await Assert.That(image).IsEqualTo(cell);
-        }
-        await Assert.That(sown).IsGreaterThan(400);
-    }
-
-    /// <summary>Cacti on sand stand one to four blocks tall, never beside another cactus or anything solid, and
-    /// a board fanned about its centre grows each one at every image.</summary>
-    [Test]
-    public async Task Cacti_stand_one_to_four_tall_apart_from_each_other_and_mirrored()
-    {
-        var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp
-            {
-                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] },
-                Spec = new FloraSpec(Coverage: 1.0, CactusShare: 0.5), Seed = 7,
-            }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
-
-        int Tall(int x, int z)
-        {
-            var courses = 0;
-            while (world.GetBlock(x, 8 + courses, z).Id == Blocks.Cactus) courses++;
-            return courses;
-        }
-        var cacti = new List<(int X, int Z, int Tall)>();
-        for (var x = 0; x < 40; x++)
-        for (var z = 0; z < 40; z++)
-            if (Tall(x, z) is > 0 and var tall) cacti.Add((x, z, tall));
-
-        await Assert.That(cacti.Count).IsGreaterThan(4);
-        await Assert.That(cacti.All(cactus => cactus.Tall is >= 1 and <= PlantPalette.CactusTallest)).IsTrue();
-        await Assert.That(cacti.Select(cactus => cactus.Tall).Distinct().Count()).IsGreaterThan(1);
-        var at = cacti.ToDictionary(cactus => (cactus.X, cactus.Z), cactus => cactus.Tall);
-        await Assert.That(cacti.Any(cactus => at.ContainsKey((cactus.X + 1, cactus.Z)) || at.ContainsKey((cactus.X, cactus.Z + 1))))
-            .IsFalse();
-        await Assert.That(cacti.All(cactus => at.GetValueOrDefault((39 - cactus.X, 39 - cactus.Z)) == cactus.Tall)).IsTrue();
-    }
-
-    /// <summary>A cactus is cut short where a side stops being open: against a wall three blocks high it grows
-    /// no higher than the course the wall starts beside it.</summary>
-    [Test]
-    public async Task A_cactus_grows_no_higher_than_its_sides_stay_open()
-    {
-        var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
-        for (var z = 0; z < 40; z++)
-        for (var y = 9; y < 12; y++)
-            world.SetBlock(21, y, z, Blocks.Stone);
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[20, 0], [21, 0], [21, 40], [20, 40]] }, Spec = new FloraSpec(Coverage: 1.0, CactusShare: 1.0), Seed = 3 }]));
-
-        var standing = Enumerable.Range(0, 40).Where(z => world.GetBlock(20, 8, z).Id == Blocks.Cactus).ToList();
-        await Assert.That(standing.Count).IsGreaterThan(0);
-        await Assert.That(standing.All(z => world.GetBlock(20, 9, z).Id != Blocks.Cactus)).IsTrue();
     }
 
     /// <summary>The chest tile entities a world carries, by where they stand.</summary>
@@ -1500,91 +1219,6 @@ public sealed class DecoratorTests
     {
         Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Fluid = fluid,
     };
-
-    /// <summary>The columns whose top course is open still water, and the ones a lily pad floats over.</summary>
-    private static (List<Column> Open, List<Column> Pads) Water(VoxelWorld world, Dictionary<Column, int> top) =>
-        (top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.StationaryWater
-                                && world.GetBlock(cell.X, 8, cell.Z).Id is Blocks.Air or Blocks.LilyPad).ToList(),
-         top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.LilyPad).ToList());
-
-    /// <summary><b>A flora area grows lily pads on the open still water inside it, and nothing else there.</b>
-    /// A pad floats one course over the water's own surface wherever the cover's density field grows anything
-    /// and the raft field clears the lily share, so at full coverage and share every open water cell carries
-    /// one; the dry ground beside the channel grows its cover as before.</summary>
-    [Test]
-    public async Task Lily_pads_float_on_the_open_water_of_a_flora_area()
-    {
-        var (world, top) = Plateau();
-        PropGround.Decorate(world, Context(top,
-        [
-            Channel(),
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
-        ]));
-
-        var (open, pads) = Water(world, top);
-        await Assert.That(open.Count).IsGreaterThan(60);
-        await Assert.That(pads.All(open.Contains)).IsTrue();
-        await Assert.That(open.Where(cell => cell.X is > 1 and < 38).All(pads.Contains)).IsTrue();
-        var dryCover = top.Keys.Count(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.Grass
-                                              && world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air);
-        await Assert.That(dryCover).IsGreaterThan(200);
-    }
-
-    [Test]
-    public async Task Ground_cover_grows_within_a_things_spacing_and_never_on_the_thing()
-    {
-        var (world, top) = Plateau();
-        bool kept(int x, int z) => x is >= 18 and <= 21;
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
-            keptClear: kept));
-
-        bool Covered(Column cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
-        await Assert.That(top.Keys.Where(cell => !kept(cell.X, cell.Z) && cell.X is >= 16 and <= 23).Count(Covered)).IsGreaterThan(20);
-        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z)).Any(Covered)).IsFalse();
-    }
-
-    /// <summary><b>Water stays open unless the area states a lily share, and lava floats nothing.</b></summary>
-    [Test]
-    public async Task No_lily_pad_floats_without_a_lily_share_or_on_lava()
-    {
-        var (water, waterTop) = Plateau();
-        PropGround.Decorate(water, Context(waterTop,
-        [
-            Channel(),
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
-        ]));
-        var (lava, lavaTop) = Plateau();
-        PropGround.Decorate(lava, Context(lavaTop,
-        [
-            Channel(Fluid.Lava),
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
-        ]));
-
-        await Assert.That(Water(water, waterTop).Pads).IsEmpty();
-        await Assert.That(Water(water, waterTop).Open.Count).IsGreaterThan(60);
-        var overLava = lavaTop.Keys.Count(cell => lava.GetBlock(cell.X, 7, cell.Z).Id == Blocks.StationaryLava
-                                                  && lava.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air);
-        await Assert.That(overLava).IsEqualTo(0);
-    }
-
-    /// <summary><b>Lily pads are read in the folded frame, so a mirrored board's halves float alike.</b></summary>
-    [Test]
-    public async Task A_mirrored_board_floats_its_lily_pads_alike_on_both_halves()
-    {
-        var (world, top) = Plateau();
-        PropGround.Decorate(world, Context(top,
-        [
-            Channel(),
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
-        ], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
-
-        var (open, padList) = Water(world, top);
-        var pads = padList.ToHashSet();
-        await Assert.That(pads.Count).IsGreaterThan(10);
-        await Assert.That(pads.Count).IsLessThan(open.Count);
-        await Assert.That(pads.All(cell => pads.Contains((39 - cell.X, 39 - cell.Z)))).IsTrue();
-    }
 
     /// <summary><b>A rock stands in the water.</b> It seats on the first course over the bed and writes through
     /// the water above it, and the cells it stands on are its own afterwards, so a second rock on them is
@@ -2028,50 +1662,6 @@ public sealed class DecoratorTests
         await Assert.That(unmirrored).IsEqualTo(0);
     }
 
-    /// <summary><b>A cell and its image grow the same thing.</b> Every field the overlay reads is a function
-    /// of position, so read at the cell itself a meadow comes out thick for one team and thin for the other
-    /// and a fern stands on one side of a board with bare ground on its mirror. The fields are read at the
-    /// orbit's representative instead, the way a terrain pattern is, so the fold decides once.
-    ///
-    /// <para>The area is drawn over one half and its image covers the other, which is how a board states one:
-    /// the two halves are grown by two turns of the placement loop, not by one pass over a symmetric ring.</para>
-    /// </summary>
-    [Test]
-    public async Task Cover_grows_the_same_plant_at_a_cell_and_at_its_image()
-    {
-        var (world, top) = Plateau(80, from: -40);
-        var tally = PropGround.Decorate(world, Context(top,
-            [new FloraProp
-            {
-                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[-40, -40], [40, -40], [40, 0], [-40, 0]] },
-                Spec = new FloraSpec(Coverage: 0.6, TallShare: 0.2), Seed = 7,
-            }], symmetry: FoldMode.Rot180));
-
-        // Both have to be there or the comparison below proves nothing: a board that grew nothing, or one
-        // that grew the same block everywhere, matches its own image for the wrong reason.
-        await Assert.That(tally.Plants).IsGreaterThan(500);
-        await Assert.That(top.Keys.Count(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.Air))
-            .IsGreaterThan(500);
-
-        var differ = top.Keys.Count(cell =>
-            world.GetBlock(cell.X, 8, cell.Z) != world.GetBlock(-cell.X - 1, 8, -cell.Z - 1)
-            || world.GetBlock(cell.X, 9, cell.Z) != world.GetBlock(-cell.X - 1, 9, -cell.Z - 1));
-        await Assert.That(differ).IsEqualTo(0);
-    }
-
-    // ── areas of cover ─────────────────────────────────────────────────────────────────────────────
-    [Test]
-    public async Task Cover_grows_inside_the_drawn_area_and_stops_at_its_edge()
-    {
-        var (world, top) = Plateau();
-        var tally = PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[4, 4], [16, 4], [16, 16], [4, 16]] }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
-
-        await Assert.That(tally.Plants).IsGreaterThan(50);
-        await Assert.That(Placed(world, [(10, 10)], 8, 9)).IsNotEmpty();      // inside
-        await Assert.That(Placed(world, [(30, 30), (2, 2), (25, 10)], 8, 9)).IsEmpty();   // outside
-    }
-
     public static IEnumerable<Func<StatedOutline>> Outlines() =>
     [
         () => new() { Type = OutlineKinds.Point, Vertices = [[10.5, 12.5]] },
@@ -2079,17 +1669,6 @@ public sealed class DecoratorTests
         () => new() { Type = OutlineKinds.Ellipse, CenterX = 15, CenterZ = 15, Radius = 9, RadiusZ = 4, Turn = 30 },
         () => new() { Type = OutlineKinds.Polygon, Vertices = [[4, 4], [16, 4], [16, 16], [4, 16]], Controls = new() { ["1"] = new() { Out = [24, 10] } } },
     ];
-
-    [Test]
-    [MethodDataSource(nameof(Outlines))]
-    public async Task Cover_grows_on_the_columns_of_whatever_outline_it_states(StatedOutline outline)
-    {
-        var (world, top) = Plateau();
-        PropGround.Decorate(world, Context(top, [new FloraProp { Id = "f", Outline = outline, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
-
-        var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air);
-        await Assert.That(grown).IsEquivalentTo(OutlineReader.ShapeOf(outline)!.Cells());
-    }
 
     [Test]
     public async Task A_pool_and_a_basin_fill_a_round_outline()
@@ -2106,54 +1685,6 @@ public sealed class DecoratorTests
         }
     }
 
-    /// <summary><b>Coverage is the share of the ground that grows, scattered over the whole area.</b> A thin
-    /// cover reads as tufts everywhere rather than one shrinking patch: on every seed the grown cells come within
-    /// a few points of the share, and every tile of the area carries some.</summary>
-    [Test]
-    [Arguments(0.3)]
-    [Arguments(0.1)]
-    public async Task Coverage_is_a_share_of_the_ground_scattered_over_the_whole_area(double coverage)
-    {
-        const int side = 30, tile = 10;
-        for (uint seed = 1; seed <= 8; seed++)
-        {
-            var (world, top) = Plateau(side);
-            PropGround.Decorate(world, Context(top,
-                [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [side, 0], [side, side], [0, side]] }, Spec = new FloraSpec(Coverage: coverage), Seed = seed }]));
-            var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air).ToList();
-
-            await Assert.That(grown.Count / (double)(side * side)).IsBetween(coverage - 0.06, coverage + 0.06);
-            await Assert.That(grown.Select(cell => (cell.X / tile, cell.Z / tile)).Distinct().Count())
-                .IsEqualTo(side / tile * (side / tile));
-        }
-    }
-
-    [Test]
-    public async Task The_paint_underneath_is_what_decides_whether_cover_grows()
-    {
-        var lush = Plateau(20, Blocks.Grass);
-        var paved = Plateau(20, Blocks.QuartzBlock);
-        var area = new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 };
-
-        await Assert.That(PropGround.Decorate(lush.World, Context(lush.SurfaceTop, [area])).Plants).IsGreaterThan(50);
-        await Assert.That(PropGround.Decorate(paved.World, Context(paved.SurfaceTop, [area])).Plants).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task A_two_block_plant_is_placed_as_a_pair_with_its_top_half_flagged()
-    {
-        // Without the upper-half flag a double plant drops as an item on the first block update.
-        var (world, top) = Plateau();
-        PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, TallShare: 1.0, FlowerShare: 0), Seed = 7 }]));
-
-        var tall = Placed(world, top.Keys, 8, 8).Where(b => b.Id == Blocks.DoublePlant).ToList();
-        await Assert.That(tall).IsNotEmpty();
-        foreach (var stem in tall.Take(20))
-            await Assert.That(world.GetBlock(stem.X, stem.Y + 1, stem.Z))
-                .IsEqualTo((Blocks.DoublePlant, PlantPalette.DoublePlantUpper));
-    }
-
     // ── what must be left bare ─────────────────────────────────────────────────────────────────────
     [Test]
     public async Task Nothing_is_placed_on_ground_the_map_is_played_through()
@@ -2163,7 +1694,6 @@ public sealed class DecoratorTests
         [
             new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 },
             new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
         ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? true : false,
            region: Kept((x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8)));
 
@@ -2599,7 +2129,6 @@ public sealed class DecoratorTests
         [
             new TreeProp { Id = "t", X = 12, Z = 12, Seed = 5 },
             new BoulderProp { Id = "b", X = 28, Z = 28, Seed = 3 },
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(), Seed = 7 },
         ];
 
         var first = Plateau();
@@ -2637,7 +2166,6 @@ public sealed class DecoratorTests
             [
                 new TreeProp { Id = "t", X = 5, Z = 6, Seed = 9, Style = new TreeStyle { Species = "birch", Height = 22 } },
                 new BoulderProp { Id = "b", X = 7, Z = 8, Seed = 11, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 4 } },
-                new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [8, 0], [8, 8]] }, Spec = new FloraSpec(Coverage: 0.9), Seed = 13 },
             ],
         };
 
@@ -2647,7 +2175,6 @@ public sealed class DecoratorTests
             .IsEquivalentTo(doc.Props.Select(prop => prop.GetType().Name));
         await Assert.That(((TreeProp)back.Props[0]).Style.Species).IsEqualTo("birch");
         await Assert.That(((BoulderProp)back.Props[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
-        await Assert.That(((FloraProp)back.Props[2]).Spec.Coverage).IsEqualTo(0.9);
     }
 
     // ── a path and a rock are finished with a material, like everything else ──────────────────────────
@@ -2846,26 +2373,11 @@ public sealed class DecoratorTests
         await Assert.That(dropped.Declines.Single().SubjectIds).IsEquivalentTo(new[] { "t-mirror" });
     }
 
-    /// <summary>Ground cover crosses a goal's ground freely: grass and flowers under a floating monument hide
-    /// nothing and change nothing a player can reach. Only the tall kind turns away, at the narrower mask
-    /// `AllowsCover` holds, and the placement clearance never sees a flora field at all.</summary>
-    [Test]
-    public async Task Ground_cover_crosses_a_goals_clearance()
-    {
-        var (world, top) = Plateau(60);
-        var covered = PropGround.Decorate(world, Context(top,
-            [new FloraProp { Id = "f1", Seed = 1, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[16, 16], [24, 16], [24, 24], [16, 24]] } }],
-            region: GoalAt20));
-
-        await Assert.That(covered.Declines).IsEmpty();
-        await Assert.That(covered.Plants).IsGreaterThan(0);
-    }
-
 
     /// <summary><b>The pass's order is the numbers the kinds declare.</b> A claim is recorded as it is placed,
     /// so the order this list comes back in <em>is</em> the order the groups ran in — and
     /// <see cref="ReaderTable.PlaceOfProp"/> is what a reader of the finished board looks that order up in,
-    /// to know that a tree may take ground a bed of flora covers and a bed of flora may not take a tree's.
+    /// to know which of two things on one column was placed first.
     /// Resequence the pass without moving the numbers and this fails.</summary>
     [Test]
     public async Task Every_kind_is_placed_in_the_order_its_own_type_declares()
@@ -2873,7 +2385,6 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var tally = PropGround.Decorate(world, Context(top,
         [
-            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(60) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
             new TreeProp { Id = "t", X = 44, Z = 34, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
             new BoulderProp { Id = "b", X = 30, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 1 } },
             new HouseProp
@@ -2891,7 +2402,7 @@ public sealed class DecoratorTests
         var orders = tally.Placements
             .Select(claim => ReaderTable.PlaceOfProp(claim.Piece.Kind)!.Value).ToList();
 
-        await Assert.That(orders.Distinct().Count()).IsEqualTo(5)
+        await Assert.That(orders.Distinct().Count()).IsEqualTo(4)
             .Because("every kind has to land for the order between them to be pinned at all");
         for (var i = 1; i < orders.Count; i++)
             await Assert.That(orders[i]).IsGreaterThanOrEqualTo(orders[i - 1])

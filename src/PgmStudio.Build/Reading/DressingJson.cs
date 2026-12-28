@@ -249,7 +249,7 @@ public static class DressingJson
         RecipeProp stated => ForARoom(stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) }, subject),
         ChestProp chest => Checked(chest, subject),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
-        FloraProp or FluidProp when PropOutlineFields.Fault(prop, subject) is { } fault => throw new DressingParseException(fault),
+        FluidProp when PropOutlineFields.Fault(prop, subject) is { } fault => throw new DressingParseException(fault),
         _ => prop,
     };
 

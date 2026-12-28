@@ -51,9 +51,9 @@ public sealed class DressingEditTests
     public async Task An_addition_goes_on_the_end()
     {
         var doc = AddAll(new TreeProp(), new BoulderProp());
-        var grown = DressingEdit.Add(doc, new FloraProp()).Doc!;
+        var grown = DressingEdit.Add(doc, new ChestProp()).Doc!;
 
-        await Assert.That(grown.Props[^1].Id).IsEqualTo("flora-1");
+        await Assert.That(grown.Props[^1].Id).IsEqualTo("chest-1");
         await Assert.That(grown.Props.Count).IsEqualTo(3);
     }
 
@@ -63,13 +63,13 @@ public sealed class DressingEditTests
     [Test]
     public async Task A_replacement_keeps_its_place_in_the_order()
     {
-        var doc = AddAll(new TreeProp(), new BoulderProp(), new FloraProp());
+        var doc = AddAll(new TreeProp(), new BoulderProp(), new ChestProp());
         var edited = DressingEdit.Replace(doc, "boulder-1", new BoulderProp { X = 40, Z = 40 }).Doc!;
 
         await Assert.That(edited.Props[1].Id).IsEqualTo("boulder-1");
         await Assert.That(((BoulderProp)edited.Props[1]).X).IsEqualTo(40);
         await Assert.That(edited.Props.Select(prop => prop.Id).ToList())
-            .IsEquivalentTo(new[] { "tree-1", "boulder-1", "flora-1" });
+            .IsEquivalentTo(new[] { "tree-1", "boulder-1", "chest-1" });
     }
 
     /// <summary>A removal takes the placement and leaves the recipe: a key is shared by every placement

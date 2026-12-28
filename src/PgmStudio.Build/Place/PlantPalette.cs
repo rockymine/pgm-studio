@@ -5,78 +5,17 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>One plant flora grows; a tall one is two blocks high and hides a crouching player.</summary>
-public readonly record struct Plant(int Id, int Data, bool Tall)
-{
-    /// <summary>Its blocks, the lowest first.</summary>
-    public IReadOnlyList<BlockState> Courses => Tall ? [(Id, Data), (Id, PlantPalette.DoublePlantUpper)] : [(Id, Data)];
-}
-
 /// <summary>The blocks the dressing stage places: leaves that never decay, and the flagged upper half of a tall plant.</summary>
 public static class PlantPalette
 {
     // ── plants ──────────────────────────────────────────────────────────────────
-    /// <summary>A crop's last growth stage: data 0 is just sown and this is ready. Wheat, carrots and potatoes
-    /// all count eight.</summary>
-    public const int CropRipe = 7;
-
     /// <summary>The dirt variant that is podzol.</summary>
     public const int PodzolData = 2;
 
-    /// <summary>The tallest cactus the overlay grows, in blocks: a cactus is one to this many courses of the
-    /// block, stacked.</summary>
-    public const int CactusTallest = 4;
-
-    /// <summary>The upper half of a two-block plant: the data value that marks a block as the top of a double
-    /// plant, which is what stops it dropping on the next block update.</summary>
+    /// <summary>The data of the upper half of a double plant.</summary>
     public const int DoublePlantUpper = 8;
 
-    public static readonly Plant Grass = new(Blocks.TallGrass, 1, Tall: false);
-    public static readonly Plant Fern = new(Blocks.TallGrass, 2, Tall: false);
-    public static readonly Plant Dandelion = new(Blocks.Dandelion, 0, Tall: false);
-    public static readonly Plant Poppy = new(Blocks.Flower, 0, Tall: false);
-    public static readonly Plant BlueOrchid = new(Blocks.Flower, 1, Tall: false);
-    public static readonly Plant OxeyeDaisy = new(Blocks.Flower, 8, Tall: false);
-
-    /// <summary>Two-block grass, which hides a crouching player.</summary>
-    public static readonly Plant TallGrass = new(Blocks.DoublePlant, 2, Tall: true);
-    /// <summary>Two-block fern, which hides a crouching player.</summary>
-    public static readonly Plant LargeFern = new(Blocks.DoublePlant, 3, Tall: true);
-
-    /// <summary>The flowers a flower field draws from, in the order a share noise picks between them.</summary>
-    public static readonly Plant[] Flowers = [Poppy, Dandelion, BlueOrchid, OxeyeDaisy];
-
-    /// <summary>A dead bush, which grows on sand, clay and dirt.</summary>
-    public static readonly Plant DeadBush = new(Blocks.DeadBush, 0, Tall: false);
-
-    public static readonly Plant BrownMushroom = new(Blocks.BrownMushroom, 0, Tall: false);
-    public static readonly Plant RedMushroom = new(Blocks.RedMushroom, 0, Tall: false);
-
-    /// <summary>The mushrooms a cover draws from, brown two in three.</summary>
-    public static readonly Plant[] Mushrooms = [BrownMushroom, BrownMushroom, RedMushroom];
-
-    /// <summary>The block a crop word sows, or null for a word that is not a crop.</summary>
-    public static int? CropBlock(string crop) => crop switch
-    {
-        CropKinds.Wheat => Blocks.Wheat,
-        CropKinds.Carrots => Blocks.Carrots,
-        CropKinds.Potatoes => Blocks.Potatoes,
-        _ => null,
-    };
-
     // ── ground a plant will grow on ─────────────────────────────────────────────
-    /// <summary>How readily a painted surface accepts flora, by the block on top of it: grass and dirt take it
-    /// fully, sand and clay sparsely, and everything else — the quartz of a plaza, the wool of a monument, a
-    /// path's gravel — takes none. The overlay is masked by the paint beneath it, which is the whole reason the
-    /// dressing pass runs after the painter rather than before. What may grow there is <see cref="SoilOf"/>'s.</summary>
-    public static double SoilShare(int blockId, int blockData) => SoilOf(blockId) switch
-    {
-        Soil.Fertile => blockId == Blocks.Dirt && blockData == PodzolData ? 0.8 : 1.0,   // podzol takes a little less
-        Soil.Mycelium or Soil.Farmland or Soil.Water => 1.0,
-        Soil.Sand or Soil.Clay => 0.35,
-        _ => 0,
-    };
-
     /// <summary>What a surface block lets grow. A 1.8 grass tuft, fern or flower stays only on grass and dirt
     /// and drops at the first update anywhere else; a dead bush takes sand, hardened and stained clay and dirt;
     /// a cactus takes sand alone; mycelium takes a mushroom and nothing else; farmland takes a crop.</summary>

@@ -405,11 +405,6 @@ the client source.
   folded behind *Show more*. Left: a search box with Species and Size chips over the grids, a height caption under
   each generated card, and a check mark on the picked card distinct from hover. `docs/tools/sketch.md`.
 
-- [ ] **TS224 — Ground cover shows its density before a field is drawn.** The inspector draws no picture of a
-  ground cover, because the plan view the pass rendered read as a flat green square, and four plants (cacti, dead
-  bushes, mushrooms, lily pads) offer sliders on boards with no ground they grow on. Draw a density swatch from the
-  sliders that reads at a glance, and show the plants the board can grow first. `docs/tools/sketch.md`.
-
 - [ ] **TS225 — Review and the map.xml are reached by name from where a map is finished.** Decoration's way out is
   an icon-only rail glyph and an icon-only Download; the XML is read only in Configure. Add labelled *Preview as
   player* and *View map.xml* beside Download, and a legend under the eye picture naming monuments (which float by
@@ -608,8 +603,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WE295 — A house, a chest and a stated recipe carry a `seed` that nothing reads.** `HouseProp`, `ChestProp` and
   `RecipeProp` store it and the schema offers it, so an agent who changes it gets the same piece and no word about it.
   Drop the field from the three records, take it out of the stored maps with a migration, and take the seed out of
-  their inspectors. A fluid lost its own the same way. *Evidence: `Seed` of a tree, a boulder, a cloud and a ground
-  cover is read in `SiteReadings.cs` and `FloraOverlay.cs`; no line reads the other three.*
+  their inspectors. A fluid lost its own the same way. *Evidence: `Seed` of a tree, a boulder and a cloud is
+  read in `SiteReadings.cs`; no line reads the other three.*
 
 - [ ] **WE291 — The distance of a house to a goal is asked per kind of goal.** One limit holds for monuments, cores, control
   points and flags, and a seal is left out by two region words of its own (`PlayRegions.GoalNoSeal`, `GoalMarkerNoSeal`).
@@ -686,15 +681,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the layer beneath is. The author named it as the harder half of the cover. Waits for the ground to become pieces, since
   the layers ride on them. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE257 — The record lists every piece of cover.** `OverlayOperations.Lay` lists a stroke, which has a line for its
-  shape. Flora and the snow of a theme lay blocks under a piece the record's list does not hold, because the list wants a
-  shape. Give both the area they cover as their shape and list them, then drop the test for a line.
+- [ ] **WE257 — The record lists every piece of cover.** The snow of a theme lays blocks under a piece the record's list
+  does not hold, because the list wants a shape. Give it the area it covers as its shape and list it.
   `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE258 — A cover's material is the one material format.** `CoverEntry.Material` is a function from a position to the blocks
-  of a stack, because the format of `Build/Paint` lacks two things: a material that answers several courses, such as a
-  cactus or a tall plant, and a pick among block lists by noise, such as the flowers of a meadow. Add both to the format
-  and state every entry of `FloraOverlay`, `SnowOverlay` and `StrokeOverlay` in it. `docs/world-export/sketch-world-export.md`.
+  of a stack, because the format of `Build/Paint` lacks a material that answers several courses. Add it to the format
+  and state every entry of `SnowOverlay` in it. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE260 — Small ends of the cover.** `MaskPosition.Around` may be null, so a mask that looks beside its position throws when
   the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
@@ -801,7 +794,7 @@ server's backups.
   `SketchShape(relief_scope="hld")` is built and sent. Mark `[WordSet]` on `SketchShape.operation`,
   `relief_scope`, `stroke_edge`, `SketchLayer.kind` and
   `BoardGlobals.symmetry`, declaring each set in `Vocabulary` where it is not already; and publish `minimum`/
-  `maximum` for the 0–1 shares (`FloraSpec`, `RoofStyle.Wear`) so the kit refuses `coverage=5`.
+  `maximum` for the 0–1 shares (`RoofStyle.Wear`) so the kit refuses `wear=5`.
   `docs/architecture.md`. *Evidence: a constructor sweep against schema `a095aa2c71059f2c`.*
 
   *Evidence: 11 build specs in `pgm-studio-mapgen/specs` (`opus5-flintwick`'s `library_tree`, the

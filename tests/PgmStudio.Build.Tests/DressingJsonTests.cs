@@ -53,7 +53,6 @@ public sealed class DressingJsonTests
                 new FluidProp { Id = "w", Outline = Line([0, 0], [10, 10]) },
                 new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1 },
                 new BoulderProp { Id = "b", Seed = 4, X = 2, Z = 2 },
-                new FloraProp { Id = "f", Seed = 5, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [10, 0], [10, 10]] } },
                 new HouseProp { Id = "h", Seed = 6, Wings = [new AuthoredWing([[0, 0], [5, 5]])] },
             ],
         });
@@ -318,17 +317,8 @@ public sealed class DressingJsonTests
     public async Task A_seed_beside_the_outline_of_a_fluid_is_unread()
     {
         DressingJson.Deserialize(Drawn("\"fluid\",\"shape\":\"pool\",\"seed\":4", Pond), out var ofWater);
-        DressingJson.Deserialize(Drawn("\"flora\",\"seed\":4", Pond), out var ofCover);
 
         await Assert.That(ofWater).IsEquivalentTo(["props[0].seed"]);
-        await Assert.That(ofCover).IsEmpty();
-    }
-
-    [Test]
-    public async Task Ground_cover_takes_no_rough_edge()
-    {
-        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(Drawn("\"flora\"", Pond + ""","rough":{"cell":5,"share":0.2}""")));
-        await Assert.That(refused.Field).IsEqualTo("outline.rough");
     }
 
     // ── what still has to refuse ───────────────────────────────────────────────────────────────────────
@@ -418,12 +408,11 @@ public sealed class DressingJsonTests
     }
 
     [Test]
-    [Arguments("""{"kind":"flora","id":"d9"}""", "outline")]
-    [Arguments("""{"kind":"flora","id":"d9","points":[[0,0],[9,0],[9,9]]}""", "outline")]
-    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2}}""", "outline.type")]
-    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0]]}}""", "outline.vertices")]
-    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[9,9]]}}""", "outline.vertices")]
-    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0,4],[9,9]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"fluid","shape":"pool","id":"d9"}""", "outline")]
+    [Arguments("""{"kind":"fluid","shape":"pool","id":"d9","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2}}""", "outline.type")]
+    [Arguments("""{"kind":"fluid","shape":"pool","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"fluid","shape":"pool","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[9,9]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"fluid","shape":"pool","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0,4],[9,9]]}}""", "outline.vertices")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"ellipse","center_x":4,"center_z":4}}""", "outline.radius")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"point","vertices":[[4,4]]}}""", "outline.type")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","points":[[0,0],[9,0],[9,9]]}""", "outline")]
@@ -476,7 +465,6 @@ public sealed class DressingJsonTests
               {"kind":"tree","id":"t2","seed":2,"x":1,"z":1},
               {"kind":"boulder","id":"b1","seed":3,"x":2,"z":2},
               {"kind":"fluid","id":"p1","seed":4,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2}},
-              {"kind":"flora","id":"f1","seed":5,"outline":{"type":"polygon","vertices":[[0,0],[1,0],[1,1]]}},
               {"kind":"wtaer","id":"bad1","seed":6,"points":[[0,0],[1,1]]}
             ]}
             """.Replace("\n", "").Replace("  ", "");

@@ -259,7 +259,7 @@ public partial class SketchDressingInspector
 
     private JsonObject? MaterialOf(SlotFill fill) => fill.ToMaterial(styles);
 
-    private bool SeedMatters => kind is PieceKinds.Flora or PieceKinds.Boulder
+    private bool SeedMatters => kind is PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
 
     /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>Side</c>
@@ -291,11 +291,11 @@ public partial class SketchDressingInspector
     }
 
     private bool Undrawn => !editingSelection
-        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Flora or PieceKinds.Fluid && prop?["outline"] is null);
+        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Fluid && prop?["outline"] is null);
 
     private async Task RefreshPreview()
     {
-        if (prop is null || kind == PieceKinds.Paint || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
+        if (prop is null || kind is PieceKinds.Paint or PieceKinds.Flora || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
         var dressing = new JsonObject { ["props"] = new JsonArray(prop.DeepClone()) };
         if (styleRegistry is not null) dressing["styles"] = styleRegistry.DeepClone();
         var json = new JsonObject { ["dressing"] = dressing }.ToJsonString();
@@ -374,16 +374,6 @@ public partial class SketchDressingInspector
         return RefreshPreview();
     }
 
-    /// <summary><see cref="Draft"/> for a field of the flora spec.</summary>
-    private Task DraftSpec(string field, JsonNode? value)
-    {
-        if (prop is null) return Task.CompletedTask;
-        if (prop["spec"] is not JsonObject spec) prop["spec"] = spec = new JsonObject();
-        spec[field] = value;
-        drafted.Add("spec");
-        return RefreshPreview();
-    }
-
     /// <summary>Push what a slider moved, once, when it is let go.</summary>
     private async Task Commit(double released)
     {
@@ -392,31 +382,6 @@ public partial class SketchDressingInspector
         foreach (var field in drafted) patch[field] = prop[field]?.DeepClone();
         drafted.Clear();
         await Push(patch);
-    }
-
-    /// <summary>Write one field of the flora spec — the one prop whose knobs live a level down, because the
-    /// spec is the shared recipe the pass and the preview both read.</summary>
-    private async Task SetSpec(string field, JsonNode? value)
-    {
-        if (prop is null || Handle is null) return;
-        if (prop["spec"] is not JsonObject spec) prop["spec"] = spec = new JsonObject();
-        spec[field] = value;
-        await Push(new JsonObject { ["spec"] = spec.DeepClone() });
-    }
-
-    /// <summary>The crops a flora spec sows; unstated is wheat, which is what the pass sows then.</summary>
-    private IReadOnlyList<string> Crops() =>
-        prop?["spec"]?[SpecFields.Crops] is JsonArray named && named.Count > 0
-            ? [.. named.Select(word => word?.GetValue<string>() ?? string.Empty)]
-            : [CropKinds.Wheat];
-
-    /// <summary>Sow or stop sowing one crop. The last one left stays, since a field sows at least one.</summary>
-    private Task ToggleCrop(string crop)
-    {
-        var crops = Crops().ToList();
-        if (crops.Contains(crop)) { if (crops.Count > 1) crops.Remove(crop); }
-        else crops.Add(crop);
-        return SetSpec(SpecFields.Crops, new JsonArray([.. CropKinds.All.Where(crops.Contains).Select(word => JsonValue.Create(word))]));
     }
 
     private Task Delete() => Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("deleteProp").AsTask();
@@ -483,14 +448,8 @@ public partial class SketchDressingInspector
     private double Num(string field, double fallback = 0)
         => prop?[field] is { } node && double.TryParse(node.ToString(), out var value) ? value : fallback;
 
-    private double Spec(string field, double fallback = 0)
-        => prop?["spec"]?[field] is { } node && double.TryParse(node.ToString(), out var value) ? value : fallback;
-
     private string Text(string field, string fallback = "")
         => prop?[field]?.GetValue<string>() ?? fallback;
-
-    // A slider stores 0–100 and the model stores 0–1, so every share crosses here rather than at each caller.
-    private static double Share(double percent) => Math.Clamp(percent / 100, 0, 1);
 
     private PropKindNames.Names Info => PropKindNames.Of(kind);
 
@@ -582,24 +541,6 @@ public static class ChestItemFields
     public const string Item = "item";
     public const string Count = "count";
     public const string Enchantments = "enchantments";
-}
-
-/// <summary>The flora spec's fields — one level down from a prop, because the spec is the shared recipe the
-/// pass and the preview both read.</summary>
-public static class SpecFields
-{
-    public const string Coverage = "coverage";
-    public const string Scale = "scale";
-    public const string FernShare = "fernShare";
-    public const string FlowerShare = "flowerShare";
-    public const string TallShare = "tallShare";
-    public const string DeadBushShare = "deadBushShare";
-    public const string CactusShare = "cactusShare";
-    public const string LilyShare = "lilyShare";
-    public const string MushroomShare = "mushroomShare";
-    public const string CropShare = "cropShare";
-    public const string Crops = "crops";
-    public const string Ripeness = "ripeness";
 }
 
 /// <summary>The dressing toolbar's tools, named once. The canvas routes on these strings, so the button, the

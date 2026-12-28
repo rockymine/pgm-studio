@@ -39,7 +39,6 @@ public static class PropPieces
         IPointPlacement point => point.ToFrame(),
         HouseProp house when house.Plan() is { } plan => new Frame(plan.Bounds.Centre),
         FluidProp fluid => fluid.ToFrame(),
-        FloraProp { Outline: { } outline } when OutlineReader.ShapeOf(outline) is { } drawn => new Frame(ColumnOf(drawn.Points[0])),
         _ => default,
     };
 
@@ -50,7 +49,7 @@ public static class PropPieces
     {
         TreeProp or BoulderProp or ChestProp or RecipeProp when PlacedProp.PieceOf(prop) is var kind && PropCriteria.PropOverGround.Subject.Only!.Contains(kind) && kind != PieceKinds.House =>
             PlacementRules.For(kind, prop is RecipeProp of ? StatedRecipes.UseOf(of.Style.Label) : null, prop.Id, RecipeOf(prop), lines).KeepsOffFluid(kind) ? Writes.Yield : Writes.Wade,
-        ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
+        ChestProp or TreeProp or RecipeProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };
 

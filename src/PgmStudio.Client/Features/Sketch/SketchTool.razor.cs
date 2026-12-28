@@ -923,7 +923,7 @@ public partial class SketchTool
     {
         dressingJson = json;
         var selected = JsonNode.Parse(json)?["selected"];
-        paintedId = selected?["kind"]?.GetValue<string>() == PieceKinds.Paint ? selected["id"]?.GetValue<string>() : null;
+        paintedId = selected?["kind"]?.GetValue<string>() is PieceKinds.Paint or PieceKinds.Flora ? selected["id"]?.GetValue<string>() : null;
         StateHasChanged();
     }
 

@@ -123,7 +123,6 @@ public static class DressingPreview
         BoulderProp boulder => boulder with { X = x, Z = z },
         RecipeProp stated => stated with { X = x, Z = z },
         FluidProp { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
-        FloraProp { Outline: { } outline } area => area with { Outline = Recentre(outline, x, z) },
         HouseProp house => house with { Wings = RecentreWings(house.Wings, x, z) },
         _ => prop,
     }) with { Layer = null };

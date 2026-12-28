@@ -17,7 +17,7 @@ public static class PropKindNames
         (PieceKinds.House, new("home", "Building", "Buildings", "Drag a rectangle on the canvas for its footprint.")),
         (PieceKinds.Tree, new("trees", "Tree", "Trees", "The next click on the canvas places this.")),
         (PieceKinds.Boulder, new("mountain", "Boulder", "Boulders", "The next click on the canvas places this.")),
-        (PieceKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas where this grows.")),
+        (PieceKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas for a meadow. Its rule says what grows and where.")),
         (PieceKinds.Chest, new("box", "Chest", "Chests", "The next click on the canvas places this.")),
         (PieceKinds.Cloud, new("ellipse", "Cloud", "Clouds", "Stated in the decoration document; drag it to move it.")),
         (PieceKinds.Object, new("blocks", "Object", "Objects", "Stated in the document; drag it to move it.")),

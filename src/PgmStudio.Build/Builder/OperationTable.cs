@@ -70,7 +70,6 @@ public static class OperationTable
         .. StatedRecipes.Labels.Select(StatedRecipes.KindOf).Distinct().Select(word => Laid<RecipeProp>(word, BuildStages.Populate)),
         Laid<ChestProp>(PieceKinds.Chest, BuildStages.Populate),
         new(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, typeof(PaintRules), Growing.Rules),
-        Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
         Laid<CloudProp>(PieceKinds.Cloud, BuildStages.Populate),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
@@ -103,7 +102,4 @@ public static class OperationTable
         {
             foreach (var cover in covers(site, pieces)) OverlayOperations.Lay(site, cover);
         });
-
-    private static OperationRow Covering<T>(string word, Func<PlacedSoFar, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
-        Overlaid<T>(word, (site, pieces) => covers(site.Placed, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 }

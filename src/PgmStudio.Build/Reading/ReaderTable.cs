@@ -93,7 +93,6 @@ public static class ReaderTable
         Prop(PieceKinds.Chest),
         Prop(PieceKinds.Cloud),
         Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Populate, rule => rule is { Grows: false, Late: true })),
-        Prop(PieceKinds.Flora),
         Drawn("paint", true, [PieceKinds.Flora], map => PaintRules(map, BuildStages.Populate, rule => rule.Grows)),
         Drawn("themes", true, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),

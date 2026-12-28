@@ -143,7 +143,7 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, BuildArea, WaterLane, IronCube, ControlPoint, Wall, Chest, Observer, SpawnPoint, WoolSpawn];
 
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
-    public static readonly string[] Props = [Fluid, Flora, Tree, Boulder, House, Chest, Cloud, Object];
+    public static readonly string[] Props = [Fluid, Tree, Boulder, House, Chest, Cloud, Object];
 
     /// <summary>The props whose document states one point they stand at.</summary>
     public static readonly string[] AtAPoint = [Tree, Boulder, Chest, Cloud, Object];

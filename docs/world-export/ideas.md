@@ -78,8 +78,8 @@ why a prefix is retired without renaming the entries already carrying it. Every 
 
 - **G169 — Water that looks like water, and the pond.** The channel, the pool and the basin ship, with `rough` moving a shore. Open: **depth shading** warped off-centre so one bank runs deeper than the
   other; a **shoreline** whose width wanders to zero in places; a **voronoi-patterned** bed and shore (sand, pale
-  gravel, coarse dirt) showing through the shallows; **reeds** on the bank, the half of edge life the flora overlay
-  does not grow (its lily pads float on open water, §3) — on a water fill only, since a lava bed grows none; and
+  gravel, coarse dirt) showing through the shallows; **reeds** on the bank, the half of edge life no map of ours states
+  yet (lily pads float on open water, §3) — on a water fill only, since a lava bed grows none; and
   **ponds**, an organic basin (the §5 boulder blob read concave) scattered onto low ground and joined to channels
   into one watershed. On ground with relief a fluid routes on a depression-filled surface with its bed forced
   non-increasing downstream and one level per pool (§7.1), and the ponds are then the same mechanism, not a

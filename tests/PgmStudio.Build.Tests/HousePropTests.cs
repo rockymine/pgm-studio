@@ -323,25 +323,6 @@ public sealed class HousePropTests
     }
 
     [Test]
-    public async Task A_building_claims_its_own_ground_so_nothing_grows_through_the_walls()
-    {
-        // The other half of the mask question, and the half that does apply: a building's cells join the pass's
-        // running claim exactly as a path's do, so the cover placed after it stops at the walls.
-        var (world, top) = Plateau();
-        var flora = new FloraProp
-        {
-            Id = "f1", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[-20, -20], [20, -20], [20, 20], [-20, 20]] },
-            Spec = new FloraSpec(Coverage: 1.0, FlowerShare: 0, TallShare: 0),
-        };
-        PropGround.Decorate(world, Context(top, [House(2, 3, 10, 9), flora]));
-
-        // The course a plant would stand in, inside the building's footprint, holds the building and not a fern.
-        for (var x = 3; x <= 9; x++)
-            for (var z = 4; z <= 8; z++)
-                await Assert.That(Blocks.Is(world.GetBlock(x, 8, z).Id, BlockTag.Growing)).IsFalse();
-    }
-
-    [Test]
     public async Task A_building_with_no_ground_under_it_raises_nothing()
     {
         // Not policy — physics. A footprint over the void has nothing to stand on, and a floor cannot be

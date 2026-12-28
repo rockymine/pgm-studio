@@ -1657,6 +1657,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       const drawn = canvas.dressing.byId(canvas.dressingTools?.selectedId);
       if (drawn?.kind === "paint" && drawn.outline.radius)
         canvas.dressingTools.setSettings("paint", { label: drawn.label, material: drawn.material, radius: drawn.outline.radius });
+      if (drawn?.kind === "flora") canvas.dressingTools.setSettings("flora", { material: drawn.material, masks: drawn.masks });
       afterThemeChange(); fire("OnDressing", dressingState()); return null;
     },
     defineTheme(name) {

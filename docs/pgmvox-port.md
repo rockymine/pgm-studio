@@ -38,7 +38,7 @@ replaces what it does, and a fixture script that pins a copy goes with the copy.
 | Concept | Studio owner | pgmvox copy | Deleted at step |
 |---|---|---|---|
 | Column provenance | `WorldProvenance`, saved as `provenance.json` | `core/provenance.py`, never saved, derived from stage colours | 7 |
-| Claims and stand-off | `GroundClaims`, `WorldProvenance`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
+| Claims and stand-off | `WorldProvenance`, the `DR` rules | `built/build.Claims`, `trees.claims`, `route_standoff` | 6 |
 | Build marker, monuments, walls | `OutlineRecipe`, `WoolMonumentRecipe`, `DestroyableRecipe`, `WallRecipe` | `objectives.build_marker`, three box builders, `map_ctw.defence_walls` | 5 |
 | Houses and roofs | `HouseStamper`, `Houses.RoofField` | `built/build.house`, `hamlet`, its `RoofField`; pinned by `data/export_roofs.cs` | 6 |
 | Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
@@ -111,10 +111,8 @@ ran and the courses it paved (`WE183`).
 
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
 top course or the course on it, and else where its claim stands over that ground; a path owns no block and keeps its ground clear by
-its outline, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
-names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
-`GroundClaims` is the decoration's view of that record, read at each layer's own ground, so two props on one ground meet
-whatever layer name each states.
+its outline, and plants and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
+names the exception: a house takes the paving it stands on. Two props on one ground meet whatever layer name each states.
 
 **What the decoration keeps bare is read from the record too.** A column of plants or water is asked the placement
 lines at its ground, so a stamped or drawn piece bars it where a line says so. A fluid fills under and round a thing's
