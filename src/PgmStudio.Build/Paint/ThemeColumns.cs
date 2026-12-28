@@ -12,10 +12,7 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Rule">The id of the rule that lays it.</param>
 public readonly record struct ThemedBlock(int Y, int Id, int Data, string Rule);
 
-/// <summary>
-/// Lays themes on columns, each block by the last rule that holds there. A material reads its height, and its depth
-/// where the rule states none, within the courses the rule keeps; a rule that states a depth counts from the top.
-/// </summary>
+/// <summary>Lays themes on columns, each block by the last rule that holds there.</summary>
 /// <param name="around">What the masks look at.</param>
 /// <param name="ground">What a height stack measures from, or null for world Y.</param>
 /// <param name="teamAt">The team colour of a cell, or -1; null for none anywhere.</param>

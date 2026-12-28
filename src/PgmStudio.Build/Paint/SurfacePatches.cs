@@ -8,11 +8,7 @@ public readonly record struct SurfaceChoice(string Rule, TerrainMaterial Materia
 /// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
 public readonly record struct PatchColumn(SurfaceChoice Choice, ThemePaint Theme, Column Fold);
 
-/// <summary>
-/// The patch floor: a connected patch of one surface smaller
-/// than its theme's <see cref="ThemePaint.PatchFloor"/> takes the surface of the ground around it, so a cut placed
-/// on a common slope paints a few patches rather than a speckle.
-/// </summary>
+/// <summary>Gives a connected patch below its theme's <see cref="ThemePaint.PatchFloor"/> the surface of the ground round it.</summary>
 public static class SurfacePatches
 {
     /// <summary>The choice each column of a dropped patch takes: the one most of its kept bordering columns hold.</summary>

@@ -5,37 +5,16 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Paint;
 
-/// <summary>The theme-agnostic geometric facts of one paintable terrain column.
-/// <see cref="PerimeterArc"/> is the column's arc index along its landmass's outer void-facing perimeter (0-based around the loop), or -1 when the
-/// column is not on an outer boundary — what a wall-run pattern reads to wrap the perimeter. <para><see
-/// cref="Inset"/> is the axis running the other way, measured in the same pass: how far <em>in</em> from the
-/// void-facing edge the column stands, 0 on the edge itself and -1 off the footprint. The arc says how far
-/// <em>round</em> the edge a cell sits and the inset how far in from it, which is the pair a band can be read
-/// along in either direction. <b>The walk crosses an elevation step</b> — it runs over the whole footprint, so a
-/// staircase of plateaus gets one set of bands running across the treads and up the hill rather than a set per
-/// tread. That is the author's call, made so the reading stays available on ground that is not flat; on flat
-/// ground, which is what the concept is reached for most of the time, the two readings coincide anyway. Nothing
-/// paints from it yet.</para>
-/// <para><b>Slope</b> — How steeply the surface is inclined here, in whole degrees from level, 0..89. Horn's
-/// 3×3 gradient over the surface tops <see cref="TerrainProfile.SlopeWindow"/> cells either side: level ground
-/// is 0, a ramp climbing one block a cell is 45, and the lip of a six-block face is 56. A sustained slope reads
-/// the same angle at any window; what the window decides is how much of an isolated one-block contour survives,
-/// which on ground quantised to whole blocks is the whole of the noise. It is a fact about the <em>surface</em>
-/// and not about the column,
-/// which is what a face's own blocks already have a bucket for — a 45° hillside has no exposed riser at all,
-/// so nothing but this tells it apart from a meadow. A neighbour off the footprint or carrying a structure is
-/// read as level with the cell itself, so a coastline and the ground beside a building are not steep by
-/// arithmetic.</para>
-/// <para><b>Base</b> — The lowest course the column's bands run from. Zero for terrain, whose bands start at the
-/// bedrock floor; a thing's own floor where the column belongs to one, because a sculpture flying at y24 has
-/// no bedrock course and no fill reaching down to one — its span is what it is made of and the column under it is
-/// somebody else's.</para>
-/// <para><b>Structure</b> — Whether the column's <em>top</em> course is a stamp rather than stone. It says
-/// nothing about the courses under it, which are ground and are painted like ground; what it answers is a
-/// question about the surface, for a caller reading what a board shows from above.</para>
-/// <para><b>Covered</b> — Whether something already rests directly on the column's top course: another layer's
-/// stone standing on this ground, or a stamp set down on it. A covered course is not open ground, so it takes
-/// no surface or rim.</para></summary>
+/// <summary>What the ground is at one column, whatever theme paints it.</summary>
+/// <param name="SurfaceTop">The first air course over it.</param>
+/// <param name="PerimeterArc">Its <see cref="EdgePlace.Arc"/>.</param>
+/// <param name="PerimeterTurn">Its <see cref="EdgePlace.Turn"/>.</param>
+/// <param name="PerimeterRun">Its <see cref="EdgePlace.Run"/>.</param>
+/// <param name="Inset">Its <see cref="EdgePlace.Inset"/>, counted across height steps.</param>
+/// <param name="Base">The lowest course it paints, 0 for ground on bedrock.</param>
+/// <param name="Slope">Its incline in degrees, void and stamps level.</param>
+/// <param name="Structure">Whether its top course is a stamp.</param>
+/// <param name="Covered">Whether a whole block or a fluid rests on its top course.</param>
 public readonly record struct ColumnProfile(
     int SurfaceTop, int PerimeterArc = -1, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int Base = 0,
     int Slope = 0, bool Structure = false, bool Covered = false);
@@ -52,10 +31,6 @@ public readonly record struct ColumnProfile(
 /// </summary>
 public sealed class TerrainProfile
 {
-    /// <summary>Everything the classifier asks about one cell, answered by a single lookup. Kept together
-    /// because the pass reads a dozen neighbours per cell and the lookups, not the work between them, are the
-    /// cost: held as three separate tables this was three or four hashes of the same coordinate pair per
-    /// neighbour.</summary>
     private readonly record struct CellFacts(int Top, bool IsStructure, bool Covered);
 
     private readonly Dictionary<Column, CellFacts> _facts;

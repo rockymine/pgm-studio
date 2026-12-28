@@ -28,17 +28,7 @@ public static class TerrainPreview
     public readonly record struct SketchPaint(
         IReadOnlyList<SurfaceCell> Cells, Func<int, int, byte> BiomeAt, IReadOnlyList<PaintRuleClaim> Rules);
 
-    /// <summary>The terrain paint a sketch layout exports, one entry per footprint cell: the block seen from
-    /// directly above, with its data value. The real export path produces it — rasterise the columns, build the
-    /// terrain, classify it into <see cref="TerrainProfile"/> columns, then take each column's top block from
-    /// the first block of <see cref="ThemeColumns.Of"/>, resolved through <see cref="TerrainThemeScope"/>'s per-cell theme
-    /// and <see cref="TeamTerritory"/>'s ownership — so a cell carries the block the export actually places,
-    /// patterns and team tints included. Empty when nothing is drawn. The caller shapes these into the
-    /// block-pixel payload the canvas block overlays blit.
-    /// <para>Only the tops are resolved, not the whole world: painting every block of every column and then
-    /// reading one of them back was the bulk of this call. It is the same painter either way —
-    /// <see cref="ThemeColumns.Of"/> is the single place a theme becomes blocks, and the full paint
-    /// walks the sequence this stops after the first element of.</para></summary>
+    /// <summary>The top block of every column as the export paints it, none where nothing is drawn.</summary>
     public static SketchPaint SketchPaintCells(string layoutJson, MapIntent intent, string? placesJson = null)
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));

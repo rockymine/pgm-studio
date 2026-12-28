@@ -221,10 +221,7 @@ public static class StylePreview
     private static string Swatch(TerrainTheme theme, TerrainBucket bucket, BlockTextureSet? textures)
         => Markup(PlanGrid(theme.MaterialFor(bucket), bucket), true, 4, EditorSpriteCell, textures);
 
-    /// <summary>The sample plateau painted with <paramref name="theme"/> and cut open along its middle row: what
-    /// the theme actually finishes terrain into, geometry decisions included. Each column is resolved by the same
-    /// <see cref="ThemeColumns.Of"/> the export writes from, so a rim depth, a disabled wall or a
-    /// bedrock floor moves the picture exactly as it moves the world.</summary>
+    /// <summary>The sample plateau under <paramref name="theme"/>, cut open along its middle.</summary>
     public static string ThemeCard(TerrainTheme theme, BlockTextureSet? textures)
         => Markup(ThemeGrid(theme), top: false, 8, SpriteCell, textures);
 
