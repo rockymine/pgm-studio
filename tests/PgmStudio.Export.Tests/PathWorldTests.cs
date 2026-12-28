@@ -13,7 +13,7 @@ public sealed class PathWorldTests
     private const string Way = """{"id":"way","label":"path","material":{"kind":"solid","id":4},"outline":{"type":"polyline","vertices":[[-6,0],[6,0]],"radius":1.5}MASKS}""";
 
     private const string Ridge = """
-        {"modifiers":[{"id":"adit","op":"chamber","floor":10,"height":6,"dress":false,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":9}],"mirror":false}}],
+        {"modifiers":[{"id":"adit","op":"chamber","floor":10,"height":6,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":9}],"mirror":false}}],
          "paint":[WAY],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"min_z":-24,"max_x":24,"max_z":24,"height":26},

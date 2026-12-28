@@ -34,10 +34,12 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
     {
         var (column, top) = (decided.Column, decided.Column.SurfaceTop - 1);
         var floor = Floor(column);
+        var laying = new ReadRule?[Math.Max(0, top - floor + 1)];
+        for (var course = 0; course < laying.Length; course++) laying[course] = At(cell, decided, floor + course);
         for (var y = top; y >= floor;)
         {
-            var (rule, low) = (At(cell, decided, y), y);
-            while (low > floor && ReferenceEquals(At(cell, decided, low - 1), rule)) low--;
+            var (rule, low) = (laying[y - floor], y);
+            while (low > floor && ReferenceEquals(laying[low - 1 - floor], rule)) low--;
             if (rule is not null)
             {
                 var material = y == top && decided.Top is { } taken ? taken : rule.Rule.Material!;

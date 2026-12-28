@@ -42,7 +42,7 @@ public sealed class RuledGround
     private readonly MaskSurroundings around;
     private readonly IReadOnlyList<Frame> images;
     private readonly SmoothedGround smoothed;
-    private readonly Lazy<GroundEdge> edge;
+    private readonly Lazy<Func<Column, EdgePlace>> edge;
     private readonly Dictionary<Column, int> slopes = [];
     private readonly Dictionary<Column, CourseSet> stood = [];
 
@@ -50,11 +50,11 @@ public sealed class RuledGround
     /// <param name="columns">Every column of the ground.</param>
     /// <param name="around">What the masks look at.</param>
     /// <param name="images">The frame of each image.</param>
-    /// <param name="edge">The edge of the drawn ground, or null for the columns.</param>
-    public RuledGround(IReadOnlyDictionary<Column, RuledColumn> columns, MaskSurroundings around, IReadOnlyList<Frame> images, Lazy<GroundEdge>? edge = null)
+    /// <param name="edge">Where a column lies by its edge, or null for these columns.</param>
+    public RuledGround(IReadOnlyDictionary<Column, RuledColumn> columns, MaskSurroundings around, IReadOnlyList<Frame> images, Lazy<Func<Column, EdgePlace>>? edge = null)
     {
         (this.columns, this.around, this.images) = (columns, around, images);
-        this.edge = edge ?? new(() => new GroundEdge(Columns.Of(columns.Keys), around.SampleOf));
+        this.edge = edge ?? new(() => new GroundEdge(Columns.Of(columns.Keys), around.SampleOf).At);
         smoothed = new SmoothedGround(columns.ToDictionary(column => column.Key, column => column.Value.Top + 1));
     }
 
@@ -194,7 +194,7 @@ public sealed class RuledGround
     private LaidBlock Block(PaintRule rule, Column cell, int y, int top, int floor)
     {
         var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
-        var place = edge.Value.At(cell);
+        var place = edge.Value(cell);
         var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, Math.Max(0, top - y), column.Team, place.Arc, y - floor,
                 place.Turn, place.Run, place.Inset, SlopeAt(cell, top))
             { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });

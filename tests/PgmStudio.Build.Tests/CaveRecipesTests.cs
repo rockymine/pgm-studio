@@ -13,7 +13,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>What a carve leaves standing, and what the dressing of a cave does to the ground round it.</summary>
+/// <summary>What a carve leaves standing, and where it hangs a ladder.</summary>
 public sealed class CaveRecipesTests
 {
     private const int Top = 20, Floor = 8;
@@ -90,81 +90,5 @@ public sealed class CaveRecipesTests
 
         await Assert.That(world.GetBlock(3, 0, 3).Id).IsEqualTo(Blocks.Stone);
         await Assert.That(world.GetBlock(3, 1, 3).Id).IsEqualTo(Blocks.Air);
-    }
-
-    private const int CaveFloor = 6, CaveTop = 11;
-    private static readonly ColumnRect Cells = new(-10, -10, 10, 10);
-
-    private static (VoxelWorld World, WorldProvenance Record) Cave(int seed, Func<int, int, Column>? sampleOf = null, Frame frame = default, bool stands = true)
-    {
-        var world = Ground(world =>
-        {
-            foreach (var (x, y, z) in Cells.Box(CaveFloor, CaveTop - 1).Blocks()) world.SetBlock(x, y, z, Blocks.Air);
-        });
-        var runs = Columns.Of(Cells).Select(at => new CaveRun(at, CaveFloor, CaveTop, stands, Roofed: true, FreeUnder: 0)).ToList();
-        var stamp = CaveDressingRecipe.Build(new CaveDressingSettings(seed, runs, sampleOf ?? ((x, z) => new Column(x, z))));
-        return (world, Lay(world, stamp, new Piece(new PieceId(PieceKinds.CaveDressing, "pit", 0), new Placement(frame, new Height.Absolute(0)), Pit.Id)));
-    }
-
-    [Test]
-    public async Task A_dressed_cave_has_a_floor_of_its_own_ore_in_its_walls_and_stalactites()
-    {
-        var (world, record) = Cave(3);
-        IEnumerable<int> Ids(int from, int to) => Cells.Box(from, to - 1).Blocks().Select(at => world.GetBlock(at.X, at.Y, at.Z).Id);
-
-        await Assert.That(Ids(CaveFloor - 1, CaveFloor).Distinct().Except([Blocks.Gravel, Blocks.Stone, Blocks.Clay, Blocks.Cobblestone])).IsEmpty();
-        await Assert.That(world.GetBlock(0, CaveFloor - 1, 0)).IsNotEqualTo((Blocks.Stone, 0));
-        await Assert.That(Ids(CaveTop, CaveTop + 1).Any(id => id is Blocks.CoalOre or Blocks.IronOre)).IsTrue();
-        await Assert.That(Ids(CaveFloor, CaveTop).Any(id => id == Blocks.CobblestoneWall)).IsTrue();
-        await Assert.That(record.Steps.Single().Coloured.Select(part => part.Name!).Distinct()).IsEquivalentTo(new[] { StampParts.Floor, StampParts.Ore });
-    }
-
-    [Test]
-    public async Task A_cave_floor_grows_mushrooms_under_a_roof_and_carries_loose_blocks_under_the_sky()
-    {
-        IReadOnlyList<LaidBlock> On(string name, bool roofed)
-        {
-            var runs = Columns.Of(new ColumnRect(0, 0, 100, 100)).Select(at => new CaveRun(at, CaveFloor, CaveTop, Stands: true, roofed, FreeUnder: 0)).ToList();
-            return CaveDressingRecipe.Build(new CaveDressingSettings(3, runs, (x, z) => new Column(x, z))).Parts.OfType<StampPart>()
-                .Single(part => part.Name == name).Blocks;
-        }
-
-        await Assert.That(On(StampParts.Mushrooms, roofed: true).Count).IsGreaterThan(80);
-        await Assert.That(On(StampParts.Mushrooms, roofed: true).All(block => block.Y == CaveFloor && (block.Id is Blocks.BrownMushroom or Blocks.RedMushroom))).IsTrue();
-        await Assert.That(On(StampParts.Loose, roofed: true)).IsEmpty();
-        await Assert.That(On(StampParts.Mushrooms, roofed: false)).IsEmpty().Because("a mushroom in daylight breaks off");
-        await Assert.That(On(StampParts.Loose, roofed: false).Count).IsGreaterThan(80);
-    }
-
-    [Test]
-    public async Task Nothing_that_hangs_or_lies_in_a_cave_takes_its_headroom()
-    {
-        for (var seed = 1; seed <= 12; seed++)
-        {
-            var (world, _) = Cave(seed);
-            var shut = Columns.Of(Cells).Where(at => Enumerable.Range(CaveFloor, CaveTop - CaveFloor)
-                .Count(y => world.GetBlock(at.X, y, at.Z).Id == Blocks.Air) < Walk.Headroom).ToList();
-            await Assert.That(shut).IsEmpty();
-        }
-    }
-
-    [Test]
-    public async Task A_floor_the_dressing_may_not_touch_stays_and_carries_nothing()
-    {
-        var (world, _) = Cave(3, stands: false);
-
-        await Assert.That(Cells.Box(CaveFloor - 1, CaveFloor - 1).Blocks().All(at => world.GetBlock(at.X, at.Y, at.Z) == (Blocks.Stone, 0))).IsTrue();
-    }
-
-    [Test]
-    public async Task The_copies_of_a_cave_are_dressed_alike()
-    {
-        var fold = new Fold(FoldMode.Rot180);
-        var (drawn, _) = Cave(5, fold.Canonical);
-        var (copy, _) = Cave(5, (x, z) => fold.Frames[1].ToMap(new Column(x, z)) is var at ? fold.Canonical(at.X, at.Z) : default, fold.Frames[1]);
-        var differing = Cells.Box(1, Top - 1).Blocks()
-            .Where(at => fold.ImageCell(at.X, at.Z, 1) is var image && drawn.GetBlock(at.X, at.Y, at.Z) != copy.GetBlock(image.X, at.Y, image.Z)).ToList();
-
-        await Assert.That(differing).IsEmpty();
     }
 }

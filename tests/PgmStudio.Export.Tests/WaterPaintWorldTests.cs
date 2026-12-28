@@ -177,7 +177,7 @@ public sealed class WaterPaintWorldTests
     {
         const string plain = """
             {"modifiers":[{"id":"hill","op":"level","top":30,"inner":1,"outer":1,"mask":{"areas":[{"type":"polygon","vertices":[[-10,-20],[10,-20],[10,20],[-10,20]]}],"mirror":false}},
-                          {"id":"cut","op":"shaft","floor":4,"dress":false,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":4}],"mirror":false}}],
+                          {"id":"cut","op":"shaft","floor":4,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":4}],"mirror":false}}],
              "paint":[],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]}}]}

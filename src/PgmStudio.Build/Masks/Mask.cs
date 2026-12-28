@@ -121,7 +121,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public bool TakesAir => this is { Not: false, Side: MaskSides.At } && Blocks.Any(block => block.Id == Palette.Air);
 
     /// <summary>Whether the mask looks on one side for a block that is not air.</summary>
-    public bool FindsSupport => !Not && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
+    public bool FindsSupport => !Not && Of != ThingWords.Void && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch

@@ -59,7 +59,6 @@ public static class OperationTable
         Laid<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces),
         new(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, typeof(MapPaint), PaintOperations.Themes),
         Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),
-        Laid<CaveDressing>(PieceKinds.CaveDressing, BuildStages.Caves, BuildOperations.Change),
         Laid<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay),
         Laid<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay),
         new(PieceKinds.Paint, BuildStages.Fluids, BuildOperations.Paint, typeof(PaintRules), PaintOperations.Rules),

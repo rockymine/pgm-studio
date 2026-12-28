@@ -25,7 +25,7 @@ public static class SnowOverlay
     public static IEnumerable<GroundCover> Of(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var (ground, paint) = (OpenGround(site), (MapPaint)pieces[0].Settings!);
-        var painted = ground.ToDictionary(column => column.Key, column => paint.Over(LayerAt(site, column.Key, column.Value), column.Key.X, column.Key.Z));
+        var painted = ground.ToDictionary(column => column.Key, column => paint.Over(site.Terrain.LayerAt(column.Key, column.Value), column.Key.X, column.Key.Z));
         var depths = SnowDepths.Of(ground, cell => painted[cell].Theme.Snow).ToLookup(column => (painted[column.Key].Name, painted[column.Key].Image));
         return pieces.Select(piece => Of(piece, ground, depths[(piece.Id.Unit, piece.Id.Image)].Where(column => site.Log.PathsAt(column.Key.X, column.Key.Z).Count == 0).ToDictionary()) with { Masks = OnBareGround });
     }
@@ -39,13 +39,6 @@ public static class SnowOverlay
         .. Enumerable.Repeat(new BlockState(Blocks.SnowBlock, 0), eighths / WholeBlock),
         .. eighths % WholeBlock is var part and > 0 ? new[] { new BlockState(Blocks.SnowLayer, part - 1) } : [],
     ];
-
-    private static string? LayerAt(BuildSite site, Column cell, int top)
-    {
-        foreach (var (layer, tops) in site.Terrain.SurfaceByLayer)
-            if (tops.TryGetValue(cell, out var at) && at == top) return layer;
-        return null;
-    }
 
     private static IReadOnlyDictionary<Column, int> OpenGround(BuildSite site)
     {

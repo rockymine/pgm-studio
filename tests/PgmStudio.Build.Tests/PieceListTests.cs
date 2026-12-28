@@ -164,7 +164,7 @@ public sealed class PieceListTests
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Concat(flooded).Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is GroundSettings).Select(piece => piece.Id.Kind).Distinct())
-            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve]).Append(PieceKinds.Object));
     }
 
     [Test]

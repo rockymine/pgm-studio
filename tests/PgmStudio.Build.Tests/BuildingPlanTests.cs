@@ -39,7 +39,7 @@ public sealed class BuildingPlanTests
                     .IsEqualTo(inside && (x == 0 || x == width - 1 || z == 0 || z == depth - 1));
                 await Assert.That(plan.Corners.Contains((x, z)))
                     .IsEqualTo(inside && (x == 0 || x == width - 1) && (z == 0 || z == depth - 1));
-                await Assert.That(plan.PlaceOf((x, z)).Ring)
+                await Assert.That(plan.PlaceOf((x, z)).Inset)
                     .IsEqualTo(inside ? Math.Min(Math.Min(x, width - 1 - x), Math.Min(z, depth - 1 - z)) : -1);
             }
     }
@@ -134,15 +134,15 @@ public sealed class BuildingPlanTests
     {
         var plan = Ell();
 
-        await Assert.That(plan.PlaceOf((0, 0)).Ring).IsEqualTo(0);        // on the wall
-        await Assert.That(plan.PlaceOf((4, 4)).Ring).IsEqualTo(0);        // the turn itself carries a wall
-        await Assert.That(plan.PlaceOf((2, 2)).Ring).IsEqualTo(2);        // deep in the hall
-        await Assert.That(plan.PlaceOf((7, 7)).Ring).IsEqualTo(-1);       // the notch
+        await Assert.That(plan.PlaceOf((0, 0)).Inset).IsEqualTo(0);        // on the wall
+        await Assert.That(plan.PlaceOf((4, 4)).Inset).IsEqualTo(0);        // the turn itself carries a wall
+        await Assert.That(plan.PlaceOf((2, 2)).Inset).IsEqualTo(2);        // deep in the hall
+        await Assert.That(plan.PlaceOf((7, 7)).Inset).IsEqualTo(-1);       // the notch
 
         // Nowhere in this L stands more than 2 in, which a box drawn round it would put at 4. The wall at the
         // turn is what holds it there: without a block on that cell the crook has no wall near it, and the two
         // five-deep wings read as one room deeper than either of them is.
-        await Assert.That(plan.Cells.Max(cell => plan.PlaceOf((cell.X, cell.Z)).Ring)).IsEqualTo(2);
+        await Assert.That(plan.Cells.Max(cell => plan.PlaceOf((cell.X, cell.Z)).Inset)).IsEqualTo(2);
     }
 
     /// <summary>A wall lies along the axis it runs on, and a corner stands upright because it faces two ways at

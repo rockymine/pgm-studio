@@ -217,10 +217,6 @@ public sealed class SketchModifierJson
     [JsonPropertyName("ladder"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Ladder { get; set; }
 
-    /// <summary>Whether a carve's cave is dressed with gravel and clay floors, stalactites and ore; absent, it is.</summary>
-    [JsonPropertyName("dress"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? Dress { get; set; }
-
     /// <summary>A Roughness's sizes, each its own noise added to the others.</summary>
     [JsonPropertyName("sizes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<NoiseSizeJson>? Sizes { get; set; }
