@@ -2047,6 +2047,8 @@ and hanging stone are rules that lay into the air, held by `ground` above and be
 material keeps it under a cave, as it does under the sky. The sketch's 3-D view draws the ground's top and so does not
 show a carve; `render/eye`, `column` and `transect` read the built world and do.
 
+Example: [`dressed-cave`](../examples/look/dressed-cave.json).
+
 **River and Coast make water, and the world build fills it.** Each wets the columns it cut and states the
 height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
 or above, so the stack answers only the cells that hold water at its end (`SketchRasterizer.WaterOf`), cached with the columns so a read of the water and of the ground

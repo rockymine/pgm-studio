@@ -7,8 +7,8 @@ using FluentMigrator;
 namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>Every dressed cave gets the dressing as paint rules, and the field <c>dress</c> goes; there is no way back.</summary>
-[Migration(156, "Cave dressing becomes rules")]
-public sealed class M0156_CaveDressingBecomesRules : Migration
+[Migration(157, "Cave dressing becomes rules")]
+public sealed class M0157_CaveDressingBecomesRules : Migration
 {
     private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -32,10 +32,11 @@ public sealed class M0156_CaveDressingBecomesRules : Migration
         if (caves.Count == 0) return null;
 
         var dressed = caves.Where(cave => cave["dress"] is not JsonValue held || !held.TryGetValue<bool>(out var dress) || dress).ToList();
-        var named = dressed.Count == caves.Count ? ["carve"] : dressed.Select(cave => Name(cave, caves)).ToList();
         var stated = layout["paint"] as JsonArray ?? [];
-        var taken = stated.Concat((layout["dressing"]?["props"] as JsonArray) ?? []).Concat(modifiers).Select(owner => Word(owner, "id"))
+        var props = (layout["dressing"] as JsonObject)?["props"] as JsonArray ?? [];
+        var taken = stated.Concat(props).Concat(modifiers).Select(owner => Word(owner, "id"))
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var named = dressed.Count == caves.Count ? ["carve"] : dressed.Select(cave => Name(cave, taken)).ToList();
         var rules = named.SelectMany(of => Rules(of, of == "carve" ? "cave" : of, taken)).ToList();
 
         foreach (var cave in caves) cave.Remove("dress");
@@ -43,8 +44,13 @@ public sealed class M0156_CaveDressingBecomesRules : Migration
         return Encoding.UTF8.GetBytes(layout.ToJsonString(Plain));
     }
 
-    private static string Name(JsonObject cave, IReadOnlyList<JsonObject> caves) =>
-        Word(cave, "id") ?? $"{Enumerable.Range(0, caves.Count).First(at => ReferenceEquals(caves[at], cave)) + 1}";
+    private static string Name(JsonObject cave, HashSet<string> taken)
+    {
+        if (Word(cave, "id") is { } id) return id;
+        var written = Untaken("cave-1", taken);
+        cave["id"] = written;
+        return written;
+    }
 
     private static IEnumerable<JsonObject> Rules(string of, string prefix, HashSet<string> taken)
     {

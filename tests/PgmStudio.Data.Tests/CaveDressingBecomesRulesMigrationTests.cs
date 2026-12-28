@@ -4,7 +4,7 @@ using TUnit.Assertions.Enums;
 
 namespace PgmStudio.Data.Tests;
 
-/// <summary><c>M0156</c> writes the dressing of every dressed cave as paint rules before the stated ones.</summary>
+/// <summary><c>M0157</c> writes the dressing of every dressed cave as paint rules before the stated ones.</summary>
 [NotInParallel]
 public sealed class CaveDressingBecomesRulesMigrationTests
 {
@@ -41,7 +41,19 @@ public sealed class CaveDressingBecomesRulesMigrationTests
         await Assert.That(Ids(layout).Count()).IsEqualTo(13);
         await Assert.That(Ids(layout).Distinct().Count()).IsEqualTo(13);
         await Assert.That(Named(layout, "den-floor-2")).IsEquivalentTo(["den"]);
-        await Assert.That(Named(layout, "3-floor")).IsEquivalentTo(["3"]);
+        await Assert.That(Named(layout, "cave-1-floor")).IsEquivalentTo(["cave-1"]);
+        await Assert.That((string?)layout["modifiers"]![2]!["id"]).IsEqualTo("cave-1");
+    }
+
+    [Test]
+    [Arguments("\"grass\"")]
+    [Arguments("7")]
+    [Arguments("null")]
+    public async Task A_dressing_that_is_no_object_does_not_stop_the_step(string dressing)
+    {
+        var layout = await Carried($$"""{"dressing":{{dressing}},"modifiers":[{{Chamber}}]}""");
+
+        await Assert.That(Ids(layout).Count()).IsEqualTo(6);
     }
 
     [Test]
@@ -62,12 +74,12 @@ public sealed class CaveDressingBecomesRulesMigrationTests
     private static async Task<JsonNode> Carried(string stored)
     {
         await TestDb.ResetSchemaAsync();
-        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 155);
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 156);
         try
         {
             long artifactId;
             await using (var db = TestDb.Connect()) artifactId = StoredDocumentRows.Artifact(db, "board", "sketch_layout_json", stored);
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 156);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 157);
             await using (var db = TestDb.Connect()) return JsonNode.Parse(StoredDocumentRows.Data(db, artifactId))!;
         }
         finally
