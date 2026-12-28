@@ -17,7 +17,7 @@ public sealed record FindingFilter(IReadOnlyList<PieceWord>? Pieces = null, (int
     public IReadOnlySet<string>? Stages { get; init; }
 
     /// <summary>The position <c>from=</c> states.</summary>
-    public int After { get; init; }
+    public int? After { get; init; }
 
     /// <summary>The position <c>to=</c> states, or null.</summary>
     public int? Through { get; init; }
@@ -27,14 +27,14 @@ public sealed record FindingFilter(IReadOnlyList<PieceWord>? Pieces = null, (int
 
     /// <summary>Whether a word was stated.</summary>
     public bool Narrows => Pieces is not null || Column is not null || Verdict is not null || OfKind is not null || Runs is not null
-        || Stages is not null || After > 0 || Through is not null || Block is not null;
+        || Stages is not null || After is not null || Through is not null || Block is not null;
 
     /// <summary>Whether <paramref name="finding"/> is asked for.</summary>
     public bool Takes(Finding finding) =>
         (Verdict is null || finding.Verdict == Verdict)
         && Named(finding)
         && (Stages is null || (finding.Stage is { } stage && Stages.Contains(stage)))
-        && (After == 0 && Through is null || (finding.Step is { } step && step > After && step <= (Through ?? int.MaxValue)))
+        && (After is null && Through is null || (finding.Step is { } step && step > (After ?? 0) && step <= (Through ?? int.MaxValue)))
         && (Block is null || finding.Blocks?.All.Any(block => Block(block.X, block.Y, block.Z)) is true)
         && (Column is not { } column || Touches(finding, column));
 

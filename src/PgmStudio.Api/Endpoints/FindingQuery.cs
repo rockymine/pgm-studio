@@ -61,7 +61,7 @@ internal static class FindingQuery
             OfKind = words.Pieces is { Kinds.Count: > 0 } pieces ? subject => OfKind(world, pieces.Kinds, subject) : null,
             Runs = words.Pieces is { Runs.Count: > 0 } runs && world is not null
                 ? world.Provenance.Steps.Where(step => step.Move is { } move && runs.Runs.Contains(move)).Select(step => step.Index + 1).ToHashSet() : null,
-            Stages = words.Stages, After = words.After, Through = words.Through,
+            Stages = words.Stages, After = Stated(http, "from") is null ? null : words.After, Through = words.Through,
             Block = Blocks(words, world, layout),
         };
         return filter;
