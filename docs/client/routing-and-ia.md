@@ -32,7 +32,7 @@ shown, never name one.
 | `/generator` | `GeneratorTool` | the composer's browse gallery, whose one exit makes a map of a board and opens it in the sketch tool |
 | `/catalog` | `CatalogTool` | the shape catalog; not in the studio bar, it is linked from the generator |
 | `/library` | `LibraryTool` | the chooser — one card per library kind |
-| `/library/{kind}` | `LibraryTool` | one library's browse grid; `kind` is `styles\|themes\|roofs\|storeys\|porches\|houses` |
+| `/library/{kind}` | `LibraryTool` | one library's browse grid; `kind` is `styles\|themes\|houses\|house-paints\|trees\|boulders\|biomes` |
 | `/library/{kind}/{entry}` | `LibraryTool` | one entry's editor; `entry` is a row id or `new` |
 | `/rules` | `Rules` | every rule the studio can cite, filtered and opened one at a time; `?rule=` opens on one (`docs/refusals.md`) |
 | `/glossary` | `Glossary` | every word the studio uses, defined once (`GET /api/glossary`): A to Z under a letter bar, every retired name filed as a see entry, `?q=` searches name first, and `#hub` lands on a term through any search |
