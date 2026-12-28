@@ -302,9 +302,10 @@ public sealed class EnclosureWorldTests
     private static string Finished(int landHeight) => Board
         .Replace("\"layers\"", """
         "themes": {
-          "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
-                    "snow": { "depth": 3, "reach": 0 } },
+          "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 } },
           "lining": { "surface": { "material": { "kind": "solid", "id": 1, "data": 6 }, "depth": 1 } } },
+        "paint": [{ "id": "snow", "material": { "kind": "solid", "id": 78, "data": 2 },
+                   "masks": [{ "kind": "blocks", "blocks": ["air"] }, { "kind": "blocks", "of": "ground", "side": "below" }] }],
         "layers"
         """)
         .Replace("\"height\": 12,", $"\"height\": {landHeight}, \"theme\": \"turf\",")
@@ -324,7 +325,7 @@ public sealed class EnclosureWorldTests
             await Assert.That(built.Provenance.BlockAt(cell.X, built.Surface[cell] - 1, cell.Z)?.Piece.OfTheGround).IsTrue();
             await Assert.That(built.World.GetBlock(cell.X, built.Surface[cell], cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock)
                 .IsTrue();
-            await Assert.That(built.Provenance.BlockAt(cell.X, built.Surface[cell], cell.Z)?.Piece.Kind).IsEqualTo(PieceKinds.Snow);
+            await Assert.That(built.Provenance.BlockAt(cell.X, built.Surface[cell], cell.Z)?.Piece.Kind).IsEqualTo(PieceKinds.Flora);
         }
     }
 
@@ -548,21 +549,6 @@ public sealed class EnclosureWorldTests
             await Assert.That(world.GetBlock(4, y, 44).Id).IsEqualTo(Blocks.Air);
             await Assert.That(IsLand(world.GetBlock(5, y, 44))).IsFalse().Because($"the face at (5, {y}, 44)");
         }
-    }
-
-    [Test]
-    public async Task A_tread_open_to_the_sky_takes_its_snow()
-    {
-        var built = WorldBuilder.Build(Climbing.Replace("\"id\": 98 }, \"depth\": 1 },",
-                                                        "\"id\": 98 }, \"depth\": 1 }, \"snow\": { \"depth\": 3, \"reach\": 0 },"),
-                                       new MapIntent());
-        var entry = built.Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30))).Entries.Single();
-        var open = entry.Flight.Where(tread => !entry.Passage.ContainsKey(tread.Key)).ToList();
-
-        await Assert.That(open.Count).IsGreaterThan(0);
-        foreach (var (cell, top) in open)
-            await Assert.That(built.World.GetBlock(cell.X, top, cell.Z).Id is Blocks.SnowLayer or Blocks.SnowBlock).IsTrue()
-                .Because($"tread ({cell.X}, {cell.Z})");
     }
 
     // A build area across a gap cut through the lane's floor, x -4..4, z 34..37, under the roof.

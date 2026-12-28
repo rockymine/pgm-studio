@@ -233,16 +233,6 @@ public sealed record FieldMask(Func<int, int, int, double> Field, double? From =
     }
 }
 
-/// <summary>The pieces that own the block at a position or under it.</summary>
-/// <param name="Kinds">The kinds that pass; null passes where nobody owns the block.</param>
-/// <param name="Below">Whether the block under the position is asked.</param>
-public sealed record OwnerMask(IReadOnlyList<string?> Kinds, bool Below = false) : Mask
-{
-    /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position) =>
-        Kinds.Contains(position.Around!.Record?.BlockAt(position.Cell.X, Below ? position.Y - 1 : position.Y, position.Cell.Z)?.Piece.Kind);
-}
-
 /// <summary>The block one step beside a position.</summary>
 /// <param name="Step">The step to it.</param>
 /// <param name="Blocks">The blocks that pass; one without data passes in every variant.</param>

@@ -60,7 +60,7 @@ public static class StageAnswers
     {
         if (spans.Count == 0 || !site.Terrain.Ground.TryGetValue(cell, out var ground)) return false;
         var top = ground;
-        while (site.Log.BlockAt(cell.X, top, cell.Z) is { Piece.Kind: not PieceKinds.Snow }) top++;
+        while (site.Log.BlockAt(cell.X, top, cell.Z) is { Piece.Kind: not PieceKinds.Flora }) top++;
         return spans.Any(span => span.Floor <= top && ground < span.Top);
     }
 

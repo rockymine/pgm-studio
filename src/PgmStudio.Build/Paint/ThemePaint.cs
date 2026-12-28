@@ -1,5 +1,4 @@
 using PgmStudio.Build.Masks;
-using PgmStudio.Build.Overlay;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -14,9 +13,6 @@ public sealed record ThemePaint(IReadOnlyList<PaintRule> Rules, int PatchFloor =
     public const int LeastPatch = 12;
 
     private const double WithCorners = 1.5;
-
-    /// <summary>The snow the theme lays, or null for none.</summary>
-    public SnowFall? Snow { get; init; }
 
     /// <summary>The paint of ground without a theme: stone.</summary>
     public static ThemePaint Plain { get; } = Of(TerrainTheme.Default);
@@ -41,7 +37,7 @@ public sealed record ThemePaint(IReadOnlyList<PaintRule> Rules, int PatchFloor =
         if (theme.Bedrock is not { Relative: false, Value: 1 })
             rules.Add(new(new SolidMaterial(Blocks.Bedrock),
                 [theme.Bedrock.Relative ? new DepthMask(From: theme.Bedrock.Value + 1) : new HeightMask(To: theme.Bedrock.Value - 1)], BedrockRule));
-        return new ThemePaint(rules, theme.PatchFloor ?? LeastPatch) { Snow = theme.Snow };
+        return new ThemePaint(rules, theme.PatchFloor ?? LeastPatch);
     }
 
     private const string BedrockRule = "bedrock";

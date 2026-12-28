@@ -1,4 +1,3 @@
-using PgmStudio.Build.Overlay;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
@@ -412,10 +411,6 @@ public sealed record TerrainTheme
 
     /// <summary>The patch floor a theme stating none paints with, in columns.</summary>
     public const int DefaultPatchFloor = 12;
-
-    /// <summary>The snow this theme lays on its ground once the props stand; absent lays none.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SnowFall? Snow { get; init; }
 
     /// <summary>Unthemed ground: stone in every bucket. What a map paints where no theme reaches, and what a
     /// bucket a theme leaves unbound resolves to.</summary>
