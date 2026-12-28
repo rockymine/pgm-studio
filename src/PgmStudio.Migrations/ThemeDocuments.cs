@@ -33,7 +33,8 @@ internal sealed class ThemeDocuments(IReadOnlyList<ThemeDocuments.Old> library)
     internal bool Convert(JsonObject document)
     {
         if (document["themes"] is not JsonObject themes) return false;
-        var map = document["mapTheme"] is JsonValue named && named.TryGetValue<string>(out var id) ? id : themes.FirstOrDefault().Key;
+        var map = document["mapTheme"] is JsonValue named && named.TryGetValue<string>(out var id) ? id
+            : document.ContainsKey("layers") ? null : themes.FirstOrDefault().Key;
         var old = themes.Where(theme => theme.Value is JsonObject stated && !stated.ContainsKey("paint"))
             .Select(theme => (theme.Key, Theme: Whole((JsonObject)theme.Value!))).ToList();
         var ground = old.Find(theme => theme.Key == map).Theme ?? (themes[map ?? ""] is JsonObject said ? Named(said)?.Theme : null) ?? [];

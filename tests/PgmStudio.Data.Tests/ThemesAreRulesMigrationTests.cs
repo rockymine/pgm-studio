@@ -52,6 +52,16 @@ public sealed class ThemesAreRulesMigrationTests
     }
 
     [Test]
+    [Arguments("""{"layers":[],""", 1)]
+    [Arguments("{", 24)]
+    public async Task Without_a_map_theme_a_layout_lies_on_the_default_ground_and_a_refinement_on_its_first_theme(string opening, int wall)
+    {
+        var themes = (await Carried(opening + "\"themes\"" + """:{"land":{"wall":{"kind":"solid","id":24}},"road":{"edgesFromGround":true,"wall":{"kind":"solid","id":5}}}}"""))["themes"]!;
+
+        await Assert.That((int)themes["road"]!["paint"]![1]!["material"]!["id"]!).IsEqualTo(wall);
+    }
+
+    [Test]
     [Arguments("""{"themes":null}""")]
     [Arguments("""{"themes":{"a":null,"b":"grass","c":{"paint":[]}}}""")]
     [Arguments("""{"themes":{"a":{"library":"meadow"}}}""")]
