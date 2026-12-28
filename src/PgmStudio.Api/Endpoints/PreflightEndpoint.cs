@@ -19,7 +19,8 @@ public sealed class PreflightEndpoint(MapRepository repo, MapReader reader, Feat
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await FindingQuery.ReadAsync(HttpContext, () => artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct), () => feature.ReadableAsync(map.Id, ct), ct) is not { } filter) return;
+        if (await FindingQuery.ReadAsync(HttpContext, () => artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct), () => feature.ReadableAsync(map.Id, ct),
+                async () => await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout ? System.Text.Encoding.UTF8.GetString(layout) : null, ct) is not { } filter) return;
         await Send.OkAsync(await Preflights.OfAsync(map, reader, feature, artifacts, ct, filter), ct);
     }
 }

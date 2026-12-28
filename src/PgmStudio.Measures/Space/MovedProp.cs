@@ -44,14 +44,20 @@ public sealed class MovedProp
     }
 
     /// <summary>The build with the prop <paramref name="by"/> away, or null off the ground or in more blocks than now.</summary>
-    public Space? At(Column by)
+    public Space? At(Column by) => Shifted(by, (image, to) => Rise(image.Foot, image.Laid.Values.Min(courses => courses.Lowest), to));
+
+    /// <summary>The build with the prop <paramref name="blocks"/> lower where it stands, or null in more blocks than now.</summary>
+    public Space? Lowered(int blocks) => Shifted(default, (image, _) => image.Laid.Values.Min(courses => courses.Lowest) >= blocks ? -blocks : null);
+
+    private Space? Shifted(Column by, Func<Standing, Column, int?> rise)
     {
         var moved = new List<(Piece Piece, BuildStep Step)>();
         var blocks = new List<(BlockPlace At, int Id, int Data)>();
-        foreach (var (piece, turn, steps, laid, foot, held) in _images)
+        foreach (var image in _images)
         {
+            var (piece, turn, steps, _, _, held) = image;
             Column to = turn.Direction(by.X, by.Z);
-            if (Rise(foot, laid.Values.Min(courses => courses.Lowest), to) is not { } up) return null;
+            if (rise(image, to) is not { } up) return null;
             moved.AddRange(steps.Select(step => (piece with { Placement = piece.Placement with { Frame = piece.Placement.Frame with { Origin = piece.Placement.Frame.Origin.Shifted(to.X, to.Z) } } }, step.Moved(to, up))));
             blocks.AddRange(from block in held
                             let stands = block.At.Column.Shifted(to.X, to.Z)

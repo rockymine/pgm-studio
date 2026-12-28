@@ -11,7 +11,8 @@ namespace PgmStudio.Measures;
 /// <param name="Subject">The piece found, where the whole map was asked.</param>
 /// <param name="InTheWay">The blocks hiding the subject or climbed to it, or null.</param>
 public sealed record Reading(bool Holds = true, double? Value = null, IReadOnlyList<BlockPlace>? Where = null,
-    string? Says = null, Subject? Against = null, Subject? Subject = null, IReadOnlyList<BlockPlace>? InTheWay = null)
+    string? Says = null, Subject? Against = null, Subject? Subject = null, IReadOnlyList<BlockPlace>? InTheWay = null,
+    int? Air = null)
 {
     /// <summary>The bare answer of a relation.</summary>
     public static implicit operator Reading(bool holds) => new(holds);

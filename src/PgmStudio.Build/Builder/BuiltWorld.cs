@@ -75,5 +75,13 @@ public sealed record BuiltWorld(
         Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances, Losses: Dressing.Losses);
 
     /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
-    public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. Declined ?? []];
+    public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. (Declined ?? []).Select(Stepped)];
+
+    private Finding Stepped(Finding said)
+    {
+        if (said.Step is not null || said.Stage is null) return said;
+        var named = said.SubjectIds.Select(PieceWord.Of).ToList();
+        var first = Provenance.Steps.FirstOrDefault(step => named.Any(PieceWord.Of(step.Piece.ToString()).Meets));
+        return first is null ? said : said with { Step = first.Index + 1 };
+    }
 }

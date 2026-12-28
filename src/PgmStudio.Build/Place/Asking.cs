@@ -36,7 +36,7 @@ public static class Asking
     private static Finding? First(IEnumerable<Judgement> failed, List<Finding> remarks)
     {
         var said = new List<Finding>();
-        foreach (var judgement in failed.Where(judgement => judgement.Criterion.Verdict is not null))
+        foreach (var judgement in failed.Where(judgement => judgement.Criterion.Verdict is not null).Select(judgement => judgement with { Step = null }))
         {
             var finding = judgement.Raised(stands: false);
             if (finding.Severity == Severity.Decline && (finding.Rule is null || RulePolicy.Enforces(finding.Rule))) return finding;

@@ -170,14 +170,23 @@ modifiers still change the walks behind them. The pre-flight says which remain.
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
 (`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.
 
-**A list can be asked for in part.** `GET /map/{slug}/findings`, `/preflight` and `/criteria` take three words, which
-narrow together, through the one `FindingFilter`:
+**A list can be asked for in part.** `GET /map/{slug}/findings`, `/preflight` and `/criteria` take these words, which
+narrow together, through the one `FindingFilter`. `piece`, `stage`, `from`, `to`, `box` and `masks` are the words of the
+record read and are read by the same reader (`StepWords`). `/findings` reads the drawn board, whose findings have no step,
+so it refuses `stage`, `from`, `to` and `masks`:
 
 | Word | Keeps the findings |
 |---|---|
-| `piece` | about one piece: the id the column read prints (`house:kiosk#0`), or the author's own (`kiosk`) for every image of it. A play piece is found under both of its names |
+| `piece` | about one of the pieces: a column read's id (`house:kiosk#0`), the author's own (`kiosk`), a whole kind (`fix`) or a house use (`spawn`) |
+| `stage` | brought in by a step of one of the stages |
+| `from`, `to` | brought in by a step after `from` and up to `to`, named as `?stage=` names them or numbered as the record numbers them |
+| `box`, `masks` | that name a block in the volume and that every mask holds for, at the finished world |
 | `at=x,z` | that name a block in that column, or are about a piece or a zone covering it. Ground counts only by the blocks named |
 | `verdict` | of one verdict |
+
+**A finding names the step that brought it in.** `stage` and `step` are the last record step to lay or take a block the
+finding names, else the last step of its pieces, else the last step on a block over or under one. A finding about the whole
+map has neither, and neither has one of a drawn board. `from`, `to` and `stage` leave those out.
 
 `exportReady` and `refuses` speak of the whole map whatever is listed.
 

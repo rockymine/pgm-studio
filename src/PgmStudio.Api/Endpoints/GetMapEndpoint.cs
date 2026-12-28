@@ -80,7 +80,7 @@ public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore art
     public override void Configure()
     {
         Get("/map/{slug}/findings");
-        Description(b => b.Refuses(400, 404).Reads(FindingQuery.Words));
+        Description(b => b.Refuses(400, 404).Reads(FindingQuery.DrawnWords));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -93,7 +93,8 @@ public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore art
             await BuildQueue.RefuseBusyAsync(HttpContext, entry);
             return;
         }
-        if (await FindingQuery.ReadAsync(HttpContext, () => artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct), () => feature.ReadableAsync(map.Id, ct), ct) is not { } filter) return;
+        if (await FindingQuery.ReadAsync(HttpContext, () => artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct), () => feature.ReadableAsync(map.Id, ct),
+                async () => await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout ? System.Text.Encoding.UTF8.GetString(layout) : null, ct, drawn: true) is not { } filter) return;
         await Send.OkAsync(await MapFindings.OfAsync(artifacts, map, ct, filter), ct);
     }
 }

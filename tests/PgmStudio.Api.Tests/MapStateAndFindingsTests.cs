@@ -30,6 +30,41 @@ public sealed class MapStateAndFindingsTests
             .IsEqualTo(1).Because("the intent holds a spawn and no objective");
     }
 
+    /// <summary>The record's words keep on a read of findings what filtering the whole list by hand keeps.</summary>
+    [Test]
+    public async Task A_read_of_findings_takes_the_words_of_the_record()
+    {
+        using var client = await FreshAsync();
+        var slug = await SketchAsync(client, "Weirgate");
+        await StateSpawnAsync(client, slug);
+        async Task<List<Finding>> Asked(string words) =>
+            (await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/map/{slug}/preflight{words}")).GetProperty("findings")
+            .EnumerateArray().Select(finding => System.Text.Json.JsonSerializer.Deserialize<Finding>(finding, System.Text.Json.JsonSerializerOptions.Web)!).ToList();
+
+        var every = await Asked("");
+        await Assert.That(every.Where(finding => finding.Step is not null)).IsNotEmpty();
+        await Assert.That(every.Where(finding => finding.Step is not null && finding.Stage is null)).IsEmpty();
+        foreach (var stage in BuildStages.All)
+            await Assert.That((await Asked($"?stage={Uri.EscapeDataString(stage)}")).Select(finding => finding.Line))
+                .IsEquivalentTo(every.Where(finding => finding.Stage == stage).Select(finding => finding.Line));
+        await Assert.That((await Asked("?from=0")).Select(finding => finding.Line))
+            .IsEquivalentTo(every.Where(finding => finding.Step > 0).Select(finding => finding.Line));
+        var boxed = await Asked("?box=-500,0,-500,500,256,500");
+        await Assert.That(boxed.Select(finding => finding.Line)).IsEquivalentTo(every.Where(finding => finding.Blocks is not null).Select(finding => finding.Line));
+        await Assert.That(await Asked("?box=300,0,300,301,1,301")).IsEmpty();
+
+        foreach (var word in new[] { "stage=ground", "from=1", "to=1", "masks=%5B%5D" })
+        {
+            var drawn = await client.GetAsync($"/api/map/{slug}/findings?{word}");
+            await Assert.That((int)drawn.StatusCode).IsEqualTo(400);
+            await Assert.That((await drawn.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo(word.Split('=')[0]);
+        }
+
+        var refused = await client.GetAsync($"/api/map/{slug}/preflight?stage=nowhere");
+        await Assert.That((int)refused.StatusCode).IsEqualTo(400);
+        await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo("stage");
+    }
+
     /// <summary>Each read of findings takes the same words, answers a part of its list and still speaks of the whole map.</summary>
     [Test]
     [Arguments("findings")]

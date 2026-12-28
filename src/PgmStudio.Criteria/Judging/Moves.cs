@@ -14,7 +14,7 @@ public static class Moves
 
     private static readonly Side[] Sides = [Side.South, Side.North, Side.East, Side.West];
 
-    /// <summary>The nearest settling move to each side, of the prop judged or one that caused it.</summary>
+    /// <summary>The height that stands a floating prop, then the nearest settling moves.</summary>
     /// <param name="space">The space the judgement read.</param>
     /// <param name="criterion">What the moved prop is asked.</param>
     /// <param name="subject">What it was asked of.</param>
@@ -23,7 +23,22 @@ public static class Moves
     {
         if (space.Drawn || MeasureCatalogue.Cause(criterion.Relation, criterion.Reads) is LogQuestion.Size or LogQuestion.None) return [];
         var props = Involved(space, subject, reading).Select(piece => piece.At(0)).Distinct().Select(piece => MovedProp.Of(space, piece)).OfType<MovedProp>().ToList();
-        return [.. Settling(space, criterion, subject, reading, props).DistinctBy(move => (move.Prop, move.Side)).Take(Most).Select(move => Edit(move.Prop, move.Side, move.Blocks))];
+        var lowered = Lowering(space, criterion, subject, reading, props) is { } edit ? (IReadOnlyList<DocumentEdit>)[edit] : [];
+        return [.. lowered, .. Settling(space, criterion, subject, reading, props).DistinctBy(move => (move.Prop, move.Side)).Take(Most - lowered.Count).Select(move => Edit(move.Prop, move.Side, move.Blocks))];
+    }
+
+    private static DocumentEdit? Lowering(Space space, Criterion criterion, Subject subject, Reading reading, IReadOnlyList<MovedProp> props)
+    {
+        if (reading.Air is not { } air || subject.Piece is not { Kind: PieceKinds.Object or PieceKinds.Chest } piece
+            || props.FirstOrDefault(prop => prop.Drawn.Id == piece.At(0)) is not { Drawn.Placement.Height: Height.Absolute held } floating
+            || floating.Lowered(air) is not { } moved) return null;
+        var told = floating.Images.SelectMany(image => Failing(space, image)).Select(judgement => judgement.Criterion.Name).ToHashSet();
+        var loose = (reading.Where ?? []).ToHashSet();
+        if (space.Record.BlocksOf(piece).Any(column => column.Value.Courses().Any(y => !loose.Contains((column.Key.X, y, column.Key.Z))))
+            || !floating.Images.All(image => Failing(moved, image).All(judgement => judgement.Criterion.Verdict != Severity.Decline && told.Contains(judgement.Criterion.Name)))) return null;
+        var (path, at) = ($"dressing.props[{piece.Unit}].height", held.Y - air);
+        return DocumentEdit.Of(DocumentNames.Layout, path, DocumentEdit.Set, new { at },
+            $"set `{path}` to `{{\"at\": {at}}}`, {Wording.Count(air, "block")} lower");
     }
 
     private static IEnumerable<PieceId> Involved(Space space, Subject subject, Reading reading) =>

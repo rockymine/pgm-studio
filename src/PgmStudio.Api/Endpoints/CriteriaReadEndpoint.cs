@@ -40,7 +40,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var listsMet = Query<string?>("met", isRequired: false) is "1" or "true";
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Max(0, asked) : Listed;
         var read = WorldReads.Build(HttpContext, map, documents);
-        if (await FindingQuery.ReadAsync(HttpContext, () => Task.FromResult(documents.Intent), () => Task.FromResult<PgmStudio.Build.Builder.BuiltWorld?>(read.Built), ct) is not { } filter) return;
+        if (await FindingQuery.ReadAsync(HttpContext, () => Task.FromResult(documents.Intent), () => Task.FromResult<PgmStudio.Build.Builder.BuiltWorld?>(read.Built),
+                () => Task.FromResult<string?>(documents.LayoutJson), ct) is not { } filter) return;
         var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc, new MapDocuments(documents.Intent, documents.LayoutJson, null)).Space!;
         var reading = PgmStudio.Measures.BuildZones.Front(space);
         var judged = read.Built.Ended?.Judgements ?? CriteriaCatalogue.Judge(space);

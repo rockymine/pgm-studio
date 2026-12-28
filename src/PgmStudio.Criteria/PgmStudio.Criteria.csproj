@@ -5,6 +5,10 @@
     <ProjectReference Include="..\PgmStudio.Measures\PgmStudio.Measures.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PgmStudio.Criteria.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
