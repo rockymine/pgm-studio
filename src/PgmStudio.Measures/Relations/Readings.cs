@@ -92,7 +92,7 @@ internal static class Readings
           select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
               Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing: {string.Join(", ", held.Select(each => each.Key is { } by ? $"{each.Count()} held by {by}" : $"{each.Count()} left as air"))}");
 
-    // An object lacks a block another piece holds, alike or not, the observer's platform and its own other images left out; a house or boulder lacks only a different block.
+    // An object lacks each block another piece holds, a house or boulder each block that differs.
     private static List<BlockPlace> Lacked(Space space, VoxelWorld world, StatedPiece stated)
     {
         var whole = stated.Piece.Kind == PieceKinds.Object;
