@@ -2813,6 +2813,10 @@ cell's answer, and the goal beneath one was stamped eighty-three blocks up on it
 where that floor is. Naming a layer the board has no ground at is **declined** (`DR-LAYER`) rather than seated
 on the top, because the top is exactly the storey the author was saying they did not mean.
 
+**A thing stands on ground that is still there.** The row *prop over ground* asks the record, column by column under the
+foot, whether the highest block of the drawn ground is still there. A cave or a shaft that took it leaves no ground, the
+thing's own digging aside, and water laid in the place keeps the column. A thing with a stated height is not asked.
+
 **In the Decoration phase a prop takes the layer being drawn on, and the inspector moves it.** A placement
 records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a prop that already
 names one keeps it. With a prop selected on a board of more than one layer, the inspector's **Layer** field offers

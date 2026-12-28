@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Recipes.Trees;
 using PgmStudio.Build.Reading;
@@ -67,6 +68,7 @@ public sealed class PlacedSoFar
         foreach (var piece in pieces)
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
+            if (piece.Settings is IPointPlacement { Course: not null }) Lifted.Add((piece.Id, PropCriteria.PropOverGround.Name));
             Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
             Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
         }

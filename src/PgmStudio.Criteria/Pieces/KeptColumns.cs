@@ -46,7 +46,7 @@ public static class KeptColumns
             if (known.TryGetValue((column, ground), out var before)) return before;
             foreach (var (criterion, near, held) in asked)
             {
-                if (held is null) { if (!surface.ContainsKey(column) && board.Contains(column)) return known[(column, ground)] = criterion; continue; }
+                if (held is null) { if (board.Contains(column) && !Cover.StillGround(space.Record, column, surface)) return known[(column, ground)] = criterion; continue; }
                 if (ground is not { } bottom || !near!.Contains(column)) continue;
                 var limit = criterion.Limits[0];
                 if (Distance.Across([column], held(bottom), limit.Broken) is { } found && limit.Outside(found.Columns) > 0) return known[(column, ground)] = criterion;
