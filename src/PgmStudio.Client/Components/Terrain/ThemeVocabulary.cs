@@ -4,13 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>
-/// The theme JSON's property names and per-kind defaults, in one place. The theme node <b>is</b> the wire
-/// format the painter deserializes, so the editor writes it directly rather than through a second model that
-/// could drift; naming every field once here is what keeps that safe. The <c>kind</c> and bucket vocabularies
-/// themselves are <see cref="MaterialKind"/> / <see cref="ThemeBuckets"/> in the contracts, shared with the
-/// column that stores them and the HTTP surface that carries them.
-/// </summary>
+/// <summary>The property names of a material, and what a fresh field of each starts at.</summary>
 public static class ThemeFields
 {
     // material
@@ -80,21 +74,9 @@ public static class ThemeFields
     /// a column takes the same answer and the pattern shows only on the ground.</summary>
     public const string Rise = "rise";
 
-    // theme — the four bucket properties are named by the bucket ids themselves
-    public const string Bedrock = "bedrock";
-    public const string Relative = "relative";
-    public const string Value = "value";
-    /// <summary>Which edges the rim caps — one of <see cref="RimEdgeModes"/>. Absent means the default.</summary>
-    public const string RimEdges = "rimEdges";
-    public const string WallOnTerrainFaces = "wallOnTerrainFaces";
-    public const string Rim = ThemeBuckets.Rim;
-    public const string Surface = ThemeBuckets.Surface;
-    public const string Wall = ThemeBuckets.Wall;
-    public const string WallEnabled = "wallEnabled";
-    public const string Fill = ThemeBuckets.Fill;
-    /// <summary>How deep a claim runs: courses for a theme's top band, blocks inward for a voronoi's band.</summary>
+    public const string Fill = "fill";
+    /// <summary>How many blocks inward a voronoi's band runs.</summary>
     public const string Depth = "depth";
-    public const string Enabled = "enabled";
 
     /// <summary>The block's name, stated in place of its numbers.</summary>
     public const string Name = "name";
@@ -210,34 +192,6 @@ public static class ThemeFields
     private static JsonObject Layer(JsonNode material, int thickness) => new() { [Material] = material, [Thickness] = thickness };
     private static JsonObject Stripe(JsonNode material, int length) => new() { [Material] = material, [Length] = length };
     private static JsonObject Band(JsonNode material, int depth) => new() { [Material] = material, [Depth] = depth };
-}
-
-/// <summary>
-/// What a themeable bucket is, in the words an authoring surface shows. The sketch's theme editor lays the four
-/// out as sections and the library's theme composer lays them out as bindings, but they describe the same four
-/// buckets — so they describe them the same way, from here.
-/// </summary>
-/// <param name="Id">The bucket's wire id (<see cref="ThemeBuckets"/>).</param>
-/// <param name="Title">Its heading.</param>
-/// <param name="Term">The glossary term whose definition its heading's "?" shows.</param>
-/// <param name="FallsTo">Where its blocks go when it is switched off.</param>
-/// <param name="CanDisable">Whether it may be switched off at all — the fill is the base and never can be.</param>
-public sealed record ThemeBucketInfo(string Id, string Title, string Term, string FallsTo, bool CanDisable)
-{
-    /// <summary>Whether the bucket claims a configurable number of top courses.</summary>
-    public bool HasDepth => ThemeBuckets.HasDepth(Id);
-
-    /// <summary>The four buckets in the order an editor lays them out — the cap, the interior stack under it,
-    /// the riser it sits on, then the body everything else falls to.</summary>
-    public static readonly IReadOnlyList<ThemeBucketInfo> All =
-    [
-        new(ThemeBuckets.Rim, "Rim", "rim", "the surface", CanDisable: true),
-        new(ThemeBuckets.Surface, "Surface", "surface", "the fill", CanDisable: true),
-        new(ThemeBuckets.Wall, "Wall", "theme", "the fill", CanDisable: true),
-        new(ThemeBuckets.Fill, "Fill", "theme", "nothing", CanDisable: false),
-    ];
-
-    public static ThemeBucketInfo Of(string bucket) => All.First(info => info.Id == bucket);
 }
 
 /// <summary>Reading and writing a wire-format JSON node without a second model of it: every accessor tolerates a

@@ -216,7 +216,7 @@ public partial class BiomeEditor
     private async Task Delete()
     {
         if (editingId is not { } id) return;
-        if (await Library.DeleteAsync(Kind, id) is { Deleted: false })
+        if (!await Library.DeleteAsync(Kind, id))
         { note = "Couldn't delete the biome. Try again."; return; }
         Nav.NavigateTo($"/library/{Kind.Slug}");
     }

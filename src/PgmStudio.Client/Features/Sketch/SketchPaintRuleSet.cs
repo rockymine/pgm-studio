@@ -5,7 +5,10 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>A list of paint rules, of a map or of a house, and every edit to it; an edit sends the whole list.</summary>
+/// <summary>What a list of paint rules is stated for.</summary>
+public enum PaintSubject { Map, House, Theme }
+
+/// <summary>A list of paint rules, of a map, a theme or a house, and every edit to it; an edit sends the whole list.</summary>
 public static class SketchPaintRuleSet
 {
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
@@ -69,6 +72,17 @@ public static class SketchPaintRuleSet
 
     /// <summary>The mask a rule on a house starts with.</summary>
     public static JsonObject HouseMask() => new() { [Kind] = MaskKinds.Blocks, [Parts] = new JsonArray(StampParts.Wall) };
+
+    /// <summary>The mask that holds along the edge of the ground.</summary>
+    public static JsonObject EdgeMask() => new() { [Kind] = MaskKinds.Blocks, [Blocks] = new JsonArray("air"), [Side] = MaskSides.Beside, [Within] = 1.5 };
+
+    /// <summary>The mask a kind adds to a rule.</summary>
+    public static JsonObject MaskFor(PaintSubject subject, string kind) => (subject, kind) switch
+    {
+        (PaintSubject.House, MaskKinds.Blocks) => HouseMask(),
+        (PaintSubject.Theme, MaskKinds.Blocks) => EdgeMask(),
+        _ => NewMask(kind),
+    };
 
     /// <summary>The rules, a later one over an earlier one; none where the text does not read.</summary>
     public static List<JsonObject> Parse(string? paintJson)
@@ -134,16 +148,24 @@ public static class SketchPaintRuleSet
     /// <summary>Add a rule at the end and answer its id.</summary>
     /// <param name="send">Takes the whole list as JSON text.</param>
     /// <param name="paintJson">The rules as they stand.</param>
-    /// <param name="onHouse">Whether the rule paints a house instead of the ground.</param>
-    public static async Task<(string Id, string? Error)> AddAsync(Func<string, Task<string?>>? send, string? paintJson, bool onHouse)
+    /// <param name="subject">What the rule is stated for.</param>
+    public static async Task<(string Id, string? Error)> AddAsync(Func<string, Task<string?>>? send, string? paintJson, PaintSubject subject)
     {
         var rules = Parse(paintJson);
         var id = NextId(rules);
-        rules.Add(onHouse
-            ? new JsonObject { [Id] = id, [Masks] = new JsonArray(HouseMask()), [Material] = new JsonObject { [Kind] = "solid", ["id"] = BlockNames.IdOf("Oak Planks"), ["data"] = 0 } }
-            : new JsonObject { [Id] = id, [Off] = true });
+        rules.Add(subject switch
+        {
+            PaintSubject.House => new JsonObject { [Id] = id, [Masks] = new JsonArray(HouseMask()), [Material] = Block("Oak Planks") },
+            PaintSubject.Theme => new JsonObject { [Id] = id, [Masks] = new JsonArray(NewMask(MaskKinds.Depth)), [Material] = Block("Grass") },
+            _ => new JsonObject { [Id] = id, [Off] = true },
+        });
         return (id, await SendAsync(send, rules));
     }
+
+    /// <summary>The rules a new theme starts with: stone everywhere.</summary>
+    public static string NewTheme => new JsonArray(new JsonObject { [Id] = "fill", [Material] = Block("Stone") }).ToJsonString();
+
+    private static JsonObject Block(string name) => new() { [Kind] = "solid", ["id"] = BlockNames.IdOf(name), ["data"] = 0 };
 
     /// <summary>Sets a rule's material or biome, switching off a rule left with neither.</summary>
     public static void SetPaint(JsonObject rule, string field, JsonNode? value)

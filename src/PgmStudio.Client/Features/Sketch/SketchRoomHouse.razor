@@ -42,13 +42,13 @@
 
     [Parameter] public IReadOnlyList<HouseStyleSummary> Shells { get; set; } = [];
 
-    [Parameter] public IReadOnlyList<HousePaintSummary> Paints { get; set; } = [];
+    [Parameter] public IReadOnlyList<PaintSummary> Paints { get; set; } = [];
 
     /// <summary>Which wing is picked, counted from 0 — the room's own.</summary>
     [Parameter] public int Picked { get; set; }
 
     [Parameter] public EventCallback<Choice> OnStyle { get; set; }
-    [Parameter] public EventCallback<HousePaintSummary?> OnPaint { get; set; }
+    [Parameter] public EventCallback<PaintSummary?> OnPaint { get; set; }
     [Parameter] public EventCallback<int> OnPick { get; set; }
     [Parameter] public EventCallback<int> OnDelete { get; set; }
     [Parameter] public EventCallback<(int Wing, JsonObject Spec)> OnSpec { get; set; }

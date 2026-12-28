@@ -214,10 +214,10 @@ public sealed class MaterialCheckTests
     }
 
     [Test]
-    [Arguments("""{"fill":{"material":{"kind":"solid","id":1}}}""", "themes.orchard.fill")]
-    [Arguments("""{"wall":{"kind":"solidd","id":1}}""", "themes.orchard.wall.kind")]
-    [Arguments("""{"surface":{"kind":"solid","id":2}}""", "themes.orchard.surface")]
-    [Arguments("""{"rim":{"depth":1}}""", "themes.orchard.rim")]
+    [Arguments("""{"fill":{"kind":"solid","id":1}}""", "themes.orchard.paint")]
+    [Arguments("""{"paint":[{"id":"a","material":{"kind":"solidd","id":1}}]}""", "themes.orchard.paint[0].material.kind")]
+    [Arguments("""{"paint":[null]}""", "themes.orchard.paint[0]")]
+    [Arguments("""{"paint":[{"id":"a","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","of":"road"}]}]}""", "themes.orchard.paint[0].masks[0].of")]
     [Arguments("\"meadow\"", "themes.orchard")]
     public async Task A_theme_the_painter_cannot_read_is_refused_at_its_member(string theme, string field)
     {
@@ -234,9 +234,8 @@ public sealed class MaterialCheckTests
     }
 
     [Test]
-    public async Task A_theme_with_its_rim_off_and_no_material_passes() =>
-        await Assert.That(MaterialCheck.Check("""{"themes":{"orchard":{"rim":{"enabled":false}}},"layers":[]}""", LayoutReading.Document).Refuses)
-            .IsFalse();
+    public async Task A_theme_of_no_rules_passes() =>
+        await Assert.That(MaterialCheck.Check("""{"themes":{"orchard":{"paint":[]}},"layers":[]}""", LayoutReading.Document).Refuses).IsFalse();
 
     [Test]
     public async Task A_material_that_states_its_numbers_passes()

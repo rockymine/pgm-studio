@@ -97,7 +97,7 @@ public static class PiecePaint
                 var there = BlockRead.Of(world, cell.X, y, cell.Z).Block;
                 var position = new MaskPosition(cell, sample, courses.Highest, Around: around).At(y);
                 if (there.Id == Blocks.Air || !Mask.AllHold(masks, in position)) continue;
-                var context = new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team) { Sample = sample };
+                var context = new MaterialContext(local.X, y, local.Z, false, 0, team) { Sample = sample };
                 if (design is not null)
                 {
                     var place = design.PlaceOf(PartOf(log, cell, y), local, y);
@@ -120,7 +120,7 @@ public static class PiecePaint
     private static string PartOf(WorldProvenance log, Column cell, int y) =>
         log.BlockAt(cell.X, y, cell.Z)?.Part is { } part ? part[(part.LastIndexOf('/') + 1)..] : "";
 
-    private static (int Id, int Data)? Painted(TerrainMaterial material, (int Id, int Data) there, in BucketContext context, Turn turn)
+    private static (int Id, int Data)? Painted(TerrainMaterial material, (int Id, int Data) there, in MaterialContext context, Turn turn)
     {
         var (id, data) = material.Resolve(context);
         data = BlockGeometry.Turned(id, data, turn);

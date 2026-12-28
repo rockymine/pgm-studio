@@ -40,7 +40,7 @@ public partial class SketchThemeInspector
 
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
-    private IReadOnlyList<ThemeSummary> libraryThemes = [];
+    private IReadOnlyList<PaintSummary> libraryThemes = [];
 
     /// <summary>The biome library's rows, each with the patch of ground it tints — what the map's biome is
     /// picked from. A field is authored in the library and only chosen here, so this select is the whole of
@@ -85,25 +85,18 @@ public partial class SketchThemeInspector
         await Handle.InvokeAsync<string?>("setBiome", picked?.Params ?? "", picked?.Id ?? 0);
     }
     private IReadOnlyList<HouseStyleSummary> rooms = [];
-    private IReadOnlyList<HousePaintSummary> housePaints = [];
+    private IReadOnlyList<PaintSummary> housePaints = [];
     private ThemePreviewDto? preview;
 
-    /// <summary>What the swatch render and the library comparison were last taken of: the theme in hand, its
-    /// document and the library row it was copied from. A theme replaced under the name already in hand is a
-    /// different document, so it is drawn again.</summary>
-    private (string? Held, string? Document, long Source) previewedFor;
+    private (string? Held, string? Document) previewedFor;
     private string? note;
 
     private string? InHand => string.IsNullOrEmpty(Brush) ? null : Brush;
 
-    /// <summary>Where the palette in hand was copied from, and whether it still matches that library row; null
-    /// where it came from no row.</summary>
-    private string? HeldSourceLine => HeldSource is not { } source ? null : heldMatchesSource switch
-    {
-        true => $"Copied from {source.Name} in the library, and it still matches.",
-        false => $"Copied from {source.Name} in the library, and one of the two has since been edited.",
-        _ => $"Copied from {source.Name} in the library.",
-    };
+    private string? HeldSourceLine => HeldSource is not { } source || HeldDocument is not { } document ? null
+        : SameDocument(document, TerrainLibraryClient.ThemeOf(source.Paint))
+            ? $"Copied from {source.Name} in the library, and it still matches."
+            : $"Copied from {source.Name} in the library, and one of the two has since been edited.";
     private bool HasSelection => SelectedGroupId is not null || SelectedShapeId is not null;
 
     /// <summary>Whether the library's lists have arrived. Until they have, a binding cannot be matched to a row, so
@@ -112,9 +105,9 @@ public partial class SketchThemeInspector
 
     protected override async Task OnInitializedAsync()
     {
-        var themesRead = Library.ListAsync<ThemeSummary>(LibraryKinds.Themes);
+        var themesRead = Library.ListAsync<PaintSummary>(LibraryKinds.Themes);
         var roomsRead = Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
-        var paintsRead = Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
+        var paintsRead = Library.ListAsync<PaintSummary>(LibraryKinds.HousePaints);
         var biomesRead = Library.ListAsync<BiomePatternSummary>(LibraryKinds.Biomes);
         await Task.WhenAll(themesRead, roomsRead, paintsRead, biomesRead);
         (libraryThemes, rooms, housePaints, biomePatterns) = (themesRead.Result, roomsRead.Result, paintsRead.Result, biomesRead.Result);
@@ -132,14 +125,12 @@ public partial class SketchThemeInspector
     // The swatch render is one round-trip, so it is taken only when the theme it would draw actually moves.
     protected override async Task OnParametersSetAsync()
     {
-        var taken = (InHand, HeldDocument, InHand is { } held ? Themes.Sources.GetValueOrDefault(held) : 0);
+        var taken = (InHand, HeldDocument);
         if (previewedFor == taken) return;
         previewedFor = taken;
         preview = null;
-        heldMatchesSource = null;
         if (HeldDocument is not { } document) return;
         preview = await Library.ThemePreviewAsync(document);
-        await ReadHeldSource();
     }
 
     /// <summary>What the selection paints: the theme every target shape shares, empty when none carries one, or
@@ -153,11 +144,10 @@ public partial class SketchThemeInspector
 
     // ── the registry ──
 
-    private async Task CopyIn(ThemeSummary picked)
+    private async Task CopyIn(PaintSummary picked)
     {
         if (Handle is null) return;
-        var themeJson = await Library.DocumentAsync(LibraryKinds.Themes, picked.Id);
-        if (themeJson is null) { note = "Couldn't read the theme. Try again."; return; }
+        var themeJson = TerrainLibraryClient.ThemeOf(picked.Paint);
 
         // The copy this row already made is what a second copy refreshes, whatever either side has since been
         // renamed to. Only a row nothing on the board came from defines a theme, and that theme records where
@@ -169,7 +159,6 @@ public partial class SketchThemeInspector
         if (fault is null)
         {
             await Handle.InvokeVoidAsync("setThemeSource", id, picked.Id);
-            librarySnapshots[id] = themeJson;
             await AddOpenChanged.InvokeAsync(false);
             await OnHold.InvokeAsync(id);
         }
@@ -180,37 +169,10 @@ public partial class SketchThemeInspector
     private string? CopiedAs(long row) =>
         Themes.Sources.FirstOrDefault(entry => entry.Value == row && Themes.Documents.ContainsKey(entry.Key)).Key;
 
-    /// <summary>The library row the theme in hand was copied from, or null for one authored on the board or
-    /// copied from a row the library has since forgotten.</summary>
-    private ThemeSummary? HeldSource =>
+    private PaintSummary? HeldSource =>
         InHand is { } held && Themes.Sources.TryGetValue(held, out var row)
             ? libraryThemes.FirstOrDefault(theme => theme.Id == row)
             : null;
-
-    /// <summary>The library row's own document, per board theme, as it read when it was last compared — what
-    /// says whether the snapshot is still that row or has moved on from it.</summary>
-    private readonly Dictionary<string, string> librarySnapshots = [];
-
-    /// <summary>Whether the theme in hand still says what its library row says: true where the two documents
-    /// match, false where the copy has been edited or the row has moved on, and null where the row has not
-    /// been read.</summary>
-    private bool? heldMatchesSource;
-
-    /// <summary>Read the row behind the theme in hand and compare, so the phase can say whether the snapshot
-    /// is behind. One round trip per theme, taken with the swatch render.</summary>
-    private async Task ReadHeldSource()
-    {
-        heldMatchesSource = null;
-        if (InHand is not { } held || HeldSource is not { } source) return;
-        if (!librarySnapshots.TryGetValue(held, out var rowJson))
-        {
-            rowJson = await Library.DocumentAsync(LibraryKinds.Themes, source.Id);
-            if (rowJson is null) return;
-            librarySnapshots[held] = rowJson;
-        }
-        if (HeldDocument is not { } document) return;
-        heldMatchesSource = SameDocument(document, rowJson);
-    }
 
     /// <summary>Whether two theme documents say the same thing. Compared as parsed values rather than as text:
     /// key order and whitespace are serialization, and a copy that differs only in those is the row.</summary>
@@ -223,7 +185,6 @@ public partial class SketchThemeInspector
     private async Task RemoveFromBoard()
     {
         if (Handle is null || InHand is null) return;
-        librarySnapshots.Remove(InHand);
         await Handle.InvokeVoidAsync("deleteTheme", InHand);
         note = null;
         await OnHold.InvokeAsync("");

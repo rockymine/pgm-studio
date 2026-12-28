@@ -36,24 +36,9 @@ public enum BandEnding
 public sealed class BandEndingConverter()
     : System.Text.Json.Serialization.JsonStringEnumConverter<BandEnding>(System.Text.Json.JsonNamingPolicy.CamelCase);
 
-/// <summary>
-/// Bands along a distance: an ordered list of materials, each claiming a stated thickness, read by how far
-/// along the axis a block sits.
-///
-/// <para><b>The axis is the caller's and the ending is the stack's.</b> A layer stack is read as depth from the
-/// top of its bucket, a room part as courses from the part's own base; a stack states neither, because the
-/// distance is measured by whoever has it. What the stack does stand for is where its bands run out —
-/// <see cref="BandEnding"/>. Stating it here is what keeps one rule from being written out per reader, each
-/// with its own answer to the same question.</para>
-///
-/// <para>A band that recurs or is held does <b>not</b> reseed a pattern. A pattern's seed lives on the material and its
-/// field is sampled from world coordinates, so two bands of one material draw one field read twice rather than
-/// two fields.</para>
-/// </summary>
-/// <param name="Bands">The bands in the order they are laid, read from the stack's own base outward.</param>
-/// <param name="Ending">What happens past the last band: <c>hold</c> carries the last band on for good,
-/// <c>handOver</c> claims nothing more so what is under the stack shows, and <c>cycle</c> reads the bands again
-/// from the first.</param>
+/// <summary>Bands along a distance: materials in order, each with a thickness.</summary>
+/// <param name="Bands">The bands in order from the base of the stack.</param>
+/// <param name="Ending">What follows the last band.</param>
 public sealed record BandStack(IReadOnlyList<Band> Bands, BandEnding Ending = BandEnding.Hold)
 {
     /// <summary>A stack of one material, claiming everything.</summary>

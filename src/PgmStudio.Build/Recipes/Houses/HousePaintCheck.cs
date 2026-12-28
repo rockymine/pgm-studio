@@ -20,7 +20,7 @@ public static class HousePaintCheck
             _ => null,
         };
 
-        public string Said => Block is { } block ? Blocks.CutFrom(block.Id, block.Data) : $"a pattern of kind {TerrainThemeParts.KindOf(Material)}";
+        public string Said => Block is { } block ? Blocks.CutFrom(block.Id, block.Data) : $"a pattern of kind {Materials.KindOf(Material)}";
 
         public bool IsPost => Material is SolidMaterial post && Blocks.Is(post.Id, BlockTag.Log);
     }

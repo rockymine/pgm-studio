@@ -65,7 +65,7 @@ public static class MaterialCheck
         foreach (var (id, stated) in SketchLayout.Parse(layoutJson)?.Themes ?? [])
             if (Unreadable(stated, $"themes.{id}", json => TerrainThemeJson.Deserialize(json)) is { } fault) findings.Add(fault);
         foreach (var (id, theme) in TerrainThemeScope.ThemesOf(layoutJson))
-            findings.AddRange(TerrainThemeValidation.Check(theme).Under($"themes.{id}"));
+            findings.AddRange(ThemeFields.Check(theme.Paint).Under($"themes.{id}"));
         return findings;
     }
 
@@ -80,8 +80,7 @@ public static class MaterialCheck
                 var path = $"layers.{layer.Id}.shapes.{shape.Id}.material";
                 if (Unreadable(shape.Material, path) is { } fault) findings.Add(fault);
                 else if (TerrainThemeScope.MaterialOf(shape) is { } material)
-                    findings.AddRange(TerrainThemeValidation
-                        .Check(TerrainTheme.OfMaterial(material, TerrainTheme.Default)).Under(path));
+                    findings.AddRange(TerrainThemeValidation.Check(material, path, onAFace: true));
             }
         for (var at = 0; at < (layout.Paint?.Count ?? 0); at++)
         {

@@ -25,7 +25,11 @@ public sealed class HandoverTests
              "shapes":[{"id":"plank","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],
              "groups":[{"id":"boards","name":"Boards","shapeIds":["plank"]}]}}],
          "modifiers":[{"id":"hill","op":"mound","rise":6,"mask":{"areas":[],"mirror":true}}],
-         "themes":{"heath":{"surface":{"material":{"kind":"solid","id":2}}}},
+         "themes":{"heath":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "dressing":{"props":[{"kind":"tree","id":"fir-1","x":10,"z":4,"seed":3}]}}
         """;
 

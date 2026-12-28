@@ -18,6 +18,7 @@ using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Solve;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -257,7 +258,16 @@ public sealed class WorldBuilderTests
     {
         const string painted =
             """
-            {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+            {"mapTheme":"snowy","themes":{"snowy":{"paint":[
+              {"id":"fill","material":{"kind":"solid","id":1}},
+              {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+              {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+              {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]},
+              "rocky":{"paint":[
+              {"id":"fill","material":{"kind":"solid","id":1}},
+              {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+              {"id":"surface","material":{"kind":"solid","id":4},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+              {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
              "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"type":"ellipse","center_x":-24.5, "center_z":-20.5,"radius":2}],"mirror":false}}],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
@@ -672,8 +682,7 @@ public sealed class WorldBuilderTests
                 [])],
             Themes = new Dictionary<string, JsonElement>
             {
-                ["map"] = JsonSerializer.Deserialize<JsonElement>(
-                    TerrainThemeJson.Serialize(TerrainTheme.Default with { Surface = new BucketSetting(new SolidMaterial(98), 1) })),
+                ["map"] = (SampleTheme.Stone with { Surface = new Cap(new SolidMaterial(98), 1) }).Element,
             },
             MapTheme = "map",
         }.ToJson();

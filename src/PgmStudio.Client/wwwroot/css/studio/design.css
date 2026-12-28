@@ -195,11 +195,6 @@
 }
 .gen-status { color: var(--text-muted); font-size: var(--font-sm); padding-bottom: 6px; }
 
-/* Terrain-paint theme editor (TP10): a monospace, resizable JSON area — the one thing field-input isn't. */
-.theme-json { min-height: 200px; font-family: var(--font-mono); resize: vertical; line-height: 1.4; }
-/* A palette part's sample picture. */
-.theme-swatch-img { width: 100%; aspect-ratio: 1; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-deep); }
-.theme-swatch-img svg { width: 100%; height: 100%; display: block; }
 /* The cut-open sample plateau: one picture of a whole theme, so it gets the width a swatch grid doesn't. */
 .theme-section-figure { display: flex; justify-content: center; padding: var(--space-2); background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .theme-section-figure svg, .theme-section-figure img { width: 100%; max-width: 320px; height: auto; display: block; image-rendering: pixelated; }

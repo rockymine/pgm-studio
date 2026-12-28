@@ -856,8 +856,7 @@ public sealed class BiomePatternRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>A terrain-paint theme's geometry knobs (see M0011). The per-bucket materials live in
-/// <see cref="ThemeBucketRow"/> — a theme is a composition of styles, not a monolith.</summary>
+/// <summary>A theme: paint rules for the ground, as the JSON list a map states them in.</summary>
 [Table("theme")]
 public sealed class ThemeRow : ILibraryRow
 {
@@ -868,33 +867,8 @@ public sealed class ThemeRow : ILibraryRow
     /// <summary>The account that made the row, which alone may change it besides an admin; null for a seeded row
     /// and for a row stored before rows recorded their maker.</summary>
     [Column("owner_uuid")] public string? OwnerUuid { get; set; }
-    [Column("bedrock_relative")] public bool BedrockRelative { get; set; }
-    [Column("bedrock_value")] public int BedrockValue { get; set; }
-    [Column("rim_edges"), NotNull] public string RimEdges { get; set; } = "drop";   // void | drop | boundary
-    [Column("wall_on_terrain_faces")] public bool WallOnTerrainFaces { get; set; }
+    [Column("rules"), NotNull] public string Rules { get; set; } = "[]";
     [Column("created_at")] public DateTime CreatedAt { get; set; }
-}
-
-/// <summary>One bucket binding of a <see cref="ThemeRow"/> (see M0011): the themeable bucket
-/// (<c>ThemeBuckets</c>), what fills it, and the bucket's depth (rim/surface) and toggle. What fills it is one
-/// block written in place (<see cref="BlockId"/>, <see cref="BlockData"/>, <see cref="BlockLaid"/>) or a
-/// <see cref="StyleRow"/> pattern, never both. Neither binds nothing: the bucket keeps the built-in material
-/// and the row is carried for its depth and toggle alone, which is how a theme stores "no rim".
-/// Unique per (theme, bucket); cascades with its theme, restricts its style.</summary>
-[Table("theme_bucket")]
-public sealed class ThemeBucketRow
-{
-    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
-    [Column("theme_id"), NotNull] public long ThemeId { get; set; }
-    [Column("bucket"), NotNull] public string Bucket { get; set; } = "";
-    [Column("style_id")] public long? StyleId { get; set; }
-    [Column("block_id")] public int? BlockId { get; set; }
-    [Column("block_data")] public int BlockData { get; set; }
-    [Column("block_laid")] public bool BlockLaid { get; set; }
-    [Column("depth")] public int Depth { get; set; }
-    [Column("enabled")] public bool Enabled { get; set; }
-    /// <summary>The surface's depth by slope, as JSON <c>[{"below", "depth"}, …]</c>; null takes <see cref="Depth"/>.</summary>
-    [Column("soil")] public string? Soil { get; set; }
 }
 
 /// <summary>A tree recipe (M0030, M0035): which of the two trees it is, and the fields that form reads. A

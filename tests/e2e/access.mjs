@@ -78,7 +78,7 @@ async function openFirstLayout() {
 const WRITE_PAGES = [
   ["/library/themes", null, [["the library's Create button", /^Create theme$/]]],
   ["/library/themes/new", async open => {
-    await page.waitForSelector(".lib-section", { timeout: 20000 }).catch(() => {});
+    await page.waitForSelector("#lib-entry-name", { timeout: 20000 }).catch(() => {});
     if (open) await page.fill("#lib-entry-name", "E2E access palette");
   },
     [["a library editor's save", /^Add to library$/]]],

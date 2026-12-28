@@ -4,82 +4,52 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Tests;
 
-/// <summary>
-/// The theme JSON: a theme — including patterns and a nested team
-/// tint — round-trips through the tagged-union serialization verbatim. Records with list fields don't compare
-/// by value, so the round-trip oracle is canonical re-serialization (serialize ∘ deserialize ∘ serialize is a
-/// fixed point) plus a spot check that the rebuilt graph resolves like the original.
-/// </summary>
+/// <summary>How a theme and its materials are read from JSON and written.</summary>
 public sealed class TerrainThemeJsonTests
 {
     [Test]
-    public async Task Default_theme_round_trips()
+    public async Task A_theme_is_its_list_of_rules_and_reads_back_as_written()
     {
-        var json = TerrainThemeJson.Serialize(TerrainTheme.Default);
-        await Assert.That(TerrainThemeJson.Serialize(TerrainThemeJson.Deserialize(json))).IsEqualTo(json);
+        const string json = """{"paint":[{"id":"fill","material":{"kind":"solid","id":1}},{"id":"top","masks":[{"kind":"depth","to":2}],"material":{"kind":"solid","id":2}}]}""";
+        var theme = TerrainThemeJson.Deserialize(json, out var unread);
+
+        await Assert.That(theme.Paint.Select(rule => rule.Id)).IsEquivalentTo(new[] { "fill", "top" });
+        await Assert.That(unread).IsEmpty();
+        await Assert.That(TerrainThemeJson.Deserialize(TerrainThemeJson.Serialize(theme)).Paint[1].Masks!.Single().To).IsEqualTo(2);
     }
 
     [Test]
-    public async Task A_theme_of_patterns_round_trips_and_keeps_its_resolution()
+    [Arguments("""{}""")]
+    [Arguments("""{"fill":{"kind":"solid","id":1}}""")]
+    [Arguments("""{"paint":{"id":"fill"}}""")]
+    [Arguments("""[]""")]
+    public async Task A_theme_without_a_list_of_rules_is_refused(string json)
+        => await Assert.That(() => TerrainThemeJson.Deserialize(json)).Throws<JsonException>();
+
+    [Test]
+    public async Task A_field_no_rule_has_is_named_where_it_stands()
     {
-        var theme = TerrainTheme.Default with
+        TerrainThemeJson.Deserialize("""{"bedrock":1,"paint":[{"id":"fill","deep":2,"material":{"kind":"solid","id":1,"colour":3}}]}""", out var unread);
+
+        await Assert.That(unread).IsEquivalentTo(new[] { "bedrock", "paint[0].deep", "paint[0].material.colour" });
+    }
+
+    [Test]
+    public async Task Patterns_of_every_shape_round_trip_and_keep_their_resolution()
+    {
+        TerrainMaterial[] patterns =
+        [
+            new WallRunMaterial([new WallStripe(new SolidMaterial(Blocks.StainedClay, 14), 5), new WallStripe(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.StainedClay, 8)), 5)]),
+            new PlainStops(42u, 12, 4, [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]),
+            new VoronoiBands(7u, 6, [new VoronoiBand(new SolidMaterial(Blocks.StainedClay, 15), 2), new VoronoiBand(new SolidMaterial(Blocks.QuartzBlock), 1)]),
+        ];
+        var at = new MaterialContext(3, 5, 9, false, 0, TeamData: 12, PerimeterArc: 7);
+        foreach (var pattern in patterns)
         {
-            // a 3-material wall-run, the last stripe a team tint
-            Wall = new WallRunMaterial([
-                new WallStripe(new SolidMaterial(Blocks.StainedClay, 14), 5),
-                new WallStripe(new SolidMaterial(Blocks.QuartzBlock), 3),
-                new WallStripe(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.StainedClay, 8)), 5),
-            ]),
-            // a fractal-noise surface ramp
-            Surface = TerrainTheme.Default.Surface with { Material = new PlainStops(42u, 12, 4, [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]) },
-            // a banded voronoi rim — a grid line over a fill, so the band depths round-trip too
-            Rim = TerrainTheme.Default.Rim with { Material = new VoronoiBands(7u, 6,
-            [
-                new VoronoiBand(new SolidMaterial(Blocks.StainedClay, 15), 2),
-                new VoronoiBand(new SolidMaterial(Blocks.QuartzBlock), 1),
-                new VoronoiBand(new SolidMaterial(Blocks.Wool, 0), 1),
-            ]) },
-            Bedrock = BedrockSpec.TerrainRelative(4),
-        };
-
-        var json = TerrainThemeJson.Serialize(theme);
-        var back = TerrainThemeJson.Deserialize(json);
-        await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(json);   // canonical fixed point
-
-        // the rebuilt graph resolves identically on a sample of each patterned bucket
-        var wall = new BucketContext(3, 5, 9, TerrainBucket.Wall, 0, TeamData: 12, PerimeterArc: 7);
-        var surf = new BucketContext(11, 8, 4, TerrainBucket.Surface, 1);
-        var rimc = new BucketContext(2, 8, 6, TerrainBucket.Rim, 0);
-        await Assert.That(back.Wall.Resolve(wall)).IsEqualTo(theme.Wall.Resolve(wall));
-        await Assert.That(back.Surface.Material.Resolve(surf)).IsEqualTo(theme.Surface.Material.Resolve(surf));
-        await Assert.That(back.Rim.Material.Resolve(rimc)).IsEqualTo(theme.Rim.Material.Resolve(rimc));
-    }
-
-    [Test]
-    public async Task The_rim_edge_mode_is_a_word_on_the_wire()
-    {
-        var json = TerrainThemeJson.Serialize(TerrainTheme.Default with { RimEdges = RimEdges.Void });
-        await Assert.That(json).Contains("\"rimEdges\":\"void\"");
-        await Assert.That(TerrainThemeJson.Deserialize(json).RimEdges).IsEqualTo(RimEdges.Void);
-    }
-
-    [Test]
-    public async Task A_theme_written_before_the_void_mode_keeps_the_rim_its_closed_flag_asked_for()
-    {
-        // `closed` was the two-value predecessor of `rimEdges`. A map that stored one must repaint the same way
-        // it always did, so the old flag is still read when the theme names no mode of its own.
-        var boundary = TerrainThemeJson.Serialize(TerrainTheme.Default)
-            .Replace("\"rimEdges\":\"drop\"", "\"closed\":true");
-        await Assert.That(TerrainThemeJson.Deserialize(boundary).RimEdges).IsEqualTo(RimEdges.Boundary);
-
-        var drop = TerrainThemeJson.Serialize(TerrainTheme.Default)
-            .Replace("\"rimEdges\":\"drop\"", "\"closed\":false");
-        await Assert.That(TerrainThemeJson.Deserialize(drop).RimEdges).IsEqualTo(RimEdges.Drop);
-
-        // A current theme is read by its own word, whatever a stale `closed` beside it says.
-        var voidTheme = TerrainThemeJson.Serialize(TerrainTheme.Default with { RimEdges = RimEdges.Void });
-        var both = "{\"closed\":true," + voidTheme[1..];
-        await Assert.That(TerrainThemeJson.Deserialize(both).RimEdges).IsEqualTo(RimEdges.Void);
+            var back = TerrainThemeJson.DeserializeMaterial(TerrainThemeJson.Serialize(pattern));
+            await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(TerrainThemeJson.Serialize(pattern));
+            await Assert.That(back.Resolve(at)).IsEqualTo(pattern.Resolve(at));
+        }
     }
 
     [Test]
@@ -110,14 +80,14 @@ public sealed class TerrainThemeJsonTests
     {
         // One block and a square size on the wire — no second material, because the two squares are the same
         // log turned two ways.
-        var theme = TerrainTheme.Default with { Wall = new LogCheckerMaterial(2, Blocks.Log2, 0) };
-        var json = TerrainThemeJson.Serialize(theme);
+        var logs = new LogCheckerMaterial(2, Blocks.Log2, 0);
+        var json = TerrainThemeJson.Serialize(logs);
 
         await Assert.That(json).Contains("\"kind\":\"logChecker\"");
-        await Assert.That(TerrainThemeJson.Deserialize(json).Wall).IsEqualTo(theme.Wall);
+        await Assert.That(TerrainThemeJson.DeserializeMaterial(json)).IsEqualTo((TerrainMaterial)logs);
         // The composer names it the same word the wire does. Contracts is not reachable from here (Minecraft
         // sits below it), so the string is spelled out — which is the thing that has to match anyway.
-        await Assert.That(TerrainThemeParts.KindOf(theme.Wall)).IsEqualTo("logChecker");
+        await Assert.That(Materials.KindOf(logs)).IsEqualTo("logChecker");
     }
 
     [Test]
@@ -130,29 +100,6 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(first).IsNotEqualTo(last);
         await Assert.That(TerrainThemeJson.DeserializeMaterial(last))
             .IsEqualTo(TerrainThemeJson.DeserializeMaterial(first));
-    }
-
-    [Test]
-    public async Task A_bucket_stated_with_no_material_is_the_document_s_fault()
-    {
-        // `rim` and `surface` take a band — {"material": …, "depth": N} — so a bare material at either leaves
-        // the band's own material null. Unnamed here it reaches the painter a whole raster later as a null
-        // dereference, which reads as the studio's fault rather than the document's.
-        await Assert.That(() => TerrainThemeJson.Deserialize("""{"surface":{"kind":"solid","id":2,"data":0}}"""))
-            .Throws<JsonException>();
-        // An absent bucket keeps its default and is not a fault: every bucket has one.
-        await Assert.That(TerrainThemeJson.Deserialize("{}")).IsEqualTo(TerrainTheme.Default);
-    }
-
-    [Test]
-    public async Task A_bucket_that_is_off_needs_no_material()
-    {
-        var bare = TerrainThemeJson.Deserialize("""{"rim":{"enabled":false},"surface":{"enabled":false},"wall":null,"wallEnabled":false}""");
-
-        await Assert.That(bare.Rim).IsEqualTo(TerrainTheme.Default.Rim with { Enabled = false });
-        await Assert.That(bare.Surface).IsEqualTo(TerrainTheme.Default.Surface with { Enabled = false });
-        await Assert.That(bare.Wall).IsEqualTo(TerrainTheme.Default.Wall);
-        await Assert.That(() => TerrainThemeJson.Deserialize("""{"wall":null}""")).Throws<JsonException>();
     }
 
     /// <summary>A height stack that follows the ground carries <c>follow</c> and <c>reach</c> on the wire

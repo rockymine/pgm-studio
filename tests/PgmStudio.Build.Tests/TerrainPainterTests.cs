@@ -7,6 +7,7 @@ using PgmStudio.Geom;
 using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
@@ -16,12 +17,12 @@ namespace PgmStudio.Build.Tests;
 public sealed class TerrainPainterTests
 {
     /// <summary>The bands of one column, bottom to top, each with the id of the rule that lays it.</summary>
-    private static List<(int From, int To, string Rule)> Bands(BuiltTerrain terrain, Column cell, TerrainTheme theme, int? slope = null, int floor = 0)
+    private static List<(int From, int To, string Rule)> Bands(BuiltTerrain terrain, Column cell, SampleTheme theme, int? slope = null, int floor = 0)
     {
         var profile = new TerrainProfile(terrain.World, terrain.SurfaceTop);
         if (!profile.TryGetColumn(cell, out var column)) throw new ArgumentException($"{cell} holds no ground");
         var bands = new List<(int From, int To, string Rule)>();
-        var decided = new ColumnDecision(column with { Slope = slope ?? column.Slope, Base = floor }, cell, new CellPaint(ThemePaint.Of(theme)), null);
+        var decided = new ColumnDecision(column with { Slope = slope ?? column.Slope, Base = floor }, cell, new CellPaint(theme.Paint), null);
         foreach (var block in new ThemeColumns(new MaskSurroundings(terrain.World, (x, z) => (x, z))).Of(cell, decided).Reverse())
             if (bands.Count > 0 && bands[^1].Rule == block.Rule) bands[^1] = bands[^1] with { To = block.Y + 1 };
             else bands.Add((block.Y, block.Y + 1, block.Rule));
@@ -41,16 +42,16 @@ public sealed class TerrainPainterTests
         return TerrainBuilder.Build(columns);
     }
 
-    private static List<(int From, int To, string Rule)> VoidEdge(int top, TerrainTheme theme) => Bands(Level(top), (0, 2), theme);
-    private static List<(int From, int To, string Rule)> Interior(int top, TerrainTheme theme, int? slope = null, int floor = 0) => Bands(Level(top), (2, 2), theme, slope, floor);
-    private static List<(int From, int To, string Rule)> TerrainStep(int top, int beyond, TerrainTheme theme) => Bands(Stepped(top, beyond), (4, 5), theme);
+    private static List<(int From, int To, string Rule)> VoidEdge(int top, SampleTheme theme) => Bands(Level(top), (0, 2), theme);
+    private static List<(int From, int To, string Rule)> Interior(int top, SampleTheme theme, int? slope = null, int floor = 0) => Bands(Level(top), (2, 2), theme, slope, floor);
+    private static List<(int From, int To, string Rule)> TerrainStep(int top, int beyond, SampleTheme theme) => Bands(Stepped(top, beyond), (4, 5), theme);
 
     // A theme with a distinct, deterministic material in every bucket — what the whole-world paint tests below
     // check the routing against, since the built-in default does not tell buckets apart by colour.
-    private static readonly TerrainTheme Themed = TerrainTheme.Default with
+    private static readonly SampleTheme Themed = SampleTheme.Stone with
     {
-        Rim = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock)),
-        Surface = new BucketSetting(new BandedMaterial(new BandStack(
+        Rim = new Cap(new SolidMaterial(Blocks.QuartzBlock)),
+        Surface = new Cap(new BandedMaterial(new BandStack(
             [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
         Wall = new SolidMaterial(Blocks.StainedClay, 8),
     };
@@ -60,7 +61,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Void_edge_splits_one_bedrock_seven_wall_one_rim()
     {
-        var bands = VoidEdge(9, TerrainTheme.Default);
+        var bands = VoidEdge(9, SampleTheme.Stone);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -73,7 +74,7 @@ public sealed class TerrainPainterTests
     public async Task Interior_is_bedrock_then_fill_then_a_three_deep_surface_stack()
     {
         // the surface claims its configured depth (3), fill takes the middle.
-        var bands = Interior(9, TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Depth = 3 } });
+        var bands = Interior(9, SampleTheme.Stone with { Surface = SampleTheme.Stone.Surface! with { Depth = 3 } });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -85,7 +86,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Rim_depth_takes_more_top_blocks_and_the_wall_takes_the_rest()
     {
-        var bands = VoidEdge(9, TerrainTheme.Default with { Rim = TerrainTheme.Default.Rim with { Depth = 3 } });
+        var bands = VoidEdge(9, SampleTheme.Stone with { Rim = SampleTheme.Stone.Rim! with { Depth = 3 } });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -98,7 +99,7 @@ public sealed class TerrainPainterTests
     public async Task A_one_block_terrain_step_is_pure_rim_no_wall()
     {
         // surface 9 dropping to a neighbour at 8: after the 1-block rim there is no exposed riser.
-        var bands = TerrainStep(9, 8, TerrainTheme.Default);
+        var bands = TerrainStep(9, 8, SampleTheme.Stone);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -111,7 +112,7 @@ public sealed class TerrainPainterTests
     public async Task A_four_block_terrain_step_walls_its_three_exposed_courses()
     {
         // surface 9 dropping to a neighbour at 5: rim at 8, wall 5..7, fill below.
-        var bands = TerrainStep(9, 5, TerrainTheme.Default);
+        var bands = TerrainStep(9, 5, SampleTheme.Stone);
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -124,7 +125,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Wall_on_terrain_faces_off_leaves_the_internal_riser_as_fill()
     {
-        var bands = TerrainStep(9, 5, TerrainTheme.Default with { WallOnTerrainFaces = false });
+        var bands = TerrainStep(9, 5, SampleTheme.Stone with { WallAtVoid = true });
         // no void drop, so with terrain faces off there is no wall — rim on top, everything below is fill.
         await Assert.That(bands).IsEquivalentTo(new[]
         {
@@ -137,7 +138,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Bedrock_thickness_eats_into_the_paintable_stone()
     {
-        var bands = VoidEdge(9, TerrainTheme.Default with { Bedrock = BedrockSpec.Absolute(3) });
+        var bands = VoidEdge(9, SampleTheme.Stone with { More = [SampleTheme.BedrockAt("""{"kind": "height", "to": 2}""")] });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 3, "bedrock"),
@@ -150,7 +151,7 @@ public sealed class TerrainPainterTests
     public async Task Terrain_relative_bedrock_keeps_a_constant_painted_depth()
     {
         // a fixed 4-deep painted shell: a tall column carries thick bedrock beneath it.
-        var bands = VoidEdge(12, TerrainTheme.Default with { Bedrock = BedrockSpec.TerrainRelative(4) });
+        var bands = VoidEdge(12, SampleTheme.Stone with { More = [SampleTheme.BedrockAt("""{"kind": "depth", "from": 5}""")] });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 8, "bedrock"),
@@ -162,7 +163,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Bedrock_as_tall_as_the_column_stops_rim_and_wall()
     {
-        var bands = VoidEdge(4, TerrainTheme.Default with { Bedrock = BedrockSpec.Absolute(4) });
+        var bands = VoidEdge(4, SampleTheme.Stone with { More = [SampleTheme.BedrockAt("""{"kind": "height", "to": 3}""")] });
         await Assert.That(bands).IsEquivalentTo(new[] { (0, 4, "bedrock") });
     }
 
@@ -172,7 +173,7 @@ public sealed class TerrainPainterTests
         var terrain = Level(9);
         for (var y = 0; y <= 12; y++) terrain.World.SetBlock(2, y, 2, Blocks.Bedrock);
 
-        var bands = Bands(terrain, (2, 1), TerrainTheme.Default);
+        var bands = Bands(terrain, (2, 1), SampleTheme.Stone);
 
         await Assert.That(bands[^1].Rule).IsEqualTo("surface");
         await Assert.That(bands.Any(band => band.Rule == "wall")).IsFalse();
@@ -186,7 +187,7 @@ public sealed class TerrainPainterTests
         for (var z = 0; z < 6; z++)
             if (x < 3 || z < 3) columns.Add(Seg(x, z, 1, 9));
 
-        await Assert.That(Bands(TerrainBuilder.Build(columns), (2, 2), TerrainTheme.Default)).IsEquivalentTo(new[]
+        await Assert.That(Bands(TerrainBuilder.Build(columns), (2, 2), SampleTheme.Stone)).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
             (1, 8, "fill"),
@@ -199,7 +200,7 @@ public sealed class TerrainPainterTests
     {
         // The case the mode exists for: shapes stacked into a staircase are open-edged at every tread, so the
         // default rim draws a lip on each one. Void-only asks the narrower question and finds only the outside.
-        var theme = TerrainTheme.Default with { RimEdges = RimEdges.Void };
+        var theme = SampleTheme.Stone with { RimAtVoid = true };
         var tread = TerrainStep(9, 5, theme);
         var outside = VoidEdge(9, theme);
 
@@ -210,13 +211,10 @@ public sealed class TerrainPainterTests
     }
 
     [Test]
-    public async Task Every_rim_mode_caps_the_void()
+    public async Task Both_rims_cap_the_void()
     {
-        foreach (var mode in new[] { RimEdges.Void, RimEdges.Drop, RimEdges.Boundary })
-        {
-            var bands = VoidEdge(9, TerrainTheme.Default with { RimEdges = mode });
-            await Assert.That(bands[^1].Rule).IsEqualTo("rim");
-        }
+        foreach (var atVoid in new[] { false, true })
+            await Assert.That(VoidEdge(9, SampleTheme.Stone with { RimAtVoid = atVoid })[^1].Rule).IsEqualTo("rim");
     }
 
     /// <summary>
@@ -259,10 +257,10 @@ public sealed class TerrainPainterTests
     public async Task Rim_off_lets_the_surface_stack_read_right_up_to_the_edge_lip()
     {
         // an edge with the rim disabled falls to the surface stack (depth 3), the wall still rises below it.
-        var bands = VoidEdge(9, TerrainTheme.Default with
+        var bands = VoidEdge(9, SampleTheme.Stone with
         {
-            Rim = TerrainTheme.Default.Rim with { Enabled = false },
-            Surface = TerrainTheme.Default.Surface with { Depth = 3 },
+            Rim = null,
+            Surface = SampleTheme.Stone.Surface! with { Depth = 3 },
         });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
@@ -276,10 +274,10 @@ public sealed class TerrainPainterTests
     public async Task Rim_and_surface_both_off_leaves_the_edge_top_as_wall_over_fill()
     {
         // rim and surface off: the top course chain bottoms out at fill, so the wall claims the whole riser.
-        var theme = TerrainTheme.Default with
+        var theme = SampleTheme.Stone with
         {
-            Rim = TerrainTheme.Default.Rim with { Enabled = false },
-            Surface = TerrainTheme.Default.Surface with { Enabled = false },
+            Rim = null,
+            Surface = null,
         };
         var bands = VoidEdge(9, theme);
         await Assert.That(bands).IsEquivalentTo(new[]
@@ -292,7 +290,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Wall_off_turns_the_riser_to_fill_under_the_rim()
     {
-        var bands = VoidEdge(9, TerrainTheme.Default with { WallEnabled = false });
+        var bands = VoidEdge(9, SampleTheme.Stone with { Wall = null });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -304,7 +302,7 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task Surface_off_leaves_an_interior_all_fill_above_bedrock()
     {
-        var bands = Interior(9, TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Enabled = false } });
+        var bands = Interior(9, SampleTheme.Stone with { Surface = null });
         await Assert.That(bands).IsEquivalentTo(new[]
         {
             (0, 1, "bedrock"),
@@ -323,7 +321,7 @@ public sealed class TerrainPainterTests
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(Themed));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed.Paint);
 
         var w = terrain.World;
         // interior column (2,2): grass over two dirt (the themed surface stack), stone fill, bedrock floor.
@@ -349,7 +347,7 @@ public sealed class TerrainPainterTests
         var record = terrain.Record;
         TerrainPainter.Paint(terrain.World, record,
             new Dictionary<string, IReadOnlyDictionary<Column, int>> { ["ground"] = terrain.SurfaceTop },
-            (_, _, _) => new CellPaint(ThemePaint.Of(Themed), Name: "plateau"));
+            (_, _, _) => new CellPaint(Themed.Paint, Name: "plateau"));
 
         var paint = record.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Paint, "plateau", 0));
         await Assert.That(paint.Coloured.Select(part => (part.Name, part.Block)).Distinct().Count()).IsEqualTo(paint.Coloured.Count);
@@ -373,9 +371,9 @@ public sealed class TerrainPainterTests
     public async Task Team_tint_takes_the_team_damage_and_falls_back_to_neutral()
     {
         var tint = new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.StainedClay, 8));
-        await Assert.That(tint.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, TeamData: 14)))
+        await Assert.That(tint.Resolve(new MaterialContext(0, 0, 0, false, 0, TeamData: 14)))
             .IsEqualTo((Blocks.StainedClay, 14));
-        await Assert.That(tint.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Wall, 0, TeamData: -1)))
+        await Assert.That(tint.Resolve(new MaterialContext(0, 0, 0, false, 0, TeamData: -1)))
             .IsEqualTo((Blocks.StainedClay, 8));
     }
 
@@ -384,8 +382,8 @@ public sealed class TerrainPainterTests
     {
         // a team-tinted layer inside a stack still reads the cell's team from the shared context.
         var banded = new BandedMaterial(new BandStack([new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new TeamTintedMaterial(Blocks.Wool, new SolidMaterial(Blocks.Dirt)), 2)]));
-        await Assert.That(banded.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, TeamData: 3))).IsEqualTo((Blocks.Grass, 0));
-        await Assert.That(banded.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 1, TeamData: 3))).IsEqualTo((Blocks.Wool, 3));
+        await Assert.That(banded.Resolve(new MaterialContext(0, 0, 0, true, 0, TeamData: 3))).IsEqualTo((Blocks.Grass, 0));
+        await Assert.That(banded.Resolve(new MaterialContext(0, 0, 0, true, 1, TeamData: 3))).IsEqualTo((Blocks.Wool, 3));
     }
 
     [Test]
@@ -397,11 +395,11 @@ public sealed class TerrainPainterTests
             columns.Add(Seg(x, z, 1, 9));
 
         var red = Build(columns);
-        TerrainPainter.Paint(red.World, red.Record, red.SurfaceTop, ThemePaint.Of(SeedFolder.Meadow), teamDamageAt: (_, _) => 14);
+        TerrainPainter.Paint(red.World, red.Record, red.SurfaceTop, Meadow, teamDamageAt: (_, _) => 14);
         await Assert.That(red.World.GetBlock(0, 5, 2)).IsEqualTo((Blocks.StainedClay, 14));   // wall = red clay
 
         var neutral = Build(columns);
-        TerrainPainter.Paint(neutral.World, neutral.Record, neutral.SurfaceTop, ThemePaint.Of(SeedFolder.Meadow));            // no team map
+        TerrainPainter.Paint(neutral.World, neutral.Record, neutral.SurfaceTop, Meadow);            // no team map
         await Assert.That(neutral.World.GetBlock(0, 5, 2)).IsEqualTo((Blocks.StainedClay, 8));  // wall = neutral grey
     }
 
@@ -409,13 +407,13 @@ public sealed class TerrainPainterTests
     public async Task Team_tint_applies_to_any_bucket_not_just_the_wall()
     {
         // a theme whose rim is team-tinted wool proves the tint is a general material, not wall-only.
-        var theme = TerrainTheme.Default with { Rim = TerrainTheme.Default.Rim with { Material = new TeamTintedMaterial(Blocks.Wool, new SolidMaterial(Blocks.QuartzBlock)) } };
+        var theme = SampleTheme.Stone with { Rim = SampleTheme.Stone.Rim! with { Material = new TeamTintedMaterial(Blocks.Wool, new SolidMaterial(Blocks.QuartzBlock)) } };
         var columns = new List<ColumnSegment>();
         for (var x = 0; x < 5; x++)
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var built = Build(columns);
-        TerrainPainter.Paint(built.World, built.Record, built.SurfaceTop, ThemePaint.Of(theme), teamDamageAt: (_, _) => 5);
+        TerrainPainter.Paint(built.World, built.Record, built.SurfaceTop, theme.Paint, teamDamageAt: (_, _) => 5);
         await Assert.That(built.World.GetBlock(0, 8, 2)).IsEqualTo((Blocks.Wool, 5));   // rim = team wool
     }
 
@@ -423,13 +421,15 @@ public sealed class TerrainPainterTests
     public async Task The_soil_under_a_rim_goes_on_where_the_rim_ends()
     {
         var terrain = Stepped(9, 8);
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(Themed));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed.Paint);
 
         await Assert.That(terrain.World.GetBlock(4, 8, 5).Id).IsEqualTo(Blocks.QuartzBlock);
         await Assert.That(terrain.World.GetBlock(4, 7, 5).Id).IsEqualTo(Blocks.Dirt);
         await Assert.That(terrain.World.GetBlock(4, 6, 5).Id).IsEqualTo(Blocks.Dirt);
         await Assert.That(terrain.World.GetBlock(4, 5, 5).Id).IsEqualTo(Blocks.Stone);
     }
+
+    private static readonly ThemePaint Meadow = PaintRuleReader.PaintOf(SeedFolder.Meadow, ThemePaint.Plain);
 
     private static BuiltTerrain Build(List<ColumnSegment> columns) => TerrainBuilder.Build(columns);
 
@@ -445,7 +445,7 @@ public sealed class TerrainPainterTests
         // a "structure": bedrock all the way up the (2,2) column, taller than the terrain.
         for (var y = 0; y <= 12; y++) terrain.World.SetBlock(2, y, 2, Blocks.Bedrock);
 
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(Themed));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed.Paint);
 
         var w = terrain.World;
         // the structure column is untouched — still bedrock at its surface, not grass/rim.
@@ -473,7 +473,7 @@ public sealed class TerrainPainterTests
         terrain.World.SetBlock(2, 8, 2, Blocks.Bedrock);
         terrain.World.SetBlock(0, 8, 2, Blocks.Bedrock);
 
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(Themed));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Themed.Paint);
 
         var w = terrain.World;
         // the plate stays exactly as it was stamped, on both.
@@ -508,12 +508,12 @@ public sealed class TerrainPainterTests
 
         var profile = new TerrainProfile(terrain.World, terrain.SurfaceTop);
         var themes = new ThemeColumns(new MaskSurroundings(terrain.World, (x, z) => (x, z)), profile.Ground, TeamAt);
-        var paint = new CellPaint(ThemePaint.Of(SeedFolder.Meadow));
+        var paint = new CellPaint(Meadow);
         var tops = profile.Columns().ToDictionary(
             c => c.Cell,
             c => themes.Of(c.Cell, new ColumnDecision(c.Profile, c.Cell, paint, null)).First());
 
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(SeedFolder.Meadow), TeamAt);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, Meadow, TeamAt);
 
         await Assert.That(tops.Count).IsGreaterThan(100);   // the whole board, not a corner of it
         foreach (var (cell, top) in tops)
@@ -551,7 +551,7 @@ public sealed class TerrainPainterTests
     [Arguments(30, 3)]
     public async Task An_inward_stack_reads_the_ring_and_hands_over_past_its_last_band(int inset, int expected)
     {
-        var ctx = new BucketContext(0, 9, 0, TerrainBucket.Surface, DepthFromTop: 0, Inset: inset);
+        var ctx = new MaterialContext(0, 9, 0, true, DepthFromTop: 0, Inset: inset);
         await Assert.That((inset, RingStack().Resolve(ctx).Id)).IsEqualTo((inset, expected));
     }
 
@@ -561,8 +561,8 @@ public sealed class TerrainPainterTests
         // The axis is the point: two cells of one column, three courses apart, are in the same ring and answer
         // the same block. A depth stack would have moved between bands over that distance.
         var ring = RingStack();
-        var top = ring.Resolve(new BucketContext(0, 9, 0, TerrainBucket.Surface, DepthFromTop: 0, Inset: 1));
-        var lower = ring.Resolve(new BucketContext(0, 6, 0, TerrainBucket.Surface, DepthFromTop: 3, Inset: 1));
+        var top = ring.Resolve(new MaterialContext(0, 9, 0, true, DepthFromTop: 0, Inset: 1));
+        var lower = ring.Resolve(new MaterialContext(0, 6, 0, true, DepthFromTop: 3, Inset: 1));
         await Assert.That(lower).IsEqualTo(top);
     }
 
@@ -573,9 +573,9 @@ public sealed class TerrainPainterTests
         // the stack is never asked, and a stack without a Beyond falls to stone the way every unclaimed
         // block already does.
         await Assert.That(RingStack().Resolve(
-            new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: -1)).Id).IsEqualTo(3);
+            new MaterialContext(0, 9, 0, true, 0, Inset: -1)).Id).IsEqualTo(3);
         await Assert.That(new BandedMaterial(new BandStack([new Band(new SolidMaterial(4, 0), 1)]), BandAxis.Inward)
-            .Resolve(new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: -1)).Id).IsEqualTo(Blocks.Stone);
+            .Resolve(new MaterialContext(0, 9, 0, true, 0, Inset: -1)).Id).IsEqualTo(Blocks.Stone);
     }
 
     [Test]
@@ -586,7 +586,7 @@ public sealed class TerrainPainterTests
             [new Band(new SolidMaterial(2, 0), 1), new Band(new SolidMaterial(3, 0), 2)]));
         foreach (var (fromTop, expected) in new[] { (0, 2), (1, 3), (2, 3), (9, 3) })
             await Assert.That((fromTop, depth.Resolve(
-                new BucketContext(0, 9, 0, TerrainBucket.Surface, fromTop, Inset: 0)).Id)).IsEqualTo((fromTop, expected));
+                new MaterialContext(0, 9, 0, true, fromTop, Inset: 0)).Id)).IsEqualTo((fromTop, expected));
     }
 
     [Test]
@@ -598,33 +598,29 @@ public sealed class TerrainPainterTests
         var surface = new BandedMaterial(new BandStack(
             [new Band(RingStack(), 1), new Band(new SolidMaterial(3, 0), 2)]));
 
-        await Assert.That(surface.Resolve(new BucketContext(0, 9, 0, TerrainBucket.Surface, 0, Inset: 0)).Id).IsEqualTo(4);
-        await Assert.That(surface.Resolve(new BucketContext(0, 8, 0, TerrainBucket.Surface, 1, Inset: 0)).Id).IsEqualTo(3);
-        await Assert.That(surface.Resolve(new BucketContext(0, 7, 0, TerrainBucket.Surface, 2, Inset: 0)).Id).IsEqualTo(3);
+        await Assert.That(surface.Resolve(new MaterialContext(0, 9, 0, true, 0, Inset: 0)).Id).IsEqualTo(4);
+        await Assert.That(surface.Resolve(new MaterialContext(0, 8, 0, true, 1, Inset: 0)).Id).IsEqualTo(3);
+        await Assert.That(surface.Resolve(new MaterialContext(0, 7, 0, true, 2, Inset: 0)).Id).IsEqualTo(3);
     }
 
     [Test]
     public async Task An_inward_stack_round_trips_through_the_theme_json()
     {
         // The axis and the beyond are what the schema gained, so both have to survive being stored.
-        var theme = TerrainTheme.Default with { Surface = new BucketSetting(RingStack(), 1, Enabled: true) };
-        var json = TerrainThemeJson.Serialize(theme);
+        var json = TerrainThemeJson.Serialize(RingStack());
 
         await Assert.That(json).Contains("\"axis\":\"inward\"");
         await Assert.That(json).Contains("\"ending\":\"handOver\"");
-        await Assert.That(TerrainThemeJson.Deserialize(json)).IsEqualTo(theme);
+        await Assert.That(TerrainThemeJson.DeserializeMaterial(json)).IsEqualTo((TerrainMaterial)RingStack());
     }
 
     [Test]
-    public async Task A_stored_theme_written_before_the_axis_existed_still_reads_as_depth()
+    public async Task A_stack_that_states_no_axis_reads_by_depth()
     {
-        // Purely additive: a banded material with no axis is the depth reading it always was, so nothing
-        // already stored has to be rewritten.
         const string json = """
-            {"surface":{"material":{"kind":"banded","stack":{"bands":[{"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}},"depth":1,"enabled":true}}
+            {"kind":"banded","stack":{"bands":[{"material":{"kind":"solid","id":2,"data":0},"thickness":1}]}}
             """;
-        var theme = TerrainThemeJson.Deserialize(json);
-        var banded = (BandedMaterial)theme.Surface.Material;
+        var banded = (BandedMaterial)TerrainThemeJson.DeserializeMaterial(json);
 
         await Assert.That(banded.Axis).IsEqualTo(BandAxis.Depth);
         await Assert.That(banded.Beyond).IsNull();
@@ -647,22 +643,22 @@ public sealed class TerrainPainterTests
             if (z == 3) columns.Add(new ColumnSegment(x, z, 5, 9, "wall"));
         }
         var terrain = TerrainBuilder.Build(columns);
-        var ground = TerrainTheme.Default with
+        var ground = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass)),
+            Rim = new Cap(new SolidMaterial(Blocks.QuartzBlock)),
+            Surface = new Cap(new SolidMaterial(Blocks.Grass)),
             Wall = new SolidMaterial(Blocks.HardenedClay),
             Fill = new SolidMaterial(Blocks.Dirt),
         };
-        var rock = TerrainTheme.Default with
+        var rock = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.Cobblestone)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Cobblestone)),
+            Rim = new Cap(new SolidMaterial(Blocks.Cobblestone)),
+            Surface = new Cap(new SolidMaterial(Blocks.Cobblestone)),
             Wall = new SolidMaterial(Blocks.Cobblestone),
             Fill = new SolidMaterial(Blocks.Cobblestone),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(ThemePaint.Of(layer == "ground" ? ground : rock)), floorByLayer: terrain.FloorByLayer);
+                             (layer, _, _) => new CellPaint(layer == "ground" ? ground.Paint : rock.Paint), floorByLayer: terrain.FloorByLayer);
 
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(Blocks.Dirt);
         await Assert.That(terrain.World.GetBlock(0, 4, 3).Id).IsEqualTo(Blocks.HardenedClay);
@@ -687,13 +683,13 @@ public sealed class TerrainPainterTests
             columns.Add(new ColumnSegment(x, z, 1, 5, "ground"));
         columns.Add(new ColumnSegment(3, 3, 5, 6, "thing"));
         var terrain = TerrainBuilder.Build(columns);
-        var meadow = TerrainTheme.Default with
+        var meadow = SampleTheme.Stone with
         {
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass)),
+            Surface = new Cap(new SolidMaterial(Blocks.Grass)),
             Fill = new SolidMaterial(Blocks.Dirt),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(ThemePaint.Of(layer == "ground" ? meadow : TerrainTheme.OfMaterial(new SolidMaterial(made), meadow))),
+                             (layer, _, _) => new CellPaint(layer == "ground" ? meadow.Paint : ThemePaint.Of(new SolidMaterial(made))),
                              floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
 
         await Assert.That(terrain.World.GetBlock(3, 5, 3).Id).IsEqualTo(made);
@@ -715,13 +711,13 @@ public sealed class TerrainPainterTests
             columns.Add(new ColumnSegment(x, z, 1, 5, "ground"));
         columns.Add(new ColumnSegment(3, 3, 4, 5, "bed"));
         var terrain = TerrainBuilder.Build(columns);
-        var desert = TerrainTheme.Default with
+        var desert = SampleTheme.Stone with
         {
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Sandstone)),
+            Surface = new Cap(new SolidMaterial(Blocks.Sandstone)),
             Fill = new SolidMaterial(Blocks.Sandstone),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(ThemePaint.Of(layer == "ground" ? desert : TerrainTheme.OfMaterial(new SolidMaterial(Blocks.Sand), desert))),
+                             (layer, _, _) => new CellPaint(layer == "ground" ? desert.Paint : ThemePaint.Of(new SolidMaterial(Blocks.Sand))),
                              floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "bed" });
 
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(Blocks.Sand);
@@ -745,15 +741,15 @@ public sealed class TerrainPainterTests
             if (z == 3) columns.Add(new ColumnSegment(x, z, 6, 9, "wall"));
         }
         var terrain = TerrainBuilder.Build(columns);
-        var meadow = TerrainTheme.Default with
+        var meadow = SampleTheme.Stone with
         {
-            Surface = new BucketSetting(new BandedMaterial(new BandStack(
+            Surface = new Cap(new BandedMaterial(new BandStack(
                 [new Band(new SolidMaterial(Blocks.Grass), 1), new Band(new SolidMaterial(Blocks.Dirt), 2)])), Depth: 3),
             Wall = new SolidMaterial(Blocks.Stone),
             Fill = new SolidMaterial(Blocks.Stone),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(layer == "ground" ? ThemePaint.Of(meadow) : ThemePaint.Plain), floorByLayer: terrain.FloorByLayer);
+                             (layer, _, _) => new CellPaint(layer == "ground" ? meadow.Paint : ThemePaint.Plain), floorByLayer: terrain.FloorByLayer);
 
         foreach (var y in (int[])[3, 4, 5])
             await Assert.That(terrain.World.GetBlock(3, y, 3).Id).IsEqualTo(Blocks.Stone);
@@ -783,22 +779,22 @@ public sealed class TerrainPainterTests
         }
         var terrain = TerrainBuilder.Build(columns);
 
-        var diorite = TerrainTheme.Default with
+        var diorite = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.Stone, 4)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Stone, 4)),
+            Rim = new Cap(new SolidMaterial(Blocks.Stone, 4)),
+            Surface = new Cap(new SolidMaterial(Blocks.Stone, 4)),
             Wall = new SolidMaterial(Blocks.Stone, 3),
             Fill = new SolidMaterial(Blocks.Stone, 3),
         };
-        var wool = TerrainTheme.Default with
+        var wool = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
+            Rim = new Cap(new SolidMaterial(Blocks.Wool, 14)),
+            Surface = new Cap(new SolidMaterial(Blocks.Wool, 14)),
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(ThemePaint.Of(layer == "plinth" ? diorite : wool)));
+                             (layer, _, _) => new CellPaint(layer == "plinth" ? diorite.Paint : wool.Paint));
 
         // The plinth keeps its own courses; the block rests on its top one, so that course is fill.
         await Assert.That(terrain.World.GetBlock(2, 3, 2)).IsEqualTo((Blocks.Stone, 3));
@@ -829,22 +825,22 @@ public sealed class TerrainPainterTests
         }
         var terrain = TerrainBuilder.Build(columns);
 
-        var below = TerrainTheme.Default with
+        var below = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 4)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 4)),
+            Rim = new Cap(new SolidMaterial(Blocks.Wool, 4)),
+            Surface = new Cap(new SolidMaterial(Blocks.Wool, 4)),
             Wall = new SolidMaterial(Blocks.Wool, 4),
             Fill = new SolidMaterial(Blocks.Wool, 4),
         };
-        var above = TerrainTheme.Default with
+        var above = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Wool, 14)),
+            Rim = new Cap(new SolidMaterial(Blocks.Wool, 14)),
+            Surface = new Cap(new SolidMaterial(Blocks.Wool, 14)),
             Wall = new SolidMaterial(Blocks.Wool, 14),
             Fill = new SolidMaterial(Blocks.Wool, 14),
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
-                             (layer, _, _) => new CellPaint(ThemePaint.Of(layer == "undercroft" ? below : above)));
+                             (layer, _, _) => new CellPaint(layer == "undercroft" ? below.Paint : above.Paint));
 
         // The undercroft's own courses are its own — not the deck's paint run down through them.
         await Assert.That(terrain.World.GetBlock(2, 3, 2)).IsEqualTo((Blocks.Wool, 4));
@@ -862,10 +858,10 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task A_column_with_its_own_base_carries_no_bedrock_and_no_fill_below_it()
     {
-        var ground = Interior(9, TerrainTheme.Default);
+        var ground = Interior(9, SampleTheme.Stone);
         await Assert.That((ground[0].From, ground[0].Rule)).IsEqualTo((0, "bedrock"));
 
-        var prop = Interior(30, TerrainTheme.Default, floor: 24);
+        var prop = Interior(30, SampleTheme.Stone, floor: 24);
         await Assert.That(prop.Any(band => band.Rule == "bedrock")).IsFalse();
         await Assert.That(prop.Min(band => band.From)).IsEqualTo(24);
         await Assert.That(prop.Max(band => band.To)).IsEqualTo(30);
@@ -876,9 +872,10 @@ public sealed class TerrainPainterTests
     [Arguments(true)]
     public async Task Bedrock_is_laid_only_by_ground_that_starts_at_the_bottom(bool relative)
     {
-        var theme = TerrainTheme.Default with { Bedrock = relative ? BedrockSpec.TerrainRelative(2) : BedrockSpec.Absolute(5) };
+        var theme = SampleTheme.Stone with { More = [SampleTheme.BedrockAt(relative ? """{"kind": "depth", "from": 3}""" : """{"kind": "height", "to": 4}""")] };
         await Assert.That(Interior(9, theme).Any(band => band is { From: 0, To: >= 5, Rule: "bedrock" })).IsTrue();
-        await Assert.That(Interior(9, theme, floor: 3).Any(band => band.Rule == "bedrock")).IsFalse();
+        var deck = Build([.. Level(9).SurfaceTop.Keys.Select(cell => Seg(cell.X, cell.Z, 3, 9))]);
+        await Assert.That(Bands(deck, (2, 2), theme, floor: 3).Any(band => band.Rule == "bedrock")).IsFalse();
     }
 
     [Test]
@@ -894,7 +891,7 @@ public sealed class TerrainPainterTests
         new TerrainProfile(terrain.World, terrain.SurfaceTop).TryGetColumn((4, 4), out var column);
 
         var laid = new ThemeColumns(new MaskSurroundings(terrain.World, (x, z) => (x, z)))
-            .Of((4, 4), new ColumnDecision(column with { Base = 20 }, (4, 4), new CellPaint(ThemePaint.Of(theme)), null))
+            .Of((4, 4), new ColumnDecision(column with { Base = 20 }, (4, 4), new CellPaint(theme.Paint), null))
             .Where(block => block.Rule == "wall").ToList();
 
         await Assert.That(laid.Select(block => block.Y)).IsEquivalentTo(new[] { 25, 24, 23, 22, 21, 20 });
@@ -917,15 +914,15 @@ public sealed class TerrainPainterTests
         // Two columns whose depth-from-top differs by four still answer the same band at the same Y.
         foreach (var depth in new[] { 0, 4 })
         {
-            await Assert.That(banded.Resolve(new BucketContext(0, 20, 0, TerrainBucket.Fill, depth)))
+            await Assert.That(banded.Resolve(new MaterialContext(0, 20, 0, false, depth)))
                         .IsEqualTo((Blocks.Wool, 14));
-            await Assert.That(banded.Resolve(new BucketContext(0, 22, 0, TerrainBucket.Fill, depth)))
+            await Assert.That(banded.Resolve(new MaterialContext(0, 22, 0, false, depth)))
                         .IsEqualTo((Blocks.Wool, 4));
         }
         // Under the stack, and past its last band, the fallback answers.
-        await Assert.That(banded.Resolve(new BucketContext(0, 19, 0, TerrainBucket.Fill, 0)))
+        await Assert.That(banded.Resolve(new MaterialContext(0, 19, 0, false, 0)))
                     .IsEqualTo((Blocks.QuartzBlock, 0));
-        await Assert.That(banded.Resolve(new BucketContext(0, 25, 0, TerrainBucket.Fill, 0)))
+        await Assert.That(banded.Resolve(new MaterialContext(0, 25, 0, false, 0)))
                     .IsEqualTo((Blocks.QuartzBlock, 0));
     }
 
@@ -952,7 +949,7 @@ public sealed class TerrainPainterTests
     private static List<(int Id, int Data)> AtDepth(BandedMaterial beds, int depth)
     {
         var (terrain, top) = Ramp();
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(TerrainTheme.OfMaterial(beds, TerrainTheme.Default)));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(beds));
         return [.. Enumerable.Range(4, 32).Select(x => terrain.World.GetBlock(x, top(x) - 1 - depth, 7))];
     }
 
@@ -990,8 +987,8 @@ public sealed class TerrainPainterTests
         var following = Beds(follow: 100, from: 3);
         var level = Beds(follow: 0, from: 3);
         for (var y = 0; y < 20; y++)
-            await Assert.That(following.Resolve(new BucketContext(5, y, 5, TerrainBucket.Fill, 0)))
-                        .IsEqualTo(level.Resolve(new BucketContext(5, y, 5, TerrainBucket.Fill, 0)));
+            await Assert.That(following.Resolve(new MaterialContext(5, y, 5, false, 0)))
+                        .IsEqualTo(level.Resolve(new MaterialContext(5, y, 5, false, 0)));
     }
 
     /// <summary><b>A dip adds to the ground a stack follows.</b> Fully following a ramp that climbs one block a
@@ -1038,18 +1035,23 @@ public sealed class TerrainPainterTests
     [Test]
     public async Task A_surface_that_thins_with_the_slope_lies_three_deep_on_level_ground_and_none_on_a_cliff()
     {
-        var theme = TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Depth = 1, Soil = SoilDepth.Thinning } };
+        var theme = SampleTheme.Stone with
+        {
+            Surface = null,
+            More = [Soil(3, "\"to\": 24"), Soil(2, "\"from\": 25, \"to\": 39"), Soil(1, "\"from\": 40, \"to\": 54.9")],
+        };
+        static string Soil(int depth, string slope) => $$"""{"id": "soil-{{depth}}", "material": {"kind": "solid", "id": 3}, "masks": [{"kind": "depth", "to": {{depth}} }, {"kind": "slope", {{slope}} }]}""";
         int Courses(int slope) => Interior(40, theme, slope)
-            .Where(band => band.Rule == "surface").Sum(band => band.To - band.From);
+            .Where(band => band.Rule.StartsWith("soil")).Sum(band => band.To - band.From);
 
         await Assert.That(Courses(0)).IsEqualTo(3);
         await Assert.That(Courses(24)).IsEqualTo(3);
         await Assert.That(Courses(25)).IsEqualTo(2);
         await Assert.That(Courses(40)).IsEqualTo(1);
-        await Assert.That(Courses(55)).IsEqualTo(0).Because("steeper than every entry, the rock shows");
+        await Assert.That(Courses(55)).IsEqualTo(0).Because("steeper than every rule asks, the rock shows");
         await Assert.That(Interior(40, theme, 70)[^1].Rule).IsEqualTo("fill");
-        await Assert.That(Interior(40, TerrainTheme.Default, 70)[^1].Rule)
-            .IsEqualTo("surface").Because("a surface that states no soil keeps its depth at any slope");
+        await Assert.That(Interior(40, SampleTheme.Stone, 70)[^1].Rule)
+            .IsEqualTo("surface").Because("a surface that asks no slope keeps its depth at any slope");
     }
 
     [Test]
@@ -1071,16 +1073,6 @@ public sealed class TerrainPainterTests
         var ramp = new TerrainProfile(Hillside().World, Hillside().SurfaceTop);
         await Assert.That(ramp.TryGetColumn((13, 7), out var climbing)).IsTrue();
         await Assert.That(climbing.Slope).IsEqualTo(45);
-    }
-
-    [Test]
-    public async Task A_surfaces_soil_survives_the_theme_json_and_the_library_decomposition()
-    {
-        var theme = TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Soil = SoilDepth.Thinning } };
-
-        await Assert.That(TerrainThemeJson.Deserialize(TerrainThemeJson.Serialize(theme))).IsEqualTo(theme);
-        await Assert.That(TerrainThemeParts.Compose(TerrainThemeParts.Decompose(theme))).IsEqualTo(theme);
-        await Assert.That(TerrainThemeJson.Serialize(theme)).Contains("\"below\":25");
     }
 
     [Test]
@@ -1193,9 +1185,9 @@ public sealed class TerrainPainterTests
                            new Band(new SolidMaterial(Blocks.Dirt, 1), 25),
                            new Band(new SolidMaterial(Blocks.Cobblestone), 45)]),
             BandAxis.Slope);
-        var theme = TerrainTheme.Default with { Surface = new BucketSetting(mask), Rim = new BucketSetting(mask) };
+        var theme = SampleTheme.Stone with { Surface = new Cap(mask), Rim = new Cap(mask) };
 
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(theme));
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, theme.Paint);
 
         // Field and shelf: meadow. Ramp: bare rock.
         await Assert.That(terrain.World.GetBlock(3, 9, 7).Id).IsEqualTo(Blocks.Grass);

@@ -8,9 +8,12 @@ public readonly record struct SurfaceChoice(string Rule, TerrainMaterial Materia
 /// <summary>One column as the patch floor reads it, <paramref name="Fold"/> the cell its orbit folds to.</summary>
 public readonly record struct PatchColumn(SurfaceChoice Choice, ThemePaint Theme, Column Fold);
 
-/// <summary>Gives a connected patch below its theme's <see cref="ThemePaint.PatchFloor"/> the surface of the ground round it.</summary>
+/// <summary>Gives a connected patch of fewer than <see cref="Least"/> columns the surface of the ground round it.</summary>
 public static class SurfacePatches
 {
+    /// <summary>The fewest connected columns of one surface a theme keeps.</summary>
+    public const int Least = 12;
+
     /// <summary>The choice each column of a dropped patch takes: the one most of its kept bordering columns hold.</summary>
     public static IReadOnlyDictionary<Column, SurfaceChoice> Settle(
         IReadOnlyDictionary<Column, PatchColumn> columns)
@@ -32,7 +35,7 @@ public static class SurfacePatches
             patches.Add(patch);
         }
 
-        var dropped = patches.Select(patch => patch.Count < Floor(columns[patch[0]].Theme)).ToArray();
+        var dropped = patches.Select(patch => patch.Count < Least).ToArray();
         var settled = new Dictionary<Column, SurfaceChoice>();
         for (var index = 0; index < patches.Count; index++)
         {
@@ -56,8 +59,6 @@ public static class SurfacePatches
         }
         return settled;
     }
-
-    private static int Floor(ThemePaint theme) => Math.Max(0, theme.PatchFloor);
 
     private static bool SamePatch(PatchColumn one, PatchColumn other) =>
         one.Choice.Equals(other.Choice) && one.Theme.Equals(other.Theme);

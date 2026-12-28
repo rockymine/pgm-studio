@@ -7,21 +7,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Paint;
 
-// Pattern materials: a TerrainMaterial that varies the block across
-// a bucket's cells instead of resolving one id. A pattern only changes WHICH block a cell takes, never WHICH
-// cells are in the bucket, so it plugs into the existing material seam and the geometry (profile → bands) is
-// untouched. Every choice is a deterministic hash of a seed plus the cell (and, for wall-runs, the perimeter arc
-// the profile computed) — never RNG, so a map exports the same pattern every time. Palette / stop / run entries
-// are themselves TerrainMaterial, so a pattern nests a solid, a team tint, a layer stack, or another pattern.
-//
-// Every area pattern carries a Rise: the vertical period of its field, in blocks, or 0 for none. A pattern of
-// the plane gives every block in a column the same answer, so it decides the surface and leaves a wall face as
-// vertical stripes — which is what a wall-run already draws deliberately and what a pattern draws by accident.
-// A positive Rise samples the field over the volume instead, so a wall carries the same fabric its surface
-// does. It is off by default because it is the more expensive field (a voronoi searches twenty-seven sites
-// rather than nine) and because on a surface, which is one to three courses deep, there is nothing for it to
-// vary: it earns its cost on the buckets that are tall, and those are the wall and the fill.
-
 /// <summary>One stripe of a <see cref="WallRunMaterial"/>: a material and how many arc cells it runs along the wall.</summary>
 public readonly record struct WallStripe(TerrainMaterial Material, int Length);
 
@@ -42,7 +27,7 @@ public sealed record VoronoiBands(uint Seed, int CellSize, IReadOnlyList<Voronoi
     public override Sampling? Sampled() => new("cellSize", CellSize, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx)
+    public override TerrainMaterial? Pick(in MaterialContext ctx)
     {
         if (Bands is not { Count: > 0 }) return null;
         double depth = Field.At(ctx.Sample.X, ctx.Y, ctx.Sample.Z), edge = 0;
@@ -75,7 +60,7 @@ public sealed record CellPalette(uint Seed, int CellSize, int Jitter, int Warp,
     public override Sampling? Sampled() => new("cellSize", CellSize, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) => Palette is not { Count: > 0 } ? null
+    public override TerrainMaterial? Pick(in MaterialContext ctx) => Palette is not { Count: > 0 } ? null
         : Palette[(int)(Field.Draw(ctx.Sample.X, ctx.Y, ctx.Sample.Z) % (uint)Palette.Count)];
 
     /// <inheritdoc/>
@@ -90,7 +75,7 @@ public sealed record CellPalette(uint Seed, int CellSize, int Jitter, int Warp,
 internal readonly record struct NoiseStops(NoiseField Field, IReadOnlyList<TerrainMaterial> Stops)
 {
     /// <summary>The stop whose span the noise reads in, or null without stops.</summary>
-    public TerrainMaterial? Pick(in BucketContext ctx) => Stops is not { Count: > 0 } ? null
+    public TerrainMaterial? Pick(in MaterialContext ctx) => Stops is not { Count: > 0 } ? null
         : Stops[Math.Clamp((int)(Field.At(ctx.Sample.X, ctx.Y, ctx.Sample.Z) * Stops.Count), 0, Stops.Count - 1)];
 
     /// <summary>Whether two state the same, their stops by value.</summary>
@@ -112,7 +97,7 @@ public sealed record PlainStops(uint Seed, int Scale, int Octaves, IReadOnlyList
     public override Sampling? Sampled() => new("scale", Scale, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
+    public override TerrainMaterial? Pick(in MaterialContext ctx) => Along.Pick(in ctx);
 
     /// <inheritdoc/>
     public bool Equals(PlainStops? other) => Along.Equals(other?.Along);
@@ -133,7 +118,7 @@ public sealed record TurbulenceStops(uint Seed, int Scale, int Octaves, IReadOnl
     public override Sampling? Sampled() => new("scale", Scale, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
+    public override TerrainMaterial? Pick(in MaterialContext ctx) => Along.Pick(in ctx);
 
     /// <inheritdoc/>
     public bool Equals(TurbulenceStops? other) => Along.Equals(other?.Along);
@@ -154,7 +139,7 @@ public sealed record ElectricStops(uint Seed, int Scale, int Octaves, IReadOnlyL
     public override Sampling? Sampled() => new("scale", Scale, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
+    public override TerrainMaterial? Pick(in MaterialContext ctx) => Along.Pick(in ctx);
 
     /// <inheritdoc/>
     public bool Equals(ElectricStops? other) => Along.Equals(other?.Along);
@@ -163,13 +148,7 @@ public sealed record ElectricStops(uint Seed, int Scale, int Octaves, IReadOnlyL
     public override int GetHashCode() => Along.GetHashCode();
 }
 
-/// <summary>
-/// A wall-run pattern: stripes that travel <em>along</em> the wall face and wrap the whole void-facing
-/// perimeter, reading the arc index the profile assigned each outer-wall column (<see cref="BucketContext.PerimeterArc"/>).
-/// The runs repeat in order around the loop, each <see cref="WallStripe.Length"/> arc cells long, so any number
-/// of materials with any lengths cycle continuously around every corner. A cell off the outer perimeter
-/// (<c>PerimeterArc &lt; 0</c> — an internal riser) reads as arc 0, taking the first run.
-/// </summary>
+/// <summary>Stripes along the wall at the void, repeating round the whole edge.</summary>
 public sealed record WallRunMaterial(IReadOnlyList<WallStripe> Runs) : TerrainMaterial
 {
     /// <inheritdoc/>
@@ -179,7 +158,7 @@ public sealed record WallRunMaterial(IReadOnlyList<WallStripe> Runs) : TerrainMa
     public override bool Draws() => true;
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+    public override TerrainMaterial? Pick(in MaterialContext ctx) =>
         WallStripes.Pick(Runs, WallStripes.Arc(in ctx));
 
     public bool Equals(WallRunMaterial? other) => other is not null && Runs.SequenceEqual(other.Runs);
@@ -191,9 +170,8 @@ public sealed record WallRunMaterial(IReadOnlyList<WallStripe> Runs) : TerrainMa
 /// the position they ask about, which is the whole of the difference between them.</summary>
 internal static class WallStripes
 {
-    /// <summary>Where round the wall a cell sits. A cell off the outer perimeter — an internal riser — has no
-    /// arc, and reads as the start of the loop rather than wrapping to the end of it.</summary>
-    public static int Arc(in BucketContext ctx) => ctx.PerimeterArc < 0 ? 0 : ctx.PerimeterArc;
+    /// <summary>The place round the wall, 0 off it.</summary>
+    public static int Arc(in MaterialContext ctx) => ctx.PerimeterArc < 0 ? 0 : ctx.PerimeterArc;
 
     public static TerrainMaterial? Pick(IReadOnlyList<WallStripe> runs, int at)
     {
@@ -225,7 +203,7 @@ public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Sl
     public override bool Draws() => true;
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) =>
+    public override TerrainMaterial? Pick(in MaterialContext ctx) =>
         WallStripes.Pick(Runs, Stripes.Leaning(WallStripes.Arc(in ctx), ctx.Y - ctx.Floor, Slope));
 
     public bool Equals(WallDiagonalMaterial? other) =>
@@ -246,7 +224,7 @@ public sealed record WallFrameMaterial(TerrainMaterial Edge, TerrainMaterial Fil
     public override bool Draws() => true;
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx)
+    public override TerrainMaterial? Pick(in MaterialContext ctx)
     {
         var courses = Math.Max(1, Thickness);
         var framed = ctx.DepthFromTop < courses
@@ -274,68 +252,30 @@ public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMate
     public override IReadOnlyList<MaterialEntry> Entries() => [new("even", Even), new("odd", Odd)];
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) => Parity(in ctx, Size) == 0 ? Even : Odd;
+    public override TerrainMaterial? Pick(in MaterialContext ctx) => Parity(in ctx, Size) == 0 ? Even : Odd;
 
-    /// <summary>Which of the two squares a cell falls on, in the face the board is laid in. Shared with
-    /// <see cref="LogCheckerMaterial"/>, which lays the same board and varies a log's axis over it rather than
-    /// two materials — one board, described once.</summary>
-    internal static int Parity(in BucketContext ctx, int size)
+    /// <summary>Which of the two squares a cell falls on.</summary>
+    internal static int Parity(in MaterialContext ctx, int size)
     {
         var (along, up) = ctx.PerimeterArc >= 0 ? (ctx.PerimeterArc, ctx.Y) : (ctx.Sample.X, ctx.Sample.Z);
         return (int)new CheckerField(size).At(along, 0, up);
     }
 }
 
-/// <summary>
-/// How a log is turned where it is written.
-///
-/// <para>A log's data nibble <em>is</em> its axis, and the two faces that axis picks out are its sawn ends. So
-/// the turn is decided by what a player can see of the block, and there are three answers. A wall states its
-/// own run (<see cref="BucketContext.PerimeterRun"/>) and the log takes it, which buries both ends in the
-/// neighbouring wall blocks and leaves only bark showing. A corner has faces on two axes and no laid log shows
-/// bark to both, so it stands.</para>
-///
-/// <para>Where there is no run at all the <b>bucket</b> answers, because the two halves of a theme are read
-/// from different directions: a surface or a rim is met from above, where a laid log shows its bark upward and
-/// lying down is the whole point — a log floor. A wall or a fill with no run is a face met edge-on with no
-/// direction to follow, which is what a freestanding pillar is, and a laid log there puts a sawn end straight
-/// at the viewer. It stands instead: upright, a log shows bark on all four sides a pillar has.</para>
-///
-/// <para>A run is read off the image being painted, so it is already that image's and is never turned. A log
-/// floor's axis is stated rather than read, so it turns with the image (<see cref="BucketContext.Turn"/>): the
-/// floor on a quarter-turned image lies along z where the authored one lies along x.</para>
-/// </summary>
+/// <summary>The axis a log is laid on: along a wall, upright at a corner or a pillar, flat on open ground.</summary>
 internal static class LogAxis
 {
     /// <summary>A side the sawn ends of a log face here, or null where it stands upright.</summary>
-    public static Side? Laid(in BucketContext ctx) => ctx.PerimeterRun switch
+    public static Side? Laid(in MaterialContext ctx) => ctx.PerimeterRun switch
     {
         GridBoundary.RunAlongX => Side.East,
         GridBoundary.RunAlongZ => Side.South,
         GridBoundary.RunsBothWays => null,
-        _ => ReadFromAbove(ctx.Bucket) ? Side.East.Turned(ctx.Turn) : null,
+        _ => ctx.OnTop ? Side.East.Turned(ctx.Turn) : null,
     };
-
-    /// <summary>Whether this bucket writes what a player meets from above. The surface and the rim do; the
-    /// wall, the fill and the bedrock are met edge-on.</summary>
-    private static bool ReadFromAbove(TerrainBucket bucket) =>
-        bucket is TerrainBucket.Surface or TerrainBucket.Rim;
 }
 
-/// <summary>
-/// A log <b>laid along the wall</b>, everywhere — the course that reads as a beam running through the masonry.
-///
-/// <para>It is the log checkerboard with one of its two states taken away, and it exists for the same reason
-/// that one does: a log's data nibble is its axis, so a solid cannot lie a log down and a material resolving
-/// the nibble from the cell would point half of them out of the wall. The wall's own run answers it
-/// (<see cref="BucketContext.PerimeterRun"/>), and the log takes the axis the wall is going, so the sawn ends
-/// are buried in the neighbouring wall blocks and only bark shows.</para>
-///
-/// <para>At a <b>corner</b> the wall has faces on both axes and a laid log would show a sawn end on one of
-/// them, so the log stands up there — which is what a corner post is, and what the checkerboard does for the
-/// same reason. A beam that wants to carry on <em>past</em> the corner and show its end is a different thing
-/// and belongs to the building rather than to the wall (<c>HouseStyle.Beams</c>).</para>
-/// </summary>
+/// <summary>A log laid along the wall, upright at a corner.</summary>
 public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
 {
     /// <inheritdoc/>
@@ -344,26 +284,10 @@ public sealed record LaidLogMaterial(int Id, int Data = 0) : TerrainMaterial
     /// <inheritdoc/>
     public override bool Draws() => true;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx) => (Id, BlockGeometry.Log(Id, Data, LogAxis.Laid(in ctx)));
+    public override (int Id, int Data) Resolve(in MaterialContext ctx) => (Id, BlockGeometry.Log(Id, Data, LogAxis.Laid(in ctx)));
 }
 
-/// <summary>
-/// A checkerboard of <b>one</b> log, alternating the way it is turned rather than what it is made of: standing
-/// upright on one square, lying on its side on the next. The grain runs vertically on the first and across on
-/// the second, so a wall reads as a woven board out of a single block — the timbering nearly every hand-built
-/// house on the corpus uses (`alpine_mining_ii` does it in acacia).
-///
-/// <para>It is its own material rather than a <see cref="CheckerMaterial"/> over two solids because the two
-/// squares are not two blocks. They are one block and two orientations, and an orientation is not something a
-/// solid can carry: a log's data nibble <em>is</em> its axis, so a material that resolved the nibble from the
-/// cell's coordinates would turn every log the same way and paint a flat patch of wall.</para>
-///
-/// <para><b>A log on its side lies along the wall, never across it.</b> The axis a log is laid on decides which
-/// two of its six faces are the sawn ends, and a log laid across a wall puts one of them straight out at the
-/// viewer — the one thing the pattern must not do. The wall's own run answers that
-/// (<see cref="BucketContext.PerimeterRun"/>): the log takes the axis the wall is going. Off a wall there is no
-/// face to protect and the flat squares read as bark against sawn end, which is what a log floor is.</para>
-/// </summary>
+/// <summary>A checkerboard of one log, upright on one square and laid along the wall on the next.</summary>
 public sealed record LogCheckerMaterial(int Size, int Id, int Data = 0) : TerrainMaterial
 {
     /// <inheritdoc/>
@@ -372,7 +296,7 @@ public sealed record LogCheckerMaterial(int Size, int Id, int Data = 0) : Terrai
     /// <inheritdoc/>
     public override bool Draws() => true;
 
-    public override (int Id, int Data) Resolve(in BucketContext ctx)
+    public override (int Id, int Data) Resolve(in MaterialContext ctx)
     {
         // One square of the two stands whatever the geometry says; the other takes the turn the geometry
         // allows, which on a face with no run to follow is upright as well (LogAxis).

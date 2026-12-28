@@ -66,7 +66,7 @@ internal static class PreviewSketch
         {
             root["themes"] = new JsonObject
             {
-                ["grass"] = JsonNode.Parse(TerrainThemeJson.Serialize(DressingPreview.GrassGround)),
+                ["grass"] = JsonNode.Parse(DressingPreview.GrassTheme),
             };
             root["mapTheme"] = "grass";
         }

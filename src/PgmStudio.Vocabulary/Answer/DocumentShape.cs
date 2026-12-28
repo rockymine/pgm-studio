@@ -32,8 +32,6 @@ public static class DocumentShape
 
         switch (node)
         {
-            // A dictionary's keys are data, not property names — a theme's buckets are named by the author,
-            // and reading them as fields would report every one of them as unknown.
             case JsonObject obj when value is IDictionary map:
                 foreach (var (key, child) in obj)
                     Walk(child, map.Contains(key) ? map[key] : null, Join(path, key), unread);

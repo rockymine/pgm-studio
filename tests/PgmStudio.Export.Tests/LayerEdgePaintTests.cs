@@ -22,7 +22,9 @@ public sealed class LayerEdgePaintTests
               {"id":"field","type":"rectangle","operation":"add","min_x":-16,"min_z":-16,"max_x":16,"max_z":16,"height":8}],"groups":[]} },
            {"id":"deck","base_y":14,"layout":{"shapes":[
               {"id":"slab","type":"rectangle","operation":"add","min_x":4,"min_z":-8,"max_x":24,"max_z":8,"height":3}],"groups":[]} }],
-         "themes":{"plain":{"rim":{"enabled":false,"material":{{Stone}} },"wallEnabled":false,"wall":{{Stone}},"fill":{{Stone}},"surface":{"depth":1,"material":{{surface}} } } },
+         "themes":{"plain":{"paint":[
+           {"id":"fill","material":{{Stone}} },
+           {"id":"surface","material":{{surface}} ,"masks":[{"kind":"depth","to":1}]}]} },
          "mapTheme":"plain","paint":[{{rules}}]}
         """, new MapIntent(), pastRefusals: true);
 

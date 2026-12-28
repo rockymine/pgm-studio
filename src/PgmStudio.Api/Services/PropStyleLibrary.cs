@@ -14,9 +14,7 @@ namespace PgmStudio.Api.Services;
 /// <summary>The trees and boulders of the library: row to recipe to request, and their cards.</summary>
 public sealed class PropStyleLibrary(PropStyleStore store)
 {
-    /// <summary>The theme a card is grown on. A recipe has no map behind it, so the sample ground is the one
-    /// every other card in the library stands on.</summary>
-    private static TerrainTheme Sample => SeedFolder.Meadow;
+    private static ThemePaint Sample { get; } = PaintRuleReader.PaintOf(SeedFolder.Meadow, ThemePaint.Plain);
 
     // ── trees ─────────────────────────────────────────────────────────────────────────────────────────
     public async Task<IReadOnlyList<(TreeStyleRow Row, LibraryCard Card)>> ListTreesAsync(

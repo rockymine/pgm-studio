@@ -37,6 +37,9 @@ public sealed class TerrainLibraryClient(HttpClient http)
     public Task<MaterialPreviewDto?> MaterialPreviewAsync(string materialJson)
         => PostJsonDocument<MaterialPreviewDto>("api/terrain/material-preview", materialJson);
 
+    /// <summary>The theme as a map states it that holds these rules.</summary>
+    public static string ThemeOf(string rules) => $$"""{"paint":{{rules}}}""";
+
     /// <summary>A theme's cut-open sample plateau plus its per-bucket swatches, or null when it cannot be
     /// previewed.</summary>
     public Task<ThemePreviewDto?> ThemePreviewAsync(string themeJson)
@@ -113,16 +116,11 @@ public sealed class TerrainLibraryClient(HttpClient http)
     public Task<TDetail?> UpdateAsync<TDetail>(LibraryKind kind, long id, object request)
         => PutOrNull<TDetail>($"api/{kind.Route}/{id}", request);
 
-    /// <summary>Deletes a row, or answers what still binds it.</summary>
-    public async Task<LibraryDelete> DeleteAsync(LibraryKind kind, long id)
+    /// <summary>Deletes a row, and answers whether it is gone.</summary>
+    public async Task<bool> DeleteAsync(LibraryKind kind, long id)
     {
-        HttpResponseMessage response;
-        try { response = await http.DeleteAsync($"api/{kind.Route}/{id}"); }
-        catch { return LibraryDelete.Failed; }
-
-        if (response.IsSuccessStatusCode) return LibraryDelete.Gone;
-        var refusal = await ReadOrNull<RefusalDto>(response);
-        return new LibraryDelete(false, [.. refusal?.Findings.SelectMany(finding => finding.SubjectIds) ?? []]);
+        try { return (await http.DeleteAsync($"api/{kind.Route}/{id}")).IsSuccessStatusCode; }
+        catch { return false; }
     }
 
     /// <summary>The document a map copies from a row of a <see cref="LibraryKind.Composed"/> kind.</summary>
@@ -137,13 +135,6 @@ public sealed class TerrainLibraryClient(HttpClient http)
     /// the table the wool-room block filter is built from.</summary>
     public async Task<IReadOnlyList<DoorOptionDto>> RoomDoorsAsync()
         => await GetOrDefault<List<DoorOptionDto>>("api/house-styles/doors") ?? [];
-
-    /// <summary>Lift a whole theme JSON into the library as one style per bucket plus a theme binding them.
-    /// Returns the new theme's id, or null when the JSON was refused.</summary>
-    public async Task<long?> ImportThemeAsync(string name, string themeJson)
-        => (await PostOrNull<ImportedTheme>("api/themes/import", new ThemeImportRequest(name, themeJson)))?.Id;
-
-    private sealed record ImportedTheme(long Id);
 
     // ── plumbing ────────────────────────────────────────────────────────────────
     // Every call answers null rather than throwing: these surfaces degrade to "no picture / no list" on a

@@ -81,12 +81,12 @@ public sealed class HouseLibraryEndpointsTests
     {
         using var client = await FreshAsync();
 
-        var saved = await SavedAsync<HousePaintDetail>(client, "house-paints", new HousePaintSaveRequest("red brick", Json(Brick)));
-        var read = (await client.GetFromJsonAsync<HousePaintDetail>($"/api/house-paints/{saved.Id}"))!;
-        var listed = (await client.GetFromJsonAsync<List<HousePaintSummary>>("/api/house-paints"))!.Single();
+        var saved = await SavedAsync<PaintDetail>(client, "house-paints", new PaintSaveRequest("red brick", Json(Brick)));
+        var read = (await client.GetFromJsonAsync<PaintDetail>($"/api/house-paints/{saved.Id}"))!;
+        var listed = (await client.GetFromJsonAsync<List<PaintSummary>>("/api/house-paints"))!.Single();
 
         await Assert.That(read.Paint[0].GetProperty("material").GetProperty("id").GetInt32()).IsEqualTo(45);
-        await Assert.That(string.Join("|", read.Paints)).IsEqualTo("house: wall");
+        await Assert.That(string.Join("|", read.Paints!)).IsEqualTo("house: wall");
         await Assert.That((await client.GetAsync(CardPictures.RouteOf(listed.Preview))).Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
     }
 
@@ -94,8 +94,8 @@ public sealed class HouseLibraryEndpointsTests
     public async Task The_card_of_a_paint_is_drawn_on_the_form_of_its_name()
     {
         using var client = await FreshAsync();
-        async Task<string> CardAsync() => (await client.GetFromJsonAsync<List<HousePaintSummary>>("/api/house-paints"))!.Single().Preview;
-        await SavedAsync<HousePaintDetail>(client, "house-paints", new HousePaintSaveRequest("stone-hut", Json(Brick)));
+        async Task<string> CardAsync() => (await client.GetFromJsonAsync<List<PaintSummary>>("/api/house-paints"))!.Single().Preview;
+        await SavedAsync<PaintDetail>(client, "house-paints", new PaintSaveRequest("stone-hut", Json(Brick)));
         var onSample = await CardAsync();
 
         await SavedAsync<HouseStyleDetail>(client, "house-styles", Form("Stone-hut"));
@@ -179,11 +179,11 @@ public sealed class HouseLibraryEndpointsTests
     public async Task An_unknown_row_is_a_404_and_a_name_twice_a_409(string route)
     {
         using var client = await FreshAsync();
-        object request = route == "house-styles" ? Form("stone-hut") : new HousePaintSaveRequest("stone-hut", Json(Brick));
+        object request = route == "house-styles" ? Form("stone-hut") : new PaintSaveRequest("stone-hut", Json(Brick));
         await SavedAsync<JsonElement>(client, route, request);
 
         await Assert.That((await client.GetAsync($"/api/{route}/404")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        object other = route == "house-styles" ? Form("wood-hut") : new HousePaintSaveRequest("wood", Json(Brick));
+        object other = route == "house-styles" ? Form("wood-hut") : new PaintSaveRequest("wood", Json(Brick));
         await Assert.That((await client.PutAsJsonAsync($"/api/{route}/404", other)).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That((await client.PostAsJsonAsync($"/api/{route}", request)).StatusCode).IsEqualTo(HttpStatusCode.Conflict);
     }

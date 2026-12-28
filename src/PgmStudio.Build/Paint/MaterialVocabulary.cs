@@ -13,11 +13,10 @@ namespace PgmStudio.Build.Paint;
 /// will be legible as much as what it looks like.</para></summary>
 public enum CellFact
 {
-    /// <summary>The cell's own x/z. Everything that draws a field over the ground reads this and nothing
-    /// else — it works in any bucket, anywhere.</summary>
+    /// <summary>The cell's own x and z.</summary>
     Position,
 
-    /// <summary>How far down from the top of the bucket. A depth stack's axis.</summary>
+    /// <summary>How far down from the top of what the rule lays.</summary>
     Depth,
 
     /// <summary>How far in from the landmass's void-facing edge. An inward stack's axis: a material reading it
