@@ -248,16 +248,16 @@ public static class ReaderTable
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers((map.Intent.Wools ?? []).Select(wool =>
-        new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House))));
+        new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight)));
 
     private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Markers(Monuments(map).Select(goal =>
-        new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp)));
+        new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp, goal.MarkerHeight)));
 
     private static IEnumerable<Piece> CoreMarkers(ReadMap map) => Markers((map.Intent.Cores ?? []).Select(core =>
-        new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp)));
+        new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp, core.MarkerHeight)));
 
     private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => Markers((map.Intent.ControlPoints ?? []).Select(point =>
-        new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp)));
+        new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp, point.MarkerHeight)));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
         Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
@@ -275,7 +275,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer
         ? [new Piece(ObserverRecipe.Piece, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point)),
-            new Height.Absolute(RoomFraming.SafeFloor((int)Math.Round(observer.Point.Y, MidpointRounding.AwayFromZero)))), Settings: observer)]
+            observer.Height ?? new Height.Absolute(ObserverSite.CourseOf(observer))), Settings: observer)]
         : [];
 
     private static readonly Placement Everywhere = new(default, Height.OnGround);
@@ -311,13 +311,13 @@ public static class ReaderTable
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
     }
 
-    private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent);
+    private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent, Height? Stated);
 
     private static IEnumerable<Piece> Markers(IEnumerable<MarkedGoal> marked) =>
         marked.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
         {
             var marker = MarkerSeat.Over(goal.Footprint);
-            return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(new Frame(marker.Middle), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
-                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth));
+            return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(new Frame(marker.Middle), goal.Stated ?? new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null));
         });
 }

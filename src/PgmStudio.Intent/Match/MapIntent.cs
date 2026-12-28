@@ -456,6 +456,11 @@ public sealed record ObserverIntent
     /// <summary>Which way they face on arriving, in degrees.</summary>
     public double Yaw { get; init; }
 
+    /// <summary>The pad's height, <c>over</c> the ground or <c>at</c> a course; null takes the course of <see cref="Point"/>.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
     /// <summary>The sign holders beside the pad, which leave the default platform out; null lays both by default.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SignHolder>? SignHolders { get; init; }
@@ -475,6 +480,11 @@ public sealed record WoolIntent
     /// <summary>The stamps switched off for it (<see cref="StampSwitches"/>); null runs every one.</summary>
     [WordSet(typeof(StampSwitches))]
     public string[]? StampsOff { get; init; }
+
+    /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? MarkerHeight { get; init; }
 
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
     /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
@@ -696,6 +706,11 @@ public sealed record DestroyableIntent
     [WordSet(typeof(StampSwitches))]
     public string[]? StampsOff { get; init; }
 
+    /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? MarkerHeight { get; init; }
+
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
     /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
     /// meant.</summary>
@@ -771,6 +786,11 @@ public sealed record CoreIntent
     [WordSet(typeof(StampSwitches))]
     public string[]? StampsOff { get; init; }
 
+    /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? MarkerHeight { get; init; }
+
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
     /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
     /// meant.</summary>
@@ -834,6 +854,11 @@ public sealed record ControlPointIntent
     /// <summary>The stamps switched off for it (<see cref="StampSwitches"/>); null runs every one.</summary>
     [WordSet(typeof(StampSwitches))]
     public string[]? StampsOff { get; init; }
+
+    /// <summary>Its sky marker's height, <c>over</c> the ground or <c>at</c> a course; null hangs it over the build ceiling.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? MarkerHeight { get; init; }
 
     /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
     /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
@@ -1311,7 +1336,7 @@ public static class ObjectiveModes
         intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 };
 }
 
-/// <summary>A goal's height: <c>over</c> the ground or <c>at</c> a course, never over each column's ground.</summary>
+/// <summary>The height of a goal, a marker or the observer stand: <c>over</c> the ground or <c>at</c> a course, never over each column's ground.</summary>
 public sealed class GoalHeightJson : JsonConverter<Height>
 {
     private static readonly HeightJson Stored = new();
@@ -1323,7 +1348,7 @@ public sealed class GoalHeightJson : JsonConverter<Height>
     public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         Stored.Read(ref reader, typeToConvert, options) is var height and not Height.Local
             ? height
-            : throw new JsonException($"a goal states '{HeightJson.Over}' or '{HeightJson.At}'");
+            : throw new JsonException($"a height here states '{HeightJson.Over}' or '{HeightJson.At}'");
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);

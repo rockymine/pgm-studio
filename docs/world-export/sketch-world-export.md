@@ -385,7 +385,8 @@ Stated, only the pad and the listed holders are laid, so the default platform is
 
 | Field | Says |
 |---|---|
-| `observer.point` | the corner in the middle of the pad; with stated holders `y` is exactly the pad's course |
+| `observer.point` | the corner in the middle of the pad; with stated holders `y` is the pad's course, unless `height` states another |
+| `observer.height` | `{"over": n}` over the highest ground under the stand or `{"at": y}`; absent, the course of `point` |
 | `signHolders[].point` | the corner between the holder's two blocks and its two signs; `y` is their course, one over the floor they stand on |
 | `signHolders[].facing` | the side the signs face: `north`, `south`, `west` or `east` |
 
@@ -399,6 +400,10 @@ pad takes their place.
 **The default stand is placed at the observer's authored, floating Y**, *not* terrain-snapped,
 §5 — and lifted above the highest block in its own footprint where the board builds something there, since the
 floor course is bedrock written through whatever occupies those cells; the criterion `observer at height` complains of a lift.
+
+**A stated `height` is kept and never lifted.** `observer point clear` reports a stand whose two courses a piece owns, and
+`observer at height` reports `over` where no ground lies under the pad's column. The sign holders keep their place to the
+pad: their `y` is counted from the course of `point`. A stand over the void takes `at` or no height.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
@@ -624,8 +629,9 @@ stamp. A mask reads its noise at the column's canonical image, so all images lie
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
 nowhere. `Height.Local` seats each column on its own ground, and `Height.Absolute` puts the frame's y 0 at a stated
-course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; a marker, the
-observer stand, the build outline, a goal's plate, a wool monument and a spawner pad take an absolute course.
+course. An iron cube and a chest stand on the ground; an entrance line follows it column by column; the build outline, a
+goal's plate, a wool monument and a spawner pad take an absolute course, as a marker and the observer stand do unless one states
+its height.
 
 **The ground a thing is placed on is read from the build record.** The placer asks `HeightDifference.Ground`
 for the highest course a ground step laid in each column, kept under the surface of the layer a placement names, so

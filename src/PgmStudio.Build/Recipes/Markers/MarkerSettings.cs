@@ -10,4 +10,5 @@ namespace PgmStudio.Build.Recipes.Markers;
 /// <param name="Color">The colour of its wool.</param>
 /// <param name="Width">Its columns along x.</param>
 /// <param name="Depth">Its columns along z.</param>
-public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size);
+/// <param name="Stated">Whether its goal states where it hangs.</param>
+public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size, bool Stated = false);

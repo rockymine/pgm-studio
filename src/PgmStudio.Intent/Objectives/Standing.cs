@@ -141,6 +141,9 @@ public sealed class Standing
         }
     }
 
+    /// <summary>The observer where <paramref name="piece"/> is its stand, else null.</summary>
+    public ObserverIntent? ObserverOf(PieceId? piece) => piece?.Kind == PieceKinds.Observer ? Observer : null;
+
     /// <summary>The sides of the observer pad that carry signs, and the yaw that replaces the stated one.</summary>
     public (IReadOnlyList<Side> Sides, double? Yaw) ObserverFacing()
     {
