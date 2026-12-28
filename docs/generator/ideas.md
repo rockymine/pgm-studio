@@ -3,7 +3,7 @@
 The layout generator's open work that is not on the board. **The generator is frozen** (author, November 2026):
 nothing changes what the composer makes, so every entry here — a form, a seating preference, a rule's measure,
 a page over the library — waits until that ruling is lifted. A fix or a speed-up that leaves every composed board
-byte-identical is not frozen, and goes on `BACKLOG.md` instead.
+byte-identical is not frozen, and is a task instead.
 
 **Every entry is one bullet — its id and a title in bold, then what it would build and where, with the evidence
 that filed it as an indented italic paragraph beneath.** An id is never reused or renumbered, and an entry pulled

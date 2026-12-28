@@ -297,12 +297,12 @@ lets a file-based script link the real composition instead of growing a second c
 
 **The rest are file-based scripts** — no `.csproj`, no solution entry, each a `.cs` file opening with
 `#:project` directives that name the `src/` projects it needs and running as `dotnet run
-tools/<folder>/<script>.cs`. **There are six, and the count is the point** (a script that
+tools/<folder>/<script>.cs`. **There are five, and the count is the point** (a script that
 answers one question stays out): two gates over the composer in `compose/` (`fingerprints`,
-`unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and three
+`unit-fingerprint`), one in `deriver/` (`figure-check` gates `model.md`'s figures), and two
 at the root: `seed-library`, an operational tool seeding a database from the library's seed folder without
-starting the studio, `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
-showcase's trees, and `board-check`, the gate over the task board. A question about the code is a trace in
+starting the studio, and `seed-trees`, the generator of that folder's `trees.json`, the one copy of the
+showcase's trees. A question about the code is a trace in
 `PgmStudio.CodeCheck`, never a script here. `tools/build-scripts.sh` builds exactly these and its count is the check. A script
 that is not re-run does not live here; the reading it took belongs in `docs/` or in the code, and the script
 belongs in a scratchpad.

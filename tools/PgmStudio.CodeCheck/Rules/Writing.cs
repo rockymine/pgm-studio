@@ -36,7 +36,6 @@ public static class WritingCheck
         var changed = changedAt >= 0 ? ChangedLines(args[changedAt + 1], codeFiles) : null;
         var shingles = CodeComments.ShingleOwners(comments);
 
-        HashSet<string> boardFiles = ["BACKLOG.md"];
         var mapNames = new Lazy<Func<string, bool>>(() => LoadMapNames(studioRoot));
         var totals = new Dictionary<string, int>();
         var faulty = 0;
@@ -44,7 +43,7 @@ public static class WritingCheck
         foreach (var file in files)
         {
             var inStudio = file.StartsWith(studioRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-            var namesMaps = !inStudio || boardFiles.Contains(Path.GetRelativePath(studioRoot, file));
+            var namesMaps = !inStudio;
             var faults = new List<(int Line, CheckFault Fault)>();
             if (comments.TryGetValue(file, out var fileComments))
             {

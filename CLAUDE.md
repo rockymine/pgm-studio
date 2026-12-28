@@ -46,5 +46,6 @@ Outside references: `PGMDev/PGM` settles what a `map.xml` element means. `Overca
   choose a sensible value, state it as a guess and go on.
 - Report findings about a world with coordinates, or as a picture.
 - Run the skill `finish-change` before opening a pull request. It covers the census, the checks and the documents.
-- Open tasks live in `BACKLOG.md`. The skill `backlog` files, finds and closes them.
+- Open work stands on the tasks page: https://claude.ai/artifact/5VUjVs24zD8fnCz2K58d2V#b957c278-b9cb.
+- A session without access to that page tells the author what it found.
 - The skill `write-docs` says where a document goes and how it is written.

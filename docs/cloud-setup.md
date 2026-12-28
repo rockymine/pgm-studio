@@ -205,5 +205,5 @@ Analysis beyond that is a scratch pass rather than a checked-in harness — writ
   is enough, with `PGM_STUDIO_MAPS_ROOTS` listing every game-mode folder of both, separated by `;`.
 
 ## Orientation
-`CLAUDE.md` (rules) · `BACKLOG.md` (open work) ·
+`CLAUDE.md` (rules) ·
 `docs/generator/model.md` (the map-generation model).
