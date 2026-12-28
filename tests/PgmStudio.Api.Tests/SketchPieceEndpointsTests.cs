@@ -171,6 +171,8 @@ public sealed class SketchPieceEndpointsTests
         await Assert.That(listed.IsSuccessStatusCode).IsTrue().Because(await listed.Content.ReadAsStringAsync());
         var before = (await ListAsync(client)).GetProperty("pieces").EnumerateArray().ToList();
         await Assert.That(before.Count).IsEqualTo(11);
+        await Assert.That(await client.GetStringAsync("/api/map/dressed/sketch")).DoesNotContain("statedKind");
+        await Assert.That(await client.GetStringAsync("/api/openapi/v1.json")).DoesNotContain("statedKind");
 
         foreach (var piece in before)
         {

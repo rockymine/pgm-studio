@@ -35,8 +35,11 @@ public abstract record PlacedPiece
     public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
 
     /// <summary>The <see cref="PieceKinds"/> word of the pieces a placement is read into.</summary>
-    public static string PieceOf(PlacedPiece piece) =>
-        StatedRecipes.KindOf(Declared.First(pair => pair.Value.GetType() == piece.GetType()).Key);
+    public static string PieceOf(PlacedPiece piece) => StatedRecipes.KindOf(DeclaredAs(piece));
+
+    private protected static string DeclaredAs(PlacedPiece piece) => Declared.First(pair => pair.Value.GetType() == piece.GetType()).Key;
+
+    private protected static PlacedPiece Blank(string kind) => Declared.GetValueOrDefault(kind) ?? Declared[PieceKinds.Object];
 
     private static readonly Dictionary<string, PlacedPiece> Declared =
         typeof(PlacedPiece).GetCustomAttributes<JsonDerivedTypeAttribute>()
@@ -162,42 +165,24 @@ public abstract record RecipedPiece : PlacedPiece, IPointPlacement
     [JsonIgnore] public BlocksRecipe? Blocks { get; init; }
 
     /// <summary>The kind the piece states, one of <see cref="StatedRecipes.Kinds"/>.</summary>
-    [JsonIgnore] public abstract string StatedKind { get; }
+    [JsonIgnore] public string StatedKind => DeclaredAs(this);
 
     /// <summary>A piece of <paramref name="kind"/> built of <paramref name="blocks"/>.</summary>
-    public static RecipedPiece Of(string kind, BlocksRecipe blocks) => kind switch
-    {
-        PieceKinds.Tree => new TreePiece { Blocks = blocks },
-        PieceKinds.Boulder => new BoulderPiece { Blocks = blocks },
-        PieceKinds.House => new HousePiece { Blocks = blocks },
-        StatedRecipes.Bridge => new BridgePiece { Blocks = blocks },
-        _ => new ObjectPiece { Blocks = blocks },
-    };
+    public static RecipedPiece Of(string kind, BlocksRecipe blocks) => (RecipedPiece)Blank(kind) with { Blocks = blocks };
 }
 
 /// <summary>One tree at its placement.</summary>
 public sealed record TreePiece : RecipedPiece
 {
-    /// <inheritdoc/>
-    public override string StatedKind => PieceKinds.Tree;
-
     /// <summary>Its form where the recipe is no recipe of blocks, resolved when the document was read.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 }
 
 /// <summary>One object at its placement, built of a recipe of blocks.</summary>
-public record ObjectPiece : RecipedPiece
-{
-    /// <inheritdoc/>
-    public override string StatedKind => PieceKinds.Object;
-}
+public record ObjectPiece : RecipedPiece;
 
 /// <summary>An object a road is led across.</summary>
-public sealed record BridgePiece : ObjectPiece
-{
-    /// <inheritdoc/>
-    public override string StatedKind => StatedRecipes.Bridge;
-}
+public sealed record BridgePiece : ObjectPiece;
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every piece.</summary>
 public sealed record ChestPiece : PlacedPiece, IPointPlacement
@@ -263,9 +248,6 @@ public sealed record ChestEnchantment
 /// <summary>One boulder at its placement.</summary>
 public sealed record BoulderPiece : RecipedPiece
 {
-    /// <inheritdoc/>
-    public override string StatedKind => PieceKinds.Boulder;
-
     /// <summary>Its form where the recipe is no recipe of blocks, resolved when the document was read.</summary>
     [JsonIgnore] public BoulderStyle Style { get; init; } = new();
 }
@@ -308,9 +290,6 @@ public sealed record CloudPiece : PlacedPiece, IPointPlacement
 /// <summary>A house: drawn in touching wings, or placed at a column and built of a recipe of blocks.</summary>
 public sealed record HousePiece : RecipedPiece
 {
-    /// <inheritdoc/>
-    public override string StatedKind => PieceKinds.House;
-
     /// <summary>The rectangles the building stands on, which meet along a whole edge and never overlap.</summary>
     public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 
@@ -372,7 +351,3 @@ public sealed record HousePiece : RecipedPiece
     private static ColumnRect Between(IReadOnlyList<double[]> corners) =>
         ColumnRect.Around(corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));
 }
-
-/// <summary>Writes a base record's fields into its own published schema; NSwag reads it by name.</summary>
-[AttributeUsage(AttributeTargets.Class, Inherited = false)]
-public sealed class JsonSchemaFlattenAttribute : Attribute;
