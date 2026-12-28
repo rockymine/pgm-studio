@@ -270,8 +270,7 @@ public sealed class TerrainThemeScopeTests
 
         var world = new VoxelWorld();
         var laying = new ThemeColumns(new MaskSurroundings(world, (x, z) => (x, z)));
-        var column = new ColumnProfile(SurfaceTop: 6, Base: 1, VoidEdge: true, OpenEdge: true, ClosedEdge: true,
-                                       VoidDrop: 1, TerrainDrop: -1);
+        var column = new ColumnProfile(SurfaceTop: 6, Base: 1);
         List<int> Laid(Column cell)
         {
             for (var y = 1; y < 6; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);

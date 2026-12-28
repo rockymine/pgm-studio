@@ -210,37 +210,13 @@ public sealed class TerrainPainterTests
     }
 
     [Test]
-    public async Task Every_rim_mode_caps_the_void_because_the_edge_tests_nest()
+    public async Task Every_rim_mode_caps_the_void()
     {
         foreach (var mode in new[] { RimEdges.Void, RimEdges.Drop, RimEdges.Boundary })
         {
             var bands = VoidEdge(9, TerrainTheme.Default with { RimEdges = mode });
             await Assert.That(bands[^1].Rule).IsEqualTo("rim");
         }
-    }
-
-    [Test]
-    public async Task A_staircase_of_stacked_plateaus_is_void_edged_only_around_its_outside()
-    {
-        // The profile half of the same claim, over a real world rather than a hand-built column: three treads,
-        // each a block taller than the last, with void all around. Every tread edge is an open edge; only the
-        // footprint's own border touches the void.
-        var columns = new List<ColumnSegment>();
-        for (var x = 0; x < 9; x++)
-        for (var z = 0; z < 9; z++)
-            columns.Add(Seg(x, z, 1, 9 + x / 3));       // three 3-wide treads at 9, 10 and 11
-        var terrain = TerrainBuilder.Build(columns);
-        var profile = new TerrainProfile(terrain.World, terrain.SurfaceTop);
-
-        // The high side of the step between the first and second tread (x = 3, looking down onto x = 2) —
-        // well inside the board, so its only edge is the drop.
-        await Assert.That(profile.TryGetColumn((3, 4), out var tread)).IsTrue();
-        await Assert.That(tread.OpenEdge).IsTrue();
-        await Assert.That(tread.VoidEdge).IsFalse();
-
-        // The board's own border.
-        await Assert.That(profile.TryGetColumn((0, 4), out var border)).IsTrue();
-        await Assert.That(border.VoidEdge).IsTrue();
     }
 
     /// <summary>
@@ -275,12 +251,6 @@ public sealed class TerrainPainterTests
             await Assert.That(profile.TryGetColumn(cell, out var column)).IsTrue();
             await Assert.That((cell, column.Inset)).IsEqualTo((cell, expected));
         }
-
-        // And the step itself is still an open edge — the inset is a second axis beside the edge tests, not a
-        // replacement for them, so nothing a rim mode reads has moved.
-        await Assert.That(profile.TryGetColumn((3, 4), out var tread)).IsTrue();
-        await Assert.That(tread.OpenEdge).IsTrue();
-        await Assert.That(tread.VoidEdge).IsFalse();
     }
 
     // ── bucket toggles: fill is the required fallback down the chain ──────────────────────────────

@@ -6,15 +6,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Paint;
 
 /// <summary>The theme-agnostic geometric facts of one paintable terrain column.
-/// Three nested edge tests, widest last: <see
-/// cref="VoidEdge"/> fires only where the column borders the void — the landmass's true outside; <see
-/// cref="OpenEdge"/> adds a lower neighbour, so any drop counts (the base rim); <see cref="ClosedEdge"/> adds
-/// every other plateau boundary (a structure, or a different plateau at the same height). A staircase of
-/// stacked plateaus is open-edged and closed-edged all the way up its treads, and void-edged only at its outer
-/// face, which is the distinction a rim mode picks between. <see cref="VoidDrop"/>/<see cref="TerrainDrop"/> are
-/// the shallowest exposed drop's floor Y toward the void / toward lower terrain, or -1 when there is none — the
-/// wall's lower bound, split so the terrain-face toggle can take the void one alone. <see cref="PerimeterArc"/> is the
-/// column's arc index along its landmass's outer void-facing perimeter (0-based around the loop), or -1 when the
+/// <see cref="PerimeterArc"/> is the column's arc index along its landmass's outer void-facing perimeter (0-based around the loop), or -1 when the
 /// column is not on an outer boundary — what a wall-run pattern reads to wrap the perimeter. <para><see
 /// cref="Inset"/> is the axis running the other way, measured in the same pass: how far <em>in</em> from the
 /// void-facing edge the column stands, 0 on the edge itself and -1 off the footprint. The arc says how far
@@ -43,10 +35,9 @@ namespace PgmStudio.Build.Paint;
 /// question about the surface, for a caller reading what a board shows from above.</para>
 /// <para><b>Covered</b> — Whether something already rests directly on the column's top course: another layer's
 /// stone standing on this ground, or a stamp set down on it. A covered course is not open ground, so it takes
-/// no surface or rim, and it bounds its neighbours the way a structure does.</para></summary>
+/// no surface or rim.</para></summary>
 public readonly record struct ColumnProfile(
-    int SurfaceTop, bool VoidEdge, bool OpenEdge, bool ClosedEdge, int VoidDrop, int TerrainDrop,
-    int PerimeterArc = -1, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int Base = 0,
+    int SurfaceTop, int PerimeterArc = -1, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int Base = 0,
     int Slope = 0, bool Structure = false, bool Covered = false);
 
 /// <summary>
@@ -65,7 +56,7 @@ public sealed class TerrainProfile
     /// because the pass reads a dozen neighbours per cell and the lookups, not the work between them, are the
     /// cost: held as three separate tables this was three or four hashes of the same coordinate pair per
     /// neighbour.</summary>
-    private readonly record struct CellFacts(int Top, bool IsStructure, int Plateau, bool Covered);
+    private readonly record struct CellFacts(int Top, bool IsStructure, bool Covered);
 
     private readonly Dictionary<Column, CellFacts> _facts;
     private readonly GroundEdge _edge;
@@ -111,8 +102,6 @@ public sealed class TerrainProfile
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || BlockRead.Of(world, cell.X, top - 1, cell.Z).Id != Blocks.Stone) structures.Add(cell);
 
-        var plateaus = LabelPlateaus(surfaceTop);
-
         // A column is covered when the course over its top holds a whole block or a liquid. The painter runs
         // after every stamp and before the dressing, and paints thing layers first and then the stack from the
         // bottom up, so what rests there is a stamp, a higher layer's ground or a thing's finished block —
@@ -124,7 +113,7 @@ public sealed class TerrainProfile
             var structure = structures.Contains(cell);
             var covered = !structure && top < VoxelWorld.MaxHeight
                           && Covers(BlockRead.Of(world, cell.X, top, cell.Z).Id);
-            _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
+            _facts[cell] = new CellFacts(top, structure, covered);
         }
 
         _edge = new GroundEdge(Geom.Columns.Of(surfaceTop.Keys), sampleOf ?? ((x, z) => (x, z)));
@@ -145,29 +134,8 @@ public sealed class TerrainProfile
 
     private ColumnProfile Classify(Column cell, CellFacts self)
     {
-        bool voidEdge = false, openEdge = false, closedEdge = false;
-        foreach (var beside in cell.Beside(Neighbours.Eight))
-        {
-            // Off the footprint is the void, and the void is an edge under every test — it is the only one a
-            // plateau standing on other plateaus never has.
-            if (!_facts.TryGetValue(beside, out var n)) { voidEdge = true; openEdge = true; closedEdge = true; continue; }
-            if (n.IsStructure || n.Covered) { closedEdge = true; continue; }
-            if (n.Top < self.Top) openEdge = true;                   // a drop — base rim + wall
-            if (n.Plateau != self.Plateau) closedEdge = true;         // any plateau boundary — closed rim
-        }
-
-        // Wall lower bound: the shallowest orthogonal drop's floor. Void drops to the bedrock course (Y=1);
-        // a terrain drop stops at the lower neighbour's surface. Structures are never a drop.
-        int voidDrop = -1, terrainDrop = -1;
-        foreach (var beside in cell.Beside())
-        {
-            if (!_facts.TryGetValue(beside, out var n)) { voidDrop = 1; continue; }
-            if (n.IsStructure || n.Covered) continue;
-            if (n.Top < self.Top) terrainDrop = terrainDrop < 0 ? n.Top : Math.Min(terrainDrop, n.Top);
-        }
         var edge = _edge.At(cell);
-        return new ColumnProfile(self.Top, voidEdge, openEdge, closedEdge, voidDrop, terrainDrop,
-            edge.Arc, edge.Turn, edge.Run, edge.Inset,
+        return new ColumnProfile(self.Top, edge.Arc, edge.Turn, edge.Run, edge.Inset,
             _base?.GetValueOrDefault(cell, 0) ?? 0,
             Slope(cell, self), self.IsStructure, self.Covered);
     }
@@ -202,16 +170,4 @@ public sealed class TerrainProfile
     /// answer differently about the same ground.</summary>
     public static int SlopeAt(Func<int, int, int> topAt, int window = SlopeWindow)
         => SurfaceGradient.Degrees(topAt, window);
-
-    // 4-connected components of equal surface top over the whole footprint (structures included, so a plateau
-    // boundary is seen from the terrain side). Ids are used only for equality, so any consistent numbering does.
-    private static Dictionary<Column, int> LabelPlateaus(IReadOnlyDictionary<Column, int> surfaceTop)
-    {
-        var plateaus = new Dictionary<Column, int>(surfaceTop.Count);
-        var components = Geom.Columns.Of(surfaceTop.Keys).Components(
-            joins: (here, beside) => surfaceTop[here] == surfaceTop[beside]);
-        for (var id = 0; id < components.Count; id++)
-            foreach (var cell in components[id]) plateaus[cell] = id;
-        return plateaus;
-    }
 }
