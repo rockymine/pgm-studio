@@ -47,19 +47,6 @@ public sealed class HouseStyleJsonNullPartTests
         }
     }
 
-    /// <summary>A part is its courses, <c>{"stack": {...}, "extent": n}</c>, and a material written where a part
-    /// goes — the shape a style had when its floor, ceiling and wall were each one block — is refused by the
-    /// part's own path rather than read as a part holding nothing.</summary>
-    [Test]
-    [Arguments("{\"wall\":{\"kind\":\"solid\",\"id\":4}}", "wall")]
-    [Arguments("{\"foundation\":{\"plate\":{\"kind\":\"solid\",\"id\":5}}}", "foundation.plate")]
-    [Arguments("{\"storeys\":[{\"clear\":4,\"wall\":{\"extent\":4}}]}", "storeys[0].wall")]
-    public async Task A_part_with_no_courses_is_refused_by_its_path(string json, string field)
-    {
-        var fault = Assert.Throws<DocumentFault>(() => HouseStyleJson.Deserialize(json));
-        await Assert.That(fault!.Field).IsEqualTo(field);
-    }
-
     /// <summary>The refusal names where it is, not just what it is. A part nested inside another reports the
     /// path an author can find in their own document — <c>roof.gableWindows</c>, not a bare
     /// <c>gableWindows</c> that appears nowhere at the top level.</summary>
@@ -78,22 +65,22 @@ public sealed class HouseStyleJsonNullPartTests
     public async Task A_part_inside_a_list_is_refused_by_its_index()
     {
         var fault = Assert.Throws<DocumentFault>(() => HouseStyleJson.Deserialize(
-            "{\"storeys\":[{\"clear\":3},{\"wall\":{\"stack\":null,\"extent\":3}}]}"));
+            "{\"storeys\":[{\"clear\":3},{\"windows\":null}]}"));
 
-        await Assert.That(fault!.Field).IsEqualTo("storeys[1].wall.stack");
+        await Assert.That(fault!.Field).IsEqualTo("storeys[1].windows");
     }
 
-    /// <summary>Beams are always present, and a building without them says so in the beams' own words — the
-    /// refusal proposes the block of -1 that does, as an edit setting the field.</summary>
+    /// <summary>Beams are always present, and a building without them says so with a reach of nothing — the
+    /// refusal proposes the 0 that does, as an edit setting the field.</summary>
     [Test]
-    public async Task Beams_stated_as_null_propose_the_block_that_says_none()
+    public async Task Beams_stated_as_null_propose_the_zero_that_says_none()
     {
         var fault = Assert.Throws<DocumentFault>(() => HouseStyleJson.Deserialize("{\"beams\":null}"));
 
         await Assert.That(fault!.Message).IsEqualTo("is stated as null");
         await Assert.That(fault.Edit!.Path).IsEqualTo("beams");
         await Assert.That(fault.Edit.Op).IsEqualTo(DocumentEdit.Set);
-        await Assert.That(fault.Edit.Value.GetRawText()).IsEqualTo("{\"block\":-1}");
+        await Assert.That(fault.Edit.Value.GetRawText()).IsEqualTo("0");
     }
 
     /// <summary>An absent document and an empty one are the same fault to an author, and both have to arrive as

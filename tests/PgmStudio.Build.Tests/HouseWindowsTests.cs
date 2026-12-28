@@ -155,74 +155,11 @@ public sealed class HouseWindowsTests
         await Assert.That(Seats(new WindowStyle())).IsEmpty();
     }
 
-    // ── a window that belongs to a band ─────────────────────────────────────────────────────────────
-
-    /// <summary>A wall that bands in fours: two cells of host, two of something else, repeating.</summary>
-    private static bool Banded(WallSegment wall, int along) => ((along % 4) + 4) % 4 is 0 or 1;
-
-    [Test]
-    public async Task A_window_with_a_host_sits_wholly_inside_one_panel_of_it()
-    {
-        // The failure this exists for: seats spread by spacing alone land half in one band and half in the
-        // next, and an opening cut across that seam reads as damage rather than as a window.
-        var style = new WindowStyle
-        {
-            Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 2, Spacing = 1,
-            HostBlock = 5, HostData = 1,
-        };
-        var seats = HouseWindows.Seats(style, Walls(21, 21), 7, null, Banded);
-
-        await Assert.That(seats).IsNotEmpty();
-        foreach (var seat in seats)
-            for (var step = 0; step < seat.Width; step++)
-                await Assert.That(Banded(seat.Wall, seat.Lo + step)).IsTrue();
-    }
-
-    [Test]
-    public async Task The_first_panel_of_a_wall_is_not_skipped()
-    {
-        // A sentinel "nothing placed yet" coordinate far enough below the run to clear any spacing is also far
-        // enough to overflow the subtraction that tests it, which silently refuses the first window on every
-        // wall — the whole building came out blank.
-        var style = new WindowStyle
-        {
-            Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 2, Spacing = 1,
-            HostBlock = 5, HostData = 1,
-        };
-        var seats = HouseWindows.Seats(style, Walls(9, 9), 7, null, Banded);
-        await Assert.That(seats.Count(seat => seat.Wall.Facing == Side.North)).IsGreaterThan(0);
-    }
-
-    [Test]
-    public async Task A_host_a_wall_never_resolves_to_seats_nothing_rather_than_seating_anywhere()
-    {
-        // Naming a band the wall does not have is a style that asked for something it cannot have; it gets no
-        // windows, not windows in the wrong place.
-        var style = new WindowStyle
-        {
-            Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 2, HostBlock = 5, HostData = 1,
-        };
-        await Assert.That(HouseWindows.Seats(style, Walls(21, 21), 7, null, (_, _) => false)).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_style_naming_no_host_is_seated_by_spacing_as_before()
-    {
-        // The host is an addition, not a change: a style that names none is spread exactly as it always was,
-        // and the predicate is not even consulted.
-        var style = new WindowStyle { Form = WindowForm.Pane, Width = 2, Height = 2, Sill = 2, Spacing = 3 };
-        await Assert.That(HouseWindows.Seats(style, Walls(15, 11), 7, null, (_, _) => false))
-            .IsEquivalentTo(Seats(style));
-    }
-
     // ── the beam over a doorway ─────────────────────────────────────────────────────────────────────
-
-    private const int BirchStairs = 135, BirchSlab = 2;
 
     private static DoorHeadStyle Arch => new()
     {
-        Form = DoorHeadForm.Arched, Block = BirchStairs,
-        Fill = DoorHeadFill.UpperSlab, FillBlock = Blocks.WoodenSlab, FillData = BirchSlab,
+        Form = DoorHeadForm.Arched, Fill = DoorHeadFill.UpperSlab,
     };
 
     [Test]
@@ -231,13 +168,13 @@ public sealed class HouseWindowsTests
         // The upper half of a stair lattice doing the same trick for a different hole: each corner keeps its
         // raised half outward, so the quarter it is missing faces in and the two of them round the top off.
         await Assert.That(Arch.Piece(alongX: true, step: 0, width: 2))
-            .IsEqualTo((BirchStairs, Blocks.StairWest | Blocks.StairUpsideDown));
+            .IsEqualTo((Blocks.OakStairs, Blocks.StairWest | Blocks.StairUpsideDown));
         await Assert.That(Arch.Piece(alongX: true, step: 1, width: 2))
-            .IsEqualTo((BirchStairs, Blocks.StairEast | Blocks.StairUpsideDown));
+            .IsEqualTo((Blocks.OakStairs, Blocks.StairEast | Blocks.StairUpsideDown));
 
         // On a wall running the other way the pair turns with it, or both corners face along the wall's face.
         await Assert.That(Arch.Piece(alongX: false, step: 0, width: 2))
-            .IsEqualTo((BirchStairs, Blocks.StairNorth | Blocks.StairUpsideDown));
+            .IsEqualTo((Blocks.OakStairs, Blocks.StairNorth | Blocks.StairUpsideDown));
     }
 
     [Test]
@@ -246,14 +183,14 @@ public sealed class HouseWindowsTests
         // Five wide: a stair at each end and the middle carried across, since two corners do not reach.
         for (var step = 1; step <= 3; step++)
             await Assert.That(Arch.Piece(alongX: true, step, width: 5))
-                .IsEqualTo((Blocks.WoodenSlab, BirchSlab | Blocks.SlabUpperHalf));
+                .IsEqualTo((Blocks.WoodenSlab, Blocks.SlabUpperHalf));
 
         await Assert.That(Arch.Piece(alongX: true, step: 4, width: 5))
-            .IsEqualTo((BirchStairs, Blocks.StairEast | Blocks.StairUpsideDown));
+            .IsEqualTo((Blocks.OakStairs, Blocks.StairEast | Blocks.StairUpsideDown));
 
         // A solid fill is the same beam with weight — the whole cube rather than its upper half.
-        var beam = Arch with { Fill = DoorHeadFill.Solid, FillBlock = Blocks.Planks, FillData = 2 };
-        await Assert.That(beam.Piece(alongX: true, step: 2, width: 5)).IsEqualTo((Blocks.Planks, 2));
+        var beam = Arch with { Fill = DoorHeadFill.Solid };
+        await Assert.That(beam.Piece(alongX: true, step: 2, width: 5)).IsEqualTo((Blocks.Planks, 0));
     }
 
     [Test]
@@ -294,65 +231,6 @@ public sealed class HouseWindowsTests
         await Assert.That(Seats(WindowStyle.Glazed, width: 5, depth: 5)).IsEmpty();
     }
 
-    // ── the host block ─────────────────────────────────────────────────────────────────────────────
-    /// <summary>A host names a <b>block</b>, not a band. A wall that is one material at the sill course
-    /// resolves to a single panel the length of the whole run, and that has to take a row — one window centred
-    /// in it is one window on a twenty-one-block hall, which is what a long building is least able to afford.</summary>
-    [Test]
-    [Arguments(13, 2)]
-    [Arguments(17, 3)]
-    [Arguments(21, 4)]
-    [Arguments(25, 5)]
-    public async Task A_wall_that_is_all_host_takes_a_row_rather_than_one_window(int width, int expected)
-    {
-        var style = new WindowStyle
-        {
-            Form = WindowForm.Pane, Block = Blocks.GlassPane, HostBlock = Blocks.Planks, HostData = 1,
-            Width = 2, Height = 2, Sill = 2, Spacing = 2,
-        };
-        var seats = HouseWindows.Seats(style, Walls(width, 9), 6, null, (_, _) => true)
-            .Where(seat => seat.Wall.Facing == Side.North)
-            .OrderBy(seat => seat.Lo)
-            .ToList();
-
-        await Assert.That(seats.Count).IsEqualTo(expected);
-
-        // Evenly: one stride, and symmetric about the middle of the run.
-        if (seats.Count > 1)
-        {
-            var strides = seats.Zip(seats.Skip(1), (a, b) => b.Lo - a.Lo).Distinct().ToList();
-            await Assert.That(strides.Count).IsEqualTo(1);
-            var head = seats[0].Lo - 2;
-            var tail = width - 3 - (seats[^1].Lo + seats[^1].Width - 1);
-            await Assert.That(Math.Abs(head - tail)).IsLessThanOrEqualTo(1);
-        }
-    }
-
-    /// <summary>And a banded wall keeps what it had: a two-cell band holds one two-wide window and no more, so
-    /// spreading each panel changes nothing where the panels are already window-sized. That is the case the
-    /// host rule was written for, and the row above must not have cost it.</summary>
-    [Test]
-    public async Task A_banded_wall_still_takes_one_window_to_the_band()
-    {
-        var style = new WindowStyle
-        {
-            Form = WindowForm.Pane, Block = Blocks.GlassPane, HostBlock = Blocks.Planks, HostData = 1,
-            Width = 2, Height = 2, Sill = 2, Spacing = 1,
-        };
-        // Two cells of something else, then two of the host, round and round.
-        var seats = HouseWindows.Seats(style, Walls(21, 9), 6, null, (_, along) => along % 4 >= 2)
-            .Where(seat => seat.Wall.Facing == Side.North)
-            .ToList();
-
-        await Assert.That(seats).IsNotEmpty();
-        foreach (var seat in seats)
-        {
-            // Every window sits wholly inside one band of the host.
-            await Assert.That(seat.Lo % 4).IsEqualTo(2);
-            await Assert.That(seat.Width).IsEqualTo(2);
-        }
-    }
-
     // ── the arched opening ─────────────────────────────────────────────────────────────────────────
     /// <summary>An arch is its two top corners and nothing else: an upside-down stair at each end of the
     /// opening's <em>top</em> course, every other cell of it left as light. The upside-down flag is what makes
@@ -366,7 +244,7 @@ public sealed class HouseWindowsTests
     {
         var style = new WindowStyle
         {
-            Form = WindowForm.Arched, Block = Blocks.OakStairs,
+            Form = WindowForm.Arched,
             Width = width, Height = height, Sill = 2, Spacing = 3,
         };
         var (builtWidth, builtHeight) = style.Normalized();
@@ -422,8 +300,8 @@ public sealed class HouseWindowsTests
 
         for (var step = 0; step < 4; step++)
         {
-            var over = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, beam);
-            var under = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, BlockState.Air);
+            var over = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, beam);
+            var under = PgmStudio.Build.Recipes.Houses.Arch.Piece(alongX: true, step, width: 4, BlockState.Air);
             var corner = step is 0 or 3;
 
             await Assert.That((step, over == under)).IsEqualTo((step, corner));
@@ -433,7 +311,7 @@ public sealed class HouseWindowsTests
 
         // Two cells wide is corners and nothing else, so the two arches are the same block for block.
         for (var step = 0; step < 2; step++)
-            await Assert.That(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, beam))
-                .IsEqualTo(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, BlockState.Air));
+            await Assert.That(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, beam))
+                .IsEqualTo(PgmStudio.Build.Recipes.Houses.Arch.Piece(true, step, 2, BlockState.Air));
     }
 }

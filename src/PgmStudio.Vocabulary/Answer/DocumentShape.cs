@@ -7,26 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// Which parts of a posted document the reader did not use.
-///
-/// <para><b>A field nobody read is the quietest way to lose an authored decision.</b> A misspelled property is
-/// dropped by the deserializer and the request answers 200, so a style posted under a wrapper it does not have
-/// previews the defaults and reads as working, and a theme whose pattern field is misnamed paints a flat
-/// swatch that looks like a previewer limitation. Both cost an author a rebuild cycle to find, and neither is
-/// visible from the response.</para>
-///
-/// <para><b>Why this is a complaint and never a refusal.</b> The readers upgrade stored documents in place —
-/// a snapshot outlives the shape it was written in, so <c>HouseStyleJson.Upgrade</c> and
-/// <c>TerrainThemeJson.Upgrade</c> carry retired names forward and <see cref="JsonObject.Remove"/> each one
-/// they consume. Refusing an unknown property outright would therefore refuse every document written before
-/// the last shape change, which is most of them. What is left after an upgrade has run is the honest
-/// remainder: a name no record has and no upgrade claimed. It is reported, and the work still succeeds.</para>
-///
-/// <para>The walk goes down the <b>value</b> rather than the declared type, so a polymorphic member is checked
-/// against whatever it actually deserialized to — a <c>voronoi</c> material against the voronoi record — which
-/// a walk over declared types could not do.</para>
-/// </summary>
+/// <summary>Names every part of a posted document that its reader did not use.</summary>
 public static class DocumentShape
 {
     /// <summary>Every property of <paramref name="node"/> that <paramref name="value"/> has nowhere to keep,

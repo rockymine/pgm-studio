@@ -20,7 +20,7 @@ public sealed class SeededRowsTests
 {
     private static readonly string[] Routes =
     [
-        "styles", "themes", "room-styles", "roof-styles", "storey-styles", "porch-styles", "tree-styles",
+        "styles", "themes", "house-styles", "house-paints", "tree-styles",
         "boulder-styles", "biome-patterns",
     ];
 

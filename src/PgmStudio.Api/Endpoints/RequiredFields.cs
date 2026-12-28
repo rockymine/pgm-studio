@@ -4,24 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// Refuse a request that left out a field the endpoint cannot do without, by name, before the endpoint runs.
-///
-/// <para><b>A record's nullability is a promise the runtime does not keep.</b> The request DTOs are positional
-/// records of non-nullable types — <c>StyleSaveRequest(string Name, string Kind, string Params)</c> — and an
-/// empty body binds every one of them to null anyway, because the annotation is a compile-time claim and the
-/// binder is not bound by it. The endpoint then walked into it: seven of them answered a raw
-/// <c>ArgumentNullException</c> from LINQ, and <c>POST /styles</c> carried the null all the way into MariaDB
-/// and returned the database's own <c>Column 'name' cannot be null</c> to the caller.</para>
-///
-/// <para>So it is asked once, here, rather than in every handler. Anything the DTO declares non-nullable and
-/// the request did not supply is a document that is wrong as posted — <c>RQ1</c>, 400, in the one envelope
-/// <c>docs/refusals.md</c> describes, naming every missing field rather than the first, because an author
-/// fixing one at a time is an author making four round trips.</para>
-///
-/// <para>Only the top level is read. A field's <i>contents</i> are the gate's business — a style whose blocks
-/// are wrong is <c>HS1</c>'s to refuse, and this must not start having opinions about them.</para>
-/// </summary>
+/// <summary>Refuses a request that leaves out a field its record declares non-nullable, and names every one.</summary>
 internal sealed class RequiredFields : IGlobalPreProcessor
 {
     public async Task PreProcessAsync(IPreProcessorContext context, CancellationToken ct)

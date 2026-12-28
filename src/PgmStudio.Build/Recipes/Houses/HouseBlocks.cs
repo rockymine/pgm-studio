@@ -11,7 +11,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Recipes.Houses;
 
 /// <summary>The blocks of a house as its builders lay them, in oak, each under the part it belongs to.</summary>
-public sealed class HouseBlocks(HouseDesign house)
+public sealed class HouseBlocks
 {
     private readonly Dictionary<(Column At, int Y), PartBlock> laid = [];
 
@@ -24,34 +24,8 @@ public sealed class HouseBlocks(HouseDesign house)
         if (InWorld(y)) laid[(at, y)] = new PartBlock(part, new LaidBlock(at.X, y, at.Z, block.Id, block.Data));
     }
 
-    /// <summary>Lays a plank where a material answers a block, leaving what stands there where it answers air.</summary>
-    public void Put(string part, Column at, int y, TerrainMaterial material, BuildingPlan ring, int depth = 0, int? run = null)
-    {
-        if (InWorld(y) && Resolve(material, at, y, ring, depth, run) is { IsAir: false }) Set(part, at, y, new BlockState(Blocks.Planks));
-    }
-
-    /// <summary>Lays <paramref name="block"/> in oak, its kind and direction kept.</summary>
-    public void SetOak(string part, Column at, int y, BlockState block) => Set(part, at, y, HouseOak.Of(block));
-
-    /// <summary>Lays one course of a banded part, counted from 0 at its base.</summary>
-    public void PutCourse(string part, Column at, int y, RoomPart courses, int step, BuildingPlan ring)
-    {
-        var (material, depth) = courses.At(step);
-        Put(part, at, y, material, ring, depth);
-    }
-
-    /// <summary>The block a material answers at a column of a wall, read along the outline of <paramref name="ring"/>.</summary>
-    public BlockState Resolve(TerrainMaterial material, Column at, int y, BuildingPlan ring, int depth = 0, int? run = null)
-    {
-        var place = ring.PlaceOf(at);
-        return material.Resolve(Context(at, y, depth) with
-        {
-            PerimeterArc = ring.HandedArc(place.Arc, house.Front), PerimeterTurn = place.Turn, PerimeterRun = run ?? place.Run,
-        });
-    }
-
-    /// <summary>The block a material answers at a column away from any wall.</summary>
-    public BlockState Resolve(TerrainMaterial material, Column at, int y) => material.Resolve(Context(at, y, 0));
+    /// <summary>Lays one plank.</summary>
+    public void Set(string part, Column at, int y) => Set(part, at, y, HouseOak.Plank);
 
     /// <summary>Gives the block laid at a cell to another part, leaving the block as it is.</summary>
     public void Reassign(string part, Column at, int y)
@@ -66,11 +40,5 @@ public sealed class HouseBlocks(HouseDesign house)
     public int TopOf(Column at, int least) =>
         Enumerable.Range(least, VoxelWorld.MaxHeight - least).Reverse().FirstOrDefault(y => !IsClear(at, y), least);
 
-    /// <summary>A number between 0 and 1 for a block.</summary>
-    public static double Noise(Column at, int y, uint seed) => PatternNoise.Unit(at.X, y, at.Z, seed);
-
     private static bool InWorld(int y) => y is > 0 and < VoxelWorld.MaxHeight;
-
-    private BucketContext Context(Column at, int y, int depth) =>
-        new(at.X, y, at.Z, TerrainBucket.Fill, depth, house.Color);
 }

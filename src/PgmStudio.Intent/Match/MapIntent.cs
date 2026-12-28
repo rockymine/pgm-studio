@@ -269,18 +269,7 @@ public sealed record AuthorIntent
     public string? Contribution { get; init; }
 }
 
-/// <summary>
-/// Reads an author written before the note existed. A stored intent from then carries
-/// <c>"authors": ["rockymine", "Ruediger_LP"]</c> — the username alone — and today's record is an object, so
-/// the whole document failed to deserialize: not the intent endpoint, not the 3-D preview's build, not the
-/// export. One map's authors made everything else about it unreadable.
-///
-/// <para>Upgrading on read is the discipline this studio already keeps for stored documents
-/// (<c>HouseStyleJson.Upgrade</c>, <c>TerrainThemeJson.Upgrade</c>, and the reason <c>RQ3</c> is a complaint
-/// rather than a refusal): a snapshot outlives the shape it was written in, and the alternative is a
-/// migration that fixes the rows in one database and still cannot read a document exported before it. Writing
-/// is unchanged — the object goes out, so a document is stored in today's shape the first time it is saved.</para>
-/// </summary>
+/// <summary>Reads an author stated as an object or, in an old document, as a name.</summary>
 public sealed class AuthorIntentJson : JsonConverter<AuthorIntent>
 {
     public override AuthorIntent Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
@@ -592,6 +581,10 @@ public sealed record RoomHouse
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement Style { get; init; }
 
+    /// <summary>The paint of its stated style; absent, plain oak.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Paint { get; init; }
+
     /// <summary>The cells a wool room's chest stacks stand on, each <c>[dx, dz]</c> from the first wing's lowest
     /// corner; absent stands one in each interior corner.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -628,7 +621,7 @@ public sealed record RoomHouse
     public static RoomHouse? Raised(RoomHouse? stated, IReadOnlyCollection<RegionRing> region, IReadOnlyList<Side> doorEdges, Pt marker) =>
         stated is { Wings.Count: > 0 } ? stated
         : Default(region, doorEdges, marker) is { } raised
-            ? raised with { Style = stated?.Style ?? default, Chests = stated?.Chests, Monuments = stated?.Monuments }
+            ? raised with { Style = stated?.Style ?? default, Paint = stated?.Paint, Chests = stated?.Chests, Monuments = stated?.Monuments }
             : null;
 
     /// <summary>The cells the first wing covers, max-exclusive — the room; null for a house with no wing.</summary>

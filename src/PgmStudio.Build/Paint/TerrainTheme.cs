@@ -168,6 +168,10 @@ public static class Materials
     public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) =>
         material is null ? [] : material.Block() is { } block ? [block] : material.Entries().SelectMany(entry => Laid(entry.Material));
 
+    /// <summary>A material and every material inside it.</summary>
+    public static IEnumerable<TerrainMaterial> Within(TerrainMaterial material) =>
+        [material, .. material.Entries().Select(entry => entry.Material).OfType<TerrainMaterial>().SelectMany(Within)];
+
     /// <summary>The material a column's ground conditions pick out of <paramref name="material"/> at
     /// <paramref name="ctx"/>: every stack read along the slope or the height followed to the band it lands in,
     /// and the first material that is not such a stack answered. Two columns answering the same material show the

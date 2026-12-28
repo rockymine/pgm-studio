@@ -111,7 +111,7 @@
                inspector, so the column stays the one list a phase can always show. *@
             <SketchPanel Groups="groups" Shapes="shapes" SelectedShapeId="@selectedShapeId" SelectedGroupId="@selectedGroupId"
                          OnSelectShape="SelectShape" OnSelectGroup="SelectGroup" />
-            <SketchPaintRuleList Handle="handle" PaintJson="@themes.PaintJson" ClaimsJson="@paintClaimsJson" SelectedId="@paintRuleId"
+            <SketchPaintRuleList Send="SendPaint" OnTint="TintPaintRule" PaintJson="@themes.PaintJson" ClaimsJson="@paintClaimsJson" SelectedId="@paintRuleId"
                                  OnSelect="SelectPaintRule" />
           }
           else if (HistoryActive)
@@ -358,7 +358,7 @@
         else if (DressingActive && paintedId is not null)
         {
           <div class="sidebar-handle"></div>
-          <SketchPaintRuleInspector Handle="handle" PaintJson="@themes.PaintJson" RuleId="@paintedId"
+          <SketchPaintRuleInspector Send="SendPaint" PaintJson="@themes.PaintJson" RuleId="@paintedId"
                                     ModifierIds="@(themes.ModifierIds ?? [])" OnClose="@(() => handle?.InvokeVoidAsync("selectProp", (string?)null).AsTask() ?? Task.CompletedTask)" />
         }
         else if (DressingActive)
@@ -391,7 +391,7 @@
         else if (ThemeActive && PaintRuleOpen)
         {
           <div class="sidebar-handle"></div>
-          <SketchPaintRuleInspector Handle="handle" PaintJson="@themes.PaintJson" RuleId="@(paintRuleId ?? "")"
+          <SketchPaintRuleInspector Send="SendPaint" PaintJson="@themes.PaintJson" RuleId="@(paintRuleId ?? "")"
                                     ModifierIds="@(themes.ModifierIds ?? [])" OnClose="() => paintRuleId = null" />
         }
         else if (ThemeActive)
@@ -457,5 +457,5 @@
 
 @code {
     /// <summary>The picked room's house, for the structural inspector; null where no room's wing is picked in Layout.</summary>
-    private RenderFragment? RoomHouseBody => roomHouse is not { } house ? null : @<SketchRoomHouse House="house" Shells="houseShells" Picked="houseWing" OnStyle="SetRoomHouseStyle" OnPick="PickRoomWing" OnDelete="DeleteRoomWing" OnSpec="SetRoomWingSpec" />;
+    private RenderFragment? RoomHouseBody => roomHouse is not { } house ? null : @<SketchRoomHouse House="house" Shells="houseShells" Paints="housePaints" OnPaint="SetRoomHousePaint" Picked="houseWing" OnStyle="SetRoomHouseStyle" OnPick="PickRoomWing" OnDelete="DeleteRoomWing" OnSpec="SetRoomWingSpec" />;
 }

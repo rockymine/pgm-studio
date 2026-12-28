@@ -191,6 +191,7 @@
             <EmptyState>No houses in the library yet, so it stands in the bedrock box. Create one in the house library.</EmptyState>
           }
         </Field>
+        <SketchHousePaints Paints="housePaints" OnOak="@(paintName is null)" Worn="paint => Wears(paintName, paint.Name)" OnPick="PickPaint" />
 
         @if (editingSelection && prop?["wings"] is System.Text.Json.Nodes.JsonArray wings)
         {

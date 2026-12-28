@@ -17,7 +17,7 @@ public static class RoomFraming
     {
         var footprints = new List<ColumnRect>();
         foreach (var s in intent.Spawns)
-            foreach (var iron in SpawnRoom(s, shells.Spawn).Iron)
+            foreach (var iron in SpawnRoom(s, shells.Spawn?.Style).Iron)
                 if (iron.Placeable)
                     footprints.Add(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size));
         if (intent.Structures is { } structures)

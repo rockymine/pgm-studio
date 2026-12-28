@@ -1,17 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.JSInterop;
+using PgmStudio.Client.Components;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>The layout's paint rules as the bridge announces
-/// them, and every edit to them: the Palette phase's list orders and switches them, its inspector edits one, and
-/// both send the whole list to the bridge's <c>setPaint</c>, so each change is one undo step.</summary>
+/// <summary>A list of paint rules, of a map or of a house, and every edit to it; an edit sends the whole list.</summary>
 public static class SketchPaintRuleSet
 {
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
-        PatchFloor = "patchFloor", Biome = "biome", Label = "label", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
+        PatchFloor = "patchFloor", Biome = "biome", Label = "label", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Parts = "parts", Of = "of",
         Side = "side", Within = "within", Not = "not", Seed = "seed", Angle = "angle", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
         Scale = "scale", Octaves = "octaves", Rise = "rise";
 
@@ -68,6 +66,9 @@ public static class SketchPaintRuleSet
         if (MaskKinds.Noises.Contains(kind)) (mask[Scale], mask[From]) = (8, 0.5);
         return mask;
     }
+
+    /// <summary>The mask a rule on a house starts with.</summary>
+    public static JsonObject HouseMask() => new() { [Kind] = MaskKinds.Blocks, [Parts] = new JsonArray(StampParts.Wall) };
 
     /// <summary>The rules, a later one over an earlier one; none where the text does not read.</summary>
     public static List<JsonObject> Parse(string? paintJson)
@@ -131,12 +132,17 @@ public static class SketchPaintRuleSet
     }
 
     /// <summary>Add a rule at the end and answer its id.</summary>
-    public static async Task<(string Id, string? Error)> AddAsync(IJSObjectReference? handle, string? paintJson)
+    /// <param name="send">Takes the whole list as JSON text.</param>
+    /// <param name="paintJson">The rules as they stand.</param>
+    /// <param name="onHouse">Whether the rule paints a house instead of the ground.</param>
+    public static async Task<(string Id, string? Error)> AddAsync(Func<string, Task<string?>>? send, string? paintJson, bool onHouse)
     {
         var rules = Parse(paintJson);
         var id = NextId(rules);
-        rules.Add(new JsonObject { [Id] = id, [Off] = true });
-        return (id, await SendAsync(handle, rules));
+        rules.Add(onHouse
+            ? new JsonObject { [Id] = id, [Masks] = new JsonArray(HouseMask()), [Material] = new JsonObject { [Kind] = "solid", ["id"] = BlockNames.IdOf("Oak Planks"), ["data"] = 0 } }
+            : new JsonObject { [Id] = id, [Off] = true });
+        return (id, await SendAsync(send, rules));
     }
 
     /// <summary>Sets a rule's material or biome, switching off a rule left with neither.</summary>
@@ -148,38 +154,33 @@ public static class SketchPaintRuleSet
         else if (empty) rule.Remove(Off);
     }
 
-    public static Task<string?> RemoveAsync(IJSObjectReference? handle, string? paintJson, string id)
+    public static Task<string?> RemoveAsync(Func<string, Task<string?>>? send, string? paintJson, string id)
     {
         var rules = Parse(paintJson);
         rules.RemoveAll(rule => IdOf(rule) == id);
-        return SendAsync(handle, rules);
+        return SendAsync(send, rules);
     }
 
     /// <summary>Move a rule <paramref name="by"/> places in the list.</summary>
-    public static Task<string?> MoveAsync(IJSObjectReference? handle, string? paintJson, string id, int by)
+    public static Task<string?> MoveAsync(Func<string, Task<string?>>? send, string? paintJson, string id, int by)
     {
         var rules = Parse(paintJson);
         var from = rules.FindIndex(rule => IdOf(rule) == id);
         var to = from + by;
         if (from < 0 || to < 0 || to >= rules.Count) return Task.FromResult<string?>(null);
         (rules[from], rules[to]) = (rules[to], rules[from]);
-        return SendAsync(handle, rules);
+        return SendAsync(send, rules);
     }
 
-    public static Task<string?> EditAsync(IJSObjectReference? handle, string? paintJson, string id, Action<JsonObject> edit)
+    public static Task<string?> EditAsync(Func<string, Task<string?>>? send, string? paintJson, string id, Action<JsonObject> edit)
     {
         var rules = Parse(paintJson);
         var rule = rules.FirstOrDefault(each => IdOf(each) == id);
         if (rule is null) return Task.FromResult<string?>(null);
         edit(rule);
-        return SendAsync(handle, rules);
+        return SendAsync(send, rules);
     }
 
-    /// <summary>Hand the whole list to the bridge, answering why it was refused or null.</summary>
-    private static async Task<string?> SendAsync(IJSObjectReference? handle, List<JsonObject> rules)
-    {
-        if (handle is null) return null;
-        var array = new JsonArray([.. rules.Select(rule => (JsonNode)rule.DeepClone())]);
-        return await handle.InvokeAsync<string?>("setPaint", array.ToJsonString());
-    }
+    private static async Task<string?> SendAsync(Func<string, Task<string?>>? send, List<JsonObject> rules) =>
+        send is null ? null : await send(new JsonArray([.. rules.Select(rule => (JsonNode)rule.DeepClone())]).ToJsonString());
 }

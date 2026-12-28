@@ -167,17 +167,21 @@ public sealed class LibraryNamesTests
             await scope.ServiceProvider.GetRequiredService<Services.LibrarySeed>().SeedAsync();
 
         var stored = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse("""
-            {"roomStyles": {"spawn": {"library": "brick-roofed-stone-and-dark-oak-house"}},
+            {"roomStyles": {"spawn": {"style": {"library": "brick-roofed-stone-and-dark-oak-house"}, "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}}},
              "dressing": {"props": [{"id": "store", "kind": "house", "seed": 1, "wings": [{"corners": [[2, 2], [9, 8]]}],
-                                     "style": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}}}]}}
+                                     "style": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}},
+                                     "paint": {"library": "brick-roofed-stone-and-dark-oak-house"}}]}}
             """).RootElement));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var layout = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch");
         var spawn = layout.GetProperty("roomStyles").GetProperty("spawn");
-        var prop = layout.GetProperty("dressing").GetProperty("props")[0].GetProperty("style");
+        var store = layout.GetProperty("dressing").GetProperty("props")[0];
+        var prop = store.GetProperty("style");
         await Assert.That(prop.TryGetProperty("library", out _)).IsFalse().Because("the prop holds the copy, not the name");
-        await Assert.That(prop.GetProperty("roof").GetRawText()).IsEqualTo(spawn.GetProperty("roof").GetRawText());
+        await Assert.That(prop.GetProperty("roof").GetRawText()).IsEqualTo(spawn.GetProperty("style").GetProperty("roof").GetRawText());
+        await Assert.That(store.GetProperty("paint").GetRawText()).IsEqualTo(spawn.GetProperty("paint").GetRawText());
+        await Assert.That(store.GetProperty("paint").GetArrayLength()).IsGreaterThan(0);
         await Assert.That(prop.GetProperty("doorway").GetProperty("height").GetInt32()).IsEqualTo(4)
             .Because("what is stated beside the name is laid over the copy");
         var kept = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/refinement"))
@@ -197,21 +201,21 @@ public sealed class LibraryNamesTests
             await scope.ServiceProvider.GetRequiredService<Services.LibrarySeed>().SeedAsync();
 
         var refused = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse("""
-            {"roomStyles": {"spawn": {"library": "brick-roofed-stone-and-dark-oak-house", "kind": "house",
-                                      "shell": {"doorway": {"height": 4}}}}}
+            {"roomStyles": {"spawn": {"style": {"library": "brick-roofed-stone-and-dark-oak-house", "kind": "house",
+                                                "shell": {"doorway": {"height": 4}}}}}}
             """).RootElement));
         var text = await refused.Content.ReadAsStringAsync();
         await Assert.That((int)refused.StatusCode).IsEqualTo(422).Because(text);
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo("RQ1");
-        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("refinement.roomStyles.spawn");
+        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("refinement.roomStyles.spawn.style");
 
         var stated = await client.PutAsJsonAsync(Source, Body(JsonDocument.Parse("""
-            {"roomStyles": {"spawn": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}}}}
+            {"roomStyles": {"spawn": {"style": {"library": "brick-roofed-stone-and-dark-oak-house", "doorway": {"height": 4}}}}}
             """).RootElement));
         await Assert.That(stated.IsSuccessStatusCode).IsTrue().Because(await stated.Content.ReadAsStringAsync());
         var spawn = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch"))
-            .GetProperty("roomStyles").GetProperty("spawn");
+            .GetProperty("roomStyles").GetProperty("spawn").GetProperty("style");
         await Assert.That(spawn.GetProperty("doorway").GetProperty("height").GetInt32()).IsEqualTo(4)
             .Because("the shell's own fields beside the name are laid over the copy");
     }

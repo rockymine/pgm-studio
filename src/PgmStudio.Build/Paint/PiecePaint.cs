@@ -56,27 +56,20 @@ public static class PiecePaint
     private static string Noun(IReadOnlyList<Piece> copies) =>
         copies.Count == 0 ? "piece" : copies[0].Id.Kind == PieceKinds.House ? "building" : copies[0].Id.Kind;
 
-    /// <summary>Lays the materials of its style on a house that stands in oak, then the rules of the style.</summary>
+    /// <summary>Lays the paint of a house on it.</summary>
     /// <param name="world">The world.</param>
     /// <param name="log">The log.</param>
     /// <param name="around">What the masks look at.</param>
     /// <param name="placed">The house, on its floor.</param>
     /// <param name="house">What it was built from.</param>
-    public static IReadOnlyList<LaidBlock> LayStyle(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
+    public static IReadOnlyList<LaidBlock> LayOwn(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedHouse house)
     {
         var floored = house with { FloorY = ((Height.Absolute)placed.Placement.Height).Y };
         var carry = floored.Middle.Inverse().Then(placed.Placement.Frame);
-        List<LaidBlock> Of(PaintRule rule) => Over(world, log, around, rule, placed, floored, carry, (_, _) => house.Color);
-
-        var coats = new Dictionary<BlockPlace, (string? Part, LaidBlock Block)>();
-        foreach (var rule in PaintRuleReader.OfStyle(HousePaint.Of(house.Style), placed.Id.Unit))
-            foreach (var block in Of(rule)) coats[new BlockPlace(block.X, block.Y, block.Z)] = (rule.Part, block);
-        Write(world, log, placed.Id, [.. coats.Values.GroupBy(coat => coat.Part).Select(part => (part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(coat => coat.Block)]))]);
-
-        var painted = coats.Values.Select(coat => coat.Block).ToList();
-        foreach (var rule in PaintRuleReader.OfStyle(house.Style.Paint, placed.Id.Unit))
+        var painted = new List<LaidBlock>();
+        foreach (var rule in PaintRuleReader.OfHouse(house.Paint ?? [], placed.Id.Unit))
         {
-            var blocks = Of(rule);
+            var blocks = Over(world, log, around, rule, placed, floored, carry, (_, _) => house.Color);
             Write(world, log, placed.Id, [(rule.Part, blocks)]);
             painted.AddRange(blocks);
         }
@@ -134,13 +127,15 @@ public static class PiecePaint
         bool Both(BlockTag kind) => Blocks.Is(there.Id, there.Data, kind) && Blocks.Is(id, data, kind);
         if (Both(BlockTag.Log)) return (id, (data & LogLie) == 0 ? data | (there.Data & LogLie) : data);
         if (Blocks.Is(there.Id, there.Data, BlockTag.Full) && Blocks.Is(id, data, BlockTag.Door)) return null;
-        if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full) || Both(BlockTag.Pane) || Both(BlockTag.Fence)) return (id, data);
+        if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full) || (IsThin(there.Id, there.Data) && IsThin(id, data))) return (id, data);
         if (Both(BlockTag.Door) || Both(BlockTag.Stair)) return (id, there.Data);
         if (Both(BlockTag.Slab)) return (id, Blocks.KindOf(id, data) | (there.Data & Blocks.SlabUpperHalf));
         if (Blocks.Is(there.Id, there.Data, BlockTag.Stair) && Blocks.StairOf(id, data) is { } stair) return (stair, there.Data);
         if (Blocks.Is(there.Id, there.Data, BlockTag.Slab) && Blocks.SlabOf(id, data) is { } slab) return (slab.Id, slab.Data | (there.Data & Blocks.SlabUpperHalf));
         return null;
     }
+
+    private static bool IsThin(int id, int data) => id is Blocks.CobblestoneWall or Blocks.IronBars || Blocks.Is(id, data, BlockTag.Pane | BlockTag.Fence);
 
     /// <summary>Restates the stamp of a piece by the blocks painted on it.</summary>
     internal static void Restate(BuildSite site, PieceId piece, IReadOnlyList<LaidBlock> blocks)

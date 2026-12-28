@@ -86,9 +86,9 @@ public static class StatedIntent
                     if (cells![at] is not { Length: 2 })
                         refused.Add(new Finding(RequestRules.Unreadable,
                             $"cell {at} of `{field}.{list}` is not an x and a z", Field: $"{field}.{list}[{at}]"));
+            refused.AddRange(HousePaintFields.Refused(house.Paint, $"{field}.paint"));
             if (house.Style is not { ValueKind: JsonValueKind.Object } own) continue;
             var node = JsonNode.Parse(own.GetRawText());
-            HouseStyleJson.Upgrade(node);
             if (HouseStyleJson.Unreadable(node, $"{field}.style") is { } unreadable)
                 refused.Add(new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}", Field: unreadable.Field));
             else refused.AddRange(HouseStyleValidation.Check(HouseStyleJson.Deserialize(own.GetRawText()))

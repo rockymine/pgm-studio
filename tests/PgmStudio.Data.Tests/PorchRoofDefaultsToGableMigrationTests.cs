@@ -24,7 +24,7 @@ public sealed class PorchRoofDefaultsToGableMigrationTests
                 db.Execute("INSERT INTO porch_style (name, created_at) VALUES ('stoop', NOW())");
             }
 
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 56);
             await using (var db = TestDb.Connect())
             {
                 await Assert.That(db.Execute<string>("SELECT porch_roof FROM room_style WHERE name = 'stone-house'"))

@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
@@ -18,17 +19,17 @@ public sealed class HouseStoreyTests
 {
     private const int FloorY = 64;
 
-    private static HouseStyle Stacked(int count, int clear = 3, RoofForm form = RoofForm.Flat) => new()
+    private static HouseStyle Stacked(int count, int clear = 3, RoofForm form = RoofForm.Flat, bool head = false, WindowStyle? windows = null) => new()
     {
         Roof = new RoofStyle { Form = form, Hole = false },
-        Storeys = [.. Enumerable.Range(0, count).Select(_ => new Storey { Clear = clear })],
+        Storeys = [.. Enumerable.Range(0, count).Select(_ => new Storey { Clear = clear, Head = head, Windows = windows ?? new() })],
     };
 
-    private static VoxelWorld House(int width, int depth, HouseStyle style)
+    private static VoxelWorld House(int width, int depth, HouseStyle style, params PaintRuleJson[] paint)
     {
         var world = new VoxelWorld();
         LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style,
-            doors: [new RoomDoor(Side.North, width / 2, 1)]);
+            doors: [new RoomDoor(Side.North, width / 2, 1)], paint: paint);
         return world;
     }
 
@@ -45,17 +46,13 @@ public sealed class HouseStoreyTests
         => await Assert.That(Stacked(count, clear).WallCourses).IsEqualTo(courses);
 
     /// <summary>A room has to be stood up in, so a clear under three is read as three however it was asked
-    /// for. The wall height of a plain shell is <em>not</em> a clear and is taken as stated — a style saved
-    /// before storeys existed is the building it always was.</summary>
+    /// for.</summary>
     [Test]
-    public async Task A_room_is_never_shorter_than_three_but_a_plain_wall_is_taken_as_stated()
+    public async Task A_room_is_never_shorter_than_three()
     {
         await Assert.That(Stacked(1, clear: 1).WallCourses).IsEqualTo(3);
         await Assert.That(Stacked(2, clear: 2).WallCourses).IsEqualTo(7);
 
-        var shed = new HouseStyle { Wall = RoomPart.Of(new SolidMaterial(Blocks.Planks), 2) };
-        await Assert.That(shed.Storeys).IsEmpty();
-        await Assert.That(shed.WallCourses).IsEqualTo(2);
     }
 
     /// <summary>Each storey's floor sits on the slab of the one below, so the bases are the running sum of the
@@ -138,7 +135,7 @@ public sealed class HouseStoreyTests
     [Test]
     public async Task Windows_repeat_in_every_storeys_own_frame()
     {
-        var style = Stacked(3, clear: 5) with { Windows = WindowStyle.Glazed with { Sill = 2, Height = 2 } };
+        var style = Stacked(3, clear: 5, windows: WindowStyle.Glazed with { Sill = 2, Height = 2 });
         var world = House(13, 11, style);
         var bases = style.StoreyFloors;
 
@@ -191,210 +188,61 @@ public sealed class HouseStoreyTests
         }
     }
 
-    // ── what a storey stands on ────────────────────────────────────────────────────────────────────
-    /// <summary>
-    /// <b>A storey names the plate it stands on, not the one over it.</b> The course between two storeys is
-    /// the ceiling of the lower seen from below and the floor of the upper seen from above, and a block has
-    /// one identity — so the storey standing on it says what it is. Unbound it stays the house floor's own top
-    /// material, and the ground storey's is the building's floor, which is why nothing it says reaches a plate
-    /// at all.
-    /// </summary>
+    // ── the floor of a storey ──────────────────────────────────────────────────────────────────────
+    /// <summary>The plate between two storeys is the floor of the upper one, on its own course in a paint.</summary>
     [Test]
-    public async Task Each_storey_names_the_plate_it_stands_on_and_falls_back_to_the_floor()
+    public async Task The_floor_of_each_storey_is_painted_by_its_height()
     {
-        var style = Stacked(3) with
-        {
-            Foundation = new Foundation { Plate = RoomPart.Of(new SolidMaterial(Blocks.Planks)) },
-            Storeys =
-            [
-                new Storey { Clear = 3 },                       // the ground storey stands on the floor
-                new Storey { Clear = 3, Deck = new SolidMaterial(Blocks.Cobblestone) },
-                new Storey { Clear = 3 },                       // unbound: the floor's own material
-            ],
-        };
-        var world = House(11, 9, style);
-        var bases = style.StoreyFloors;
+        var style = Stacked(3);
+        var (first, second) = (style.StoreyFloors[1], style.StoreyFloors[2]);
+        var world = House(11, 9, style, LaidHouse.Paint(new SolidMaterial(Blocks.Cobblestone), first, first, StampParts.Floor));
 
-        // A cell of interior clear of the ladder, which stands in its own column through the whole stack.
-        Column cell = (7, 6);
-        var groundSlab = FloorY + bases[0] + style.ResolvedStoreys[0].Courses(topmost: false);
-        var firstSlab = FloorY + bases[1] + style.ResolvedStoreys[1].Courses(topmost: false);
-
-        await Assert.That(world.GetBlock(cell.X, groundSlab, cell.Z).Id).IsEqualTo(Blocks.Cobblestone);
-        await Assert.That(world.GetBlock(cell.X, firstSlab, cell.Z).Id).IsEqualTo(Blocks.Planks);
+        await Assert.That(world.GetBlock(7, FloorY + first, 6).Id).IsEqualTo(Blocks.Cobblestone);
+        await Assert.That(world.GetBlock(7, FloorY + second, 6).Id).IsEqualTo(Blocks.Planks);
+        await Assert.That(world.GetBlock(7, FloorY, 6).Id).IsEqualTo(Blocks.Planks);
     }
 
-    /// <summary>
-    /// <b>One storey divides the plate it stands on, and it is the one that named the material.</b> Its
-    /// surface zones the course a player walks on and its deck fills the rest — one owner, so there is no
-    /// question of which storey wins. Named the other way round the two came from different storeys and the
-    /// upper one silently overrode the lower wherever it bothered to speak.
-    /// </summary>
     [Test]
-    public async Task A_storey_zones_the_plate_it_stands_on()
+    public async Task A_storey_borders_the_floor_it_stands_on()
     {
-        var style = Stacked(2) with
-        {
-            Storeys =
-            [
-                new Storey { Clear = 3 },
-                new Storey
-                {
-                    Clear = 3,
-                    Deck = new SolidMaterial(Blocks.Cobblestone),
-                    Surface = new FloorSurface { Border = new SolidMaterial(Blocks.Bedrock), BorderWidth = 1 },
-                },
-            ],
-        };
-        var world = House(11, 9, style);
-        var slab = FloorY + style.ResolvedStoreys[0].Courses(topmost: false);
+        var style = Stacked(2) with { Storeys = [new Storey { Clear = 3 }, new Storey { Clear = 3, Border = 1 }] };
+        var world = House(11, 9, style, LaidHouse.Paint(new SolidMaterial(Blocks.Bedrock), StampParts.Border));
+        var upper = FloorY + style.StoreyFloors[1];
 
-        // Ring 1 is the border this storey asked for; the middle of the room is its deck.
-        await Assert.That(world.GetBlock(1, slab, 1).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(world.GetBlock(7, slab, 6).Id).IsEqualTo(Blocks.Cobblestone);
-    }
-
-    /// <summary>A deck survives the snapshot a map keeps of its bound style. It is a material rather than a
-    /// number, so nothing carries it but the converter that carries the rest of them.</summary>
-    [Test]
-    public async Task A_deck_survives_the_snapshot()
-    {
-        var style = Stacked(2) with
-        {
-            Storeys =
-            [
-                new Storey { Clear = 3 },
-                new Storey { Clear = 3, Deck = new SolidMaterial(Blocks.Cobblestone) },
-            ],
-        };
-
-        var read = HouseStyleJson.Deserialize(HouseStyleJson.Serialize(style));
-
-        await Assert.That(read.Storeys[1].Deck).IsEqualTo(style.Storeys[1].Deck);
-        await Assert.That(read.Storeys[0].Deck).IsNull();
-        await Assert.That(read).IsEqualTo(style);
-    }
-
-    /// <summary>A roof terrace (§7.6): a parapet storey — one course of fence over two of air, with air at
-    /// its corners too — under a flat lid laid in air. Nothing is stamped over the deck, so the height every
-    /// caller reserves against has to be where the parapet is and not where the stack reserved to.</summary>
-    [Test]
-    public async Task A_terrace_reports_the_parapet_it_writes_rather_than_the_air_it_reserves()
-    {
-        var air = new SolidMaterial(Blocks.Air);
-        var terrace = new HouseStyle
-        {
-            Storeys =
-            [
-                new Storey { Clear = 4 },
-                new Storey
-                {
-                    Clear = 3,
-                    Wall = new RoomPart(new BandStack(
-                        [new Band(new SolidMaterial(Blocks.OakFence)), new Band(air, 2)]), 3),
-                    Post = air,
-                },
-            ],
-            Roof = new RoofStyle { Form = RoofForm.Flat, Body = air, Verge = air },
-        };
-
-        // Reserved: 5 courses for the ground storey with its slab, 3 for the parapet storey, a lid over that.
-        await Assert.That(terrace.WallCourses).IsEqualTo(8);
-        // Written: the parapet's one course, standing on the upper storey's own base.
-        await Assert.That(terrace.HighestWallCourse).IsEqualTo(6);
-        await Assert.That(terrace.TopCourse).IsEqualTo(6);
-        await Assert.That(terrace.TopCourseOver(10, 10)).IsEqualTo(6);
-
-        // And the stamp agrees: nothing at all stands over the parapet course.
-        var world = House(11, 9, terrace);
-        for (var y = FloorY + 7; y < FloorY + 20; y++)
-            for (var x = -1; x <= 11; x++)
-                for (var z = -1; z <= 9; z++)
-                    await Assert.That(world.GetBlock(x, y, z).Id).IsEqualTo(Blocks.Air);
-    }
-
-    /// <summary>Corner posts are blocks like any other: a parapet storey that keeps its posts writes at its
-    /// top course, so the reservation and the written height agree again.</summary>
-    [Test]
-    public async Task A_post_standing_through_a_storey_of_air_still_counts_as_written()
-    {
-        var posted = new HouseStyle
-        {
-            Storeys =
-            [
-                new Storey { Clear = 4 },
-                new Storey
-                {
-                    Clear = 3,
-                    Wall = new RoomPart(new BandStack(
-                        [new Band(new SolidMaterial(Blocks.OakFence)),
-                         new Band(new SolidMaterial(Blocks.Air), 2)]), 3),
-                },
-            ],
-            Roof = new RoofStyle
-            {
-                Form = RoofForm.Flat,
-                Body = new SolidMaterial(Blocks.Air), Verge = new SolidMaterial(Blocks.Air),
-            },
-        };
-
-        await Assert.That(posted.HighestWallCourse).IsEqualTo(posted.WallCourses);
+        await Assert.That(world.GetBlock(1, upper, 1).Id).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(world.GetBlock(7, upper, 6).Id).IsEqualTo(Blocks.Planks);
+        await Assert.That(world.GetBlock(1, FloorY, 1).Id).IsEqualTo(Blocks.Planks);
     }
 
     // ── the head course ────────────────────────────────────────────────────────────────────────────
-    private static readonly TerrainMaterial LaidSpruce = new LaidLogMaterial(Blocks.Log, 1);
-    private static readonly TerrainMaterial PlankWall = new SolidMaterial(Blocks.Planks, 1);
-
-    /// <summary>A head is laid in the course a storey's slab already sits in, and the topmost storey spends
-    /// one course more on its own: two storeys of three clear are 3+1 + 3 = 7 courses bare and 3+1 + 3+1 = 8
-    /// headed.</summary>
+    /// <summary>A head lies in the course a storey's slab lies in, so only the topmost storey spends one more.</summary>
     [Test]
     public async Task A_head_course_costs_a_course_on_the_topmost_storey_only()
     {
         await Assert.That(Stacked(2).WallCourses).IsEqualTo(7);
-        await Assert.That((Stacked(2) with { Head = LaidSpruce }).WallCourses).IsEqualTo(8);
+        await Assert.That(Stacked(2, head: true).WallCourses).IsEqualTo(8);
     }
 
     [Test]
     public async Task A_head_course_rings_every_storey_over_its_clear()
     {
-        var style = Stacked(2) with { Wall = RoomPart.Of(PlankWall, 4), Post = null, Head = LaidSpruce };
-        var world = House(9, 7, style);
+        var style = Stacked(2, head: true);
+        var world = House(9, 7, style, LaidHouse.Paint(new LaidLogMaterial(Blocks.Log, 1), StampParts.Head));
 
         foreach (var head in new[] { FloorY + 4, FloorY + 8 })
         {
-            for (var x = 0; x < 9; x++)
-                foreach (var z in new[] { 0, 6 })
-                    await Assert.That(world.GetBlock(x, head, z).Id).IsEqualTo(Blocks.Log);
-            for (var z = 0; z < 7; z++)
-                foreach (var x in new[] { 0, 8 })
-                    await Assert.That(world.GetBlock(x, head, z).Id).IsEqualTo(Blocks.Log);
+            foreach (var at in ColumnRect.FromSize(0, 0, 9, 7).Cells().Where(at => at.X is 0 or 8 || at.Z is 0 or 6))
+                await Assert.That(world.GetBlock(at.X, head, at.Z).Id).IsEqualTo(Blocks.Log);
             await Assert.That(world.GetBlock(0, head - 1, 3).Id).IsEqualTo(Blocks.Planks);
         }
     }
 
-    /// <summary>Unset, the wall's own stack carries on through the seam, its last band repeating.</summary>
     [Test]
     public async Task Without_a_head_the_wall_carries_on_through_the_seam()
     {
-        var cobble = new SolidMaterial(Blocks.Cobblestone, 0);
-        var style = Stacked(2) with
-        {
-            Wall = new RoomPart(new BandStack([new Band(PlankWall, 3), new Band(cobble, 1)]), 4), Post = null,
-        };
-        var world = House(9, 7, style);
-        await Assert.That(world.GetBlock(0, FloorY + 4, 3).Id).IsEqualTo(Blocks.Cobblestone);
-    }
+        var style = Stacked(2) with { Storeys = [new Storey { Clear = 3, Posts = false }, new Storey { Clear = 3, Posts = false }] };
+        var world = House(9, 7, style, LaidHouse.Paint(new SolidMaterial(Blocks.Cobblestone), 4, 4, StampParts.Wall));
 
-    [Test]
-    public async Task A_storey_names_its_own_head_or_takes_the_buildings()
-    {
-        var own = new LaidLogMaterial(Blocks.Log, 0);
-        var style = Stacked(2) with
-        {
-            Head = LaidSpruce, Storeys = [new Storey { Clear = 3, Head = own }, new Storey { Clear = 3 }],
-        };
-        await Assert.That(style.ResolvedStoreys[0].Head).IsEqualTo(own);
-        await Assert.That(style.ResolvedStoreys[1].Head).IsEqualTo(LaidSpruce);
+        await Assert.That(world.GetBlock(0, FloorY + 4, 3).Id).IsEqualTo(Blocks.Cobblestone);
     }
 }

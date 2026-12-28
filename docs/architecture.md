@@ -372,7 +372,7 @@ vanished that way.
 
 **The studio has the mechanism that catches every one of those.** `DocumentShape.Unread` walks a parsed
 document beside the value it deserialized to and names every property nothing could keep — `RQ3`, a complaint
-on the success response, by path. It runs on nine write routes, the room-style library and the terrain
+on the success response, by path. It runs on nine write routes, the house library and the terrain
 previews among them, and on both of the documents an agent authors: the sketch layout and the intent each
 answer a misspelled field rather than dropping it in silence.
 

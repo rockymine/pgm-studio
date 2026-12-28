@@ -219,7 +219,6 @@ WingSpec.form
 WingSpec.pitch
 WingSpec.projects
 WingSpec.ridge
-WingSpec.roofSlab
 WingSpec.storeysHigh
 WoolIntent.color
 WoolIntent.doors

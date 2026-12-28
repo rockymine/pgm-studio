@@ -215,42 +215,19 @@ public sealed class DressingJsonTests
             """
             {"props":[{"kind":"house","id":"h1","seed":1,"wings":[
               {"corners":[[0,6],[9,10]]},
-              {"corners":[[0,0],[4,5]],"spec":{"storeysHigh":2,"form":"Hip","pitch":2,"roofSlab":44,
+              {"corners":[[0,0],[4,5]],"spec":{"storeysHigh":2,"form":"Hip","pitch":2,
                                                "ridge":"AlongZ","projects":true}}
             ]}]}
             """);
         var wing = ((HouseProp)doc.Props[0]).Plan()!.Wings[1];
 
-        await Assert.That((wing.Spec.StoreysHigh, wing.Spec.Pitch, wing.Spec.RoofSlab)).IsEqualTo((2, 2, (int?)44));
+        await Assert.That((wing.Spec.StoreysHigh, wing.Spec.Pitch)).IsEqualTo((2, 2));
         await Assert.That((wing.Spec.Form, wing.Ridge, wing.Spec.Projects))
             .IsEqualTo(((RoofForm?)RoofForm.Hip, (RidgeAxis?)RidgeAxis.AlongZ, true));
 
         // And the round trip is the document: what is written is what reads back.
         var again = (HouseProp)DressingJson.Deserialize(DressingJson.Serialize(doc)).Props[0];
         await Assert.That(again.Wings[1].Spec).IsEqualTo(((HouseProp)doc.Props[0]).Wings[1].Spec);
-    }
-
-    /// <summary>
-    /// <b>A style is snapshotted in two places, so it is read forward in both.</b> A house prop carries a
-    /// whole style, and a style read straight off a stored document rather than through its own upgrade keeps
-    /// whatever fields the record still happens to name and silently drops the rest — a building that quietly
-    /// stops looking like itself, which is the one failure a snapshot's upgrade exists to prevent.
-    /// </summary>
-    [Test]
-    public async Task A_house_props_style_is_read_forward_the_way_a_standalone_one_is()
-    {
-        var doc = DressingJson.Deserialize(
-            """
-            {"props":[{"kind":"house","id":"h1","seed":1,"wings":[[[0,0],[10,6]]],
-              "style":{"overhang":2,"form":"hip","roof":{"kind":"solid","id":98,"data":0},
-                       "sill":{"kind":"solid","id":4,"data":0}}}]}
-            """);
-        var style = ((HouseProp)doc.Props[0]).Style;
-
-        await Assert.That(style.Roof.Overhang).IsEqualTo(2);
-        await Assert.That(style.Roof.Form).IsEqualTo(RoofForm.Hip);
-        await Assert.That(style.Roof.Body).IsEqualTo((TerrainMaterial)new SolidMaterial(98));
-        await Assert.That(style.Foundation.Footing).IsEqualTo((TerrainMaterial?)new SolidMaterial(Blocks.Cobblestone));
     }
 
     // ── enum case ───────────────────────────────────────────────────────────────────────────────
@@ -382,19 +359,6 @@ public sealed class DressingJsonTests
         await Assert.That(ex.Message).Contains("d8");
     }
 
-    [Test]
-    public async Task A_recipe_material_with_no_kind_is_named_by_its_field_rather_than_failing_the_studio()
-    {
-        // A storey's deck is a material, and a band stack written in its place names no kind: the codec's
-        // NotSupportedException, which is the document's fault and has to leave here as one.
-        var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(
-            """{"styles":{"lookout":{"kind":"house","shell":{"storeys":[{"clear":3,"deck":{"stack":{"bands":[]},"extent":1}}]}}},"props":[]}"""));
-
-        await Assert.That(ex.Subject).Contains("lookout");
-        await Assert.That(ex.Field ?? "").Contains("deck");
-        await Assert.That(ex.Message).DoesNotContain("System.Text.Json");
-    }
-
     /// <summary>A basin is its fluid filled to a level and has no line of its own to fall back on, so one
     /// stating none is refused by the field it left out.</summary>
     [Test]
@@ -501,7 +465,7 @@ public sealed class DressingJsonTests
     [Test]
     public async Task DeserializeProp_resolves_a_key_against_the_registry_it_is_joining()
     {
-        var registry = new Dictionary<string, PropStyle> { ["granite-6"] = new BoulderStyle { Size = 6 } };
+        var registry = new DressingDoc { Styles = new Dictionary<string, PropStyle> { ["granite-6"] = new BoulderStyle { Size = 6 } } };
 
         var prop = (BoulderProp)DressingJson.DeserializeProp(
             """{"kind":"boulder","id":"b1","seed":1,"x":0,"z":0,"style":"granite-6"}""", registry);

@@ -62,11 +62,10 @@ public static class RidgeAxes
 /// <param name="StoreysHigh">How many of the house's storeys stand on it, 0 for all.</param>
 /// <param name="Form">The roof it wears, or absent for the building's.</param>
 /// <param name="Pitch">How steeply its roof climbs, or 0 for the building's.</param>
-/// <param name="RoofSlab">The slab its roof climbs in halves with, or absent for none.</param>
 /// <param name="Ridge">Which way its ridge runs, or absent to follow its proportions.</param>
 /// <param name="Projects">Whether its roof and upper storeys run on across the hall.</param>
 public readonly record struct WingSpec(
-    int StoreysHigh = 0, RoofForm? Form = null, int Pitch = 0, int? RoofSlab = null,
+    int StoreysHigh = 0, RoofForm? Form = null, int Pitch = 0,
     RidgeAxis? Ridge = null, bool Projects = false);
 
 /// <summary>

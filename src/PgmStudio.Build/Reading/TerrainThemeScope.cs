@@ -201,12 +201,13 @@ public static class TerrainThemeScope
     /// is.</summary>
     private const int NamedShapes = 5;
 
-    /// <summary>The material a shape states it is made of, or null where it states none. A blob that will not
-    /// read as a material is dropped exactly as an unreadable theme is: the gate names it before the layout is
-    /// stored, and a build is not the place a document is judged.</summary>
-    public static TerrainMaterial? MaterialOf(SketchShape shape)
+    /// <summary>The material a shape states it is made of, or null.</summary>
+    public static TerrainMaterial? MaterialOf(SketchShape shape) => MaterialIn(shape.Material);
+
+    /// <summary>The material some JSON states, or null.</summary>
+    public static TerrainMaterial? MaterialIn(System.Text.Json.JsonElement? stated)
     {
-        if (shape.Material is not { } json) return null;
+        if (stated is not { } json) return null;
         try { return TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
         catch (System.Text.Json.JsonException) { return null; }
     }

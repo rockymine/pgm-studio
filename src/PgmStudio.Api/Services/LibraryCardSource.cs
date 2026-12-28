@@ -4,25 +4,21 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>Every library's cards, each in the order its list answers them — newest first — and named by the
-/// route that list answers at. Read by the library's front page, by <see cref="LibraryCardDrawing"/> and by a
-/// card route asked for a name nothing holds; each list endpoint names its rows' cards through the same
-/// <c>CardOf</c> it does.</summary>
-public sealed class LibraryCardSource(ThemeStore styles, ThemeLibrary themes, RoomStyleLibrary houses,
-    HousePartLibrary parts, PropStyleLibrary props, BlockTextureStore textures)
+/// <summary>Every library's cards, newest first, each list under the route it is answered at.</summary>
+public sealed class LibraryCardSource(ThemeStore styles, ThemeLibrary themes, HouseStore houses,
+    PropStyleLibrary props, BlockTextureStore textures)
 {
     public async Task<IReadOnlyList<(string List, IReadOnlyList<LibraryCard> Cards)>> AllAsync(CancellationToken ct)
     {
         var sprites = await textures.ForPicturesAsync(ct);
+        var forms = await houses.ListStylesAsync(ct);
         return
         [
             ("styles", [.. (await styles.ListStylesAsync(null, ct)).Select(row => ThemeLibraryMapping.CardOf(row, sprites))]),
             ("themes", [.. (await themes.ComposeAllAsync(ct)).Select(entry => ThemeLibraryMapping.CardOf(entry.Theme, sprites))]),
             ("biome-patterns", [.. (await styles.ListBiomesAsync(null, ct)).Select(row => BiomeLibraryMapping.CardOf(row.Params, sprites))]),
-            ("room-styles", [.. (await houses.ComposeAllAsync(ct)).Select(entry => RoomStylePreview.CardOf(entry.Style, sprites, footprint: entry.Row.Footprint))]),
-            ("roof-styles", [.. (await parts.ComposeRoofsAsync(ct)).Select(entry => RoomStylePreview.CardOf(entry.Style, sprites, RoomParts.Roof))]),
-            ("storey-styles", [.. (await parts.ComposeStoreysAsync(ct)).Select(entry => RoomStylePreview.CardOf(entry.Style, sprites, RoomParts.Wall))]),
-            ("porch-styles", [.. (await parts.ComposePorchesAsync(ct)).Select(entry => RoomStylePreview.CardOf(entry.Style, sprites))]),
+            ("house-styles", [.. forms.Select(row => HouseLibrary.CardOf(row, sprites))]),
+            ("house-paints", [.. (await houses.ListPaintsAsync(ct)).Select(row => HouseLibrary.CardOf(row, forms, sprites))]),
             ("tree-styles", [.. (await props.ListTreesAsync(sprites, ct)).Select(entry => entry.Card)]),
             ("boulder-styles", [.. (await props.ListBouldersAsync(sprites, ct)).Select(entry => entry.Card)]),
         ];

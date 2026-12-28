@@ -157,7 +157,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> Spawns(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
     {
-        var room = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn);
+        var room = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style);
         return room.Iron.Where(iron => iron.Placeable).Select((iron, index) => Cube(
                 new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), iron.MinX, iron.MinZ, iron.Size, spawn.Layer, spawn.Stamp.For(PieceKinds.House)))
             .Prepend(RoomPieces.Of(map, spawn));
@@ -182,7 +182,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> SpawnPoints(ReadMap map) => map.Intent.Spawns.Select(spawn =>
     {
-        var pad = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame.Pad;
+        var pad = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style).Frame.Pad;
         return Within(PieceKinds.SpawnPoint, spawn.Stamp, new Frame(pad.Footprint.Centre), new PadSettings(pad.Size, TeamColours.SlugOf(spawn.Team, map.Intent.Teams)));
     });
 

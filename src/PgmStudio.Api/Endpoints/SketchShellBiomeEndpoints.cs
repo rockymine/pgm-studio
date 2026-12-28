@@ -5,6 +5,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
+using PgmStudio.Intent;
 using PgmStudio.Export;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
@@ -18,11 +19,10 @@ namespace PgmStudio.Api.Endpoints;
 // described as a sentence and nothing else. Both are map-wide singles rather than registries, so they take
 // the shape a single takes: read it, write it, take it away.
 
-/// <summary>The shells a map's rooms are stamped in, <b>resolved</b> — which is what will actually be built.
-/// A part that is absent answers its bedrock box; a part bound to open ground answers null.</summary>
-/// <param name="Wool">The style every wool room is stamped in, or null for open ground.</param>
-/// <param name="Spawn">The style every spawn room is stamped in, or null for open ground.</param>
-public sealed record SketchRoomStylesDto(HouseStyle? Wool, HouseStyle? Spawn);
+/// <summary>The houses a map's rooms are built as, resolved.</summary>
+/// <param name="Wool">The house of every wool room, or null for open ground.</param>
+/// <param name="Spawn">The house of every spawn room, or null for open ground.</param>
+public sealed record SketchRoomStylesDto(RoomShell? Wool, RoomShell? Spawn);
 
 /// <summary>GET /api/map/{slug}/sketch/room-styles — both shells as the stampers will read them.
 ///
@@ -65,7 +65,7 @@ public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifact
     public override void Configure()
     {
         Put("/map/{slug}/sketch/room-styles/{part}");
-        Description(b => b.Accepts<HouseStyle>("application/json")
+        Description(b => b.Accepts<RoomHouse>("application/json")
                           .Produces<PartWrittenDto>(200, "application/json").Refuses(400, 404, 409));
     }
 
@@ -82,25 +82,16 @@ public sealed class SketchRoomStyleWriteEndpoint(MapRepository repo, MapArtifact
         }
 
         var body = await RawBody.ReadAsync(HttpContext, ct);
-        var stated = SketchFinishWrite.StyleStated(body);
-        if (!stated.Readable)
+        if (!SketchFinishWrite.RoomStated(body, out var stated, out var unread))
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed room style",
-                "the request's body is not a house, or `null` for open ground", ct, field: $"roomStyles.{part}");
+                "the request's body is not a `style` and a `paint`, or `null` for open ground", ct, field: $"roomStyles.{part}");
             return;
         }
-        if (stated.Node is not null)
-        {
-            try
-            {
-                HouseStyleJson.Deserialize(body, out var unread);
-                Complaints.Unread(HttpContext, unread);
-            }
-            catch (JsonException ex) { await Refusals.UnreadableAsync(HttpContext, "malformed room style", ex, ct); return; }
-        }
+        Complaints.Unread(HttpContext, unread);
 
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
-        var edited = SketchFinishWrite.WithRoomStyle(layoutJson, part, stated.Node, unbind: false);
+        var edited = SketchFinishWrite.WithRoomStyle(layoutJson, part, stated, unbind: false);
         var written = await SketchPartWrite.StoreAsync(HttpContext, artifacts, map.Id, edited, part, ct);
         if (await SketchPartWrite.RefusedAsync(HttpContext, written, ct)) return;
         await Send.OkAsync(new PartWrittenDto(written.Id), ct);

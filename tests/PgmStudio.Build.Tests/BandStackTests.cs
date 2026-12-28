@@ -42,13 +42,11 @@ public sealed class BandStackTests
     }
 
     /// <summary>A stack with no bands claims nothing whatever its ending says, because there is nothing to
-    /// hold. What shows there is the caller's answer, and the two callers give different ones — a room part
-    /// is air, a layer stack is stone — which is exactly why the stack does not invent one.</summary>
+    /// hold. What shows there is the caller's answer.</summary>
     [Test]
     public async Task A_stack_with_no_bands_claims_nothing()
     {
         await Assert.That(new BandStack([]).At(0).Material).IsNull();
-        await Assert.That(new RoomPart(new BandStack([]), 3).At(0).Material).IsEqualTo(new SolidMaterial(Blocks.Air));
     }
 
     /// <summary>Band for band, not list for list — the comparison a snapshot round trip is made of, and the
@@ -57,8 +55,6 @@ public sealed class BandStackTests
     public async Task Two_stacks_of_the_same_bands_are_the_same_stack()
     {
         await Assert.That(new BandStack([new Band(First, 2)])).IsEqualTo(new BandStack([new Band(First, 2)]));
-        await Assert.That(new RoomPart(new BandStack([new Band(First, 2)]), 5))
-            .IsEqualTo(new RoomPart(new BandStack([new Band(First, 2)]), 5));
         await Assert.That(new BandedMaterial(new BandStack([new Band(First)])))
             .IsEqualTo(new BandedMaterial(new BandStack([new Band(First)])));
     }

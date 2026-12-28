@@ -31,7 +31,7 @@ moves compose in one direction only, and hypothesising what a finished map's pla
 person's job rather than a tool's.
 
 Beside the four sits one more thing that is not a level at all: the **library** of materials, themes, house
-parts and room styles. It knows nothing about maps — no slug, no progress — and the tools that build worlds reach
+forms and house paints. It knows nothing about maps — no slug, no progress — and the tools that build worlds reach
 into it to pick a recipe. What they take is a *copy*, so a library edit can never rebuild a map that already
 shipped.
 
@@ -145,7 +145,7 @@ given, which is why every point edit comes before it.
 
 **A thing stated more than once is named, and a name stands for a copy.** A material the refinement uses in
 several places is stated once under `materials` and used as `{"use": "strata"}`. A row of the studio's library
-is named as `{"library": "dunes"}` wherever a material, a theme, a room style, a prop style or a biome is stated,
+is named as `{"library": "dunes"}` wherever a material, a theme, a house form, a house paint, a prop style or a biome is stated,
 and resolved when the source is applied (`docs/tools/library.md`). Either copy has the fields stated beside the
 name laid over it, and a name that names nothing refuses the source 422: `SR5` for a material the registry does
 not state, `SR6` for a library name that names no row.
@@ -399,7 +399,7 @@ separately addressable.
 | themes | `TerrainTheme` | under `themes`, which a shape names | `GET /sketch/themes`, `GET·PUT·DELETE /sketch/themes/{themeId}`, `PUT /sketch/map-theme`; library at `/themes` |
 | decoration | `DressingDoc` | under `dressing` | `GET·POST /sketch/props`, `PATCH·DELETE /sketch/props/{propId}` |
 | biome | `BiomeField` | under `biome` | `GET·PUT·DELETE /sketch/biome` |
-| room styles | `HouseStyle` | under `roomStyles` | `GET·PUT·DELETE /sketch/room-styles/{part}`, library at `/room-styles` |
+| room houses | `HouseStyle` and its paint | under `roomStyles` | `GET·PUT·DELETE /sketch/room-styles/{part}`, library at `/house-styles` and `/house-paints` |
 | kept views | `WorldView` | its own sidecar, beside the layout | `GET·POST /map/{slug}/views`, `DELETE /map/{slug}/views/{viewId}` |
 | intent | `MapIntent` | its own layer | `GET·PUT /map/{slug}/intent` |
 | map.xml | `MapXml` | written, never stored | `GET /map/{slug}/xml`; `MapParser` reads one back |
@@ -431,7 +431,7 @@ is final.
 (`POST /map/{slug}/intent/pieces`) adds one. They survive a Configure save and generate their region, but
 nothing in Configure renders them.
 
-**The shells stamped over spawns and wool rooms** come from the room styles bound in Sketch's Theme phase.
+**The houses stamped over spawns and wool rooms** come from the forms and paints bound in Sketch's Theme phase.
 Configure places the markers and draws the rooms; it cannot choose the building.
 
 **Kits** are nobody's. Every generated team gets one fixed preset, and the only kit statement in the studio is
@@ -445,7 +445,7 @@ a spawn's `kit` field on the entity routes, naming which kit it grants — nothi
 | `configure.md` | the play: the intent, the import path, the goal phases, the export gate |
 | `generator.md` | composed boards: the request, what a compose produces, the library and the browse feed |
 | `shapes.md` | the vocabulary the generator fills boxes with, and how far each shape actually gets |
-| `library.md` | materials, themes, house parts and room styles — the fourteen material kinds |
+| `library.md` | materials, themes, house forms and house paints — the fourteen material kinds |
 
 One document outside this folder carries the rest: `docs/generator/model.md` is the canonical model of
 layout generation and governs on any disagreement about it. What the system can be **asked** for is not a
