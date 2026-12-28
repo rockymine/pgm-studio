@@ -210,15 +210,23 @@ public sealed class WorldCriteriaTests
         await Assert.That(Of(built, LossCriteria.ObjectStandsWhole)).IsEmpty();
     }
 
+    [Test]
+    public async Task What_the_mirror_image_of_an_object_lays_alike_over_it_is_not_counted()
+    {
+        var built = Object(new PieceId(PieceKinds.Object, "cart", 1), new PieceId(PieceKinds.Object, "cart", 0), id: 5);
+
+        await Assert.That(Of(built, LossCriteria.ObjectStandsWhole)).IsEmpty();
+    }
+
     // A world where a second piece holds the upper of the two blocks a thing states.
-    private static BuiltWorld Object(PieceId thing, PieceId holder)
+    private static BuiltWorld Object(PieceId thing, PieceId holder, int id = 4)
     {
         var world = new VoxelWorld();
         LaidBlock[] stated = [new(1, 8, 1, 5, 0), new(1, 9, 1, 5, 0)];
         foreach (var block in stated) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
-        world.SetBlock(1, 9, 1, 4);
+        world.SetBlock(1, 9, 1, id);
         var record = new WorldProvenance();
-        Commit.Write(world, record, BuildOperations.Place, holder, [(null, [new LaidBlock(1, 9, 1, 4, 0)])]);
+        Commit.Write(world, record, BuildOperations.Place, holder, [(null, [new LaidBlock(1, 9, 1, id, 0)])]);
         var dressing = new DressingPlacement(Stamped: [new StatedPiece(thing, stated)]);
         return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), record, RoomShells.BuiltIn, Dressing: dressing);
     }
