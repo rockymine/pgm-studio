@@ -52,6 +52,7 @@ public sealed record StagedGround(VoxelWorld World, IReadOnlyList<ColumnSegment>
         var drawnOn = new Dictionary<(PieceId Piece, Column Cell), string>();
         foreach (var shape in SketchRasterizer.GroundHistory(sketch).SelectMany(move => move.Drawn))
             foreach (var cell in shape.Courses.Keys) drawnOn.TryAdd((shape.Piece, cell), shape.Layer);
+        var layerOf = sketch.Layers.SelectMany(layer => layer.Shapes.Select(shape => (shape.Id, Layer: layer.Id!))).ToLookup(shape => shape.Id, shape => shape.Layer);
         var layersOf = SketchRasterizer.DrawnPieces(sketch).ToDictionary(piece => new PieceId(piece.Kind, piece.Id, 0), piece => piece.Layers);
         var ofPieces = layersOf.Values.SelectMany(layers => layers).ToHashSet(StringComparer.Ordinal);
         var ends = finished.ToLookup(run => run.Cell);
@@ -79,6 +80,7 @@ public sealed record StagedGround(VoxelWorld World, IReadOnlyList<ColumnSegment>
                 else if (!begun.Contains(held.Piece) && enclosures.TryGetValue(held.Piece, out var enclosure)) Take(enclosure.Layer, held.Courses);
                 else if (layersOf.TryGetValue(held.Piece, out var layers))
                     foreach (var y in held.Courses.Courses()) Take(NearestOf(ends[column.Key].Where(run => layers.Contains(run.Layer)), y) ?? layers[0], default(CourseSet).With(y));
+                else if (held.Piece.Kind == PieceKinds.Shape && layerOf[held.Piece.Unit].FirstOrDefault() is { } own) Take(own, held.Courses);
                 else unnamed = unnamed.Union(held.Courses);
             }
             foreach (var y in unnamed.Courses())

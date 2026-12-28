@@ -197,7 +197,7 @@ ended has its stages up to the one it ended after (`StagedWorld.Reached`).
 
 **The ground of an earlier stage names the layers again.** The record knows which piece owns a block, and
 `StagedGround.ColumnsOf` puts each course on the layer that piece is drawn on. What a modifier or a fix raised takes the
-layer of the ground under it.
+layer of the ground under it. A block two layers share is on one of them.
 
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint`
 reads one build once per name (`StagedWorld.At`). A name is a stage, a carve or a move of the

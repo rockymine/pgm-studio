@@ -227,6 +227,34 @@ public sealed class StagedWorldTests
         await Assert.That(after.Select(run => (run.Layer, run.YFloor, run.YTop))).IsEquivalentTo(new[] { ("low", 0, 10), ("high", 30, 40) });
     }
 
+    private const string HallUnderADeck =
+        """
+        {"layers": [
+           { "id": "ground", "base_y": 0, "layout":{"shapes":[
+             {"id":"land","type":"rectangle","operation":"add","min_x":-32,"min_z":-30,"max_x":32,"max_z":30,"height":12},
+             {"id":"mesa","type":"rectangle","operation":"add","min_x":-24,"min_z":-20,"max_x":-12,"max_z":-8,"height":22,"height_mode":"level"},
+             {"id":"hall","type":"polygon","operation":"enclose","floor":0,"height":4,"vertices":[[4,4],[16,4],[16,16],[4,16]]}],"groups":[]} },
+           { "id": "deck", "base_y": 14, "layout":{"shapes":[
+             {"id":"slab","type":"rectangle","operation":"add","min_x":-28,"min_z":-18,"max_x":-14,"max_z":-6,"height":3},
+             {"id":"cover","type":"rectangle","operation":"add","min_x":2,"min_z":2,"max_x":14,"max_z":14,"height":3}],"groups":[]} }]}
+        """;
+
+    [Test]
+    public async Task Every_block_of_the_last_move_is_on_a_layer_the_finished_ground_names_for_it()
+    {
+        var built = WorldBuilder.Build(HallUnderADeck, Intent());
+        var last = StagedWorld.At(built, HallUnderADeck, SketchRasterizer.GroundHistory(HallUnderADeck)[^1].Name);
+        var named = Layers(built.Columns!);
+        var staged = Layers(last.Columns!);
+
+        await Assert.That(SketchRasterizer.GroundHistory(HallUnderADeck).Select(move => move.Name)).Contains("shape:mesa").And.Contains("shape:hall roof");
+        await Assert.That(staged.Select(block => block.Layer).Distinct()).Contains("ground").And.Contains("deck");
+        await Assert.That(staged.Where(block => !named.Contains(block))).IsEmpty();
+
+        static HashSet<(Column Cell, int Y, string Layer)> Layers(IEnumerable<ColumnSegment> runs) =>
+            runs.SelectMany(run => Enumerable.Range(run.YFloor, run.YTop - run.YFloor).Select(y => (run.Cell, y, run.Layer))).ToHashSet();
+    }
+
     [Test]
     public async Task A_build_a_refusal_ended_has_its_stages_up_to_that_one()
     {
