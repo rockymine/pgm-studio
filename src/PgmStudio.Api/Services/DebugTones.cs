@@ -105,7 +105,6 @@ public static class DebugTones
         [PieceKinds.Modifier] = "#8e5cc2",
         [PieceKinds.Fix] = "#e0518c",
         [PieceKinds.Carve] = RemovedColor,
-        [PieceKinds.CaveDressing] = "#7a5236",
     };
 
     /// <summary>The name and colour of one piece with its images, as <see cref="Piece"/> colours it.</summary>

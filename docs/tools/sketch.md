@@ -1967,9 +1967,9 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35 |
 | `lumps` | Lumps | in an area: strews up to `count` lumps whose middles fall inside it, each a hill on an ellipse `across` blocks long, its short axis `stretch` of that, turned at random or within 25° of `angle`, its foot as `rough` as the modifier states, `heights` blocks high and falling as `1 − e^power`; overlapping lumps add; only lifts | `count` 12, `across` [6, 16], `heights` [2, 5], `stretch` [0.5, 1], `power` 1.8 |
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
-| `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over the floor its points state — a point's third number `[x, z, y]` is the floor there, the floor runs straight between two points that state one, and an end without one stands on the ground there — so a level mouth is two points of one height and a dip one lower point, as wide at each place as the `rough` of the line says. The line itself bends with a `bend`, which moves the points sideways and keeps their floors. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width and its corners moved by up to a quarter, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `brush` boulder, `dress` true |
-| `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall as `rough` as the outline, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3, `dress` true |
-| `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it. `ladder reached` complains where more than one block of air lies under the ladder | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
+| `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over the floor its points state — a point's third number `[x, z, y]` is the floor there, the floor runs straight between two points that state one, and an end without one stands on the ground there — so a level mouth is two points of one height and a dip one lower point, as wide at each place as the `rough` of the line says. The line itself bends with a `bend`, which moves the points sideways and keeps their floors. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width and its corners moved by up to a quarter, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `brush` boulder |
+| `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall as `rough` as the outline, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3 |
+| `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it. `ladder reached` complains where more than one block of air lies under the ladder | `floor` (absent: 16 under the lowest ground inside), `ladder` true |
 
 **Which masks an operation reads.** Scarp, Canyon, Profile, River and Road read a `polyline` and nothing else; Butte,
 Spire, Coast, Lumps and Gullies read a rectangle, a polygon or an ellipse; Shatter reads those and the board;
@@ -1993,7 +1993,7 @@ radii here and from the shore in a pool, so the same ellipse gets another edge i
 its far ends than at its sides.
 
 **`seed` is a field of the operations with noise of their own**: Roughness, Gullies, Warp, Lumps, Shatter,
-Tunnel, Chamber and Shaft, 1 where it is absent. It strews the Lumps and dresses the caves. A `rough` edge has its own `seed`.
+Tunnel, Chamber and Shaft, 1 where it is absent. It strews the Lumps. A `rough` edge has its own `seed`.
 
 **Every modifier states the same five things around its numbers.** `id` is what the list and every read name
 it by. `name` is what the author calls it. `off: true` switches it off and keeps its numbers. `mode` keeps half
@@ -2032,21 +2032,22 @@ column's top, so the stack passes over them — they read no step and count no c
 cuts them in list order once the painter has finished the ground (`CarveReader.Of`): a cave's walls are the
 theme's fill, and the relief over it stays.
 
-**A carve is one piece an image, and its decoration is another.** The carve is `carve:<id>` after the modifier's id
-(`carve:2` for the second carve where it states none), and the decoration it asks for is `caveDressing:<id>`, whose parent
-is the carve of the same image. Each is cut or laid in the frame of its image by `CarveRecipe` and `CaveDressingRecipe`, and each is
-a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
+**A carve is one piece an image.** The carve is `carve:<id>` after the modifier's id (`carve:2` for the second carve
+where it states none). Each is cut in the frame of its image by `CarveRecipe`, and each is a step of the build record,
+so the record and the stage worlds say which carve emptied a block.
 
 **A carve never cuts what is held.** The masks of its recipe leave water, lava, the block under water, bedrock and a
 course another piece holds, so a tunnel runs under a monument. A wool room's or a spawn's
 protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
 cross a tunnel there.
 
-With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
-andesite, clay and cobble, a mushroom here and there under a roof and a loose block under the open sky, stalactites
-from the roof that always leave two blocks of headroom under them, and coal and iron in the faces,
-every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
-top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.
+**A carved cave is bare, and paint rules dress it.** A rule's mask names what the carves opened by `"of": "carve"`, or
+one cave by its modifier's id. A floor is the block whose `above` side is that air; ore is stone `around` it; mushrooms
+and hanging stone are rules that lay into the air, held by `ground` above and below. A shape that states its own
+material keeps it under a cave, as it does under the sky. The sketch's 3-D view draws the ground's top and so does not
+show a carve; `render/eye`, `column` and `transect` read the built world and do.
+
+Example: [`dressed-cave`](../examples/look/dressed-cave.json).
 
 **River and Coast make water, and the world build fills it.** Each wets the columns it cut and states the
 height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
@@ -2211,7 +2212,8 @@ dug as well as what it laid. So `of` a cave finds its air, and `of` a river its 
 is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id that two things have is refused.
 
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
-ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
+ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. `ground` without `parts` counts every block the ground's own
+pieces hold, shapes, modifiers and rooms alike. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
 `goal marker`, `kept clear`) is read with `side` `across` alone. An id that is also such a word is answered with a complaint
 to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.
 

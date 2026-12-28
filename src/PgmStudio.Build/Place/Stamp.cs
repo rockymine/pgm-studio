@@ -23,9 +23,6 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
     /// <summary>What each block needs where it lands, in place of what its piece states; one without is left out.</summary>
     public IReadOnlyList<Mask> Masks { get; init; } = [];
 
-    /// <summary>Whether it gives the standing blocks another material instead of laying its own.</summary>
-    public bool Colours { get; init; }
-
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
     public static StampPart Of(string name, IEnumerable<BlockPlace> cells, BlockState block) =>
         new(name, [.. cells.Select(cell => new LaidBlock(cell.X, cell.Y, cell.Z, block.Id, block.Data))]);
@@ -175,7 +172,7 @@ public static class Placer
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
             var tiles = of.SelectMany(part => part.Tiles ?? []);
             var holder = laid[at].Piece == piece ? parent : piece;
-            if (!replaces || of.Any(part => part.Colours || part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, holder);
+            if (!replaces || of.Any(part => part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, holder);
             else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
             at += of.Count;
         }
@@ -190,8 +187,7 @@ public static class Placer
         foreach (var part in parts)
             foreach (var (x, y, z, id, data) in Landing(part, writes, around))
             {
-                if (part.Colours) laying.Colour(piece, x, y, z, id, data, part.Name);
-                else laying.Set(piece, x, y, z, id, data, part.Name);
+                laying.Set(piece, x, y, z, id, data, part.Name);
             }
         laying.Lay(record, operation, tiles, parent);
     }

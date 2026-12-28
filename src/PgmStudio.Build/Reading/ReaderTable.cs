@@ -82,7 +82,7 @@ public static class ReaderTable
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", true, [PieceKinds.Spawner], Spawners),
         Drawn("themes", true, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
-        Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
+        Drawn("modifiers", true, [PieceKinds.Carve], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop(PieceKinds.Fluid),
         Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Fluids, rule => rule is { Grows: false, Late: false })),
