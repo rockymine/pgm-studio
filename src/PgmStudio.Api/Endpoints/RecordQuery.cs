@@ -46,7 +46,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
     /// <summary>Whether the question asks what stands.</summary>
     public bool Stands => Did?.Contains(StepBlocks.Stands) == true;
 
-    /// <summary>The words of the request, or null where it was refused and answered.</summary>
+    /// <summary>The record question, or null once a refusal is written.</summary>
     /// <param name="http">The request.</param>
     /// <param name="intent">What the map is played for.</param>
     /// <param name="record">The build record asked.</param>

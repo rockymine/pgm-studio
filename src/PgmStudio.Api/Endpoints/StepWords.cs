@@ -9,7 +9,7 @@ using PgmStudio.World;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>Which pieces <c>piece=</c> names.</summary>
-/// <param name="Said">The words as the answer repeats them, a piece with more than one name listed with them.</param>
+/// <param name="Said">The words as the answer repeats them, with other names.</param>
 /// <param name="Kinds">The whole kinds and house uses named.</param>
 /// <param name="Names">Every name of each piece named, one list for each word.</param>
 /// <param name="Runs">The runs of a fix named, as <c>fix:corners #2</c>.</param>
@@ -27,8 +27,8 @@ internal sealed record PieceAsk(string Said, IReadOnlyList<string> Kinds, IReadO
 /// <summary>The words that narrow a read by what the build record holds.</summary>
 /// <param name="Pieces">The pieces of <c>piece=</c>, or null.</param>
 /// <param name="Stages">The stages of <c>stage=</c>, or null.</param>
-/// <param name="After">The position <c>from=</c> states.</param>
-/// <param name="Through">The position <c>to=</c> states, or null.</param>
+/// <param name="After">The steps left out, up to the one <c>from=</c> names.</param>
+/// <param name="Through">The last step <c>to=</c> allows, or null.</param>
 /// <param name="Box">The volume of <c>box=</c>, or null.</param>
 /// <param name="Masks">The masks of <c>masks=</c>, empty where none.</param>
 internal sealed record StepWords(PieceAsk? Pieces, IReadOnlySet<string>? Stages, int After, int? Through, BlockCuboid? Box, IReadOnlyList<Mask> Masks)
@@ -53,7 +53,7 @@ internal sealed record StepWords(PieceAsk? Pieces, IReadOnlySet<string>? Stages,
     /// <param name="http">The request.</param>
     /// <param name="intent">What the map is played for, asked only for a piece.</param>
     /// <param name="record">The build record, or null where nothing is built.</param>
-    /// <param name="stages">How many steps each name of <c>stage=</c> of a world read covers, built when named.</param>
+    /// <param name="stages">Steps each <c>stage=</c> name of a world read covers.</param>
     /// <param name="stageNames">Those names.</param>
     /// <param name="layoutJson">The layout whose ids a mask names.</param>
     /// <param name="refusesUnknown">Whether a piece the record does not hold is refused.</param>

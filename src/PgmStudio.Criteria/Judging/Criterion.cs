@@ -60,7 +60,7 @@ public sealed record Criterion(
         new(this, subject, met, where, says);
 }
 
-/// <summary>One criterion judged on one subject: whether it is met, where, and what was measured.</summary>
+/// <summary>One criterion judged on one subject: met, where and measured.</summary>
 /// <param name="Criterion">The criterion judged.</param>
 /// <param name="Subject">The piece, region or map judged.</param>
 /// <param name="Met">Whether the subject meets the criterion.</param>
@@ -70,7 +70,7 @@ public sealed record Criterion(
 /// <param name="Measured">The value measured, in the unit of the criterion's limit, or null.</param>
 /// <param name="Suggestions">Changes that each meet the criterion, or null where nobody looked.</param>
 /// <param name="Causes">The pieces that caused it, or null where nobody asked.</param>
-/// <param name="Step">The step of the build log that brought the failure in, or null where none did.</param>
+/// <param name="Step">The step that brought the failure in, or null.</param>
 public sealed record Judgement(
     Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says,
     Subject? Against = null, double? Measured = null, IReadOnlyList<DocumentEdit>? Suggestions = null, IReadOnlyList<FoundCause>? Causes = null, BuildStep? Step = null)

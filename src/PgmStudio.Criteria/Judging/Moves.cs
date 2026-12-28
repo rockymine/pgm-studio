@@ -14,7 +14,7 @@ public static class Moves
 
     private static readonly Side[] Sides = [Side.South, Side.North, Side.East, Side.West];
 
-    /// <summary>The height that stands a floating prop, then the nearest settling move to each side of the prop judged or one that caused it.</summary>
+    /// <summary>The height that stands a floating prop, then the nearest settling moves.</summary>
     /// <param name="space">The space the judgement read.</param>
     /// <param name="criterion">What the moved prop is asked.</param>
     /// <param name="subject">What it was asked of.</param>

@@ -65,12 +65,11 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(CriteriaGroups))]
     public string? Group { get; init; } = RuleNames.GroupOf(Rule);
 
-    /// <summary>The stage of the build that brought it in; absent for a fault of a document and for one about the whole map.</summary>
+    /// <summary>The build stage that brought it in; absent where none did.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(BuildStages))]
     public string? Stage { get; init; }
 
-    /// <summary>The step of the build record that brought it in, numbered as the record read numbers them; absent where
-    /// none did.</summary>
+    /// <summary>The record step that brought it in; absent where none did.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Step { get; init; }
 

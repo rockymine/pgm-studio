@@ -21,10 +21,10 @@ internal static class FindingQuery
         new("verdict", "List only the findings of one verdict.", Verdicts.All),
     ];
 
-    /// <summary>The filter the request states, or null where it was refused.</summary>
+    /// <summary>The filter the request states, or null once refused.</summary>
     /// <param name="http">The request, answered here where a word does not read.</param>
     /// <param name="intent">What the map is played for, read only for a piece.</param>
-    /// <param name="built">The built map, or null; read only for a word the record answers.</param>
+    /// <param name="built">The built map, or null; read for record words.</param>
     /// <param name="layoutJson">The sketch layout, or null; read with the built map.</param>
     /// <param name="ct">Cancels the read.</param>
     public static async Task<FindingFilter?> ReadAsync(
