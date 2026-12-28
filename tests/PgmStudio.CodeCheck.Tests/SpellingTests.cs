@@ -51,6 +51,19 @@ public sealed class SpellingTests
     }
 
     [Test]
+    public async Task A_type_named_thing_prop_or_schematic_is_a_hit_and_a_property_or_a_migration_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Reading/Pieces.cs",
+             "namespace PgmStudio.Build;\npublic sealed record ThingWords(string Word);\npublic class PlacedProp { }\npublic enum SchematicKind { One }\n"
+             + "public sealed record PropertyRow(string Name);\npublic sealed record PlacedPiece(string Id);\n"),
+            ("src/PgmStudio.Migrations/Migrations/M0001_Props.cs", "namespace PgmStudio.Migrations;\npublic class M0001_Props { }\n"));
+        var hits = new Spelling().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.RetiredType).Select(hit => hit.Line);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { 2, 3, 4 });
+    }
+
+    [Test]
     public async Task A_symmetry_mode_spelled_as_a_word_is_a_hit_and_one_in_its_list_is_not()
     {
         using var fixture = Fixture.Of(

@@ -33,13 +33,13 @@ public sealed partial class Spelling : IDebtFamily
     public string Name => "words";
 
     /// <inheritdoc/>
-    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord, CodeShape.RefusalGround];
+    public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.AnswerShape, CodeShape.BlockNumber, CodeShape.WordsTwice, CodeShape.SymmetryWord, CodeShape.RefusalGround, CodeShape.RetiredType];
 
     /// <inheritdoc/>
     public Run Find(Repository repository)
     {
         var run = Writers.Scan(repository, Patterns);
-        return run with { Hits = [.. run.Hits, .. BlockLists(repository), .. Twice(repository), .. Groundless(repository)] };
+        return run with { Hits = [.. run.Hits, .. BlockLists(repository), .. Twice(repository), .. Groundless(repository), .. RetiredTypes(repository)] };
     }
 
     /// <summary>Every list of two or more block and data pairs written as numbers outside Minecraft.</summary>
@@ -80,6 +80,19 @@ public sealed partial class Spelling : IDebtFamily
                     yield return new Hit(CodeShape.RefusalGround, file, Code.LineOf(made), Code.MemberOf(made), arguments[0].Expression.ToString());
             }
     }
+
+    /// <summary>Every type declared under a name holding thing, prop or schematic, migrations and their tests aside.</summary>
+    public static IEnumerable<Hit> RetiredTypes(Repository repository) =>
+        new[] { "src", "tools", "tests" }.SelectMany(folder => repository.FilesUnder(folder, ".cs"))
+            .Where(file => !file.StartsWith("src/PgmStudio.Migrations/", StringComparison.Ordinal) && !file.EndsWith("MigrationTests.cs", StringComparison.Ordinal))
+            .SelectMany(file => repository.Syntax(file).DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+                .Where(type => NameWord().Matches(type.Identifier.Text).Any(word => RetiredInTypes.Contains(word.Value)))
+                .Select(type => new Hit(CodeShape.RetiredType, file, Code.LineOf(type), Code.MemberOf(type), type.Identifier.Text)));
+
+    private static readonly HashSet<string> RetiredInTypes = new(StringComparer.Ordinal) { "Thing", "Things", "Prop", "Props", "Schematic", "Schematics" };
+
+    [GeneratedRegex(@"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")]
+    private static partial Regex NameWord();
 
     /// <summary>Every list of string literals whose words a list in another file of src spells too.</summary>
     public static IEnumerable<Hit> Twice(Repository repository)
