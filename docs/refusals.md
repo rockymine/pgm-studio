@@ -210,8 +210,8 @@ declare each answer 400 `RQ1`, with the place in `field` and what the field take
 forms from the API document. A `PATCH` may take a field away with `null`, and an empty text in a field of words counts
 as not stated.
 
-**Two kinds of name are taken beside the form's own.** A form that a reader still reads in an older spelling lists
-those names in `x-alsoRead`. A `PUT` also takes the names its path's `GET` answers, so that a read can be sent back.
+**A name matches exactly, case included.** A `PUT` also takes the names its path's `GET` answers, so that a read can
+be sent back.
 
 **A stored document with an empty entry answers 422 `RQ6`.** The store checks layouts, intents and library rows as it
 hands them out.

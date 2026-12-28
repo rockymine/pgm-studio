@@ -24,7 +24,7 @@ public sealed class ExportWarningsTests
     /// <summary>A tree far off every drawn shape. It has no column to rest on, which is <c>DR-SITE</c>, and
     /// the whole prop is declined — the one finding this suite needs the build to produce.</summary>
     private const string OffTheBoard =
-        """{"props":[{"kind":"tree","id":"t-void","x":4000,"z":4000,"species":"oak","height":8,"seed":1}]}""";
+        """{"styles":{"oak":{"kind":"tree","species":"oak","height":8}},"props":[{"kind":"tree","id":"t-void","x":4000,"z":4000,"style":"oak","seed":1}]}""";
 
     /// <summary>Drive the chain a sketch map is built by, with one prop that cannot land, and answer the
     /// slug. The plan seed is what makes the map exportable at all: it compiles to an intent carrying the

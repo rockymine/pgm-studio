@@ -61,22 +61,44 @@ public sealed class StatedFormTests
         await Assert.That(missed).IsEmpty();
     }
 
-    /// <summary>A replacement takes back the names the read of its route answers, and an older way of stating a
-    /// part is taken where its reader still reads it.</summary>
+    /// <summary>A replacement takes back the names the read of its route answers.</summary>
     [Test]
-    [Arguments("PUT", "/api/themes/{id}", """{"id":1,"seeded":false,"name":"t","paint":[]}""")]
-    [Arguments("PUT", "/api/map/{slug}/sketch", """{"dressing":{"props":[{"kind":"tree","species":"oak","x":1,"z":1}]}}""")]
-    [Arguments("POST", "/api/terrain/material-preview", """{"kind":"voronoi","palette":[{"kind":"solid","id":1}],"rimWidth":0}""")]
-    public async Task What_a_reader_takes_back_or_still_reads_is_not_an_unknown_field(string verb, string route, string body)
+    public async Task What_a_replacement_reads_back_is_not_an_unknown_field()
+    {
+        var found = await FaultsAsync("PUT", "/api/themes/{id}", """{"id":1,"seeded":false,"name":"t","paint":[]}""");
+
+        await Assert.That(found).IsEmpty();
+    }
+
+    /// <summary>A name in another case, an older spelling and a second shape of one field are each refused.</summary>
+    [Test]
+    [Arguments("""{"Layers":[]}""", "Layers")]
+    [Arguments("""{"Themes":{}}""", "Themes")]
+    [Arguments("""{"layers":[{"layout":{"shapes":[{"Height":3}]}}]}""", "layers[0].layout.shapes[0].Height")]
+    [Arguments("""{"dressing":{"props":[{"kind":"tree","Style":"oak"}]}}""", "dressing.props[0].Style")]
+    [Arguments("""{"dressing":{"props":[{"kind":"tree","style":"oak","species":"birch"}]}}""", "dressing.props[0].species")]
+    [Arguments("""{"dressing":{"props":[{"kind":"tree","style":"oak","styles":{}}]}}""", "dressing.props[0].styles")]
+    [Arguments("""{"dressing":{"props":[{"kind":"boulder","style":"r","size":9}]}}""", "dressing.props[0].size")]
+    [Arguments("""{"dressing":{"props":[{"kind":"boulder","blockId":1}]}}""", "dressing.props[0].blockId")]
+    [Arguments("""{"dressing":{"props":[{"kind":"house","style":"h","points":[[0,0],[6,6]]}]}}""", "dressing.props[0].points")]
+    [Arguments("""{"dressing":{"props":[{"kind":"house","style":{}}]}}""", "dressing.props[0].style")]
+    [Arguments("""{"dressing":{"props":[{"kind":"house","style":"h","wings":[[[0,0],[6,6]]]}]}}""", "dressing.props[0].wings[0]")]
+    [Arguments("""{"themes":{"t":{"paint":[{"id":"a","material":{"kind":"voronoi","rimWidth":2}}]}}}""", "themes.t.paint[0].material.rimWidth")]
+    public async Task A_name_or_a_shape_the_form_does_not_state_is_refused(string body, string field)
+    {
+        var found = await FaultsAsync("PUT", "/api/map/{slug}/sketch", body);
+
+        await Assert.That(found).Contains(field);
+    }
+
+    private static async Task<List<string?>> FaultsAsync(string verb, string route, string body)
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
         var forms = BodyForm.Of(await client.GetStringAsync("/api/openapi/v1.json"));
 
         using var stated = JsonDocument.Parse(body);
-        var found = forms.Faults(BodyForm.Key(verb, route), stated.RootElement, patch: false);
-
-        await Assert.That(found.Select(finding => finding.Message)).IsEmpty();
+        return [.. forms.Faults(BodyForm.Key(verb, route), stated.RootElement, patch: false).Select(finding => finding.Field)];
     }
 
     [Test]

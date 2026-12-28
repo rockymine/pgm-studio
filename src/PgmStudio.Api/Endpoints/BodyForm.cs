@@ -63,9 +63,9 @@ internal sealed class BodyForm
         public Form? Alias;
         public Form? Items;
         public Form? Values;
-        public Dictionary<string, (string Name, Form Form)> Fields = new(StringComparer.OrdinalIgnoreCase);
-        /// <summary>The names a reader takes that the form does not list.</summary>
-        public HashSet<string> AlsoRead = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, (string Name, Form Form)> Fields = new(StringComparer.Ordinal);
+        /// <summary>The names a <c>PUT</c> takes back from the <c>GET</c> of its path.</summary>
+        public HashSet<string> AlsoRead = new(StringComparer.Ordinal);
         public List<JsonElement>? Words;
         public List<Form>? Branches;
         public string? Discriminator;
@@ -119,7 +119,6 @@ internal sealed class BodyForm
             form.Words = [.. words.Where(word => word is not null).Select(word => JsonSerializer.SerializeToElement(word))];
 
         form.AnyCase = Flag(schema, AnyCaseKey);
-        foreach (var name in schema[AlsoReadKey] as JsonArray ?? []) form.AlsoRead.Add(name!.GetValue<string>());
         if (schema["pattern"] is { } pattern) form.Pattern = new(pattern.GetValue<string>());
         var type = schema["type"]?.GetValue<string>();
         var shaped = schema["properties"] is JsonObject || schema["allOf"] is JsonArray;
@@ -144,7 +143,6 @@ internal sealed class BodyForm
             var held = Resolve(Compile(WithoutDiscriminator(inherited)));
             foreach (var (name, field) in held.Fields) form.Fields[name] = field;
             form.Values ??= held.Values;
-            form.AlsoRead.UnionWith(held.AlsoRead);
         }
         foreach (var (name, field) in schema["properties"] as JsonObject ?? [])
             form.Fields[name] = (name, Compile(field!.AsObject()));
@@ -168,9 +166,6 @@ internal sealed class BodyForm
 
     /// <summary>The schema extension of a field whose words are read in any case.</summary>
     public const string AnyCaseKey = "x-anyCase";
-
-    /// <summary>The schema extension naming the fields a reader takes in an older way of stating the type.</summary>
-    public const string AlsoReadKey = "x-alsoRead";
 
     private static bool Flag(JsonObject schema, string name) => schema[name]?.GetValueKind() == JsonValueKind.True;
 
@@ -271,7 +266,7 @@ internal sealed class BodyForm
                 else if (form.Values is { } values)
                     Walk(values, property.Value, under, patch, Holder.Entry, found, names);
                 else if (form.Fields.Count > 0 && !form.AlsoRead.Contains(property.Name) && !(names && named && IsNameKey(property.Name))
-                    && !string.Equals(property.Name, tag, StringComparison.OrdinalIgnoreCase))
+                    && property.Name != tag)
                     found.Add(Fault(under, $"{Said(under)} is not a field; {Said(path)} takes {OneOf(form.Fields.Values.Select(known => known.Name))}"));
             }
         }
@@ -286,7 +281,7 @@ internal sealed class BodyForm
         }
         var name = form.Discriminator!;
         var at = path.Length == 0 ? name : $"{path}.{name}";
-        var stated = value.EnumerateObject().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Value;
+        var stated = value.EnumerateObject().FirstOrDefault(p => p.Name == name).Value;
         if (stated.ValueKind == JsonValueKind.String && form.Mapping!.TryGetValue(stated.GetString()!, out var leaf))
         {
             Walk(leaf, value, path, patch, Holder.Body, found, names, name);
@@ -307,8 +302,8 @@ internal sealed class BodyForm
 
     private static Form AnyLeaf(Form form)
     {
-        var merged = new Form { Kind = Kind.Object, Fields = new(form.Fields, StringComparer.OrdinalIgnoreCase) };
-        foreach (var group in form.Mapping!.Values.SelectMany(leaf => Resolve(leaf).Fields).GroupBy(field => field.Key, StringComparer.OrdinalIgnoreCase))
+        var merged = new Form { Kind = Kind.Object, Fields = new(form.Fields, StringComparer.Ordinal) };
+        foreach (var group in form.Mapping!.Values.SelectMany(leaf => Resolve(leaf).Fields).GroupBy(field => field.Key, StringComparer.Ordinal))
         {
             var forms = group.Select(field => field.Value.Form).Distinct().ToList();
             merged.Fields[group.Key] = (group.First().Value.Name,

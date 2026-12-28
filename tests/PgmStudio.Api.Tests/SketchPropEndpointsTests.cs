@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -57,7 +58,7 @@ public sealed class SketchPropEndpointsTests
         using var client = await BoardAsync();
 
         await AddAsync(client, new { kind = "tree", x = 1, z = 1, seed = 1 });
-        await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2, size = 4 });
+        await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2 });
         await AddAsync(client, new { kind = "tree", x = 3, z = 3, seed = 3 });
 
         var ids = (await ListAsync(client)).GetProperty("props").EnumerateArray()
@@ -86,11 +87,11 @@ public sealed class SketchPropEndpointsTests
     {
         using var client = await BoardAsync();
         await AddAsync(client, new { kind = "tree", x = 1, z = 1, seed = 1 });
-        await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2, size = 4 });
+        await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2 });
         await AddAsync(client, new { kind = "chest", x = 3, z = 3 });
 
         var patched = await client.PatchAsJsonAsync($"{Props}/boulder-1",
-            new { kind = "boulder", x = 40, z = 40, seed = 9, size = 5 });
+            new { kind = "boulder", x = 40, z = 40, seed = 9 });
         await Assert.That(patched.IsSuccessStatusCode).IsTrue().Because(await patched.Content.ReadAsStringAsync());
 
         var after = (await ListAsync(client)).GetProperty("props");
@@ -120,26 +121,26 @@ public sealed class SketchPropEndpointsTests
         await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 
-    /// <summary>A placement naming a recipe the map's registry holds wears that recipe: the second building
-    /// names the hipped shell the first stated inline, and both end up under the one key with no default shell
+    /// <summary>A placement naming a recipe the map's registry holds wears that recipe, with no default shell
     /// minted beside it.</summary>
     [Test]
     public async Task A_placement_naming_a_recipe_the_map_holds_wears_it()
     {
         using var client = await BoardAsync();
-        await AddAsync(client, new { kind = "house", seed = 1, points = new[] { new[] { -12, -12 }, new[] { -6, -6 } },
-                                     style = new { roof = new { form = "hip" } } });
-        var key = (await ListAsync(client)).GetProperty("props")[0].GetProperty("style").GetString()!;
+        var layout = JsonNode.Parse(await client.GetStringAsync("/api/map/dressed/sketch"))!.AsObject();
+        layout["dressing"] = JsonNode.Parse("""{"styles":{"hipped":{"kind":"house","shell":{"roof":{"form":"hip"}}}},"props":[]}""");
+        var stored = await client.PutAsJsonAsync("/api/map/dressed/sketch", layout);
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
-        await AddAsync(client, new { kind = "house", seed = 2, points = new[] { new[] { 4, 4 }, new[] { 10, 10 } },
-                                     style = key });
+        await AddAsync(client, new { kind = "house", seed = 1, style = "hipped", wings = new[] { new { corners = new[] { new[] { -12, -12 }, new[] { -6, -6 } } } } });
+        await AddAsync(client, new { kind = "house", seed = 2, style = "hipped", wings = new[] { new { corners = new[] { new[] { 4, 4 }, new[] { 10, 10 } } } } });
 
         var listed = await ListAsync(client);
         var styles = listed.GetProperty("props").EnumerateArray()
             .Select(prop => prop.GetProperty("style").GetString()!).ToList();
-        await Assert.That(styles).IsEquivalentTo(new[] { key, key });
+        await Assert.That(styles).IsEquivalentTo(new[] { "hipped", "hipped" });
         var keys = listed.GetProperty("styles").EnumerateObject().Select(entry => entry.Name).ToList();
-        await Assert.That(keys).IsEquivalentTo(new[] { key });
+        await Assert.That(keys).IsEquivalentTo(new[] { "hipped" });
     }
 
     /// <summary>A key the registry holds no recipe under is refused naming the field, the answer every read

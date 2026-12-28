@@ -157,44 +157,6 @@ public sealed class DressingJsonTests
         await Assert.That(((BoulderProp)doc.Props[0]).Style.Rock).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
     }
 
-    // ── the house upgrade ───────────────────────────────────────────────────────────────────────
-    [Test]
-    public async Task A_stored_house_with_two_corners_reads_as_one_wing()
-    {
-        // A stored building of two corners is one wing: a document a map already carries — or one
-        // written by hand with two corners — still has to build the same house.
-        var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"house","id":"h1","seed":1,"points":[[0,0],[10,6]]}]}""");
-        var house = (HouseProp)doc.Props[0];
-
-        await Assert.That(house.Wings.Count).IsEqualTo(1);
-        var plan = house.Plan();
-        await Assert.That(plan).IsNotNull();
-        await Assert.That(plan!.Bounds).IsEqualTo(ColumnRect.FromSize(0, 0, 11, 7));
-    }
-
-    /// <summary>
-    /// <b>A wing that was a bare corner pair still builds the same house.</b> Every wing in every stored
-    /// document was two corners and nothing else, which meant "wear the building's own everything" — and that
-    /// is exactly what an entry stating nothing means now, so the upgrade is the corner pair moved under a
-    /// key rather than any change to what it builds.
-    /// </summary>
-    [Test]
-    public async Task A_wing_that_states_nothing_reads_as_a_wing_that_states_nothing()
-    {
-        var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"house","id":"h1","seed":1,"wings":[[[0,0],[10,6]],[[0,7],[5,13]]]}]}""");
-        var house = (HouseProp)doc.Props[0];
-
-        await Assert.That(house.Wings.Count).IsEqualTo(2);
-        await Assert.That(house.Wings[0].Spec).IsEqualTo(default(WingSpec));
-        await Assert.That(house.Check()).IsEmpty();
-
-        var plan = house.Plan()!;
-        await Assert.That(plan.Wings[1].Projects).IsFalse();
-        await Assert.That(plan.Wings[1].Ridge).IsNull();
-    }
-
     /// <summary>
     /// <b>What a wing states reaches the building it raises.</b> The six are the whole of what a wing can say
     /// about itself apart from where it stands, and a document that held only two corners

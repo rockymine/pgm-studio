@@ -91,7 +91,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var answer = await PreviewAsync(client, """
-            {"dressing":{"props":[{"kind":"house","id":"h","seed":1,"style":{},
+            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s",
               "wings":[{"corners":[[0,0],[7,7]]},{"corners":[[0,8],[1,12]]}]}]}}
             """);
 
@@ -105,7 +105,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var answer = await PreviewAsync(client, """
-            {"dressing":{"props":[{"kind":"house","id":"h","seed":1,"style":{},
+            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s",
               "wings":[{"corners":[[0,0],[7,7]]},{"corners":[[0,7],[4,11]]}]}]}}
             """);
 
@@ -120,7 +120,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var text = await TextAsync(client, """
-            {"dressing":{"props":[{"kind":"house","id":"h","seed":1,"style":{},"wings":[{"corners":[[0,0],[7,7]]}]}]}}
+            {"dressing":{"styles":{"s":{"kind":"house","shell":{}}},"props":[{"kind":"house","id":"h","seed":1,"style":"s","wings":[{"corners":[[0,0],[7,7]]}]}]}}
             """);
 
         await Assert.That(text).DoesNotContain("house entered");

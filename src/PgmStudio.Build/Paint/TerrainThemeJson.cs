@@ -41,9 +41,6 @@ public static class TerrainThemeJson
     private static JsonNode Parsed(string json) =>
         string.IsNullOrWhiteSpace(json) ? throw new JsonException("is empty") : JsonNode.Parse(json) ?? throw new JsonException("is null");
 
-    /// <summary>The fields a voronoi material may state in place of its bands.</summary>
-    public static readonly IReadOnlyList<string> FieldsBeforeBands = ["palette", "rim", "rimWidth"];
-
     /// <summary>Rewrites the materials of a document onto the current model, in place, laying what they laid before.</summary>
     public static void Upgrade(JsonNode? node, string path = "")
     {
@@ -53,19 +50,6 @@ public static class TerrainThemeJson
             return;
         }
         if (node is not JsonObject obj) return;
-
-        if (obj["kind"] is JsonValue kind && kind.TryGetValue<string>(out var k) && k == "voronoi"
-            && obj["bands"] is null)
-        {
-            var bands = new JsonArray();
-            int rimWidth = obj["rimWidth"] is JsonValue w && w.TryGetValue<int>(out var rw) ? rw : 0;
-            if (rimWidth > 0 && obj["rim"] is JsonObject rim)
-                bands.Add(new JsonObject { ["material"] = rim.DeepClone(), ["depth"] = rimWidth });
-            if (obj["palette"] is JsonArray palette && palette.Count > 0 && palette[0] is { } fill)
-                bands.Add(new JsonObject { ["material"] = fill.DeepClone(), ["depth"] = 1 });
-            if (bands.Count > 0) obj["bands"] = bands;
-            obj.Remove("palette"); obj.Remove("rim"); obj.Remove("rimWidth");
-        }
 
         BlockNaming.Resolve(obj, path);
         foreach (var (name, child) in obj.ToList()) Upgrade(child, path.Length == 0 ? name : $"{path}.{name}");

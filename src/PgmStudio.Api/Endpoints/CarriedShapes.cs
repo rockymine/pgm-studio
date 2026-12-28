@@ -62,10 +62,8 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(MetaIntent), nameof(MetaIntent.Contributors), CarriedForm.Items, [typeof(string), typeof(AuthorIntent)]),
 
         new(typeof(MapMetadataRequest), nameof(MapMetadataRequest.Authors), CarriedForm.Items, [typeof(string), typeof(MapAuthorDto)], Null: true),
-        new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string), typeof(HouseStyle)]),
-        new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string), typeof(List<PaintRuleJson>)], Null: true),
-        new(typeof(HouseProp), nameof(HouseProp.Wings), CarriedForm.Items, [typeof(AuthoredWing), typeof(List<double[]>)]),
-        new(typeof(TreeProp), nameof(TreeProp.Height), CarriedForm.Whole, [typeof(PgmStudio.World.Height), typeof(double)], Null: true),
+        new(typeof(HouseProp), nameof(HouseProp.StyleKey), CarriedForm.Whole, [typeof(string)]),
+        new(typeof(HouseProp), nameof(HouseProp.PaintKey), CarriedForm.Whole, [typeof(string)], Null: true),
 
         // A region's numbers: each a number, or the infinity map.xml spells as a word.
         new(typeof(RegionExtentDto), nameof(RegionExtentDto.MinX), CarriedForm.Whole, [typeof(double), typeof(string)]),
@@ -74,16 +72,6 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(RegionExtentDto), nameof(RegionExtentDto.MaxZ), CarriedForm.Whole, [typeof(double), typeof(string)]),
         new(typeof(RegionNodeDto), nameof(RegionNodeDto.Coords), CarriedForm.Values, [typeof(double), typeof(string)]),
     ];
-
-    private static readonly Dictionary<Type, IReadOnlyList<string>> AlsoRead = new()
-    {
-        [typeof(VoronoiBands)] = TerrainThemeJson.FieldsBeforeBands,
-        [typeof(PlacedProp)] = DressingJson.FieldsOfOnePlacement,
-        [typeof(TreeProp)] = DressingJson.InlineRecipe(PieceKinds.Tree),
-        [typeof(BoulderProp)] = [.. DressingJson.InlineRecipe(PieceKinds.Boulder), .. DressingJson.FieldsBeforeRock],
-        [typeof(HouseProp)] = DressingJson.FieldsBeforeWings,
-        [typeof(RecipeProp)] = DressingJson.InlineRecipe(StatedRecipes.Kind),
-    };
 
     /// <summary>The types a converter writes as something other than their members, and what it writes.</summary>
     private static readonly Dictionary<Type, Func<JsonSchema>> Written = new()
@@ -130,8 +118,6 @@ internal sealed class CarriedShapes : ISchemaProcessor
         if (context.ContextualType.Type == typeof(PieceId))
             foreach (var name in (string[])["kind", "unit"])
                 if (context.Schema.Properties.TryGetValue(name, out var unset)) unset.IsNullableRaw = true;
-        if (AlsoRead.TryGetValue(context.ContextualType.Type, out var older))
-            (context.Schema.ExtensionData ??= new Dictionary<string, object?>())[BodyForm.AlsoReadKey] = older;
         if (Written.TryGetValue(context.ContextualType.Type, out var written))
         {
             var shape = written();

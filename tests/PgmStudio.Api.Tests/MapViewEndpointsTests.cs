@@ -24,7 +24,7 @@ public sealed class MapViewEndpointsTests
     {
         using var client = await SketchBoard.FreshAsync();
         var placed = await client.PostAsJsonAsync($"/api/map/{SketchBoard.Slug}/sketch/props",
-            new { kind = "boulder", x = 8, z = 8, seed = 2, size = 4 });
+            new { kind = "boulder", x = 8, z = 8, seed = 2 });
         await Assert.That(placed.IsSuccessStatusCode).IsTrue().Because(await placed.Content.ReadAsStringAsync());
 
         var views = await ListAsync(client);
