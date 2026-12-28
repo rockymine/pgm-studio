@@ -7,8 +7,7 @@ namespace PgmStudio.Analysis.Tests;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// Resource-block summary tests (renewable auto-config). These are synthetic; the corpus-wide net is
-/// <c>tools/PgmStudio.RoundTrip --goldens</c>.
+/// Resource-block summary tests (renewable auto-config). These are synthetic.
 /// </summary>
 public sealed class ResourceSourcesTests
 {
