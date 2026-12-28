@@ -81,7 +81,7 @@ public sealed class GroundChecksTests
         var ground = BuildGround.OfSketch(Lofted);
         var complaint = new Finding(GroundRules.OffTheLand, "stated", Severity.Complaint);
         var built = WorldBuilder.BuildOn(PieceReader.Read(new PgmStudio.Intent.MapIntent(),
-            BuildOptions.OfSketch(Lofted) with { StopAfter = "ground" }, ground with { Raised = [complaint] }));
+            BuildOptions.OfSketch(Lofted), ground with { Raised = [complaint] }));
 
         await Assert.That(built.Declines).Contains(complaint with { Stage = BuildStages.Ground });
     }

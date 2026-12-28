@@ -88,13 +88,35 @@ internal static class WorldReads
     }
 
     /// <summary>The world the stored documents build, with the map document projected onto it.</summary>
+    public static BuiltRead Build(HttpContext http, MapRow map, WorldDocuments documents) =>
+        Project(http, map, documents, World(documents));
+
+    /// <summary>The finished build of the stored documents.</summary>
+    public static BuiltWorld World(WorldDocuments documents) =>
+        BuiltWorlds.Of(documents.LayoutJson, documents.Intent, documents.PlacesJson);
+
+    /// <summary>What <see cref="Build"/> answers after a stage of the build, or the refusal of a stage it ended before.</summary>
     /// <param name="http">The request, which carries what ended the build.</param>
     /// <param name="map">The map read.</param>
     /// <param name="documents">Its stored documents.</param>
-    /// <param name="stage">The stage it is built to, or null.</param>
-    public static BuiltRead Build(HttpContext http, MapRow map, WorldDocuments documents, string? stage = null)
+    /// <param name="stage">The stage, one <see cref="NoSuchStage"/> passes, or null for the finished world.</param>
+    public static (BuiltRead? Read, Vocabulary.Refusal? Refused) AtStage(HttpContext http, MapRow map, WorldDocuments documents, string? stage)
     {
-        var built = BuiltWorlds.Of(documents.LayoutJson, documents.Intent, stage, documents.PlacesJson);
+        var built = World(documents);
+        if (stage is not { Length: > 0 }) return (Project(http, map, documents, built), null);
+        return NotReached(built, [stage], "stage") is { } ended ? (null, ended)
+            : (Project(http, map, documents, StagedWorld.At(built, documents.LayoutJson, stage)), null);
+    }
+
+    /// <summary>The refusal of the first of <paramref name="stages"/> the build ended before, or null.</summary>
+    public static Vocabulary.Refusal? NotReached(BuiltWorld built, IEnumerable<string> stages, string field) =>
+        stages.FirstOrDefault(stage => !StagedWorld.Reached(built, stage)) is { } late
+            ? new(422, "stage not reached", [new Vocabulary.Finding(RequestRules.NothingToRead,
+                $"the build ended after the stage '{built.Ended!.Stage}', before '{late}'", Field: field), .. built.Ended.Findings])
+            : null;
+
+    private static BuiltRead Project(HttpContext http, MapRow map, WorldDocuments documents, BuiltWorld built)
+    {
         if (built.Ended is { } ended) Complaints.Add(http, ended.Findings.Select(finding => finding.AsComplaint()));
 
         MapXml? projected = null;
@@ -117,10 +139,10 @@ internal static class WorldReads
     }
 
     /// <summary>The refusal of a stage the build does not have, or null for one it has and for none.</summary>
-    public static Vocabulary.Refusal? NoSuchStage(WorldDocuments documents, string? stage) =>
+    public static Vocabulary.Refusal? NoSuchStage(WorldDocuments documents, string? stage, string field = "stage") =>
         stage is not { Length: > 0 } || StagedWorld.StagesOf(documents.LayoutJson).Contains(stage) ? null
         : new(400, "no such stage", [new Vocabulary.Finding(RequestRules.Unreadable,
-            $"the stage '{stage}' is not one of {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}", Field: "stage")]);
+            $"the stage '{stage}' is not one of {string.Join(", ", StagedWorld.StagesOf(documents.LayoutJson))}", Field: field)]);
 
     /// <summary>The read narrowed to one sketch layer, or the refusal of a layer the layout does not have.</summary>
     public static (BuiltRead Read, Vocabulary.Refusal? Refused) OnLayer(BuiltRead read, string? layer)
@@ -160,7 +182,8 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
     internal static QueryWord Stage => new("stage",
         "Draw the world as it stood after a stage of the build (`ground`, `game pieces`, `paint`, `caves`, `fluids`, `populate`), "
         + "one carve (`carve:<id>`), or a move of its ground (`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). "
-        + "Absent draws the finished world. A name the map does not have is refused with the ones it has.");
+        + "Absent draws the finished world. A name the map does not have is refused with the ones it has, and a stage the build ended "
+        + "before with the one it ended after.");
 
     internal static QueryWord LayerWord => new("layer",
         "Draw one layer of a stacked board: the named sketch layer's own ground and everything standing on "
@@ -243,7 +266,13 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
         using var turn = await TurnAsync(ct);
-        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(HttpContext, map, documents, stage),
+        var (whole, notReached) = WorldReads.AtStage(HttpContext, map, documents, stage);
+        if (whole is null)
+        {
+            await Refusals.WriteAsync(HttpContext, notReached!, ct);
+            return;
+        }
+        var (read, noLayer) = WorldReads.OnLayer(whole,
             Layered ? Query<string?>("layer", isRequired: false) : null);
         if (noLayer is not null)
         {

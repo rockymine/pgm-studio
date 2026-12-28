@@ -191,11 +191,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
-- [ ] **TS271 — A stage of the ground is read from the log, not from a cut document.** `SketchSteps.Through` removes
-  modifiers, fixes and height words from the layout and solves the ground again to show how it stood after a step. The
-  log holds each step, and `WorldProvenance.After` answers the state after one. Three callers cut: two posted ground reads
-  in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
-
 - [ ] **TS272 — The text of a sketch is opened by the reader alone.** `SketchImages` holds a sketch with every team image,
   and every read makes it once. Thirteen entries of `SketchRasterizer` and `ShapeEdges.Text` still take
   the layout's text and open it themselves. A door in `Build/Reading` that hands out the read sketch replaces them, and the

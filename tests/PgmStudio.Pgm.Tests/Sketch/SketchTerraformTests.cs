@@ -37,17 +37,15 @@ public sealed class SketchTerraformTests
     private static string Without(string shape) =>
         shape.Length == 0 ? "" : $$""", "masks": [ { "kind": "blocks", "of": "{{shape}}", "not": true } ]""";
 
-    private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
-                                     bool fixes = true) =>
+    private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "") =>
         $$"""
         { "symmetry": { "mode": "{{mode}}", "centerX": 20, "centerZ": 20 },
           "layers": [ {{Ground.Replace("{0}", roomShapes.Length == 0 ? "" : "," + roomShapes)}} {{otherLayers}} ],
-          "modifiers": [ {{modifiers}} ]{{(fixes ? "" : ", \"fixes\": 0")}} }
+          "modifiers": [ {{modifiers}} ] }
         """;
 
-    private static SketchLayout Layout(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
-                                       bool fixes = true) =>
-        SketchLayout.Parse(LayoutJson(modifiers, mode, roomShapes, otherLayers, fixes))!;
+    private static SketchLayout Layout(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "") =>
+        SketchLayout.Parse(LayoutJson(modifiers, mode, roomShapes, otherLayers))!;
 
     private static int Top(SketchLayout layout, int x, int z, string layer = "ground") =>
         SketchRasterizer.RasterizeColumns(layout.ToJson()).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
@@ -115,7 +113,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_mirrored_hill_raises_both_images_equally()
     {
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", fixes: false));
+        var tops = Unfixed(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180"));
         var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(14);
@@ -127,11 +125,12 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task An_unmirrored_hill_works_only_where_it_is_drawn()
     {
-        var layout = Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: false), mode: "rot_180", fixes: false);
+        var layout = Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: false), mode: "rot_180");
+        var tops = Unfixed(layout);
         var (imageX, imageZ) = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
-        await Assert.That(Top(layout, 8, 11)).IsEqualTo(14);
-        await Assert.That(Top(layout, imageX, imageZ)).IsEqualTo(8);
+        await Assert.That(tops[(8, 11)]).IsEqualTo(14);
+        await Assert.That(tops[(imageX, imageZ)]).IsEqualTo(8);
     }
 
     private static readonly Column[] RoomCells = [(18, 18), (20, 20), (21, 21), (18, 21), (21, 18)];
@@ -288,7 +287,7 @@ public sealed class SketchTerraformTests
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14,
               "height": 8, "relief_scope": "hold" }
             """;
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held, fixes: false));
+        var tops = Unfixed(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true), mode: "rot_180", roomShapes: held));
         var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
@@ -323,12 +322,14 @@ public sealed class SketchTerraformTests
         await Assert.That(plinth[0]).IsGreaterThan(Tops(Layout(""))[(20, 20)] + 3);
     }
 
-    private static string Stepped(string modifiers, int step) =>
-        SketchSteps.Through(LayoutJson(modifiers), step);
+    private static Dictionary<Column, int> After(string modifiers, int step) =>
+        UnfixedGround.Tops(StagedGround.After(LayoutJson(modifiers), StagedGround.MovesThrough(LayoutJson(modifiers), step)!.Value).Columns);
 
-    private static Dictionary<Column, int> TopsOf(string layoutJson) =>
-        SketchRasterizer.RasterizeColumns(layoutJson).Where(column => column.Layer == "ground")
-                        .ToDictionary(column => column.Cell, column => column.YTop);
+    private static Dictionary<Column, int> Unfixed(SketchLayout layout) =>
+        UnfixedGround.Tops(UnfixedGround.ColumnsOf(layout.ToJson()).Where(column => column.Layer == "ground"));
+
+    private static bool Same(Dictionary<Column, int> tops, Dictionary<Column, int> others) =>
+        tops.Count == others.Count && tops.All(column => others.TryGetValue(column.Key, out var top) && top == column.Value);
 
     private const string BoardLevel =
         """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "board" }], "mirror": false } }""";
@@ -338,7 +339,7 @@ public sealed class SketchTerraformTests
     {
         var stack = Hill() + "," + BoardLevel;
 
-        await Assert.That(TopsOf(Stepped(stack, 0)).SequenceEqual(Tops(Layout("")))).IsTrue();
+        await Assert.That(Same(After(stack, 0), Unfixed(Layout("")))).IsTrue();
     }
 
     [Test]
@@ -346,9 +347,10 @@ public sealed class SketchTerraformTests
     {
         var stack = Hill() + "," + BoardLevel;
 
-        await Assert.That(TopsOf(Stepped(stack, 1)).SequenceEqual(Tops(Layout(Hill())))).IsTrue();
-        await Assert.That(TopsOf(Stepped(stack, 2)).SequenceEqual(Tops(Layout(stack)))).IsTrue();
-        await Assert.That(TopsOf(Stepped(stack, 9)).SequenceEqual(Tops(Layout(stack)))).IsTrue();
+        await Assert.That(Same(After(stack, 1), Unfixed(Layout(Hill())))).IsTrue();
+        await Assert.That(Same(After(stack, 1), Unfixed(Layout(stack)))).IsFalse();
+        await Assert.That(StagedGround.MovesThrough(LayoutJson(stack), 2)).IsNull();
+        await Assert.That(StagedGround.MovesThrough(LayoutJson(stack), 9)).IsNull();
     }
 
     [Test]
@@ -357,19 +359,8 @@ public sealed class SketchTerraformTests
         var off = Hill("idle", extra: "\"off\": true,", x: 8.5, z: 8.5, radius: 4);
         var stack = off + "," + Hill() + "," + BoardLevel;
 
-        await Assert.That(TopsOf(Stepped(stack, 1)).SequenceEqual(Tops(Layout(Hill())))).IsTrue();
-        await Assert.That(TopsOf(Stepped(stack, 0)).SequenceEqual(Tops(Layout("")))).IsTrue();
-    }
-
-    [Test]
-    public async Task Cutting_the_stack_changes_nothing_else_in_the_document()
-    {
-        var cut = System.Text.Json.Nodes.JsonNode.Parse(Stepped(Hill() + "," + BoardLevel, 1))!;
-        var whole = System.Text.Json.Nodes.JsonNode.Parse(LayoutJson(Hill() + "," + BoardLevel))!;
-
-        await Assert.That(cut["modifiers"]!.AsArray().Count).IsEqualTo(1);
-        await Assert.That(cut["layers"]!.ToJsonString()).IsEqualTo(whole["layers"]!.ToJsonString());
-        await Assert.That(cut["symmetry"]!.ToJsonString()).IsEqualTo(whole["symmetry"]!.ToJsonString());
+        await Assert.That(Same(After(stack, 1), Unfixed(Layout(Hill())))).IsTrue();
+        await Assert.That(Same(After(stack, 0), Unfixed(Layout("")))).IsTrue();
     }
 
     [Test]
@@ -452,8 +443,8 @@ public sealed class SketchTerraformTests
         const string pad = """
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14, "height": 8 }
             """;
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, without: "pad"),
-                               mode: "rot_180", roomShapes: pad, fixes: false));
+        var tops = Unfixed(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, without: "pad"),
+                               mode: "rot_180", roomShapes: pad));
         var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
         await Assert.That(tops[(8, 11)]).IsEqualTo(8);
@@ -580,11 +571,11 @@ public sealed class SketchTerraformTests
     {
         const string ridge = """{ "id": "r", "op": "ridge", "rise": 5, "wander": 0, "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 10.5], [39.5, 10.5]], "radius": 3 } ], "mirror": false } }""";
         const string canyon = """{ "id": "c", "op": "canyon", "depth": 5, "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 30.5], [39.5, 30.5]], "radius": 4 } ], "mirror": false } }""";
-        var layout = Layout(ridge + "," + canyon, fixes: false);
+        var tops = Unfixed(Layout(ridge + "," + canyon));
 
-        await Assert.That(Top(layout, 20, 10)).IsEqualTo(13);
-        await Assert.That(Top(layout, 20, 30)).IsEqualTo(3);
-        await Assert.That(Top(layout, 20, 20)).IsEqualTo(8);
+        await Assert.That(tops[(20, 10)]).IsEqualTo(13);
+        await Assert.That(tops[(20, 30)]).IsEqualTo(3);
+        await Assert.That(tops[(20, 20)]).IsEqualTo(8);
     }
 
     [Test]
@@ -688,9 +679,9 @@ public sealed class SketchTerraformTests
     {
         // The river's banks against the hill as the modifiers leave them; the fixes after are their own stages.
         var hill = Hill(x: 20.5, z: 2.5, radius: 22, rise: 12);
-        var alone = Tops(Layout(hill, fixes: false));
-        var layout = Layout(hill + "," + River(), fixes: false);
-        var tops = Tops(layout);
+        var alone = Unfixed(Layout(hill));
+        var layout = Layout(hill + "," + River());
+        var tops = Unfixed(layout);
         var water = SketchRasterizer.WaterOf(layout.ToJson());
 
         foreach (var ((x, z), top) in tops)

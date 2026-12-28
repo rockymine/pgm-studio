@@ -83,11 +83,6 @@ public sealed class SketchLayout
     /// (<see cref="SketchModifierJson"/>).</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; set; }
 
-    /// <summary>How many of the ground's fixes run (<see cref="GroundFixes"/>): the word a stage cut writes to stop
-    /// the ground before a fix (<see cref="SketchSteps.Through(string, string)"/>). Absent runs every fix.</summary>
-    [JsonPropertyName("fixes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Fixes { get; set; }
-
     /// <summary>The ground under each play room, keyed by its shape id.</summary>
     [JsonPropertyName("rooms")] public Dictionary<string, RoomGround>? Rooms { get; set; }
 
@@ -447,10 +442,6 @@ public sealed class SketchShape : StatedOutline
     /// roof, each a ring of <c>[x, z]</c> points: the core of a pillar between two openings.</summary>
     [JsonPropertyName("cores"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[][][]? Cores { get; set; }
-
-    /// <summary>The last of <see cref="Lay.Enclosure.Parts"/> the build lays, or null for all.</summary>
-    [JsonPropertyName("through"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Through { get; set; }
 
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }

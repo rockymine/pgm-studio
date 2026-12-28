@@ -29,8 +29,8 @@ internal static class UndergroundReadings
 
     internal static IEnumerable<Reading>? Rim(Space space, Subject map, Other? against, int broken) =>
         space is not { World: { } world, Layout.Enclosures: { } enclosures } ? null
-        : enclosures.Where(enclosure => enclosure.Whole).ToList() is not { Count: > 0 } whole ? null
-        : whole.Select(enclosure =>
+        : enclosures.Count == 0 ? null
+        : enclosures.Select(enclosure =>
         {
             var (bare, open) = EnclosureRims.Missing(world, enclosure);
             return new Reading(Value: bare.Count + open.Count, Where: Ordered(bare.Concat(open)), Subject: Subject.Region(enclosure.Id),

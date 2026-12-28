@@ -71,6 +71,45 @@ public sealed class PaintRuleTests
         await Assert.That(Laid(plain, rule with { PatchFloor = 16 })).IsEmpty();
     }
 
+    private static Dictionary<BlockPlace, int> Painted(TerrainMaterial material, params Mask[] masks)
+    {
+        var ground = ColumnRect.FromSize(0, 0, 9, 9).Cells().ToDictionary(cell => cell, _ => new RuledColumn(10, true, CourseSet.Span(7, 10)));
+        return new RuledGround(ground, new MaskSurroundings(new VoxelWorld(), (x, z) => (x, z)), [default])
+            .Laid(new PaintRule(material, masks)).SelectMany(image => image).ToDictionary(block => new BlockPlace(block.X, block.Y, block.Z), block => block.Id);
+    }
+
+    [Test]
+    public async Task A_band_read_inwards_counts_its_rings_from_the_edge_of_the_ground()
+    {
+        var rings = new BandedMaterial(new BandStack([new(new SolidMaterial(Rock), 2), new(new SolidMaterial(Sand), 1)], BandEnding.Hold), BandAxis.Inward);
+
+        var laid = Painted(rings, new DepthMask(To: 1));
+
+        await Assert.That(laid.Where(block => block.Value == Rock).Select(block => block.Key.X).Order().Distinct()).IsEquivalentTo(Enumerable.Range(0, 9));
+        await Assert.That(laid.Where(block => block.Value == Sand).Select(block => (Column)(block.Key.X, block.Key.Z)))
+            .IsEquivalentTo(ColumnRect.FromSize(2, 2, 5, 5).Cells());
+    }
+
+    [Test]
+    public async Task Stripes_along_a_wall_run_round_the_edge_of_the_ground()
+    {
+        var stripes = new WallRunMaterial([new(new SolidMaterial(Rock), 2), new(new SolidMaterial(Sand), 2)]);
+
+        var laid = Painted(stripes, new DepthMask(To: 1)).Where(block => block.Key.Z == 0).OrderBy(block => block.Key.X).Select(block => block.Value).ToList();
+
+        await Assert.That(laid.Zip(laid.Skip(1)).Count(pair => pair.First != pair.Second)).IsGreaterThanOrEqualTo(3);
+    }
+
+    [Test]
+    public async Task A_frame_closes_at_the_lowest_course_a_rule_keeps()
+    {
+        var frame = new WallFrameMaterial(new SolidMaterial(Rock), new SolidMaterial(Sand), Angle: 360);
+
+        var laid = Painted(frame, new DepthMask(To: 3));
+
+        await Assert.That(new[] { 10, 9, 8 }.Select(y => laid[new BlockPlace(4, y, 4)])).IsEquivalentTo([Rock, Sand, Rock]);
+    }
+
     [Test]
     public async Task Covered_ground_takes_no_rule()
     {

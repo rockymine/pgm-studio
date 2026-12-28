@@ -201,6 +201,21 @@ public sealed class VoxelWorld : IBlockSource
     public void AddTileEntity(int x, int z, NbtCompound tile)
         => ChunkAt(x, z, create: true)!.TileEntities.Add(tile);
 
+    /// <summary>Gives the chunks this world holds the biomes of <paramref name="other"/>, and its tile entities where the same block stands.</summary>
+    public void Furnish(VoxelWorld other)
+    {
+        foreach (var (key, chunk) in _chunks)
+        {
+            if (!other._chunks.TryGetValue(key, out var from)) continue;
+            chunk.Biomes = (byte[]?)from.Biomes?.Clone();
+            foreach (var tile in from.TileEntities)
+            {
+                var (x, y, z) = (tile["x"]!.IntValue, tile["y"]!.IntValue, tile["z"]!.IntValue);
+                if (GetBlock(x, y, z) is var block && block.Id != 0 && block == other.GetBlock(x, y, z)) chunk.TileEntities.Add((NbtCompound)tile.Clone());
+            }
+        }
+    }
+
     /// <summary>Every column of every chunk the world holds.</summary>
     public IEnumerable<Column> Columns => _chunks.Keys.SelectMany(key => ColumnRect.FromSize(key.Cx, key.Cz, 1, 1).Scaled(16).Cells());
 

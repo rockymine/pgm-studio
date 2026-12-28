@@ -17,6 +17,7 @@ public class LineRasterTests
         "PgmStudio.Intent.RoomFrames.Absolute",
         "PgmStudio.Geom.Shape.Inside",
         "PgmStudio.Build.Reading.SketchGround.Overhead",
+        "PgmStudio.Build.Reading.StagedGround.ColumnsOf",
     ];
 
     [Test]

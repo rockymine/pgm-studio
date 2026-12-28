@@ -38,9 +38,8 @@ public sealed record StatedLayer(string Name, IReadOnlyDictionary<Column, int> L
 /// <param name="Ring">The columns of its bedrock ring.</param>
 /// <param name="Fill">The columns of ground between the ring and the hall.</param>
 /// <param name="Slab">The course of the roof's slab in each column under it.</param>
-/// <param name="Whole">Whether every part of it is to be laid.</param>
 public sealed record StatedEnclosure(string Id, CourseSet Hall, IReadOnlyCollection<Column> Ring, IReadOnlyCollection<Column> Fill,
-    IReadOnlyDictionary<Column, int> Slab, bool Whole = true);
+    IReadOnlyDictionary<Column, int> Slab);
 
 /// <summary>A piece with every block its recipe states.</summary>
 /// <param name="Piece">The piece.</param>

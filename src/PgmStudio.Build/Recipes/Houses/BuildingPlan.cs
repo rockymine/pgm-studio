@@ -3,13 +3,6 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Build.Recipes.Houses;
 
-/// <summary>Where a column stands in a <see cref="BuildingPlan"/>.</summary>
-/// <param name="Ring">Steps in from the nearest wall, -1 off the plan.</param>
-/// <param name="Arc">The place round the outline, clockwise, -1 off the wall.</param>
-/// <param name="Turn">How sharply the outline bends there, in degrees.</param>
-/// <param name="Run">The axis the wall runs along (<see cref="GridBoundary.RunAlongX"/>), 0 off it.</param>
-public readonly record struct PlanPlace(int Ring, int Arc, int Turn, int Run);
-
 /// <summary>The plan a house stands on: one or more touching rectangles, read as one outline.</summary>
 public sealed class BuildingPlan
 {
@@ -76,14 +69,14 @@ public sealed class BuildingPlan
     public Columns Around => Cells.Grown(1, Neighbours.Eight).Except(Cells);
 
     /// <summary>Where a column stands in the plan, measured from its outline.</summary>
-    public PlanPlace PlaceOf(Column at)
+    public EdgePlace PlaceOf(Column at)
     {
-        var (ring, arc) = ((inset ??= Cells.StepsIn(Neighbours.Eight)).GetValueOrDefault(at, -1), Perimeter.Arc.GetValueOrDefault(at, -1));
+        var (steps, arc) = ((inset ??= Cells.StepsIn(Neighbours.Eight)).GetValueOrDefault(at, -1), Perimeter.Arc.GetValueOrDefault(at, -1));
         var run = Corners.Contains(at) || InnerCorners.Contains(at) ? GridBoundary.RunsBothWays : arc < 0 ? 0 : Perimeter.Run[arc];
-        return new PlanPlace(ring, arc, arc < 0 ? 0 : Perimeter.Turn[arc], run);
+        return new EdgePlace(arc, arc < 0 ? 0 : Perimeter.Turn[arc], run, steps);
     }
 
-    /// <summary>A <see cref="PlanPlace.Arc"/> counted from the left end of the front wall toward its right hand.</summary>
+    /// <summary>A <see cref="EdgePlace.Arc"/> counted from the left end of the front wall toward its right hand.</summary>
     public int HandedArc(int arc, Side front)
     {
         var length = Perimeter.Turn.Length;

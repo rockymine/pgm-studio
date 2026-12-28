@@ -199,22 +199,28 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent), Query<int?>("step", isRequired: false));
+        var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent);
+        var step = Query<int?>("step", isRequired: false);
 
         var places = await artifacts.LoadPlacesAsync(map.Id, ct);
-        var preview = await PostedLayout.BuildAsync(HttpContext, () =>
+        var columns = await PostedLayout.BuildAsync(HttpContext, () =>
         {
+            if (StepQuery.Ground(layoutJson, step) is { } ground)
+            {
+                Complaints.Add(HttpContext, SketchLayoutCheck.Check(layoutJson).AsComplaints());
+                return WorldColumnPayload.Of(ground.World, ground.Columns);
+            }
             var built = BuiltWorlds.Of(layoutJson, intent, placesJson: places);
             var drawn = SketchPreviews.Of(built, layoutJson);
             Complaints.Add(HttpContext, drawn.Layout.AsComplaints());
             Complaints.Add(HttpContext, built.Declines);
             Complaints.Add(HttpContext, drawn.Goals.AsComplaints());
             Complaints.Add(HttpContext, drawn.Sites);
-            return drawn;
+            return drawn.Columns;
         }, ct);
-        if (preview is null) return;
+        if (columns is null) return;
 
-        await Send.OkAsync(preview.Columns, ct);
+        await Send.OkAsync(columns, ct);
     }
 }
 
@@ -465,8 +471,9 @@ public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore ar
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct),
-            await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct)), Query<int?>("step", isRequired: false));
+        var layoutJson = ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct),
+            await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct));
+        var step = Query<int?>("step", isRequired: false);
 
         var interval = Query<double>("interval", isRequired: false);
         if (interval <= 0) interval = 1;
@@ -474,7 +481,7 @@ public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore ar
         Complaints.Add(HttpContext, SketchLayoutCheck.Check(layoutJson).AsComplaints());
 
         Dictionary<string, HeightField> built;
-        try { built = SketchRasterizer.BuiltSurfaces(layoutJson); }
+        try { built = SketchRasterizer.BuiltSurfaces(layoutJson, StepQuery.Ground(layoutJson, step)?.Columns); }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
                                           or OverflowException or KeyNotFoundException)

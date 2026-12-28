@@ -36,10 +36,12 @@ public sealed class EnclosureWorldTests
 
     private static readonly MapIntent Turned = new() { Symmetry = new Fold(FoldMode.Rot180) };
 
+    private static BuiltWorld Grounded(string board) => StagedWorld.At(WorldBuilder.Build(board, Turned), board, BuildStages.Ground);
+
     [Test]
     public async Task The_hall_is_air_over_its_floor_and_its_void_is_open_to_the_bottom()
     {
-        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
+        var built = Grounded(Board);
         var world = built.World;
 
         await Assert.That(built.Enclosures!.Count).IsEqualTo(2);
@@ -65,9 +67,9 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task The_ground_stages_and_the_void_under_the_roof_raise_no_finding()
     {
-        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
+        var built = Grounded(Board);
 
-        await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(WorldBuilder.Build(Board, Turned).Declines.Where(finding => finding.Stage == BuildStages.Ground).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(Of(built, GroundCriteria.GroundMarkedOverVoid).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(Of(built, GroundCriteria.BedrockUnderGround).Select(finding => finding.Message)).IsEmpty();
     }
@@ -78,7 +80,7 @@ public sealed class EnclosureWorldTests
         var floating = Board.Replace("\"groups\": []", "\"groups\": []\n } }, { \"id\": \"isle\", \"base_y\": 40, \"layout\": { \"shapes\": ["
             + "{ \"id\": \"deck\", \"type\": \"polygon\", \"operation\": \"add\", \"floor\": 0, \"height\": 2, "
             + "\"vertices\": [[40, 40], [44, 40], [44, 44], [40, 44]] }], \"groups\": []");
-        var built = WorldBuilder.Build(floating, Turned, stopAfter: "ground");
+        var built = Grounded(floating);
 
         await Assert.That(Of(built, GroundCriteria.GroundMarkedOverVoid).Select(finding => finding.Key))
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
@@ -109,7 +111,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task Each_part_of_an_enclosure_is_a_stage_naming_its_thing_and_the_part()
     {
-        var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
+        var built = WorldBuilder.Build(Board, Turned);
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Drawn.Kind).IsEqualTo(PieceKinds.Enclosure);
@@ -118,9 +120,21 @@ public sealed class EnclosureWorldTests
     }
 
     [Test]
+    public async Task A_stage_names_an_enclosure_once_its_last_part_is_laid()
+    {
+        var built = WorldBuilder.Build(Board, Turned);
+        var parts = SketchRasterizer.GroundHistory(Board).Where(move => move.Part is not null).Select(move => move.Name).ToList();
+        var at = parts.ConvertAll(stage => StagedWorld.At(built, Board, stage).Enclosures!.Count);
+
+        await Assert.That(StagedWorld.At(built, Board, "shapes").Enclosures!).IsEmpty();
+        await Assert.That(at.SkipLast(1).All(count => count == 0)).IsTrue();
+        await Assert.That(at[^1]).IsEqualTo(built.Enclosures!.Count);
+    }
+
+    [Test]
     public async Task A_wall_and_a_chest_on_the_halls_layer_stand_on_its_floor_under_the_roof()
     {
-        var probe = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
+        var probe = WorldBuilder.Build(Board, Turned);
         var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var built = WorldBuilder.Build(Board, Structures(lane.PartsLayer));
         var world = built.World;
@@ -136,7 +150,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_wall_naming_no_layer_stands_on_the_ground_over_the_roof_and_leaves_the_hall_open()
     {
-        var probe = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
+        var probe = WorldBuilder.Build(Board, Turned);
         var lane = probe.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
         var built = WorldBuilder.Build(Board, Structures(null));
         var world = built.World;
@@ -197,7 +211,7 @@ public sealed class EnclosureWorldTests
     {
         var voided = Board.Replace("\"entries\": [{ \"edge\": 0, \"width\": 5 }]",
             "\"entries\": [{ \"edge\": 0, \"width\": 5 }], \"added_void\": [[[-8, 60], [9, 60], [9, 63], [-8, 63]]]");
-        var lane = WorldBuilder.Build(voided, HallEnd, stopAfter: "ground").Enclosures!
+        var lane = WorldBuilder.Build(voided, HallEnd).Enclosures!
             .First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Void.Contains((0, 61))).IsTrue();
@@ -207,7 +221,7 @@ public sealed class EnclosureWorldTests
     [Test]
     public async Task A_wool_room_naming_no_hall_is_not_part_of_the_enclosure()
     {
-        var lane = WorldBuilder.Build(Board, HallEnd with { Wools = [HallEndWool with { Layer = null }] }, stopAfter: "ground")
+        var lane = WorldBuilder.Build(Board, HallEnd with { Wools = [HallEndWool with { Layer = null }] })
             .Enclosures!.First(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Floor.ContainsKey((0, 55))).IsFalse();

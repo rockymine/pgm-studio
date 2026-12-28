@@ -31,6 +31,7 @@ public sealed class BuildSite
         Terrain = new BuiltTerrain(world, log, new Dictionary<Column, int>(), NoLayers, NoLayers);
         Answers = [.. map.Answers];
         staged = Answers.Count;
+        Edge = new(() => Terrain.EdgeByLayer(map.Fold.Canonical));
         laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
@@ -45,6 +46,9 @@ public sealed class BuildSite
 
     /// <summary>The surfaces of the ground as the ground stage left it, none before it.</summary>
     public BuiltTerrain Terrain { get; internal set; }
+
+    /// <summary>Where a column lies by the edge of its layer, read once the ground is laid.</summary>
+    public Lazy<Func<Column, EdgePlace>> Edge { get; }
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> NoLayers = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
 

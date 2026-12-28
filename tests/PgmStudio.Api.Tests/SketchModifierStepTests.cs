@@ -62,14 +62,15 @@ public sealed class SketchModifierStepTests
         using var client = await SketchBoard.FreshAsync();
         var stack = Layout(Hill, Flat);
 
-        var shapesAlone = await ColumnsAsync(client, Layout());
+        var shapesAlone = await ColumnsAsync(client, stack, "?step=0");
+        var hilled = await ColumnsAsync(client, stack, "?step=1");
         var whole = await ColumnsAsync(client, stack);
 
-        await Assert.That(await ColumnsAsync(client, stack, "?step=0")).IsEqualTo(shapesAlone);
-        await Assert.That(await ColumnsAsync(client, stack, "?step=1")).IsEqualTo(await ColumnsAsync(client, Layout(Hill)));
+        await Assert.That(shapesAlone).IsEqualTo(await ColumnsAsync(client, Layout(Flat, Hill), "?step=0"));
+        await Assert.That(hilled).IsEqualTo(await ColumnsAsync(client, Layout(Hill, Hill.Replace("hill", "again")), "?step=1"));
         await Assert.That(await ColumnsAsync(client, stack, "?step=2")).IsEqualTo(whole);
-        await Assert.That(await ColumnsAsync(client, stack, "?step=1")).IsNotEqualTo(whole);
-        await Assert.That(whole).IsNotEqualTo(shapesAlone);
+        await Assert.That(hilled).IsNotEqualTo(whole);
+        await Assert.That(hilled).IsNotEqualTo(shapesAlone);
     }
 
     [Test]
@@ -95,7 +96,7 @@ public sealed class SketchModifierStepTests
         var stack = Layout(Hill);
 
         await Assert.That(await ColumnsAsync(client, stack, "?step=9")).IsEqualTo(await ColumnsAsync(client, stack));
-        await Assert.That(await ColumnsAsync(client, stack, "?step=-3")).IsEqualTo(await ColumnsAsync(client, Layout()));
+        await Assert.That(await ColumnsAsync(client, stack, "?step=-3")).IsEqualTo(await ColumnsAsync(client, stack, "?step=0"));
     }
 
     [Test]
