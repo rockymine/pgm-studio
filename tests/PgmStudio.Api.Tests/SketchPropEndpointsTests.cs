@@ -71,12 +71,12 @@ public sealed class SketchPropEndpointsTests
         using var client = await BoardAsync();
         double[][] line = [[0, 0], [9, 0]], ring = [[0, 0], [9, 0], [9, 9]];
 
-        var narrow = await client.PostAsJsonAsync(Props, new { kind = "fluid", seed = 1, outline = new { type = "polyline", vertices = line } });
+        var narrow = await client.PostAsJsonAsync(Props, new { kind = "fluid", outline = new { type = "polyline", vertices = line } });
         await Assert.That(narrow.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await narrow.Content.ReadAsStringAsync()).Contains("outline.radius");
 
-        await AddAsync(client, new { kind = "fluid", seed = 1, outline = new { type = "polyline", vertices = line, radius = 3, ends = "round" } });
-        await AddAsync(client, new { kind = "fluid", seed = 1, shape = "pool", outline = new { type = "polygon", vertices = ring } });
+        await AddAsync(client, new { kind = "fluid", outline = new { type = "polyline", vertices = line, radius = 3, ends = "round" } });
+        await AddAsync(client, new { kind = "fluid", shape = "pool", outline = new { type = "polygon", vertices = ring } });
     }
 
     /// <summary>An edit keeps the placement's position in the pass's order, and a removal takes only the one

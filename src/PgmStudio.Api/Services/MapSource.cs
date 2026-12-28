@@ -63,9 +63,6 @@ public static class MapSource
         {
             return Refuse(400, "unreadable source", JsonFaults.Said(RequestRules.Unreadable, fault));
         }
-        Complaints.Unread(http, [.. stated.Select(member => member.Key)
-            .Where(key => !Documents.Contains(key) && !About.Contains(key))]);
-
         var discard = new List<long>();
         foreach (var word in (discarding ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             if (long.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out var number)) discard.Add(number);
@@ -73,10 +70,6 @@ public static class MapSource
                 return Refuse(400, "unreadable discard", new Finding(RequestRules.Unreadable,
                     $"the `discard` of the request holds '{word}', not a change number", Field: "discard"));
 
-        if (stated.ContainsKey("plan"))
-            return Refuse(400, "a plan is not a source", new Finding(RequestRules.Unreadable,
-                "the source states a `plan`, which a map is not built from: state the `layout` and the `intent`",
-                Field: "plan"));
         var drawnLayout = Raw(stated["layout"]);
         var drawnIntent = Raw(stated["intent"]);
         var refinement = Raw(stated["refinement"]);
@@ -107,10 +100,6 @@ public static class MapSource
         ];
         if (unbindable.OfType<Finding>().ToList() is { Count: > 0 } unread)
             return new(new Refusal(400, "unreadable document", unread));
-        Complaints.Unread(http, [
-            .. UnreadFields.OfLayout(drawnLayout).Select(field => $"layout.{field}"),
-            .. Unread("intent", drawnIntent, StatedIntent.Read),
-            .. Unread("refinement", refinement, Refinement.Stated)]);
 
         // A map made from a refinement is not replaced over a change its source has not seen.
         var existing = await repo.GetBySlugAsync(slug, ct);
@@ -147,7 +136,7 @@ public static class MapSource
         var styles = MaterialCheck.Check(layoutJson);
         if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
         Complaints.Add(http, styles);
-        Complaints.UnreadParts(http, layoutJson);
+        Complaints.UnreadModifiers(http, layoutJson);
         if (StatedIntent.Read(intentJson) is { } intent
             && (StatedIntent.Refused(intent, "intent") ?? IntentWrite.Unprojectable([], PlayIds.Assign(intent))) is { } unstorable)
             return new(unstorable);
@@ -250,18 +239,6 @@ public static class MapSource
             people.Add(JsonSerializer.SerializeToElement(contributor));
         }
         return people;
-    }
-
-    /// <summary>The fields <paramref name="read"/> had nowhere to keep, under the member the document was
-    /// stated as — a bare <c>meta.athors</c> cannot say which of four documents said it.</summary>
-    private static IEnumerable<string> Unread(string member, string? json, Func<string, object?> read)
-    {
-        if (json is null) return [];
-        JsonNode? node;
-        try { node = JsonNode.Parse(json); }
-        catch (JsonException) { return []; }
-        if (node is not JsonObject) return [];
-        return DocumentShape.Unread(node, read(json)).Select(field => $"{member}.{field}");
     }
 
     private static JsonElement Element(string json)

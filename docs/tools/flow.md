@@ -261,10 +261,10 @@ stored as an intent with no teams, spawns or goals, and the export gate would op
 unreadable document`, one `RQ1` per document naming the field its binder stopped at under the member it was
 stated as (`intent.modes[0]`), and nothing is stored.
 
-**Every document answers `RQ3` for a field its reader has nowhere to keep.** The path is prefixed with the member
-the document was stated as (`refinement.themeByHeigth`), and a member the source itself does not have is named
-bare (`refinment`). A theme and a biome are named under the layout's own member (`themes.meadow.surfase`), and so is a
-modifier's number that its operation does not use (`modifiers[0].depth` on a crater).
+**A field the document does not have is refused.** It is `400`, one `RQ1` per field, with the path prefixed by the
+member the document was stated as (`refinement.themeByHeigth`), and a member the source itself does not have named
+bare (`refinment`). A field that stands where it has no effect is stored and answered `RQ3`, as is a modifier's number
+that its operation does not use (`modifiers[0].depth` on a crater).
 
 **It is the authoring call and not only the import one, and that is the distinction to get right.** A caller
 holding a drawing and what it wants of the board stores the whole map in this one request: the

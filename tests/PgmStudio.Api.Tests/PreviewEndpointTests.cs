@@ -61,7 +61,6 @@ public sealed class PreviewEndpointTests
     }
 
     [Test]
-    [Arguments("""{"styles":{"s":{"kind":"boulder"}},"dressing":{"props":[{"kind":"boulder","id":"a","x":0,"z":0,"style":"s"}]}}""")]
     [Arguments("""{"dressing":{"styles":{"s":{"kind":"boulder"}},"props":[{"kind":"boulder","id":"a","x":0,"z":0,"style":"t"}]}}""")]
     public async Task A_recipe_that_is_not_in_the_documents_styles_is_refused_by_name(string body)
     {
@@ -240,7 +239,7 @@ public sealed class PreviewEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var text = await TextAsync(client, """
-            {"dressing":{"props":[{"kind":"fluid","id":"w","seed":7,"depth":8,
+            {"dressing":{"props":[{"kind":"fluid","id":"w","depth":8,
               "outline":{"type":"polyline","radius":3,"vertices":[[0,0],[12,0]]}}]}}
             """);
 

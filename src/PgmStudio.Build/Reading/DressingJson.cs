@@ -150,16 +150,7 @@ public static class DressingJson
         };
 
     /// <summary>Every prop, parsed and upgraded; none for a document without <c>props</c>.</summary>
-    public static DressingDoc Deserialize(string json) => Deserialize(json, out _);
-
-    /// <summary>Every prop, parsed and upgraded, and the fields of the document that went unread.</summary>
-    public static DressingDoc Deserialize(string json, out IReadOnlyList<string> unread)
-    {
-        var node = ParseNode(json, "the document");
-        var doc = Read(node);
-        unread = DocumentShape.Unread(node, doc);
-        return doc;
-    }
+    public static DressingDoc Deserialize(string json) => Read(ParseNode(json, "the document"));
 
     private static DressingDoc Read(JsonNode? node)
     {
@@ -523,6 +514,25 @@ public static class DressingJson
         if (paints is not null) document["paints"] = paints;
     }
 
+    /// <summary>The field a placement stated alone may carry its recipes under.</summary>
+    public static readonly IReadOnlyList<string> FieldsOfOnePlacement = ["styles"];
+
+    /// <summary>The fields a boulder may state in place of its rock.</summary>
+    public static readonly IReadOnlyList<string> FieldsBeforeRock = ["blockId", "blockData"];
+
+    /// <summary>The field a house may state in place of its wings.</summary>
+    public static readonly IReadOnlyList<string> FieldsBeforeWings = ["points"];
+
+    /// <summary>The fields a placement of <paramref name="kind"/> may state on itself in place of naming a recipe.</summary>
+    public static IReadOnlyList<string> InlineRecipe(string kind) => kind switch
+    {
+        PieceKinds.Tree => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
+                            "leafSize", "body", "cut", "builder"],
+        PieceKinds.Boulder => ["form", "size", "rock"],
+        StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
+        _ => [],
+    };
+
     /// <summary>One placement's inline recipe, taken off it — the fields that say what it is made of, leaving
     /// the ones that say where it stands.</summary>
     private static JsonObject? Lifted(JsonObject prop, string kind)
@@ -532,16 +542,8 @@ public static class DressingJson
                 ? new JsonObject { ["kind"] = "house", ["shell"] = shell.DeepClone() }
                 : new JsonObject { ["kind"] = "house", ["shell"] = new JsonObject() };
 
-        string[] fields = kind switch
-        {
-            "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
-                       "leafSize", "body", "cut", "builder"],
-            StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
-            _ => ["form", "size", "rock"],
-        };
-
         var recipe = new JsonObject { ["kind"] = kind };
-        foreach (var field in fields)
+        foreach (var field in InlineRecipe(kind))
             if (prop[field] is { } value) { recipe[field] = value.DeepClone(); prop.Remove(field); }
         return recipe;
     }

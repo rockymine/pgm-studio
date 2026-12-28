@@ -163,8 +163,7 @@ public sealed class MaterialPreviewEndpoint(BlockTextureStore textures) : Endpoi
         var json = await RawBody.ReadAsync(HttpContext, ct);
         try
         {
-            var material = TerrainThemeJson.DeserializeMaterial(json, out var unread);
-            Complaints.Unread(HttpContext, unread);
+            var material = TerrainThemeJson.DeserializeMaterial(json);
             if (await PngAnswer.AnsweredAsync(HttpContext, StylePreview.MaterialPngViews,
                     (view, scale) => StylePreview.MaterialPng(material, view, scale), ct)) return;
             await Send.OkAsync(StylePreview.Views(material, (await textures.ForPicturesAsync(ct)).Set), ct);
@@ -188,8 +187,7 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
         var json = await RawBody.ReadAsync(HttpContext, ct);
         try
         {
-            var theme = TerrainThemeJson.Deserialize(json, out var unread);
-            Complaints.Unread(HttpContext, unread);
+            var theme = TerrainThemeJson.Deserialize(json);
             if (await Refusals.StopAsync(HttpContext, 400, "invalid theme", ThemeFields.Check(theme.Paint), ct)) return;
             if (await PngAnswer.AnsweredAsync(HttpContext, StylePreview.ThemePngViews,
                     (view, scale) => StylePreview.ThemePng(theme, view, scale), ct)) return;

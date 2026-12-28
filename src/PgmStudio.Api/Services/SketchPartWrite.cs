@@ -25,8 +25,7 @@ public static class SketchPartWrite
         if (findings.Refuses) return new(null, id, findings);
         Complaints.Add(http, findings);
 
-        Complaints.Unread(http, UnreadFields.OfLayout(layoutJson));
-        Complaints.UnreadParts(http, layoutJson);
+        Complaints.UnreadModifiers(http, layoutJson);
         Complaints.Add(http, SketchLayoutCheck.Check(layoutJson, LayoutReading.Document).AsComplaints());
         Complaints.NotAsked(http, Finding.NotAsked(
             "a write of one part does not ask the rules that read the ground the layout draws; ask GET /api/map/{slug}/findings",

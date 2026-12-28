@@ -50,8 +50,6 @@ public static class MaterialCheck
     private static IEnumerable<Finding> UnreadableRoom(string field, JsonElement? bound)
     {
         if (bound is not { ValueKind: JsonValueKind.Object } stated || JsonNode.Parse(stated.GetRawText()) is not JsonObject room) yield break;
-        foreach (var (name, _) in room.Where(member => member.Key is not ("style" or "paint")))
-            yield return new Finding(RequestRules.Unread, $"`{field}.{name}` is not read: a room is a `style` and a `paint`", Severity.Complaint, Field: $"{field}.{name}");
         if (HouseStyleJson.Unreadable(room["style"], $"{field}.style") is { } unreadable)
             yield return new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}",
                 Field: unreadable.Field, Suggestions: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable) is { } none ? [none] : null);

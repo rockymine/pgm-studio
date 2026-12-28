@@ -60,7 +60,7 @@ public sealed class RecordQuestionEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);
         var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
-            {"meta":{"name":"Named"},"teams":[{"id":"red","name":"Red","color":"red","size":8}],
+            {"meta":{"name":"Named"},"teams":[{"id":"red","name":"Red","color":"red"}],
              "spawns":[{"id":"spawn-red","team":"red","point":{"x":25,"y":10,"z":25},
                         "protection":[{"points":[[20,20],[30,20],[30,30],[20,30]]}],"house":{"wings":[{"corners":[[22,22],[27,27]]}]}}]}
             """, Encoding.UTF8, "application/json"));

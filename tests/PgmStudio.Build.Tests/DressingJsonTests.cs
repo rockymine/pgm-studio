@@ -27,14 +27,6 @@ public sealed class DressingJsonTests
     private static StatedOutline Line(string ends, params double[][] points) => new() { Type = OutlineKinds.Polyline, Vertices = points, Radius = 3, Ends = ends };
 
     [Test]
-    public async Task A_dressing_names_the_fields_it_does_not_have_and_none_of_a_height()
-    {
-        DressingJson.Deserialize("""{"props":[{"kind":"cloud","id":"c","seed":1,"x":2,"z":3,"height":{"at":40},"routee":1}]}""", out var unread);
-
-        await Assert.That(unread).IsEquivalentTo(new[] { "props[0].routee" });
-    }
-
-    [Test]
     public async Task An_empty_document_reads_as_no_props_rather_than_a_fault()
     {
         // A map that never opened the phase carries no `props` key at all — that is not malformed, it is
@@ -266,16 +258,6 @@ public sealed class DressingJsonTests
     }
 
     [Test]
-    [Arguments("form", "\"stream\"")]
-    [Arguments("edge", "0.8")]
-    [Arguments("rough", "{\"cell\":5,\"share\":0.2}")]
-    public async Task A_fluid_has_no_words_for_its_edge_beside_its_outline(string field, string value)
-    {
-        DressingJson.Deserialize("{\"props\":[{\"kind\":\"fluid\",\"id\":\"beck\",\"" + field + "\":" + value + ",\"outline\":{" + Bow + "}}]}", out var unread);
-        await Assert.That(unread.Single()).EndsWith(field);
-    }
-
-    [Test]
     [Arguments("pool", "-4", true)]
     [Arguments("pool", "0", false)]
     [Arguments("pool", "null", false)]
@@ -287,15 +269,6 @@ public sealed class DressingJsonTests
 
         if (refused) await Assert.That(Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json)).Field).IsEqualTo("shallows");
         else await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
-    }
-
-    /// <summary>The roll of a rough shore stands in its <c>rough</c>, so one beside it is said to be unread.</summary>
-    [Test]
-    public async Task A_seed_beside_the_outline_of_a_fluid_is_unread()
-    {
-        DressingJson.Deserialize(Drawn("\"fluid\",\"shape\":\"pool\",\"seed\":4", Pond), out var ofWater);
-
-        await Assert.That(ofWater).IsEquivalentTo(["props[0].seed"]);
     }
 
     // ── what still has to refuse ───────────────────────────────────────────────────────────────────────

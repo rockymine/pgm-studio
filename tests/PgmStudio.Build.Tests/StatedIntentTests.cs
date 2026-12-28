@@ -8,7 +8,6 @@ public sealed class StatedIntentTests
 {
     [Test]
     [Arguments("""{"spawns":3}""", "intent.spawns")]
-    [Arguments("""{"spawns":[{"footprint":[0,0,4,4]}]}""", "intent.spawns[0].footprint")]
     public async Task A_body_that_is_no_intent_is_refused_at_its_field(string body, string field)
     {
         var refused = StatedIntent.Unreadable(body, "intent");

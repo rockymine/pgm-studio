@@ -116,7 +116,7 @@ public sealed class MapImportUrlEndpoint(
     public override void Configure()
     {
         Post("/map/{slug}/import-url");
-        Description(b => b.Accepts<ImportUrlRequest>("application/json").Refuses(403, 404, 409, 413, 415, 422, 502));
+        Description(b => b.Accepts<ReimportUrlRequest>("application/json").Refuses(403, 404, 409, 413, 415, 422, 502));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

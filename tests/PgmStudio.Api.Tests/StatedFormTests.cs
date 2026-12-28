@@ -17,11 +17,12 @@ namespace PgmStudio.Api.Tests;
 public sealed class StatedFormTests
 {
     private const string MadeUpWord = "not-a-word-of-any-list";
+    private const string MadeUpName = "notAFieldOfAnyForm";
 
     private sealed record Probe(string Verb, string Route, string Url, string Path, string Body, string Why);
 
     [Test]
-    public async Task A_null_a_wrong_kind_and_a_made_up_word_are_refused_at_their_place_in_every_field_of_every_route()
+    public async Task A_null_a_wrong_kind_a_made_up_word_and_an_unknown_field_are_refused_at_their_place_on_every_route()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -58,6 +59,24 @@ public sealed class StatedFormTests
         }
 
         await Assert.That(missed).IsEmpty();
+    }
+
+    /// <summary>A replacement takes back the names the read of its route answers, and an older way of stating a
+    /// part is taken where its reader still reads it.</summary>
+    [Test]
+    [Arguments("PUT", "/api/themes/{id}", """{"id":1,"seeded":false,"name":"t","paint":[]}""")]
+    [Arguments("PUT", "/api/map/{slug}/sketch", """{"dressing":{"props":[{"kind":"tree","species":"oak","x":1,"z":1}]}}""")]
+    [Arguments("POST", "/api/terrain/material-preview", """{"kind":"voronoi","palette":[{"kind":"solid","id":1}],"rimWidth":0}""")]
+    public async Task What_a_reader_takes_back_or_still_reads_is_not_an_unknown_field(string verb, string route, string body)
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var forms = BodyForm.Of(await client.GetStringAsync("/api/openapi/v1.json"));
+
+        using var stated = JsonDocument.Parse(body);
+        var found = forms.Faults(BodyForm.Key(verb, route), stated.RootElement, patch: false);
+
+        await Assert.That(found.Select(finding => finding.Message)).IsEmpty();
     }
 
     [Test]
@@ -174,6 +193,7 @@ public sealed class StatedFormTests
                     var own = Properties(leaf);
                     own.Remove(kind);
                     Object(own, path, node => { node[kind] = word; return wrap(node); }, within);
+                    if (!branch) Add(Under(path, MadeUpName), wrap(new JsonObject { [kind] = word, [MadeUpName] = 1 }), "an unknown field");
                 }
                 Add(Under(path, kind), wrap(new JsonObject { [kind] = null }), "a null");
                 Add(Under(path, kind), wrap(new JsonObject { [kind] = 7 }), "a value of the wrong kind");
@@ -181,6 +201,8 @@ public sealed class StatedFormTests
                 return;
             }
             Object(properties, path, wrap, within);
+            if (properties.Count > 0 && schema["additionalProperties"] is not JsonObject)
+                Add(Under(path, MadeUpName), wrap(new JsonObject { [MadeUpName] = 1 }), "an unknown field");
             if (schema["additionalProperties"] is JsonObject values)
                 Value(values, Under(path, "k"), node => wrap(new JsonObject { ["k"] = node }), within, entry: true, field: false);
         }
