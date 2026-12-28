@@ -10,17 +10,17 @@ using PgmStudio.Client.Features.Library;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>The settings of the picked piece, or of the next one the tool in hand places.</summary>
+/// <summary>The settings of the picked prop, or of the next one the tool in hand places.</summary>
 public partial class SketchDressingInspector
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }
     /// <summary>The tool the toolbar has armed (<c>dress:tree</c>, …), which is whose starting knobs are shown
     /// when nothing is selected.</summary>
     [Parameter] public string? ActiveTool { get; set; }
-    /// <summary>The dressing state pushed by the bridge (<c>OnDressing</c>) — pieces, the selection, and the
-    /// selected piece itself.</summary>
+    /// <summary>The dressing state pushed by the bridge (<c>OnDressing</c>) — props, the selection, and the
+    /// selected prop itself.</summary>
     [Parameter] public string? StateJson { get; set; }
-    /// <summary>The board's layers, as the sidebar's layer list lists them — the storeys a selected piece may be
+    /// <summary>The board's layers, as the sidebar's layer list lists them — the storeys a selected prop may be
     /// moved to.</summary>
     [Parameter] public IReadOnlyList<SketchLayerRow> Layers { get; set; } = [];
 
@@ -28,17 +28,15 @@ public partial class SketchDressingInspector
     [Inject] public IJSRuntime JS { get; set; } = default!;
     [Inject] public NavigationManager Nav { get; set; } = default!;
 
-    private JsonObject? piece;                 // what is being edited: the selection, else the tool's settings
+    private JsonObject? piece;
     private bool editingSelection;
     private int pieceCount;
     private int pickedWing;                   // which wing of a picked building the wing settings are for
     private string kind = "";
 
-    private RefusalDto? refusal;              // why the gate would not take this piece, in its own findings
+    private RefusalDto? refusal;
     private List<Problem> refused = [];       // those findings as the list shows them
     private string? note;                     // what the last canvas operation did, or would not do
-    /// <summary>The document's recipe registry, so a preview of one placement can resolve the key it names —
-    /// a piece on its own has no document behind it.</summary>
     private JsonObject? recipeRegistry;
     private JsonObject? paintRegistry;
     private string previewedFor = "";
@@ -48,7 +46,7 @@ public partial class SketchDressingInspector
     private IReadOnlyList<PieceOptionDto> boulderForms = [];
     private IReadOnlyList<PieceOptionDto> species = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
-    // The library's styles, so a piece's paving, bank or rock can be filled from one the same way a theme's
+    // The library's styles, so a prop's paving, bank or rock can be filled from one the same way a theme's
     // can. Loaded beside the blocks, since the surfaces that offer one offer the other.
     private IReadOnlyList<StyleDto> styles = [];
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
@@ -63,7 +61,7 @@ public partial class SketchDressingInspector
     }
 
     /// <summary>Carry a slider's unreleased value over a state push, so the thumb and the readout do not jump
-    /// back mid-drag. A push for another piece drops it.</summary>
+    /// back mid-drag. A push for another prop drops it.</summary>
     private void KeepDraft(JsonObject draft)
     {
         if (piece is null || piece["id"]?.ToString() != draft["id"]?.ToString()) { drafted.Clear(); return; }
@@ -138,7 +136,6 @@ public partial class SketchDressingInspector
 
     private string? paintName => Text(PieceFields.Paint, string.Empty) is { Length: > 0 } key ? key : null;
 
-    /// <summary>Which shell the building names. Read off the piece, so a reopened map shows the card in use.</summary>
     private string? shellName => Text(PieceFields.Recipe, string.Empty) is { Length: > 0 } key ? key : null;
 
     /// <summary>Whether the placement's registry key came from the card carrying this name. A key is the row's
@@ -171,10 +168,8 @@ public partial class SketchDressingInspector
         showAllHandBuilt || HandBuiltTrees.Skip(HandBuiltShown).Contains(WornTree)
             ? HandBuiltTrees : HandBuiltTrees.Take(HandBuiltShown);
 
-    /// <summary>The registry key the placement names, or empty for the built-in recipe.</summary>
     private string RecipeKey => piece?[PieceFields.Recipe] is JsonValue key && key.TryGetValue<string>(out var text) ? text : "";
 
-    /// <summary>The recipe the placement names, read out of the document's registry.</summary>
     private JsonObject? WornRecipe => RecipeKey.Length > 0 ? recipeRegistry?[RecipeKey] as JsonObject : null;
 
     private bool IsGeneratedTree => WornRecipe?["kind"]?.GetValue<string>() is not StatedRecipes.Kind;
@@ -329,8 +324,8 @@ public partial class SketchDressingInspector
     }
 
     // ── editing ────────────────────────────────────────────────────────────────
-    /// <summary>Write one field and push it. A selected piece is patched in place; with nothing selected the
-    /// same edit lands on the tool's starting values, so the next piece placed already carries it.</summary>
+    /// <summary>Write one field and push it. A selected prop is patched in place; with nothing selected the
+    /// same edit lands on the tool's starting values, so the next prop placed already carries it.</summary>
     private async Task Set(string field, JsonNode? value)
     {
         if (Handle is null) return;
@@ -400,7 +395,6 @@ public partial class SketchDressingInspector
 
     private Task SetCourse(int course) => Set(PieceFields.Height, new JsonObject { ["at"] = course });
 
-    /// <summary>Write the stacks back whole: the list is small, and one patch of it is the edit the canvas takes.</summary>
     private Task WriteChestItems(JsonArray items) => Set(PieceFields.Items, items);
 
     private Task AddChestItem()
@@ -463,7 +457,7 @@ public partial class SketchDressingInspector
     /// <summary>What a house picked from the library becomes, said wherever one is picked.</summary>
     internal const string HouseCopyNote = "Picking one copies it here, and later edits in the library do not change it.";
 
-    /// <summary>What a change does: to the picked piece and the next one placed, or, with one in hand, how the
+    /// <summary>What a change does: to the picked prop and the next one placed, or, with one in hand, how the
     /// next is placed.</summary>
     private string HeadLine => editingSelection
         ? $"Changes apply to this {Info.One.ToLowerInvariant()} and carry to the next one placed."
@@ -534,7 +528,7 @@ public static class PieceFields
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
     public const string Rock = "rock";
     public const string Seed = "seed";
-    /// <summary>The storey a piece rests on, by layer id — absent on a flat board, which resolves the top
+    /// <summary>The storey a prop rests on, by layer id — absent on a flat board, which resolves the top
     /// surface.</summary>
     public const string Layer = "layer";
 
@@ -563,8 +557,7 @@ public static class DressingTools
     public const string Boulder = "dress:boulder";
     public const string Chest = "dress:chest";
 
-    /// <summary>Tool id and the piece kind it places, in dock order. Its glyph and name are the kind's own
-    /// (<see cref="PieceKindNames"/>), so the dock and the Placed list cannot name one kind two ways.</summary>
+    /// <summary>Tool id and the piece kind it places, in dock order.</summary>
     public static readonly (string Tool, string Kind)[] All =
     [
         (Paint, PieceKinds.Paint),

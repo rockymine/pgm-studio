@@ -121,15 +121,13 @@ export function paintMarkerGhost(painter, kind, x, z, reach, valid = true) {
   });
 }
 
-/** The ring round a piece its row in the Placed list is hovered over: the piece's own outline in the accent colour,
- *  a little wider than a selection's, so the row and the thing it names are seen together. */
+/** The ring round the piece whose row in the Placed list is hovered. */
 export function paintPieceHover(painter, piece, recipes = {}) {
   for (const ring of footprints(piece, 0, null, recipes)) {
     if (ring.length >= 2) painter.ring(ring, { stroke: "var(--accent)", width: SELECTED_WIDTH + 1, dash: [4, 3] });
   }
 }
 
-/** Every ring one image of a piece draws — more than one only for a building of several wings. */
 function footprints(piece, image, mirrorPoint, recipes) {
   const mirror = (x, z) => (image === 0 || !mirrorPoint ? [x, z] : mirrorPoint(x, z, image));
 
@@ -144,7 +142,7 @@ function footprints(piece, image, mirrorPoint, recipes) {
   return [outlineRing(piece).map(([x, z]) => mirror(x, z))];
 }
 
-/** The four corners of one rect piece's wing, spanning the whole blocks it covers — so the drawn outline is the
+/** The four corners of one rect prop's wing, spanning the whole blocks it covers — so the drawn outline is the
  *  footprint the stamp takes rather than the two cells the pointer happened to be over. */
 function rectRing(points) {
   const plan = rectFootprint({ points });
@@ -159,10 +157,6 @@ function rectRing(points) {
   return [[minX, minZ], [minX + width, minZ], [minX + width, minZ + depth], [minX, minZ + depth]];
 }
 
-/** A rect piece's outline: one four-corner ring for the plain building every board carries, and for an L, a T
- *  or a U the traced silhouette of the wings together rather than a box each. What the stamp takes is the
- *  union, so the union is what is filled, and the wings are outlined inside it on their own. Wings that do not
- *  meet still answer a ring each, because that is what they are. */
 function wingRings(piece) {
   const wings = piece?.wings ?? (piece?.points ? [piece.points] : []);
   const rings = wings.map(wing => rectRing(wingCorners(wing) ?? [])).filter(ring => ring.length >= 3);

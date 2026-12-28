@@ -16,8 +16,7 @@ export const PIECE_KINDS = ["fluid", "house", "tree", "boulder", "chest", "cloud
 
 const GRASS = { kind: "solid", id: 31, data: 1 };
 
-/** A fresh piece of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
- *  so a piece drawn on the canvas and one deserialized from an empty object are the same piece. */
+/** A fresh piece of each kind, with the defaults of the C# records. */
 export function defaultPiece(kind, seed) {
   const base = { kind, id: "", seed: seed ?? 0 };
   switch (kind) {
@@ -43,8 +42,6 @@ export function defaultPiece(kind, seed) {
       return { ...base, x: 0, z: 0, height: { at: 100 }, form: "heap", size: 9 };
     case "tree":
     case "boulder":
-      // A click puts down a position; what stands there is a recipe the document names once. `recipe` is the
-      // key into that registry, empty until the author picks one from the library.
       return { ...base, x: 0, z: 0, recipe: "" };
     case "house":
       // A key into the document's registry, like a tree's, empty until a shell is picked from the library: an
@@ -57,9 +54,7 @@ export function defaultPiece(kind, seed) {
   }
 }
 
-/** Whether a kind is placed at a point (a marker) rather than over a drawn area. The two are placed and
- *  edited differently — a marker is clicked and dragged, an area is traced — so the distinction is worth a
- *  name. Takes a kind or a piece; a house placed at a point rather than drawn in wings is a marker. */
+/** Whether a kind or a piece is placed as a marker. */
 export const isMarker = (pieceOrKind) => {
   const subject = typeof pieceOrKind === "string" ? { kind: pieceOrKind } : pieceOrKind;
   const kind = subject?.kind;
@@ -98,14 +93,10 @@ export function drawnPoints(subject) {
 /** The patch that gives a piece `points`, `was` the index each had before, or -1. */
 export const withDrawnPoints = (subject, points, was = (at) => at) => ({ outline: withVertices(subject.outline, points, was) });
 
-/** Whether a piece rests on the storey `layer` names. A piece naming no layer rests on the top surface and a
- *  board with no active layer is flat, so either reads as on every storey. */
+/** Whether a piece rests on the storey `layer` names. */
 export const onLayer = (subject, layer) => !layer || !subject?.layer || subject.layer === layer;
 
-/** Whether a kind is placed by dragging a rectangle rather than by tracing an outline. A building is the only
- *  one: its footprint is what the stamper takes, and a stamper takes a box — one or more of them. Stored as
- *  `wings`, a list of rectangles each as two opposite corners, so a wing moves, mirrors and reshapes through
- *  the same per-rectangle code the single box always used; the canvas drags only the first one today. */
+/** Whether a kind is placed by dragging a rectangle. */
 export const isRect = (pieceOrKind) =>
   (typeof pieceOrKind === "string" ? pieceOrKind : pieceOrKind?.kind) === "house" && !isMarker(pieceOrKind);
 
@@ -113,7 +104,7 @@ export const isRect = (pieceOrKind) =>
  *  states its own layers, roof and ridge alongside its rectangle; everything here reads its corners through
  *  this one accessor so the rest of the canvas never has to know the wrapper is there, and so the wrapper can
  *  gain fields without every reader learning about them. Anything that is not a pair of corners reads as no
- *  wing at all rather than as a crash: a drawn layer must not be taken down by one malformed piece. */
+ *  wing at all rather than as a crash: a drawn layer must not be taken down by one malformed prop. */
 export const wingCorners = (wing) => {
   const corners = wing?.corners ?? wing;
   return Array.isArray(corners) && corners.length >= 2
@@ -123,18 +114,10 @@ export const wingCorners = (wing) => {
 /** A wing carrying the given corners, keeping whatever else it states. */
 export const withCorners = (wing, corners) => ({ ...(wing ?? {}), corners });
 
-/** The largest footprint a placed building may cover, in blocks — three times the 8x8 shell a wool cage is
- *  stamped in, so a 12x16 house is buildable and a 20x30 one is not. Restated here rather than served because
- *  it is a rule the *canvas* has to apply while a drag is still in the pointer, before anything could be asked
- *  of the server; it is the same number `HousePiece.MaxFootprint` holds, and the same reason the minimum span
- *  is restated below it. */
+/** The largest footprint a placed house may cover, in blocks. */
 export const MAX_FOOTPRINT = 192;
 
-/** A rect piece's footprint in whole blocks, or null when it is no building — too small to hold two walls and
- *  an inside, or past `MAX_FOOTPRINT`. The same floor and ceiling `HousePiece.Footprint` holds, so the canvas
- *  refuses exactly what the stamp would. Reads the wing being dragged or edited — the canvas only ever offers
- *  one at a time — so this is the live-drag and single-wing check; the server is the authority on a whole
- *  multi-wing plan's own covered area. */
+/** A dragged wing's footprint in whole blocks, or null where no house fits it. */
 export function rectFootprint(subject) {
   const plan = rectPlan(subject);
   if (!plan) return null;
@@ -142,10 +125,7 @@ export function rectFootprint(subject) {
       || plan.width * plan.depth > MAX_FOOTPRINT ? null : plan;
 }
 
-/** The rectangle two corners bound, whatever its size — what a drag in progress is, before it is judged. Takes
- *  either an in-progress trace (`{points: [c1, c2]}`, the shape a rectangle drag builds before it is placed) or
- *  a stored building (`{wings: [{corners: [c1, c2]}, ...]}`), reading its first wing — the one the canvas
- *  actually drags. */
+/** The rectangle two corners bound, whatever its size. */
 export function rectPlan(subject) {
   const points = subject?.wings ? wingCorners(subject.wings[0]) : wingCorners(subject?.points);
   if (!points) return null;
@@ -156,9 +136,7 @@ export function rectPlan(subject) {
   return { minX, minZ, width: maxX - minX + 1, depth: maxZ - minZ + 1 };
 }
 
-/** Every wing of a building as a whole-block rectangle, in the order they are stated. Where `rectPlan` reads
- *  the one wing a drag is shaping, this reads the whole plan — what an overlap test, a silhouette and a joint
- *  have to be measured over. A wing that is not a pair of corners is left out rather than crashing the layer. */
+/** Every wing of a house as a whole-block rectangle, in the order stated. */
 export function wingRects(subject) {
   const rects = [];
   for (const wing of subject?.wings ?? []) {
@@ -209,10 +187,7 @@ export function buildingsOverlap(a, b) {
   return left.some(one => right.some(other => rectsOverlap(one, other)));
 }
 
-/** A piece's position, as one point: a marker's own cell, else the middle of what it covers. What a label is
- *  anchored to and what a click is measured against. A building's middle is measured across every wing's own
- *  corners, so a multi-wing plan anchors in the middle of the whole shape rather than of its first rectangle
- *  alone. */
+/** A piece's position as one point, the middle of what it covers. */
 export function pieceAnchor(subject) {
   if (isMarker(subject)) return [subject.x, subject.z];
   const points = isRect(subject)
@@ -223,10 +198,7 @@ export function pieceAnchor(subject) {
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
 }
 
-/** How far from its anchor a piece reaches, in blocks — the radius a hit test and a mirror ghost use.
- *
- *  A marker's reach is its recipe's, so the registry the placement names is read alongside it; a placement
- *  naming nothing yet still has a reach, because it is on the canvas and has to be clickable. */
+/** How far from its anchor a piece reaches, in blocks. */
 export function pieceReach(subject, recipes = {}) {
   const recipe = (subject?.recipe && recipes?.[subject.recipe]) || null;
   if (subject?.kind === "cloud") return Math.max(4, subject.size ?? 9);
@@ -239,8 +211,7 @@ export function pieceReach(subject, recipes = {}) {
   return 0;
 }
 
-/** Move a piece by (dx, dz), returning a new piece. Areas move point by point, and a building's every wing moves
- *  the same delta together, so a drag keeps every part's shape and the wings' own relative positions. */
+/** A copy of the piece moved by (dx, dz). */
 export function translatePiece(subject, dx, dz) {
   if (isMarker(subject)) return { ...subject, x: Math.round(subject.x + dx), z: Math.round(subject.z + dz) };
   const shift = ([x, z]) => [Math.round(x + dx), Math.round(z + dz)];
@@ -283,7 +254,7 @@ function pulled(registry, name, body) {
 }
 
 /**
- * The dressing document: pieces in the order they were placed, with ids minted here so a canvas can select,
+ * The dressing document: props in the order they were placed, with ids minted here so a canvas can select,
  * move and delete one among many. Mutating methods return the document so a caller can chain; the caller owns
  * when to persist.
  */
@@ -302,13 +273,13 @@ export class DressingDoc {
 
   #placement = null;
 
-  // The layer a placement lands on — the layer the board is being drawn on, not a property of the piece
+  // The layer a placement lands on — the layer the board is being drawn on, not a property of the prop
   // being placed. Empty means the board is flat and the export resolves the top surface, which is what an
   // unstacked board has always meant.
   #layer = "";
 
   /** Read a stored document. Anything unrecognised is dropped rather than carried as a shape nothing can
-   *  edit — a piece kind the client does not know is a piece the client cannot draw. */
+   *  edit — a prop kind the client does not know is a prop the client cannot draw. */
   static from(stored) {
     const doc = new DressingDoc();
     for (const subject of stored?.pieces ?? []) {
@@ -371,8 +342,7 @@ export class DressingDoc {
 
   get layer() { return this.#layer; }
 
-  /** Place a piece. It takes the active layer unless it names one already — an edit that carries a layer
-   *  keeps it, and a re-placed piece is not silently moved to whichever layer is being looked at. */
+  /** Place a piece, on the active layer unless it names one. */
   add(subject) {
     if (subject.kind === "paint" || subject.kind === "flora") {
       const { kind, id, ...rule } = subject;

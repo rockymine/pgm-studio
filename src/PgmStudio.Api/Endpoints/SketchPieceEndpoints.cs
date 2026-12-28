@@ -9,17 +9,8 @@ using PgmStudio.Export.Authors;
 
 namespace PgmStudio.Api.Endpoints;
 
-// ── the dressing, one placement at a time ───────────────────────────────────────────
-//
-// The finish's half of what the objectives already have: a piece is a resource with an id, so a caller adds,
-// edits or removes one without holding the board it stands on. Every route answers the placement's own type,
-// which is what puts the six piece kinds and their knobs in the published schema — a shape an agent reads off
-// the document rather than out of prose.
 
-/// <summary>GET /api/map/{slug}/sketch/pieces — every placement the map carries, with the recipes they name.
-///
-/// <para>The recipes ride with the placements because a placement referencing a key nobody can resolve is not
-/// readable on its own: a tree states <c>recipe</c> and the registry states what that key is made of.</para></summary>
+/// <summary>GET /api/map/{slug}/sketch/pieces: every piece the map carries, with the recipes they name.</summary>
 [Operation(Area.Sketch, "List every piece placement")]
 public sealed class SketchPieceListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DressingDoc>
@@ -47,11 +38,7 @@ public sealed class SketchPieceListEndpoint(MapRepository repo, MapArtifactStore
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/pieces — place one piece, answering the id it was given.
-///
-/// <para>A body stating a free id keeps it; one stating none, or one already taken, is minted
-/// <c>{kind}-{n}</c>. The placement goes on the end, because the pass runs in the order pieces were placed
-/// and an addition has not been placed before anything.</para></summary>
+/// <summary>POST /api/map/{slug}/sketch/pieces: places one piece last in the order and answers its id.</summary>
 [Operation(Area.Sketch, "Place a piece")]
 public sealed class SketchPieceCreateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PieceWrittenDto>
@@ -73,8 +60,7 @@ public sealed class SketchPieceCreateEndpoint(MapRepository repo, MapArtifactSto
     }
 }
 
-/// <summary>PATCH /api/map/{slug}/sketch/pieces/{pieceId} — replace one placement, keeping its position in the
-/// pass's order. 404 where the id names no placement.</summary>
+/// <summary>PATCH /api/map/{slug}/sketch/pieces/{pieceId}: replaces one piece in place, or answers 404.</summary>
 [Operation(Area.Sketch, "Replace a piece placement")]
 public sealed class SketchPieceUpdateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PieceWrittenDto>
@@ -97,8 +83,7 @@ public sealed class SketchPieceUpdateEndpoint(MapRepository repo, MapArtifactSto
     }
 }
 
-/// <summary>DELETE /api/map/{slug}/sketch/pieces/{pieceId} — take one placement off the board. The recipe it
-/// named stays in the registry, since a key is shared by every placement wearing it.</summary>
+/// <summary>DELETE /api/map/{slug}/sketch/pieces/{pieceId}: takes one piece off the map and keeps its recipe.</summary>
 [Operation(Area.Sketch, "Delete a piece placement")]
 public sealed class SketchPieceDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PieceWrittenDto>

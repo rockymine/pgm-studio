@@ -2,9 +2,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>Writes every stored layout and refinement in the words piece and recipe: <c>dressing.pieces</c> and
-/// <c>dressing.recipes</c>, a piece's <c>recipe</c>, the kind on the piece, <c>piece</c> on a layer, and the
-/// placement lines that name a studio line. There is no way back.</summary>
+/// <summary>Writes stored layouts and refinements in the words piece and recipe, one way.</summary>
 [Migration(161, "Pieces and recipes")]
 public sealed class M0161_PiecesAndRecipes : Migration
 {
@@ -16,7 +14,6 @@ public sealed class M0161_PiecesAndRecipes : Migration
     public override void Up() => Execute.WithConnection((conn, tx) =>
     {
         var labels = LabelsByMap(conn, tx);
-        // Maps first, so that a refinement finds the labels of its layout; what follows finds them written.
         StoredJson.RewriteMapsWhole(conn, tx, "\"",
             slug => document => StoredJson.Carry(document, (root, edits) => Carried(root, edits, labels.GetValueOrDefault(slug))));
         StoredJson.RewriteWhole(conn, tx, "\"", document => StoredJson.Carry(document, (root, edits) => Carried(root, edits, null)));
@@ -25,10 +22,10 @@ public sealed class M0161_PiecesAndRecipes : Migration
     /// <inheritdoc/>
     public override void Down() { }
 
-    /// <summary>Carries one stored document; a document that states none of the old names is left as it is.</summary>
+    /// <summary>Carries one stored document, leaving one without old names as it is.</summary>
     /// <param name="root">The document.</param>
     /// <param name="edits">What is renamed and restated.</param>
-    /// <param name="mapLabels">The labels of the recipes of the map's layout, for a refinement that states none.</param>
+    /// <param name="mapLabels">The recipe labels of the map's layout.</param>
     internal static void Carried(JsonSpan root, JsonEdits edits, IReadOnlyDictionary<string, string>? mapLabels)
     {
         if (!root.IsObject) return;

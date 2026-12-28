@@ -120,20 +120,20 @@ export class SketchCanvas extends CanvasBase {
   #ghostPolys  = [];          // other layers' group outlines
 
   // Placed dressing. The document lives here rather than in the bridge because the canvas is
-  // where a piece is put, moved and picked; the bridge asks for it when it saves.
+  // where a prop is put, moved and picked; the bridge asks for it when it saves.
   #dressingDoc = new DressingDoc();
   #hiddenLayers = new Set();
   #dressing    = null;
-  #dressingOn  = false;      // only the Dressing phase draws and edits pieces
+  #dressingOn  = false;
 
-  // The modifier stack's masks (docs/tools/sketch.md, Terraform): traced, picked and dragged here, as pieces are.
+  // The modifier stack's masks (docs/tools/sketch.md, Terraform): traced, picked and dragged here, as props are.
   #modifierTools = null;
   #roomHouse   = null;        // a picked room's house, shaped in Layout
   #wallCorners = null;        // a picked wall's corners, dragged, added and taken out in Layout
   #pieceResize = null;        // a picked room region, build area or water lane, resized in Layout
   #reliefOn    = false;      // only the Terraform phase traces and edits masks
   // A placement hands the canvas back to select mid-press, so the click that finished it would arrive with
-  // select already active and be read as "pick the group under the cursor" — deselecting the piece just put
+  // select already active and be read as "pick the group under the cursor" — deselecting the prop just put
   // down. This marks that click as spent. Cleared on the next press, so it can only ever swallow its own.
   #placementClick = false;
 
@@ -478,7 +478,7 @@ export class SketchCanvas extends CanvasBase {
 
   /**
    * A page the caller may not write is select-only and more: the same restrictions at the source, and no
-   * piece or mark is placed, dragged or given grips, no brush paints and no draw tool begins (CanvasBase
+   * prop or mark is placed, dragged or given grips, no brush paints and no draw tool begins (CanvasBase
    * `setReadOnly`).
    */
   _onReadOnlyChanged() {
@@ -593,7 +593,7 @@ export class SketchCanvas extends CanvasBase {
     } else if (this.#reliefOn && this.#modifierTools?.onMouseMove(bx, bz, this._activeTool)) {
       // consumed by a trace, a spot ghost or a mark being dragged
     } else if (this.#dressingOn && this.#dressing?.onMouseMove(bx, bz, this._activeTool)) {
-      // consumed by a trace, a marker ghost or a piece being dragged
+      // consumed by a trace, a marker ghost or a prop being dragged
     } else {
       this.#draw?.onMouseMove(bx, bz);
     }
@@ -1151,9 +1151,9 @@ export class SketchCanvas extends CanvasBase {
     if (isl?.exterior?.length >= 3) this.#painter.poly({ exterior: isl.exterior, holes: isl.holes ?? [] }, style);
   }
 
-  // Placed dressing, plus each piece's mirror images — a piece is fanned across the orbit at export, so an
+  // Placed dressing, plus each prop's mirror images — a prop is fanned across the orbit at export, so an
   // author who cannot see the other half is placing cover blind. Only while the phase is up: on the draw
-  // canvas the pieces are context that would only crowd the geometry being edited.
+  // canvas the props are context that would only crowd the geometry being edited.
   #paintDressing(painter) {
     if (!this.#dressingOn) return;
     const axes = orbitAxes(this.#mode);
@@ -1345,7 +1345,7 @@ export class SketchCanvas extends CanvasBase {
     this.#screen = layerStack(this._svg, {
       groupChrome: null,                          // group bbox (inert) + interactive rotate zones
       handles:      null,
-      dressingHandles: null,                       // the selected piece's point grips (Dressing phase)
+      dressingHandles: null,
       reliefHandles: null,                         // the selected mark's point grips (Relief phase)
       roomHandles:  null,                          // the picked room's wing grips and wall marker (Layout)
       wallHandles:  null,                          // the picked approach wall's end grips (Layout)
@@ -1365,14 +1365,14 @@ export class SketchCanvas extends CanvasBase {
       onShapeCreated: (partial) => this.#callbacks.onShapeCreated?.(partial),
       onPreviewChanged: () => this.#paintWorld(),
     });
-    // Dressing places pieces on the same canvas the shapes are drawn on, because a tree's position is a
+    // Dressing places props on the same canvas the shapes are drawn on, because a tree's position is a
     // decision about the map's geometry and belongs next to it. Its own controller, so the draw tools and the
     // placing tools never have to know about each other.
     this.#dressing = new DressingController(this.#dressingDoc, this.#screen.dressingHandles, getViewport, {
       onChanged: () => { this.#paintWorld(); this.#callbacks.onDressingChanged?.(); },
       onSelected: (id) => this.#callbacks.onPieceSelected?.(id),
       onPreviewChanged: () => this.#paintWorld(),
-      // A finished placement hands the canvas back, the same as a finished draw tool: the piece just put down
+      // A finished placement hands the canvas back, the same as a finished draw tool: the prop just put down
       // is the one to move or tune, and select is the mode that does either.
       onPlaced: () => { this.#placementClick = true; this.#callbacks.onDressingPlaced?.(); },
       // A wing added off a wall is one edit, answered with what it did or why it did nothing.
@@ -1406,7 +1406,7 @@ export class SketchCanvas extends CanvasBase {
       onPreview: () => this.#paintWorld(),
       isEditable: () => !this._readOnly,
     });
-    // A mask is traced, picked and dragged on the same canvas as pieces are, by its own controller.
+    // A mask is traced, picked and dragged on the same canvas as props are, by its own controller.
     this.#modifierTools = new ModifierController(this.#screen.reliefHandles, getViewport, {
       getModifiers: () => this.#callbacks.getModifiers?.() ?? [],
       onTraced: (op, points) => this.#callbacks.onModifierTraced?.(op, points),

@@ -10,9 +10,9 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Client.Features.Sketch;
 
 /// <summary>
-/// The Dressing phase's sidebar: every piece on the map, under one collapsible heading per kind with its count,
-/// in the order each was placed. A row says what the piece is — a tree by its species and height, a building by
-/// its shell — and where, and rings its piece on the board while the pointer is on it. The canvas is where a piece is normally reached, but a marker in a dense corner is a
+/// The Dressing phase's sidebar: every prop on the map, under one collapsible heading per kind with its count,
+/// in the order each was placed. A row says what the prop is — a tree by its species and height, a building by
+/// its shell — and where, and rings its prop on the board while the pointer is on it. The canvas is where a prop is normally reached, but a marker in a dense corner is a
 /// small target and a list is the only view that says how much has been placed at all.
 /// </summary>
 public partial class SketchDressingList
@@ -28,7 +28,7 @@ public partial class SketchDressingList
     private List<Group> groups = [];
     private int total;
     private string? selectedId;
-    /// <summary>The kinds the author folded. A heading opens again when a piece under it is picked, so a piece
+    /// <summary>The kinds the author folded. A heading opens again when a prop under it is picked, so a prop
     /// picked on the canvas always has its row on show.</summary>
     private readonly HashSet<string> collapsed = [];
     private string? scrolledTo;
@@ -105,8 +105,6 @@ public partial class SketchDressingList
         };
     }
 
-    /// <summary>The registry entry a tree's, a boulder's or a building's <c>recipe</c> key names, or nothing
-    /// where none is named or the registry does not hold it.</summary>
     private static JsonElement Recipe(JsonElement piece, JsonElement recipes)
         => recipes.ValueKind == JsonValueKind.Object && Field(piece, PieceFields.Recipe, "") is { Length: > 0 } key
            && recipes.TryGetProperty(key, out var recipe) && recipe.ValueKind == JsonValueKind.Object ? recipe : default;
@@ -139,7 +137,6 @@ public partial class SketchDressingList
             : new Row(id, name, Extent(rule), "Width and depth");
     }
 
-    /// <summary>A building by the shell its recipe key names, which is the library row it was picked from.</summary>
     private static string HouseLabel(JsonElement piece)
         => Field(piece, PieceFields.Recipe, "") is { Length: > 0 } key ? Words(key) : "Building";
 
@@ -158,14 +155,12 @@ public partial class SketchDressingList
         => piece.TryGetProperty("x", out var x) && piece.TryGetProperty("z", out var z)
             ? $"{x.GetRawText()}, {z.GetRawText()}" : "";
 
-    /// <summary>How far a drawn line runs, in blocks, along the points as drawn.</summary>
     private static string Length(JsonElement piece)
     {
         var points = Points(piece);
         return points.Count < 2 ? "" : $"{Whole(Polyline.Length([.. points.Select(point => new[] { point.X, point.Z })]))} long";
     }
 
-    /// <summary>The box an area's outline spans, in whole blocks.</summary>
     private static string Extent(JsonElement piece)
     {
         if (!piece.TryGetProperty("outline", out var stated) || stated.Deserialize<StatedOutline>() is not { } outline) return "";
@@ -191,9 +186,6 @@ public partial class SketchDressingList
         return points;
     }
 
-    /// <summary>A building's footprint in whole blocks, over the box drawn round every wing it carries. Each
-    /// wing is stored as its two opposite <c>corners</c> rather than as a traced outline, so the box round them
-    /// is what a one-line summary can afford; an L reads a little larger here than it stands on.</summary>
     private static string Footprint(JsonElement piece)
     {
         if (!piece.TryGetProperty("wings", out var wings) || wings.ValueKind != JsonValueKind.Array
@@ -247,7 +239,7 @@ public partial class SketchDressingList
     private Task Select(string id)
         => Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("selectPiece", id).AsTask();
 
-    /// <summary>Ring the row's piece on the board while the pointer or focus is on the row. Only the board changes,
+    /// <summary>Ring the row's prop on the board while the pointer or focus is on the row. Only the board changes,
     /// so the list does not render for it, and the call is not awaited because an awaited handler renders again
     /// when it completes: a render re-runs the icon pass, which swaps glyphs out from under a press landing
     /// elsewhere — the dock button the pointer is leaving the row for.</summary>

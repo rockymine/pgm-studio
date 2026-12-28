@@ -50,11 +50,10 @@ public sealed record MapDiffDto(
     long From, long To, IReadOnlyList<DocumentEdit> Edits,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorldChangesDto? World = null);
 
-/// <summary>The columns two builds of a board disagree on, sorted by what changed in each.</summary>
+/// <summary>The columns two builds disagree on, by what changed.</summary>
 /// <param name="Ground">Columns whose ground rose, fell, came or went.</param>
-/// <param name="Surface">Columns whose ground held its height and whose top block is another.</param>
-/// <param name="Structure">Columns whose ground and top block held and where something else changed — a
-/// building, a piece, a room, a thing, a course under the surface.</param>
+/// <param name="Surface">Columns whose ground held and whose top block changed.</param>
+/// <param name="Structure">Columns where only something else changed, such as a building.</param>
 public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto Surface, ColumnChangesDto Structure);
 
 /// <summary>The columns of one kind of change.</summary>
@@ -65,7 +64,7 @@ public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto S
 public sealed record ColumnChangesDto(int Columns, IReadOnlyList<CellRunDto> Runs, IReadOnlyList<StepColumnsDto> Steps);
 
 /// <summary>A step of the build record and the changed columns it laid.</summary>
-/// <param name="Step">The step as the build record names it, with the piece and part that laid it where one did.</param>
+/// <param name="Step">The step as the build record names it.</param>
 /// <param name="Columns">How many changed columns it laid.</param>
 public sealed record StepColumnsDto(string Step, int Columns);
 

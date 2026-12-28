@@ -50,7 +50,7 @@ public partial class ReviewXmlStep : IDisposable
             }
             else if ((int)resp.StatusCode == 422)
             {
-                // A dressing document that failed to parse (DR-DOC) — named piece and field, not a codec crash.
+                // A dressing document that failed to parse (DR-DOC) — named prop and field, not a codec crash.
                 var refusal = await resp.Content.ReadFromJsonAsync<RefusalDto>();
                 error = refusal?.Message is { Length: > 0 } m ? m : "The map's decoration is invalid.";
                 Wizard.RegisterExport(false, null);

@@ -52,7 +52,7 @@ const WALL_REACH = 10;
 // reach the sketch's own outlines and the modifiers' offer theirs at.
 const EDGE_REACH = 10;
 
-// How near a piece's anchor a click counts as picking it, in blocks — a marker is small, so its own reach is
+// How near a prop's anchor a click counts as picking it, in blocks — a marker is small, so its own reach is
 // too tight a target at a low zoom.
 const PICK_SLACK = 2;
 
@@ -68,27 +68,27 @@ export class DressingController {
   #tool = null;
   #trace = null;          // the in-progress drag: { kind, points }
   #cursor = null;         // where a marker would drop
-  #drag = null;           // moving an already-placed piece
+  #drag = null;
   #pointDrag = null;      // reshaping one: { id, idx } or { id, wing, grip, from } — idx -1 is a marker's own anchor, and a
                           // building's wing is resized by a `grip` of its box from `from`, the rect it stood at
   #selectedId = null;
-  #hoveredId = null;      // the piece whose row the Placed list has the pointer on
+  #hoveredId = null;
   #selectedWing = 0;      // which wing of a picked building its settings are edited for
   #wall = null;           // the free wall of the picked building the pointer is near, where a press adds a wing
   #wallGhost = null;
   #selectedPoint = -1;    // the picked route's or area's picked point, which the delete key takes out
   #edge = -1;             // the edge of the picked route or area the pointer is near, where a press adds a point
   #edgeGhost = null;
-  #settings = {};         // per-kind starting values for the next piece placed
+  #settings = {};
   #onTerrain;             // (bx, bz) → is this cell on the rasterized terrain a marker can seat on?
   #editable;              // () → may this page change the placements at all?
 
   /**
-   * @param doc          DressingDoc — the placed pieces (mutated through its own methods)
-   * @param handlesLayer SVGGElement — screen-space handle layer for the selected piece's points
+   * @param doc          DressingDoc — the placed props (mutated through its own methods)
+   * @param handlesLayer SVGGElement — screen-space handle layer for the selected prop's points
    * @param getViewport  () => { scale, panX, panY }
    * @param callbacks    { onChanged, onSelected, onPreviewChanged, onPlaced, onTerrain, isEditable }
-   *                     `isEditable` answers false on a page the caller may not write: a piece is still picked,
+   *                     `isEditable` answers false on a page the caller may not write: a prop is still picked,
    *                     and nothing is placed, dragged or given a grip.
    */
   constructor(doc, handlesLayer, getViewport, callbacks = {}) {
@@ -109,7 +109,7 @@ export class DressingController {
   /** Which wing of the picked building is picked, counted from 0. */
   get selectedWing() { return this.#selectedWing; }
 
-  /** The starting values the next piece of a kind takes. The inspector edits these when nothing is selected. */
+  /** The starting values the next prop of a kind takes. The inspector edits these when nothing is selected. */
   settingsFor(kind) { return this.#settings[kind]; }
   setSettings(kind, patch) { this.#settings[kind] = { ...this.#settings[kind], ...patch }; }
 
@@ -227,13 +227,13 @@ export class DressingController {
     return updated;
   }
 
-  /** Change the selected piece's knobs, and remember them as the starting point for the next one of its kind —
+  /** Change the selected prop's knobs, and remember them as the starting point for the next one of its kind —
    *  an author who widens one path usually means the next one too. */
   updateSelected(patch) {
     if (!this.#selectedId) return null;
     const updated = this.#doc.update(this.#selectedId, patch);
     if (updated) {
-      // The storey is where this one piece rests, not a starting value: the next piece placed takes the storey
+      // The storey is where this one prop rests, not a starting value: the next prop placed takes the storey
       // being drawn on.
       const { layer, outline, shallows, ...carried } = patch ?? {};
       this.setSettings(updated.kind, isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius, rough: outline.rough } : carried);
@@ -258,7 +258,7 @@ export class DressingController {
     }
     if (activeTool !== "select" && activeTool !== null) return false;
 
-    // Select mode: pick the piece under the cursor, and the wing of it under the cursor, and start dragging it.
+    // Select mode: pick the prop under the cursor, and the wing of it under the cursor, and start dragging it.
     const hit = this.#hitTest(bx, bz);
     const wing = hit && isRect(hit)
       ? Math.max(0, wingRects(hit).findIndex(r => bx >= r.minX && bx <= r.maxX && bz >= r.minZ && bz <= r.maxZ)) : 0;
@@ -283,11 +283,11 @@ export class DressingController {
       const dx = bx - this.#drag.fromX, dz = bz - this.#drag.fromZ;
       if (!this.#drag.moved && dx === 0 && dz === 0) return true;
       // A marker can only be dragged across the terrain: over the void the drag simply doesn't follow, so the
-      // piece stays on the last real cell it was over rather than being carried off the map.
+      // prop stays on the last real cell it was over rather than being carried off the map.
       if (isMarker(piece) && !this.#onTerrain(bx, bz)) return true;
       const moved = translatePiece(piece, dx, dz);
       // A plan states its ground once, so a building is not carried over another: the drag stops against it
-      // the way a marker's stops at the void, leaving the piece on the last legal cell rather than landing it
+      // the way a marker's stops at the void, leaving the prop on the last legal cell rather than landing it
       // somewhere the stamp would refuse.
       if (isRect(piece) && this.#wouldOverlap(moved)) return true;
       this.#drag.moved = true;
@@ -297,7 +297,7 @@ export class DressingController {
       this.#callbacks.onPreviewChanged?.();
       return true;
     }
-    // A marker tool shows where its piece would land, so a click is aimed rather than guessed — and whether the
+    // A marker tool shows where its prop would land, so a click is aimed rather than guessed — and whether the
     // spot will take it, so the void reads as off-limits before the click that does nothing.
     const kind = DRESSING_TOOLS[activeTool];
     if (kind && isMarker(kind)) {
@@ -414,7 +414,7 @@ export class DressingController {
       if (!this.#onTerrain(bx, bz)) return true;
       this.#doc.update(piece.id, { x: bx, z: bz });
     } else {
-      // An area piece reshapes its own traced points, one at a time.
+      // An area prop reshapes its own traced points, one at a time.
       const points = (drawnPoints(piece) ?? []).map(([x, z]) => [x, z]);
       if (this.#pointDrag.idx >= points.length) { this.#pointDrag = null; return false; }
       points[this.#pointDrag.idx] = [bx, bz];
@@ -437,7 +437,7 @@ export class DressingController {
   }
 
   /**
-   * Redraw the selected piece's grips — one per traced point, or one on a marker's anchor. Call after a
+   * Redraw the selected prop's grips — one per traced point, or one on a marker's anchor. Call after a
    * selection, an edit, or any viewport change, since the handles are screen-space and the points are not.
    */
   refreshHandles() {
@@ -484,7 +484,7 @@ export class DressingController {
     });
   }
 
-  /** Ring the piece whose list row is under the pointer, or none. A view, not a selection: nothing is picked. */
+  /** Ring the prop whose list row is under the pointer, or none. A view, not a selection: nothing is picked. */
   hover(id) {
     const live = id && this.#doc.byId(id) ? id : null;
     if (live === this.#hoveredId) return;
@@ -533,7 +533,7 @@ export class DressingController {
 
     // A route is an open line and an area is a closed one, and they simplify differently: the ring simplifier
     // splits at the two farthest points and walks both ways round, which is right for an outline and would
-    // reorder a route. So the open-line pieces (a path, a fluid channel) keep their direction through the plain
+    // reorder a route. So the open-line props (a path, a fluid channel) keep their direction through the plain
     // open simplifier.
     const openLine = isRoute(kind);
     const simplified = openLine
@@ -551,14 +551,14 @@ export class DressingController {
     this.#callbacks.onPlaced?.();
   }
 
-  // Each piece gets its own seed, so two rocks placed with the same settings are still two different rocks.
+  // Each prop gets its own seed, so two rocks placed with the same settings are still two different rocks.
   // Derived from the count rather than rolled, so a document re-opened places nothing new.
   #nextSeed(kind) {
     const same = this.#doc.placements.filter(piece => piece.kind === kind).length;
     return seedFor(kind) + same * 7;
   }
 
-  // The smallest piece under the cursor wins, so a tree standing inside a flora area is still clickable.
+  // The smallest prop under the cursor wins, so a tree standing inside a flora area is still clickable.
   /** Whether a building, moved to where it is now stated, would stand on another building's ground. */
   #wouldOverlap(moved) {
     for (const other of this.#doc.placements) {
@@ -571,7 +571,7 @@ export class DressingController {
   #hitTest(bx, bz) {
     let best = null, bestReach = Infinity;
     for (const piece of this.#doc.pieces) {
-      // A piece on another storey is drawn dimmed as context and is not picked, the way another layer's shapes
+      // A prop on another storey is drawn dimmed as context and is not picked, the way another layer's shapes
       // ghost — a click over a stacked board reaches the floor being drawn on.
       if (!onLayer(piece, this.#doc.layer)) continue;
       const [ax, az] = pieceAnchor(piece);
@@ -585,7 +585,7 @@ export class DressingController {
 // A distinct starting seed per kind, so a map's first path and its first tree do not share a field.
 function seedFor(kind) { return { paint: 5, fluid: 11, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
 
-// How far an area piece reaches from its own middle — its bounding radius, which is what a click is measured
+// How far an area prop reaches from its own middle — its bounding radius, which is what a click is measured
 // against. Coarse on purpose: picking is about reaching the thing, not about its exact edge.
 function areaReach(piece) {
   const points = isRect(piece) ? (piece.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])

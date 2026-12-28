@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Vocabulary;
 
 /// <summary>The rule ids the export gate owns itself. The rest it enforces for another document and cites
-/// that document's own id — <see cref="ObjectiveRules"/> for a goal, a gamemode or a piece in a clearance,
+/// that document's own id — <see cref="ObjectiveRules"/> for a goal, a gamemode or a prop in a clearance,
 /// and <c>DressingRules.UnreadableField</c> for a dressing document that will not parse.</summary>
 public static class ExportRules
 {

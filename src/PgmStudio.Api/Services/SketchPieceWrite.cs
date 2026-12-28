@@ -9,11 +9,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// The body every write to one placement shares: read the map, read its dressing, apply the edit, gate the
-/// layout the edit produced and store it. A route differs only in which edit it runs, so that is all each of
-/// them hands over, and the body it is read from is that route's own to read and refuse.
-/// </summary>
+/// <summary>Reads the dressing, applies one edit, gates the layout and stores it.</summary>
 internal static class SketchPieceWrite
 {
     public static async Task<PieceWriteOutcome> RunAsync(
@@ -33,8 +29,6 @@ internal static class SketchPieceWrite
 
         DressingEditResult result;
         try { result = edit(doc); }
-        // The reader's own finding, naming the placement and the field: the refusal the export gives the same
-        // placement, so the two cannot disagree about a key the registry does not hold.
         catch (DressingParseException fault)
         {
             await Refusals.WriteAsync(http, 400, "malformed piece", [fault.Finding], ct);
@@ -50,9 +44,7 @@ internal static class SketchPieceWrite
             : PieceWriteOutcome.Wrote(written.Id);
     }
 
-    /// <summary>The request body, where it states one placement, or null once the refusal for a body that
-    /// states none is on the wire. The edit reads it against the document it joins, since a <c>style</c> key
-    /// means what that document's registry holds under it.</summary>
+    /// <summary>The request body where it states one piece, or null once it has been refused.</summary>
     public static async Task<string?> PieceBodyAsync(HttpContext http, CancellationToken ct)
     {
         var body = await RawBody.ReadAsync(http, ct);
@@ -63,9 +55,7 @@ internal static class SketchPieceWrite
     }
 }
 
-/// <summary>What the shared body did, so the endpoint that owns the route sends its own response — the shape
-/// <c>MapEdit</c> already answers in. <see cref="IsAnswered"/> means a refusal is already on the wire and the
-/// endpoint has nothing left to say.</summary>
+/// <summary>What the write did; <see cref="IsAnswered"/> says a refusal is already sent.</summary>
 internal readonly record struct PieceWriteOutcome(bool IsAnswered, bool IsMissing, string Id)
 {
     public static PieceWriteOutcome Answered => new(true, false, "");

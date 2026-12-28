@@ -19,19 +19,18 @@ namespace PgmStudio.Build.Reading;
 /// What the dressing pass needs from a map rather than from a world: what the author placed, how the map is
 /// mirrored, and which cells nothing may be placed on.
 ///
-/// <para>Unlike <see cref="TerrainThemeScope"/>, there is no scope to resolve here — a piece is not a recipe
+/// <para>Unlike <see cref="TerrainThemeScope"/>, there is no scope to resolve here — a prop is not a recipe
 /// applied to a footprint, it is a thing standing at a position, so reading it is reading a list. The work
 /// that remains is the mask: everything the map is played through has to come back bare.</para>
 /// </summary>
 public static class DressingScope
 {
-    /// <summary>Everything the author placed. An empty list is what a map that never opened the phase carries,
-    /// and it makes the pass a no-op.</summary>
+    /// <summary>Every piece the layout states.</summary>
     public static IReadOnlyList<PlacedPiece> PiecesOf(string layoutJson) => DocOf(layoutJson).Pieces;
 
     /// <summary>The whole dressing document a layout carries — the placements and the recipes they name.
     /// Where the <c>dressing</c> key sits inside a layout is stated here and nowhere else, so a caller that
-    /// wants the registry as well as the pieces does not learn the shape a second time.</summary>
+    /// wants the registry as well as the props does not learn the shape a second time.</summary>
     public static DressingDoc DocOf(string layoutJson)
     {
         var dressing = SketchLayout.Parse(layoutJson)?.Dressing;

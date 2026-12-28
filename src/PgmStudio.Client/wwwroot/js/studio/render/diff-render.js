@@ -1,4 +1,4 @@
-// What a change did, drawn over the board: the shapes and pieces two versions of a layout disagree on, and the
+// What a change did, drawn over the board: the shapes and props two versions of a layout disagree on, and the
 // runs of columns the two builds disagree on. The overlay is read off the two documents themselves, by id, so
 // it draws what was stored rather than what an edit list says about it.
 
@@ -68,7 +68,7 @@ function anchorOf(piece) {
 
 /**
  * The overlay between two layouts: every shape added, removed, reshaped (its outline moved) or otherwise
- * changed, with the outline it had and the one it has; every piece placed, removed, moved or otherwise changed,
+ * changed, with the outline it had and the one it has; every prop placed, removed, moved or otherwise changed,
  * with where it stood and where it stands; and the world diff's runs, one box each.
  */
 export function diffOverlay(before, after, world) {
@@ -101,7 +101,7 @@ export function diffOverlay(before, after, world) {
 }
 
 /** Draw an overlay: the column runs under everything, then the outlines — where a shape was dashed, where it
- *  is solid — then the pieces, a hollow dot where one stood and a filled one where it stands. */
+ *  is solid — then the props, a hollow dot where one stood and a filled one where it stands. */
 export function paintDiff(painter, overlay) {
   if (!overlay) return;
   for (const run of overlay.runs ?? []) {

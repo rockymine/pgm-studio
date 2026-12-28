@@ -16,14 +16,10 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The decoration a map carries: everything the author placed, in order.</summary>
 public sealed record DressingDoc
 {
-    /// <summary>The placements, in the order they were placed. The order is read rather than decorative: the
-    /// pass runs a kind at a time and a piece meets the claims of everything placed before it, so where a piece
-    /// sits in this list is part of what it is allowed to stand on.</summary>
+    /// <summary>The pieces, in the order they were placed.</summary>
     public List<PlacedPiece> Pieces { get; init; } = [];
 
-    /// <summary>The recipes this document's placements name, by key — what a tree, a boulder or a building is
-    /// made of, stated once however many placements wear it. A library row is pulled in here and the key is
-    /// what the placements carry (<see cref="PieceRecipe"/>).</summary>
+    /// <summary>The recipes the pieces name, by key.</summary>
     public Dictionary<string, PieceRecipe> Recipes { get; init; } = [];
 
     /// <summary>The paints of its houses, by the key a house names one by.</summary>
@@ -53,23 +49,12 @@ public sealed class DressingParseException(Finding finding) : Exception(finding.
     public Finding Finding { get; } = finding;
 }
 
-/// <summary>
-/// Serialization for placed dressing. The JSON <b>is</b> the record graph round-tripped, the same contract
-/// <see cref="TerrainThemeJson"/> holds for a theme: what the canvas writes is the wire format the pass
-/// deserializes, so there is no second model of a piece to fall out of step with this one.
-///
-/// <para>Pieces are polymorphic on a <c>kind</c> discriminator (<see cref="PlacedPiece"/>), which is what lets
-/// one list hold a path, a tree and an area without the reader having to sort them first.</para>
-///
-/// <para>A document that does not parse throws <see cref="DressingParseException"/> naming the piece and the
-/// field, rather than being read as though it had no pieces — a hand-edited or generated blob with one bad
-/// field must not cost the whole map its dressing.</para>
-/// </summary>
+/// <summary>Reads and writes the dressing, and throws <see cref="DressingParseException"/> naming the piece and field it cannot read.</summary>
 public static class DressingJson
 {
     /// <summary>Canonical options: camelCase names, compact, enums by name — a form written by hand or read in
     /// a diff should say <c>"cairn"</c>, not <c>3</c>. <see cref="JsonSerializerOptions.AllowOutOfOrderMetadataProperties"/>
-    /// reads a piece's or a material's <c>kind</c> wherever it falls in the object rather than only as the first
+    /// reads a prop's or a material's <c>kind</c> wherever it falls in the object rather than only as the first
     /// key — a discriminator's position is a serialization detail, not something an author authoring by hand
     /// should have to get right.</summary>
     public static readonly JsonSerializerOptions Options = new()
@@ -137,8 +122,6 @@ public static class DressingJson
 
     private static string Body(PieceRecipe style) => JsonSerializer.Serialize(style, Options);
 
-    /// <summary>What a placement is made of, what kind of recipe that is, and how to hand it a key — the one
-    /// place the three referencing kinds are listed, so a fourth is added here and nowhere else.</summary>
     private static (PieceRecipe? Style, string Kind, Func<string, PlacedPiece> Keyed) RecipeOf(PlacedPiece piece)
         => piece switch
         {
@@ -196,8 +179,6 @@ public static class DressingJson
         return paints;
     }
 
-    /// <summary>The document's recipe registry. Absent is a document whose placements name nothing, which is
-    /// every document written before recipes were named and every one carrying only drawn pieces.</summary>
     private static Dictionary<string, PieceRecipe> ParseRecipes(JsonNode? node)
     {
         if (node is null) return [];
@@ -252,9 +233,6 @@ public static class DressingJson
             throw new DressingParseException(subject, "parts", $"states the block at {twice} twice");
     }
 
-    /// <summary>A placement carrying the recipe its key names. A key that names nothing is a refusal rather
-    /// than a default: a tree built as a stock oak because its recipe was dropped is a map that differs from
-    /// the one an author drew, and nothing downstream could tell.</summary>
     private static PlacedPiece Resolved(
         PlacedPiece piece, Dictionary<string, PieceRecipe> styles, IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string subject)
     {
@@ -281,7 +259,6 @@ public static class DressingJson
         };
     }
 
-    /// <summary>A piece that states a recipe of blocks as the one piece that is built from it.</summary>
     private static PlacedPiece AsBuilt(PlacedPiece piece, Dictionary<string, PieceRecipe> recipes, string subject)
     {
         bool OfBlocks(string key) => recipes.GetValueOrDefault(key) is BlocksRecipe;
@@ -326,7 +303,6 @@ public static class DressingJson
         };
     }
 
-    /// <summary>A piece of blocks as its document states it, under <paramref name="key"/>.</summary>
     private static PlacedPiece Stated(BlocksPiece piece, string key) => piece.Kind switch
     {
         PieceKinds.Tree => new TreePiece { Id = piece.Id, Layer = piece.Layer, Seed = piece.Seed, X = piece.X, Z = piece.Z, Turn = piece.Turn, Height = piece.Height, RecipeKey = key, Mirrors = piece.Mirrors, Room = piece.Room },
@@ -414,7 +390,7 @@ public static class DressingJson
 
     public static string SerializePiece(PlacedPiece piece) => JsonSerializer.Serialize(piece is BlocksPiece built ? Stated(built, built.RecipeKey) : piece, Options);
 
-    /// <summary>One recipe as a document states it — what a library row is pulled into a map's registry as.</summary>
+    /// <summary>One recipe as a document states it.</summary>
     public static string SerializeStyle(PieceRecipe style) => JsonSerializer.Serialize(style, Options);
 
     /// <summary>A chest's stacks as the JSON a chest states its items in.</summary>
@@ -447,8 +423,8 @@ public static class DressingJson
         }
     }
 
-    /// <summary>Names a piece for a refusal: by its own id when it has one, otherwise by its position in the
-    /// list — a piece that fails to parse may not have gotten far enough to be identified any other way.</summary>
+    /// <summary>Names a prop for a refusal: by its own id when it has one, otherwise by its position in the
+    /// list — a prop that fails to parse may not have gotten far enough to be identified any other way.</summary>
     private static string Label(JsonNode? node, int? index)
     {
         var id = node is JsonObject obj && obj["id"] is JsonValue value && value.TryGetValue<string>(out var text)

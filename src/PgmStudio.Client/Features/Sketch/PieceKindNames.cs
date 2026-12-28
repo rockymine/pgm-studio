@@ -2,9 +2,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>What the Decoration phase calls each piece kind: its glyph, its name for one, the heading its placements
-/// are listed under, and the gesture that places one. The list and the inspector read the same row, so a piece is
-/// named the same wherever it is shown.</summary>
+/// <summary>The glyph, name, heading and gesture of each piece kind.</summary>
 public static class PieceKindNames
 {
     public sealed record Names(string Icon, string One, string Many, string Gesture);

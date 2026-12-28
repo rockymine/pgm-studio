@@ -12,14 +12,14 @@ namespace PgmStudio.Api.Services;
 /// <summary>
 /// One placement of a map's dressing, read and written without the caller holding the whole layout.
 ///
-/// <para>The dressing rides inside the sketch layout because a piece's position is as much a part of the map as
+/// <para>The dressing rides inside the sketch layout because a prop's position is as much a part of the map as
 /// a shape's, and that is the right place for it to live. It is the wrong place for it to be <em>addressed</em>
-/// from: a caller adding one tree had to send back every shape, every theme and every other piece, which is
+/// from: a caller adding one tree had to send back every shape, every theme and every other prop, which is
 /// what <see cref="IntentWrite"/>'s half of the surface stopped doing when the objectives became resources.
 /// This is that shape for the finish.</para>
 ///
 /// <para><b>A partial write runs the whole layout's gate.</b> The document that reaches the store is the one
-/// the export will read, so it answers for itself exactly as <c>PUT /sketch</c>'s does — a piece whose style is
+/// the export will read, so it answers for itself exactly as <c>PUT /sketch</c>'s does — a prop whose style is
 /// a see-through roof is refused here, not discovered while the world is being built.</para>
 /// </summary>
 public static class SketchDressingWrite

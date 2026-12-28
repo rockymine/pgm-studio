@@ -1,9 +1,6 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-@* The Decoration phase's inspector: the knobs of the piece under the cursor, and a picture of what they make.
-   With nothing selected the same form edits the active tool's starting values, so the next piece placed is
-   already aimed. Every picker is drawn by the pass itself, never by an icon. *@
 
 @* Wide: the tree and boulder pickers are grids of rendered cards, which read at three to a row only at this
    width. *@
@@ -32,7 +29,7 @@
         <Readout Class="dressing-note">@note</Readout>
       }
 
-      @* ── why this piece is not one the pass would take ─────────────────────────────────────────── *@
+      @* ── why this prop is not one the pass would take ─────────────────────────────────────────── *@
       @if (refusal is { Findings.Count: > 0 })
       {
         <ProblemList Problems="refused" Bare OpenFirst />
@@ -42,8 +39,6 @@
         <p class="field-error dressing-refusal">@refusal.Message</p>
       }
 
-      @* No picture of the piece: every kind is picked from cards that are pictures of the thing itself, and the
-         card in use is what the inspector shows. *@
 
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
       @if (kind == PieceKinds.Fluid)
@@ -261,7 +256,7 @@
 </Inspector>
 
 @code {
-    /// <summary>A tree's card in the picker, marked where the piece wears it; the <paramref name="inUse"/> copy at
+    /// <summary>A tree's card in the picker, marked where the prop wears it; the <paramref name="inUse"/> copy at
     /// the picker's head shows the tree rather than marking a pick, so the grid holds the one mark.</summary>
     private RenderFragment TreeCard(TreeStyleSummary tree, bool inUse = false) => __builder =>
     {

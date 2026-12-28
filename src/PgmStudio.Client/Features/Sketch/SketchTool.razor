@@ -120,8 +120,6 @@
           }
           else if (DressingActive)
           {
-            @* Dressing places targets on the map rather than assigning recipes to shapes, so its sidebar is the
-               list of what is placed — the group tree would only offer a selection nothing here acts on. *@
             <SketchDressingList StateJson="@dressingJson" Handle="handle" />
           }
           else if (CamerasActive)
@@ -210,7 +208,7 @@
             <IsoToggle View="iso" OfferToggle="@(!CamerasActive)" />
           </CanvasOverlayBar>
 
-          @* What is in hand, where a asked in hand belongs. The Theme phase's every click is addressed to it. *@
+          @* What is in hand, where a thing in hand belongs. The Theme phase's every click is addressed to it. *@
           @if (ThemeActive && !iso.ThreeD)
           {
             <SketchThemeStrip Themes="themes" Brush="@themeBrush" AddOpen="themeAddOpen"
@@ -429,8 +427,6 @@
         }
         else if (selectedStructural is not null)
         {
-          @* A picked plan piece answers a rail of its own: its geometry is the plan's, and the one asked
-             here is the height a region was compiled at. *@
           <div class="sidebar-handle"></div>
           <SketchStructuralInspector Piece="selectedStructural" Note="@structuralNote"
                                      OnSetHeight="SetStructuralHeight" OnTurn="TurnStructural"

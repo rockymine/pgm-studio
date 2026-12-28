@@ -83,16 +83,7 @@ public sealed class SketchLayerOfIdEndpoint(MapRepository repo, MapArtifactStore
     }
 }
 
-/// <summary>PUT /api/map/{slug}/sketch/layers/{layerId} — state one layer of the stack: the height its ground
-/// starts at, whether it is ground or a drawn piece, and how its floors meet the ground. Creates the layer at
-/// the end of the stack where the id names none.
-///
-/// <para>Stating <c>layout</c> replaces the layer's shapes and groups outright; leaving it out keeps them,
-/// because a shape has a route of its own and renaming a layer is not asking to rub its drawing out.</para>
-///
-/// <para>The layer's own faults ride back as complaints on the 200 rather than refusing: two layers driven
-/// into each other (<c>SK10</c>), a thing seated on nothing (<c>SK16</c>) and a stack out of order
-/// (<c>SK20</c>) are all things a board can be saved carrying and finished without.</para></summary>
+/// <summary>PUT /api/map/{slug}/sketch/layers/{layerId}: states one layer, keeping its drawing where the body states no <c>layout</c>.</summary>
 [Operation(Area.Sketch, "State one layer")]
 public sealed class SketchLayerWriteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>

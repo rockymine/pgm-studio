@@ -22,7 +22,7 @@ public static class GroundCoverage
     public const byte Void = 0, Reached = 1, Decorated = 2, Dead = 3, Route = 4;
 
     /// <summary>One contiguous stretch of dead ground: how big, where its centre sits, and how far its
-    /// nearest cell stands from ground the match uses — the numbers that say whether it wants a piece, a
+    /// nearest cell stands from ground the match uses — the numbers that say whether it wants a prop, a
     /// point of interest, or deleting.</summary>
     public sealed record Patch(int Area, int CentroidX, int CentroidZ, int NearestReachedBlocks);
 

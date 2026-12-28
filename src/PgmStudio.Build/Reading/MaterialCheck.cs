@@ -114,7 +114,7 @@ public static class MaterialCheck
     }
 
     /// <summary>Every placed building's own shell, and the roof each wing states for itself, each finding under
-    /// the piece that carries it.
+    /// the prop that carries it.
     ///
     /// <para>A dressing document that will not parse is answered here rather than left to the export.
     /// The gate cannot judge a style it cannot read, but "this will not parse" is itself the finding, and it

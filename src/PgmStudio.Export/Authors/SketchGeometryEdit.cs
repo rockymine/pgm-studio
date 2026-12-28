@@ -10,7 +10,7 @@ namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// The edits a layout's geometry takes one layer, one group or one shape at a time — the drawing half of what
-/// <c>DressingEdit</c> does for the pieces.
+/// <c>DressingEdit</c> does for the props.
 ///
 /// <para>Pure, and stated over <see cref="JsonNode"/> rather than over <see cref="SketchLayout"/>, for the
 /// reason the theme writers are: a layout read into the model and written back out loses whatever

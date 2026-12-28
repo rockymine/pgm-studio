@@ -209,7 +209,7 @@ public sealed record WalkGround(
     /// so this is the ground as the world's own geometry states it.</summary>
     /// <param name="columns">Every solid span, as <c>(x, z, floor, top)</c>. A cell may appear more than
     /// once, and a cell whose spans offer nowhere to stand contributes no place.</param>
-    /// <param name="pieces">Every span a piece stamped, in the same shape: solid over the ground it stands in,
+    /// <param name="props">Every span a prop stamped, in the same shape: solid over the ground it stands in,
     /// and never a place of its own (<see cref="Walk.Standing"/>).</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
     public static WalkGround OfSpans(
@@ -459,12 +459,12 @@ public static class Walk
     /// <para>The one definition of where a player stands, so a world the studio built and the same world
     /// scanned back cannot disagree about it. Answers lowest first.</para>
     ///
-    /// <para><b>A piece's volume is out of the walk.</b> A tree's trunk and crown and a boulder are solid —
+    /// <para><b>A prop's volume is out of the walk.</b> A tree's trunk and crown and a boulder are solid —
     /// they take a place's headroom and roof it like any block — but their tops are never a place to stand, so
     /// a crown hanging over the void leaves the column void and a crown over a field leaves the field.</para>
     /// </summary>
     /// <param name="spans">The column's solid runs, as <c>(floor, top course)</c>, in any order.</param>
-    /// <param name="pieces">The column's runs a piece stamped, as <c>(floor, top course)</c>: solid, and never
+    /// <param name="props">The column's runs a prop stamped, as <c>(floor, top course)</c>: solid, and never
     /// stood on.</param>
     public static IEnumerable<(int Top, int Clear)> Standing(
         IReadOnlyCollection<(int Floor, int TopCourse)> spans, IReadOnlyCollection<(int Floor, int TopCourse)> pieces)

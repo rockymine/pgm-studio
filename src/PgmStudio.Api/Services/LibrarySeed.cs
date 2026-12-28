@@ -241,7 +241,7 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         return (added, updated, claims);
     }
 
-    // ── the piece recipes ──────────────────────────────────────────────────────────────────────────────
+    // ── the prop recipes ──────────────────────────────────────────────────────────────────────────────
     private sealed record Recipes(int Added, int Updated, Claims<TreeStyleRow> Trees, Claims<BoulderStyleRow> Boulders);
 
     /// <summary>The recipes a click puts down: a template tree per species at its natural height, the folder's

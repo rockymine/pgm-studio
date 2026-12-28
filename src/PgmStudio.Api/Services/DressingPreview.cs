@@ -25,15 +25,15 @@ public static class DressingPreview
     private const int Span = 56;          // blocks across the sample
     private const int GroundTop = 8;      // the sample's first air course
     private const int SkyCourses = 40;    // how far above the ground anything could reach
-    private const int GroundShown = 3;    // courses of ground under the pieces, so they read as seated on it
+    private const int GroundShown = 3;
 
     private const int GroundFrom = GroundTop - GroundShown;
 
     /// <summary>How far in from the sample's border the ground begins. The painter reads a footprint's
     /// perimeter as its edge and finishes it as one — a rim course over a wall — so the outermost ring of the
-    /// patch is the sample's own boundary rather than ground a piece could stand on. Both views look inside it:
+    /// patch is the sample's own boundary rather than ground a prop could stand on. Both views look inside it:
     /// from above it framed every picture in rim, and from the side it was the entire front face, walling off
-    /// the grass the piece is actually planted in.</summary>
+    /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
     /// <summary>A placed piece with the ground about it, and the box round both.</summary>
@@ -64,7 +64,7 @@ public static class DressingPreview
     /// <summary>The paint of <see cref="GrassTheme"/>.</summary>
     public static ThemePaint GrassGround { get; } = PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(GrassTheme), ThemePaint.Plain);
 
-    /// <summary>Blocks of ground drawn round a piece's own extent, so it reads as standing on something.</summary>
+    /// <summary>Blocks of ground drawn round a prop's own extent, so it reads as standing on something.</summary>
     private const int StandingRing = 2;
 
     /// <summary>The boulder forms as picker cards, each an actual rock, under the names the library's seeded
@@ -96,14 +96,6 @@ public static class DressingPreview
         [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
     };
 
-    /// <summary>How wide a sample a piece needs to read: enough ground around a marker to see its shape and its
-    /// footing, and enough of an area to see its density field do anything.
-    ///
-    /// <para>Sized from the piece's <em>bounded</em> reach rather than its raw field. The patch is built column
-    /// by column and then painted, so its cost is quadratic in this number: a height that arrived out of range
-    /// would cut a sample a thousand blocks across, which is a preview that never returns rather than an odd
-    /// picture. Every other reader of these knobs bounds them, and the sample has to agree or the bound is
-    /// only half applied.</para></summary>
     private static int SpanFor(PlacedPiece piece) => piece switch
     {
         TreePiece tree => Math.Max(24, (int)tree.Style.Reach + 8),
@@ -112,9 +104,6 @@ public static class DressingPreview
         _ => Span,
     };
 
-    /// <summary>The piece moved so its own middle sits at (<paramref name="x"/>, <paramref name="z"/>) — a card
-    /// shows the piece, not the corner of the map it was placed in — and onto the sample's one ground, which has
-    /// none of the storeys a placed piece may name.</summary>
     private static PlacedPiece Centred(PlacedPiece piece, int x, int z) => (piece switch
     {
         TreePiece tree => tree with { X = x, Z = z },

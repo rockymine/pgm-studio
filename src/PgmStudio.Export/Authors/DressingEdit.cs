@@ -16,9 +16,7 @@ namespace PgmStudio.Export.Authors;
 /// </summary>
 public static class DressingEdit
 {
-    /// <summary>The document with <paramref name="piece"/> appended, carrying an id: the one it states where
-    /// it states a free one, and a minted <c>{kind}-{n}</c> otherwise. Placement order is the order pieces were
-    /// placed in, so an addition goes on the end.</summary>
+    /// <summary>The document with <paramref name="piece"/> added last, under a free id.</summary>
     public static DressingEditResult Add(DressingDoc doc, PlacedPiece piece)
     {
         var taken = doc.Pieces.Select(placed => placed.Id).ToHashSet(StringComparer.Ordinal);
@@ -26,9 +24,7 @@ public static class DressingEdit
         return new(doc with { Pieces = [.. doc.Pieces, piece with { Id = id }] }, id);
     }
 
-    /// <summary>The document with the placement at <paramref name="id"/> replaced, keeping its position in the
-    /// order — a piece edited in place is the same piece, and moving it to the end would move it past everything
-    /// the pass places after it. The replacement keeps the id it is addressed by, whatever the body says.</summary>
+    /// <summary>The document with the piece at <paramref name="id"/> replaced in place, keeping its id.</summary>
     public static DressingEditResult Replace(DressingDoc doc, string id, PlacedPiece piece)
     {
         var at = IndexOf(doc, id);
@@ -52,8 +48,6 @@ public static class DressingEdit
     private static int IndexOf(DressingDoc doc, string id) =>
         doc.Pieces.FindIndex(piece => string.Equals(piece.Id, id, StringComparison.Ordinal));
 
-    /// <summary>The lowest <c>{kind}-{n}</c> no placement holds. Named for the kind so a document read by hand
-    /// says what each id is, the same shape a plan's markers take.</summary>
     private static string Mint(PlacedPiece piece, IReadOnlySet<string> taken)
     {
         var kind = PlacedPiece.PieceOf(piece);

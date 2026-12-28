@@ -13,7 +13,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>One piece an author placed on the map, set on every image of the symmetry.</summary>
+/// <summary>One thing an author placed on the map, set on every image of the symmetry.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(FluidPiece), PieceKinds.Fluid)]
 [JsonDerivedType(typeof(TreePiece), PieceKinds.Tree)]
@@ -28,8 +28,8 @@ public abstract record PlacedPiece
     /// <summary>Stable id, so a canvas can select, move and delete one piece among many.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>Which layer's surface this piece rests on, or null for the top one. A stacked board has a
-    /// surface per storey, and a piece stated for a gallery floor lands on the deck over it unless it says
+    /// <summary>Which layer's surface this prop rests on, or null for the top one. A stacked board has a
+    /// surface per storey, and a prop stated for a gallery floor lands on the deck over it unless it says
     /// which storey it meant.</summary>
     public string? Layer { get; init; }
 
@@ -102,7 +102,7 @@ public sealed record FluidPiece : PlacedPiece
     /// <para>Stated, the line is that Y. A channel or a pool then fills to it whatever the column beneath is
     /// doing: ground dug out in the sketch has no surface up at the line for a derived one to find, so the
     /// water a ship floats on can only be stated. What the author owns then is the rim — the fluid rises to the
-    /// line inside the piece's own footprint and nowhere else, so a line above the surrounding ground stands as a
+    /// line inside the prop's own footprint and nowhere else, so a line above the surrounding ground stands as a
     /// wall of it rather than spilling. A <see cref="FluidShape.Basin"/> fills only the columns lower than the
     /// line and cuts nothing, so its rim is the ground; a basin states its level, having no other.</para></summary>
     public double? Level { get; init; }
@@ -157,7 +157,7 @@ public sealed record TreePiece : PlacedPiece, IPointPlacement
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Room { get; init; }
 
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>. What the document carries.</summary>
+    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
     [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
 
     /// <summary>The recipe itself, resolved out of the registry when the document was read — never written,
@@ -187,7 +187,7 @@ public record ObjectPiece : PlacedPiece, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>. What the document carries.</summary>
+    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
     [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
 
     /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
@@ -227,7 +227,7 @@ public sealed record BlocksPiece : PlacedPiece, IPointPlacement
     /// <inheritdoc cref="IPointPlacement.Course"/>
     [JsonIgnore] public int? Course => Height is Height.Absolute absolute ? absolute.Y : null;
 
-    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>. What the document carries.</summary>
+    /// <summary>The recipe's key in <see cref="DressingDoc.Recipes"/>.</summary>
     [JsonPropertyName("recipe")] public string RecipeKey { get; init; } = "";
 
     /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
@@ -384,7 +384,7 @@ public sealed record HousePiece : PlacedPiece
     public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 
     /// <summary>Which wall the door is cut through, or null to let the building choose the middle of a long
-    /// side. A room's door is an entry contract derived from its frame; a piece has no contract to derive one
+    /// side. A room's door is an entry contract derived from its frame; a prop has no contract to derive one
     /// from, so here it is a choice — and one that has to be <b>turned</b> with the rest of the building at
     /// every image of its orbit, or a mirrored pair both open toward the same side of the map.</summary>
     public Side? Front { get; init; }

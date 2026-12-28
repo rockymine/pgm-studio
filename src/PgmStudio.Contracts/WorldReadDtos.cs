@@ -87,16 +87,13 @@ public sealed record PathReadDto(
 /// <param name="Word"><c>climb</c>, <c>drop</c>, <c>fall</c>, or <c>wall</c> on a stated wall.</param>
 public sealed record WalkStepDto(int X, int Z, int Difference, string Word);
 
-/// <summary>One piece standing within a stated distance of a route: the provenance record's own claim, the
-/// first cell it was met at, and how far that cell is from the nearest cell the route passes through.</summary>
-/// <param name="Kind">What stands there — a tree, a boulder, a house, a fluid, a spawn, a goal, wool or
-/// an iron cube.</param>
-/// <param name="Unit">Which one, the claim's own identity.</param>
-/// <param name="Image">Which image of that unit's orbit this is.</param>
-/// <param name="X">Where the first cell it was met at stands, east–west.</param>
-/// <param name="Z">The same, north–south.</param>
-/// <param name="Distance">That cell's distance to the nearest cell the route passes through, in
-/// cells.</param>
+/// <summary>One piece standing within a stated distance of a route.</summary>
+/// <param name="Kind">What stands there, such as a tree, house or goal.</param>
+/// <param name="Unit">The claim's own identity.</param>
+/// <param name="Image">Which image of its orbit this is.</param>
+/// <param name="X">The first cell it was met at, east to west.</param>
+/// <param name="Z">The same, north to south.</param>
+/// <param name="Distance">The distance from that cell to the route, in cells.</param>
 public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X, int Z, int Distance);
 
 /// <summary>What one walk over a built board answers.</summary>

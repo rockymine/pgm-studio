@@ -203,9 +203,7 @@ internal static class PieceOptionEndpoints
     public static ThemePaint ThemeOf(string? json)
         => string.IsNullOrWhiteSpace(json) ? ThemePaint.Plain : PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(json), ThemePaint.Plain);
 
-    /// <summary>The material the author already chose for the piece, so a card shows <em>their</em> road or rock
-    /// rather than a stock one. A blob that will not parse falls back rather than failing the picker: a card is
-    /// a picture of a shape, and a shape is still worth showing in the wrong colour.</summary>
+    /// <summary>The material the author chose for the piece, or the default where the blob does not parse.</summary>
     public static TerrainMaterial MaterialOf(string? json, TerrainMaterial fallback)
     {
         if (string.IsNullOrWhiteSpace(json)) return fallback;

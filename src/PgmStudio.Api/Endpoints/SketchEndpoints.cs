@@ -244,8 +244,6 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
 
         Complaints.Add(HttpContext, built.Dressing.Declines);
 
-        // The height each piece resolved to, read off the world this pass just built rather than re-derived
-        // from the document: a second derivation is free to disagree with the one that placed the blocks.
         var tops = new Dictionary<Column, int>();
         foreach (var column in PgmStudio.Minecraft.Anvil.WorldColumns.Of(built.World))
             if (column.Runs.Count > 0) tops[(column.X, column.Z)] = column.Runs.Max(run => run.YTopCourse);

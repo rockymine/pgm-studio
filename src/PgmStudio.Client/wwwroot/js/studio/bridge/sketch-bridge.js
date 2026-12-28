@@ -62,7 +62,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // ACTIVE layer's shapes; other layers keep cached shapes+groups for ghosting (2-D) and stacking (iso).
   let layers = [{ id: genId(), name: "Ground", baseY: 0, shapes: [], structural: [], groups: [], savedMetas: [], baseline: new Map() }];
   let active = 0;
-  // The layers switched off, by id: the 2-D ghosts and pieces leave them out, and the preview is told the same.
+  // The layers switched off, by id: the 2-D ghosts and props leave them out, and the preview is told the same.
   const hiddenLayers = new Set();
   let groups = [];            // alias of layers[active].groups — kept current by recompute()
   let mirrorVisible = true;
@@ -79,7 +79,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   let pickedModifier = null;   // the modifier whose mask the board outlines, or null
   let groundStep = null;     // the ground read after this many modifiers that are on; null reads all of them
   let changes = {};            // columns each modifier moved, by id, as the server last counted them
-  let dressingMode = false;    // the Dressing phase is up: pieces are, and a shape is not reachable under them
+  let dressingMode = false;
   // Terrain-paint theming: a map-global registry + default; a shape's own override
   // rides on the shape (`shape.theme`), assigned via the Theme phase and resolved at export.
   let themes = {};
@@ -90,7 +90,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // Which library row that field was copied from, or 0 for a board whose field came from none — one written
   // over HTTP, or none at all. The field itself is the snapshot; this only says which row to show as held.
   let biomeSource = 0;
-  let targets = [];        // the things the layers draw (`pieces`), held as read and written back
+  let targets = [];
   // Which library row each theme was copied from, theme id -> row id. A theme authored on the board
   // has no entry. It is what a copy-in matches by, so a rename on either side still finds the one theme.
   let themeSources = {};
@@ -104,7 +104,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // is what lets an open room survive being opened and saved here; collapsing them would rebuild it.
   let roomStyles = { wool: undefined, spawn: undefined };
   // Dressing does NOT ride beside theming. A theme is a recipe named once and applied to many
-  // footprints; a piece was put somewhere, so the canvas owns the placements and this owns only the load/save.
+  // footprints; a prop was put somewhere, so the canvas owns the placements and this owns only the load/save.
   // Theme phase: the canvas is a selection surface only. Geometry is the Draw phase's to edit.
   let selectOnly = false;
   // The caller may not write this map: the canvas refuses every edit at its source, the tools that change the
@@ -194,11 +194,11 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     onRoomHouseRefused: (sentence) => fire("OnStructuralNote", sentence),
     // A wall's end dragged to a corner is asked of the intent the way a whole-wall drag is.
     onWallLineEdited: (piece, points, putBack) => pieceStep(() => setWallLine(piece, points, putBack)),
-    // Placing, moving and picking a piece all happen on the canvas; the bridge only has to relay the result.
+    // Placing, moving and picking a prop all happen on the canvas; the bridge only has to relay the result.
     onDressingChanged: edit(() => afterDressingChange()),
     onPieceSelected:    () => fire("OnDressing", dressingState()),
-    // A placed piece ends its tool, the same as a completed draw: the toolbar follows the canvas back to select.
-    // A tool kept in hand lets go of the piece instead, so the inspector shows what the next press places.
+    // A placed prop ends its tool, the same as a completed draw: the toolbar follows the canvas back to select.
+    // A tool kept in hand lets go of the prop instead, so the inspector shows what the next press places.
     onDressingPlaced:  () => { if (!dropTool()) canvas.dressingTools?.select(null); },
     // A wing added off a wall is one edit and one undo step; a press that adds none says why.
     onDressingWing: edit((result) => {
@@ -1094,7 +1094,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   /** Put the document back to `parts`, every one of them, with the setup and the symmetry as they stand. */
   function restore(parts) {
     const state = composeParts(handle.getState(), parts);
-    // What was picked, in each of the things that can be. Restoring the document rebuilds the piece document
+    // What was picked, in each of the things that can be. Restoring the document rebuilds the prop document
     // from scratch, and building one clears its selection — so each is taken back afterwards where the step
     // left it standing.
     const wasSelected = canvas.selectedId;
@@ -1114,7 +1114,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
     // A step reloads the whole document, so every phase reading a part of it has to be told. `load` puts
     // the shapes back on the canvas and `selectShape` re-announces the selection, which is the Draw phase
-    // entire. The modifiers and the pieces are restored on the canvas by the same call and then not announced, so
+    // entire. The modifiers and the props are restored on the canvas by the same call and then not announced, so
     // their panels would go on listing what the step just undid, and the overlays drawn from the server would
     // go on showing the surface it was solved for. Each phase is told the way its own edits tell it; the
     // theme finish is announced by `load` itself.
@@ -1447,7 +1447,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       // Not so in select-only mode: nothing there moves the selection, and the selection is what the phase
       // is *for*, so reaching for the hand tool to pan must not throw away what you picked.
       if (tool !== "select" && !selectOnly) selectShape(null);
-      // Arming a placing tool lets go of the piece or mark picked last, so the inspector shows the knobs the
+      // Arming a placing tool lets go of the prop or mark picked last, so the inspector shows the knobs the
       // next placement takes — otherwise a recipe picked with the tool in hand restyles the one already down.
       if (DRESSING_TOOLS[tool]) canvas.dressingTools?.select(null);
       if (opOfTool(tool) && !addingTo) canvas.modifierTools?.select(null);
@@ -1504,7 +1504,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       if (v === "iso") iso.show(); else iso.hide();
     },
     rotateIso()        { iso.rotate(); },
-    // Show or hide one layer, in both views. The 2-D canvas drops its ghost outline and its pieces; the preview
+    // Show or hide one layer, in both views. The 2-D canvas drops its ghost outline and its props; the preview
     // is not rebuilt — the runs already say which layer drew them, so it re-meshes what is in hand.
     setLayerShown(id, shown) {
       if (shown) hiddenLayers.delete(id); else hiddenLayers.add(id);
@@ -1730,7 +1730,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
     // ── dressing ──
     // Placing is the canvas's; the bridge exposes reading the document, editing the selection, and the
-    // per-kind settings a newly placed piece starts from.
+    // per-kind settings a newly placed prop starts from.
     setDressingMode(on) {
       dressingMode = !!on;
       canvas.setDressingMode(dressingMode);
@@ -1785,13 +1785,13 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       if (key) markDirty();
       return key;
     },
-    /** Patch the selected piece. `patchJson` is a partial piece; returns an error string on bad JSON, else null. */
+    /** Patch the selected piece with JSON; returns an error string, or null. */
     updatePiece(patchJson) {
       let patch; try { patch = JSON.parse(patchJson); } catch (e) { return e?.message || "This isn't valid JSON."; }
       canvas.dressingTools?.updateSelected(patch);
       afterDressingChange(); return null;
     },
-    /** The starting values the next piece of a kind takes — what the inspector edits with nothing selected. */
+    /** The starting values the next piece of a kind takes. */
     getPieceSettings(kind) { return JSON.stringify(canvas.dressingTools?.settingsFor(kind) ?? {}); },
     setPieceSettings(kind, patchJson) {
       let patch; try { patch = JSON.parse(patchJson); } catch (e) { return e?.message || "This isn't valid JSON."; }
@@ -1880,12 +1880,6 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       if (!modifiers.some(modifier => modifier.id === pickedModifier)) pickedModifier = null;
       clampStep();
       const raw = (s.layers && s.layers.length) ? s.layers : [];
-      // A layer's shapes are partitioned on load: role-tagged shapes are the play rooms the studio drew in
-      // from the intent — carried as a locked render-only overlay, kept out of the drawn-shape pipeline (groups, raster,
-      // mirror, edit) so they can neither be reshaped nor double-cover the ground. Everything else is terrain.
-      // What the editor does not draw — a layer's `piece` and `seat`, and any other field the document
-      // carries on a layer or its layout — is held as it was read and written back with it, so saving a board
-      // from the browser cannot strip what an API caller stated.
       layers = raw.map((L, i) => {
         const all = (L.layout?.shapes ?? []).map(sh => ({ ...sh }));
         const { id, name, base_y, layout, ...stated } = L;

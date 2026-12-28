@@ -208,8 +208,6 @@ public static class PlacementQuestion
         return rooms.Count == 0 ? regions : Questions.BesideItsRooms(record, built.Standing, regions, rooms);
     }
 
-    /// <summary>The kind a recipe is asked as. A recipe of blocks takes it from the first piece built from it,
-    /// and one that no piece uses is an object.</summary>
     private static string? KindOfRecipe(PieceRecipe recipe, DressingDoc doc, string key) => recipe switch
     {
         TreeStyle => PieceKinds.Tree,

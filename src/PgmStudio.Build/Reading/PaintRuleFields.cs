@@ -291,8 +291,6 @@ public static class PaintRuleFields
             _ => null!,
         })).Where(entry => entry is { Id: not null, Piece: not null });
 
-    /// <summary>Whether a placement is built of a recipe of blocks: an object or a bridge, or a placement whose
-    /// recipe is one.</summary>
     private static bool IsOfBlocks(SketchLayout layout, JsonElement placement) =>
         LayoutFields.Text(placement, "kind") is PieceKinds.Object or StatedRecipes.Bridge
         || LayoutFields.Text(RecipeOf(layout, placement), "kind") == StatedRecipes.Kind;
