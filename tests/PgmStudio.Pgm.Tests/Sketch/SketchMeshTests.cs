@@ -1,3 +1,4 @@
+using PgmStudio.Build.Solve;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
@@ -37,7 +38,7 @@ public sealed class SketchMeshTests
           "symmetry": { "mode": "none", "centerX": 0, "centerZ": 0 },
           "layers": [{ "id": "ground", "base_y": 0, "layout": {
             "shapes": [ {{(first ? $"{land},{Road}" : $"{Road},{land}")}} ], "groups": [] } }],
-          "modifiers": [ {{modifiers}} ], "fixes": 0
+          "modifiers": [ {{modifiers}} ]
         }
         """;
     }
@@ -71,18 +72,11 @@ public sealed class SketchMeshTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [ {{Road}}, {{Land(mesh, "[[0, -40], [80, -40], [80, 40], [0, 40]]", "[[60.5, -20.5, 14], [0.5, 10.5, 9]]")}} ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["pad", "road", "land"] }""" : "")}} ]
-      } }],
-      "fixes": 0
+      } }]
     }
     """;
 
-    private static Dictionary<Column, int> Tops(string layoutJson)
-    {
-        var tops = new Dictionary<Column, int>();
-        foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
-            if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
-        return tops;
-    }
+    private static Dictionary<Column, int> Tops(string layoutJson) => UnfixedGround.Tops(UnfixedGround.ColumnsOf(layoutJson));
 
     private static readonly Column[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -167,7 +161,7 @@ public sealed class SketchMeshTests
         await Assert.That(firstTops.All(column => lastTops[column.Key] == column.Value)).IsTrue();
 
         var stages = SketchRasterizer.GroundHistory(first).Select(made => made.Name).ToList();
-        await Assert.That(stages).IsEquivalentTo(["shapes", "shape:pad", "shape:road", "shape:land"]);
+        await Assert.That(stages).IsEquivalentTo([.. new[] { "shapes", "shape:pad", "shape:road", "shape:land" }, .. GroundFixes.Stages]);
     }
 
     [Test]
@@ -182,7 +176,7 @@ public sealed class SketchMeshTests
         await Assert.That(raised.All(column => land[column.Key] == CourseSet.Span(1, column.Value - 1))).IsTrue();
 
         // Stopped before the mesh, the ground is the plain board's.
-        var before = Tops(SketchSteps.Through(board, "shape:road"));
+        var before = UnfixedGround.Tops(StagedGround.After(board, "shape:road").Columns);
         await Assert.That(before.All(column => plain[column.Key] == column.Value)).IsTrue();
     }
 

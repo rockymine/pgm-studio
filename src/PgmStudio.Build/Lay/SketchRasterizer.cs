@@ -37,7 +37,6 @@ public static class SketchRasterizer
     private sealed record BuiltColumns(
         List<ColumnSegment> Segments, Dictionary<Column, WetColumn> Water,
         IReadOnlyList<GroundMove> Stages,
-        IReadOnlyList<(int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)> Cuts,
         IReadOnlyList<IReadOnlyList<Enclosure>> Enclosures);
 
     /// <summary>Every move that made the ground, in the order they ran.</summary>
@@ -57,15 +56,6 @@ public static class SketchRasterizer
         return GroundStage.Replayed(built.Stages, built.Segments, held);
     }
 
-    /// <summary>Where the document is cut to stop the ground after <paramref name="stage"/>, or null for a name the history lacks.</summary>
-    internal static (int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)? CutAfter(SketchImages sketch, string stage)
-    {
-        var built = Built(sketch);
-        for (var at = 0; at < built.Stages.Count; at++)
-            if (built.Stages[at].Name == stage) return built.Cuts[at];
-        return null;
-    }
-
     private static BuiltColumns Built(SketchImages sketch) => Columns.Of(sketch.Document, () => ColumnsOf(sketch));
 
     private static readonly Remembered<BuiltColumns> Columns = new(capacity: 8);
@@ -76,32 +66,11 @@ public static class SketchRasterizer
         var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy), Drawn = shapes } };
         var moves = new List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>();
         var water = SketchTerraform.Run(sketch, output, lofted, moves: moves);
-        var cuts = new List<(int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)> { (0, 0, 0, 0, 0) };
-        var entries = 0;
-        foreach (var stage in first)
-        {
-            history.Add(stage);
-            if (stage.Part is not null) entries++;
-            cuts.Add((0, 0, 0, entries, 0));
-        }
-        foreach (var stage in stood)
-        {
-            history.Add(stage);
-            cuts.Add((cuts.Count - first.Count, 0, 0, entries, 0));
-        }
-        foreach (var move in moves)
-        {
-            history.Add(new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, move.Id, 0)).Between(move.Columns));
-            cuts.Add((stood.Count, move.At + 1, 0, entries, 0));
-        }
-        var modifiers = sketch.Modifiers.Count;
-        var fixedCount = 0;
-        foreach (var fixedStage in GroundFixes.Run(sketch, output, history, water.Keys.ToHashSet(),
-                                                   moves.SelectMany(move => move.Columns.Select(column => column.Cell)).ToHashSet()))
-        {
-            history.Add(fixedStage);
-            cuts.Add((stood.Count, modifiers, ++fixedCount, entries, 0));
-        }
+        history.AddRange(first);
+        history.AddRange(stood);
+        history.AddRange(moves.Select(move => new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, move.Id, 0)).Between(move.Columns)));
+        history.AddRange(GroundFixes.Run(sketch, output, history, water.Keys.ToHashSet(),
+            moves.SelectMany(move => move.Columns.Select(column => column.Cell)).ToHashSet()));
         var unseated = Courses(output);
         var (settled, cutBy) = Seat(sketch, output);
         var segments = Hang(sketch, settled, drawnBy);
@@ -121,22 +90,14 @@ public static class SketchRasterizer
                     [.. stack.Value.Select(run => run with { Courses = run.Courses.Intersect(seat.Courses[stack.Key]) })
                                    .Where(run => !run.Courses.IsEmpty)]),
             });
-            cuts.Add(cuts[^1]);
         }
         var floorMoves = new List<FloorMove>();
         var enclosures = EnclosuresOf(sketch, floorMoves: floorMoves);
-        foreach (var stage in Enclosure.Lay(segments, enclosures))
-        {
-            history.Add(stage);
-            cuts.Add((stood.Count, modifiers, fixedCount, entries, cuts[^1].Enclosed + 1));
-        }
+        history.AddRange(Enclosure.Lay(segments, enclosures));
         foreach (var lane in floorMoves.GroupBy(move => move.Modifier))
-        {
             history.Add(new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, lane.Key, 0))
                 .Between(lane.Select(move => (move.Cell, CourseSet.Span(1, move.Before - 1), CourseSet.Span(1, move.After - 1)))));
-            cuts.Add(cuts[^1]);
-        }
-        return new BuiltColumns(segments, water, history, cuts, enclosures);
+        return new BuiltColumns(segments, water, history, enclosures);
     }
 
     private const int LevelBeforeMouth = 3;
@@ -719,14 +680,16 @@ public static class SketchRasterizer
     }
 
     /// <summary>The built top of each column half a block up, as one height field per group whose shape forms it.</summary>
-    public static Dictionary<string, HeightField> BuiltSurfaces(string layoutJson)
+    /// <param name="layoutJson">The layout document.</param>
+    /// <param name="columns">The ground read, or null for the finished one.</param>
+    public static Dictionary<string, HeightField> BuiltSurfaces(string layoutJson, IReadOnlyList<ColumnSegment>? columns = null)
     {
         var sketch = SketchImages.Parse(layoutJson);
         var groupOfShape = GroupsOfShapes(sketch);
         var owners = TerrainOwners(sketch);
 
         var tops = new Dictionary<Column, (int Top, string Layer)>();
-        foreach (var column in RasterizeColumns(sketch))
+        foreach (var column in columns ?? RasterizeColumns(sketch))
             if (!tops.TryGetValue((column.X, column.Z), out var held) || column.YTop > held.Top)
                 tops[(column.X, column.Z)] = (column.YTop, column.Layer);
 

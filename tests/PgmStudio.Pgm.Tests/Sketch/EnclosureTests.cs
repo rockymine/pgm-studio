@@ -303,7 +303,7 @@ public sealed class EnclosureTests
     [Arguments(0, "floor void surround roof")]
     [Arguments(1, "plates floor void surround roof flights")]
     [Arguments(4, "treads plates floor void surround roof flights cheeks")]
-    public async Task Each_part_is_a_stage_and_the_ground_cut_at_it_is_that_parts_ground(int rise, string parts)
+    public async Task Each_part_is_a_stage_and_the_ground_after_it_is_that_parts_ground(int rise, string parts)
     {
         var board = rise == 0 ? Board() : Flighted(rise, "rot_180");
         var history = SketchRasterizer.GroundHistory(board);
@@ -312,17 +312,14 @@ public sealed class EnclosureTests
         await Assert.That(stages).IsEquivalentTo(parts.Split(' ').Select(part => $"shape:lane {part}"));
 
         // Before the first part the shapes are the add they are laid as, with no run of the enclosure's own.
-        var before = SketchRasterizer.RasterizeColumns(SketchSteps.Through(board, "shapes"));
+        var before = StagedGround.After(board, "shapes").Columns;
         await Assert.That(before.Select(run => run.Layer).Distinct()).IsEquivalentTo(["ground"]);
 
         var standing = before.ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
         foreach (var stage in stages)
         {
-            var cut = SketchSteps.Through(board, stage);
-            await Assert.That(SketchRasterizer.GroundHistory(cut)[^1].Name).IsEqualTo(stage);
-
             // The columns that differ from the stage before are the ones the stage's record names.
-            var after = SketchRasterizer.RasterizeColumns(cut).ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
+            var after = StagedGround.After(board, stage).Columns.ToLookup(run => run.Cell, run => (run.YFloor, run.YTop));
             var moved = standing.Select(column => column.Key).Union(after.Select(column => column.Key))
                 .Where(cell => !Solid(standing[cell]).SetEquals(Solid(after[cell]))).ToHashSet();
             var step = history.Single(entry => entry.Name == stage);
@@ -338,6 +335,19 @@ public sealed class EnclosureTests
 
         static HashSet<int> Solid(IEnumerable<(int Floor, int Top)> runs) =>
             [.. runs.SelectMany(run => Enumerable.Range(run.Floor, run.Top - run.Floor))];
+    }
+
+    [Test]
+    [Arguments("shape:lane floor")]
+    [Arguments("shape:lane roof")]
+    public async Task The_ground_under_an_enclosure_is_on_its_layer_from_its_floor_on(string stage)
+    {
+        var floor = SketchRasterizer.RasterizeColumns(Board()).Where(run => run.Layer.StartsWith("enclosure ", StringComparison.Ordinal))
+            .Select(run => run.Cell).ToHashSet();
+        var layers = StagedGround.After(Board(), stage).Columns.ToLookup(run => run.Cell, run => run.Layer);
+
+        await Assert.That(floor).IsNotEmpty();
+        await Assert.That(floor.Where(cell => layers.Contains(cell) && !layers[cell].Any(layer => layer.StartsWith("enclosure ", StringComparison.Ordinal)))).IsEmpty();
     }
 
     [Test]
@@ -362,7 +372,6 @@ public sealed class EnclosureTests
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 8 }]""", "8 blocks, more than 7 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 0 }]""", "0 blocks, less than 1 block")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": -8 }]""", "8 blocks, more than 7 blocks")]
-    [Arguments(""", "through": "stairs" """, "last part 'stairs'")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "place": 9 }]""", "9 blocks, less than 10 blocks")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "place": 12 }]""", "only a flight has a flat entry plate")]
     [Arguments(""", "entries": [{ "edge": 0, "width": 5, "rise": 4, "cheeks": "sloped" }]""", "cheek form 'sloped'")]

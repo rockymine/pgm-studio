@@ -238,7 +238,7 @@ public sealed class WorldBuilderTests
               {"id":"plug","type":"rectangle","operation":"add","override":true,"min_x":20,"min_z":-10,"max_x":30,"max_z":10,"height":2}],
              "groups":[{"id":"all","mirrors":false,"shape_ids":["high","low","pit","plug"]}]} }]}
             """;
-        var record = WorldBuilder.Build(drawn, SampleIntent(), BuildStages.Ground).Provenance;
+        var record = WorldBuilder.Build(drawn, SampleIntent()).Provenance.Only(step => step.Stage == BuildStages.Ground);
         CourseSet[] Of(string shape, Column cell) => [.. record.Steps
             .Where(step => step.Piece == new PieceId(PieceKinds.Shape, shape, 0)).Select(step => step.CoursesAt(cell)).Where(courses => !courses.IsEmpty)];
 
@@ -272,24 +272,6 @@ public sealed class WorldBuilderTests
         await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
         await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
             .IsEquivalentTo(new[] { "paint:snowy#0", "paint:snowy#1", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0", "snow:snowy#1" });
-    }
-
-    [Test]
-    public async Task A_build_asked_to_stop_after_a_stage_stands_as_it_was_then()
-    {
-        var bare = WorldBuilder.Build(Layout, SampleIntent(), BuildStages.Ground);
-        await Assert.That(bare.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.Ground);
-        await Assert.That(bare.World.GetBlock(-10, 1, 10)).IsNotEqualTo((Blocks.Wool, 14));
-
-        var options = BuildOptions.OfSketch(Layout) with { StopAfter = BuildStages.GamePieces };
-        var built = WorldBuilder.BuildOn(PieceReader.Read(SampleIntent(), options, BuildGround.OfSketch(Layout)));
-
-        await Assert.That(built.Provenance.Steps[^1].Stage).IsEqualTo(BuildStages.GamePieces);
-        await Assert.That(built.World.GetBlock(-10, 1, 10)).IsEqualTo((Blocks.Wool, 14));
-        await Assert.That(built.World.GetBlock(0, 20, 0)).IsEqualTo((0, 0));   // no observer stand yet
-
-        var full = WorldBuilder.Build(Layout, SampleIntent());
-        await Assert.That(built.Provenance.Steps.Count).IsEqualTo(full.Provenance.Steps.Count(step => step.Stage is BuildStages.Ground or BuildStages.GamePieces));
     }
 
     [Test]

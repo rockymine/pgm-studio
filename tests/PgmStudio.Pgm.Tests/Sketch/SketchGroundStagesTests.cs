@@ -69,12 +69,12 @@ public sealed class SketchGroundStagesTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task The_layout_stopped_after_a_stage_is_the_ground_the_history_says_stood_then(bool grouped)
+    public async Task The_ground_after_a_stage_is_the_ground_the_history_says_stood_then(bool grouped)
     {
         var board = Board(grouped);
         var history = SketchRasterizer.GroundHistory(board);
 
-        var stood = Tops(SketchSteps.Through(board, "shapes"));
+        var stood = UnfixedGround.Tops(StagedGround.After(board, "shapes").Columns);
         var drawn = history[0].Courses;
         await Assert.That(stood.Count).IsEqualTo(drawn.Count);
         await Assert.That(stood.All(column => drawn[column.Key].Highest + 1 == column.Value)).IsTrue();
@@ -82,7 +82,7 @@ public sealed class SketchGroundStagesTests
         foreach (var step in history.Skip(1))
         {
             var stage = step.Name;
-            var after = Tops(SketchSteps.Through(board, stage));
+            var after = UnfixedGround.Tops(StagedGround.After(board, stage).Columns);
             var moved = after.Where(column => stood[column.Key] != column.Value)
                              .ToDictionary(column => column.Key,
                                            column => (Floor: Math.Min(stood[column.Key], column.Value),
@@ -164,6 +164,6 @@ public sealed class SketchGroundStagesTests
     [Test]
     public async Task A_stage_the_history_does_not_hold_is_refused()
     {
-        await Assert.That(() => SketchSteps.Through(Board(true), "shape:nowhere")).Throws<ArgumentException>();
+        await Assert.That(() => StagedGround.After(Board(true), "shape:nowhere")).Throws<ArgumentException>();
     }
 }

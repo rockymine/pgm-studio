@@ -7,11 +7,10 @@ namespace PgmStudio.Api.Endpoints;
 internal static class StepQuery
 {
     public static readonly QueryWord Word = new("step",
-        "Read the ground after the first N modifiers that are not switched off; 0 is the shapes alone. Absent "
-        + "reads the whole stack.", Min: 0);
+        "Read the bare ground after the first N modifiers that are not switched off, before its fixes; 0 is the shapes alone. "
+        + "Absent, or the count of them all, reads it finished.", Min: 0);
 
-    /// <summary>The posted layout cut to the stack's first <paramref name="step"/> steps, or as it stands where
-    /// no step was asked for.</summary>
-    public static string Cut(string layoutJson, int? step) =>
-        step is { } asked ? SketchSteps.Through(layoutJson, Math.Max(0, asked)) : layoutJson;
+    /// <summary>The ground of the posted layout after <paramref name="step"/> modifiers, or null where that is the whole stack.</summary>
+    public static StagedGround? Ground(string layoutJson, int? step) =>
+        step is { } asked && StagedGround.MovesThrough(layoutJson, Math.Max(0, asked)) is { } moves ? StagedGround.After(layoutJson, moves) : null;
 }

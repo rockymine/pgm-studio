@@ -70,7 +70,7 @@ public sealed record BuiltWorld(
         [
             .. (Enclosures ?? []).Select(enclosure => new StatedEnclosure(enclosure.Id,
                 CourseSet.Span(enclosure.Floor.Values.DefaultIfEmpty(enclosure.RoofY).Min(), enclosure.RoofY - 1),
-                enclosure.Bedrock, enclosure.Fill, enclosure.Roofed.ToDictionary(cell => cell, enclosure.RoofYAt), enclosure.Through is null)),
+                enclosure.Bedrock, enclosure.Fill, enclosure.Roofed.ToDictionary(cell => cell, enclosure.RoofYAt))),
         ],
         Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances, Losses: Dressing.Losses);
 

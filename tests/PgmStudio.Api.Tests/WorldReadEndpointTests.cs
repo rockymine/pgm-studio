@@ -271,6 +271,32 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_stages_of_a_map_are_shown_and_one_the_build_ended_before_is_refused_by_name()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        await Assert.That((await client.GetAsync($"/api/map/{slug}/stages?stages=shapes,paint,populate&wool=true")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
+            {"teams":[{"id":"red","name":"Red","color":"red"}],
+             "spawns":[{"team":"red","point":{"x":-19,"y":6,"z":-19},"yaw":0,"protection":[{"points":[[-25,-25],[-15,-25],[-15,-15],[-25,-15]]}]}],
+             "destroyables":[{"owner":"red","name":"reds monument","style":"pillar-1","materials":"obsidian","anchor":{"x":-19,"y":18,"z":-19}}]}
+            """, Encoding.UTF8, "application/json"));
+        await Assert.That(stated.IsSuccessStatusCode).IsTrue().Because(await stated.Content.ReadAsStringAsync());
+
+        await Assert.That((await client.GetAsync($"/api/map/{slug}/render/debug?stage=game%20pieces")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        foreach (var (read, field) in ((string, string)[])[("render/debug?stage=paint", "stage"), ("stages?stages=shapes,paint", "stages")])
+        {
+            var refused = await client.GetAsync($"/api/map/{slug}/{read}");
+            await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity).Because(read);
+            var finding = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0];
+            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo(field);
+            await Assert.That(finding.GetProperty("message").GetString()).IsEqualTo("the build ended after the stage 'game pieces', before 'paint'");
+        }
+        await Assert.That((await client.GetAsync($"/api/map/{slug}/stages?stages=nothing")).StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task The_heightmap_text_twin_and_the_slope_grid_answer_the_format_asked_for()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

@@ -14,7 +14,6 @@ public static class EnclosureFields
     [
         OfShape("clearance", "clearance", In(EnclosureLimits.LowerClearance), shape => shape.Clearance),
         OfShape("cover", "cover", In(EnclosureLimits.Cover), shape => shape.Cover),
-        OfShape("through", "last part", new WordOf(Enclosure.Parts), shape => shape.Through),
         OfEntry("lip", "lip", In(EnclosureLimits.Lip), entry => entry.Lip),
         OfEntry("rise", "rise either way", In(EnclosureLimits.Rise), entry => entry.Rise is { } rise ? Math.Abs((double)rise) : null),
         OfEntry("place", "flat entry plate", In(EnclosureLimits.Plate), entry => entry.Place),

@@ -59,7 +59,7 @@ public sealed class GroundFixesTests
     [Test]
     public async Task The_fixes_even_single_blocks_the_stages_left()
     {
-        var before = SingleBlocksOf(Tops(Board(""", "fixes": 0""")));
+        var before = SingleBlocksOf(UnfixedGround.Tops(UnfixedGround.ColumnsOf(Board())));
         var after = SingleBlocksOf(Tops(Board()));
         await Assert.That(before).IsGreaterThan(10);
         await Assert.That(after).IsLessThan(before / 2);
@@ -75,22 +75,9 @@ public sealed class GroundFixesTests
         await Assert.That(pad).IsEmpty();
 
         var withFix = Tops(Board());
-        var withoutFix = Tops(Board(""", "fixes": 0"""));
+        var withoutFix = UnfixedGround.Tops(UnfixedGround.ColumnsOf(Board()));
         foreach (var cell in withFix.Keys.Where(cell => cell.X is >= 60 and <= 64 && cell.Z is >= -40 and <= -36))
             await Assert.That(withFix[cell]).IsEqualTo(withoutFix[cell]);
-    }
-
-    [Test]
-    public async Task A_stage_cut_before_the_fixes_states_how_many_run()
-    {
-        var atModifier = JsonNode.Parse(SketchSteps.Through(Board(), "modifier:rough"))!.AsObject();
-        await Assert.That(atModifier["fixes"]!.GetValue<int>()).IsEqualTo(0);
-
-        var atLastFix = JsonNode.Parse(SketchSteps.Through(Board(), GroundFixes.Stages[^1]))!.AsObject();
-        await Assert.That(atLastFix.ContainsKey("fixes")).IsFalse();
-
-        var stopped = Tops(SketchSteps.Through(Board(), "modifier:rough"));
-        await Assert.That(stopped).IsEquivalentTo(Tops(Board(""", "fixes": 0""")));
     }
 
     [Test]

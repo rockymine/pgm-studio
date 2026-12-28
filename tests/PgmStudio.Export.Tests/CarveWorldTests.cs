@@ -137,6 +137,8 @@ public sealed class CarveWorldTests
         await Assert.That(shaft.Contains((0, 0))).IsFalse();
         await Assert.That(StagedWorld.BuildStagesOf(layout).SkipWhile(name => name != "carve:tunnel").TakeWhile(name => name != BuildStages.Caves))
             .IsEquivalentTo(new[] { "carve:tunnel", "carve:2" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        foreach (var (at, stage) in new[] { "carve:tunnel", "carve:2" }.Index())
+            await Assert.That(StagedWorld.At(built, layout, stage).Provenance.Steps.Count).IsEqualTo(carves[at].Index + 1).Because(stage);
     }
 
     [Test]

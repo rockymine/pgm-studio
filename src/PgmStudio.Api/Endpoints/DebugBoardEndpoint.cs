@@ -172,7 +172,9 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
 
         var stage = word("stage");
         if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, "", noStage);
-        var (read, noLayer) = WorldReads.OnLayer(WorldReads.Build(http, map, documents, stage is { Length: > 0 } ? stage : null), word("layer"));
+        var (whole, notReached) = WorldReads.AtStage(http, map, documents, stage);
+        if (whole is null) return (null, "", notReached);
+        var (read, noLayer) = WorldReads.OnLayer(whole, word("layer"));
         if (noLayer is not null) return (null, "", noLayer);
         if (read.Built.Surface.Count == 0)
             return (null, "", new Vocabulary.Refusal(422, "nothing to draw",

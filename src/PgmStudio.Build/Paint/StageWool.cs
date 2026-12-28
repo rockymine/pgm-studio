@@ -1,6 +1,7 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Reading;
@@ -11,7 +12,8 @@ namespace PgmStudio.Build.Paint;
 
 /// <summary>Paints a built ground in one wool per kind of the move that laid each column last.</summary>
 /// <param name="Overriding">The columns an overriding flat shape draws.</param>
-public sealed record StageWool(IReadOnlySet<Column> Overriding)
+/// <param name="Kinds">The kind of each move of the ground, by its name.</param>
+public sealed record StageWool(IReadOnlySet<Column> Overriding, IReadOnlyDictionary<string, string> Kinds)
 {
     /// <summary>The wool colour each kind of stage paints in.</summary>
     public static readonly IReadOnlyDictionary<string, int> Colours = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -33,26 +35,31 @@ public sealed record StageWool(IReadOnlySet<Column> Overriding)
 
     /// <summary>The wool of the ground <paramref name="layoutJson"/> draws.</summary>
     public static StageWool Of(string layoutJson) =>
-        new(SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override).Keys.Select(cell => new Column(cell.X, cell.Z)).ToHashSet());
+        new(SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override).Keys.Select(cell => new Column(cell.X, cell.Z)).ToHashSet(),
+            SketchRasterizer.GroundHistory(layoutJson).DistinctBy(move => move.Name).ToDictionary(move => move.Name, move => move.Kind));
 
-    /// <summary>Paints the ground of <paramref name="site"/>, bedrock left as it is, one part of the step a kind of move.</summary>
-    public void Paint(BuildSite site)
+    /// <summary>Paints the ground <paramref name="columns"/> state, bedrock left as it is, one part of the step a kind of move.</summary>
+    /// <param name="world">The world painted.</param>
+    /// <param name="log">Its record, which takes the step.</param>
+    /// <param name="columns">The solid runs of its ground.</param>
+    public void Paint(VoxelWorld world, WorldProvenance log, IEnumerable<ColumnSegment> columns)
     {
         var lastBy = new Dictionary<Column, string>();
-        foreach (var move in site.Ground.WholeMoves())
-            foreach (var cell in move.Columns) lastBy[cell] = move.Kind;
+        foreach (var step in log.Steps)
+            if (step.Move is { } move && Kinds.TryGetValue(move, out var kind))
+                foreach (var cell in step.Columns) lastBy[cell] = kind;
 
         var painted = new OrderedDictionary<string, List<LaidBlock>>();
-        foreach (var (cell, laid) in SketchRasterizer.Courses(site.Ground.Columns))
+        foreach (var (cell, laid) in SketchRasterizer.Courses(columns))
         {
             if (!lastBy.TryGetValue(cell, out var kind)) continue;
             if (kind == GroundKinds.Shapes && Overriding.Contains(cell)) kind = GroundKinds.Override;
             if (!painted.TryGetValue(kind, out var blocks)) painted[kind] = blocks = [];
             for (var y = laid.Lowest; y <= laid.Highest; y++)
-                if (BlockRead.Of(site.World, cell.X, y, cell.Z).Id is not (Blocks.Air or Blocks.Bedrock))
+                if (BlockRead.Of(world, cell.X, y, cell.Z).Id is not (Blocks.Air or Blocks.Bedrock))
                     blocks.Add(new LaidBlock(cell.X, y, cell.Z, Blocks.Wool, Colours[kind]));
         }
-        Commit.Write(site.World, site.Log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "moves", 0), [],
+        Commit.Write(world, log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "moves", 0), [],
             [.. painted.Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)part.Value))]);
     }
 }

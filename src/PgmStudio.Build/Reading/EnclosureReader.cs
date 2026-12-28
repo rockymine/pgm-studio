@@ -247,8 +247,7 @@ public static class EnclosureReader
             enclosures.Add(new Enclosure(
                 own[0].Shape.Id, layer, [.. own.Select(member => member.Shape.Id)],
                 baseY + (int)Math.Round(own.Min(member => Math.Max(0, member.Shape.Floor ?? 0))), roofY,
-                own.Max(member => member.Shape.Cover ?? EnclosureLimits.Cover.Highest), floor, hollow, open, fill, bedrock, derived,
-                own.Select(member => member.Shape.Through).FirstOrDefault(through => through is not null), lowerRoofs));
+                own.Max(member => member.Shape.Cover ?? EnclosureLimits.Cover.Highest), floor, hollow, open, fill, bedrock, derived, lowerRoofs));
         }
         return enclosures;
     }

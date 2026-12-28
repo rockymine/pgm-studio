@@ -18,13 +18,12 @@ public sealed class ShapeOverTheCentreTests
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
         "shapes": [ { "id": "middle", "type": "polygon", "operation": "add", "floor": 0, "height": 10, "vertices": {{outline}} {{stated}} } ],
         "groups": [ { "id": "centre", "mirrors": false, "shapeIds": ["middle"] } ]
-      } }],
-      "fixes": 0
+      } }]
     }
     """;
 
     private static Dictionary<Column, int> Tops(string board) =>
-        SketchRasterizer.RasterizeColumns(board).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
+        UnfixedGround.Tops(UnfixedGround.ColumnsOf(board));
 
     private static async Task StandsAlike(string board)
     {

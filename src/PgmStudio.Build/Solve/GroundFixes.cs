@@ -42,14 +42,12 @@ public static class GroundFixes
     {
         var (fold, solved) = (sketch.Fold, new SolvedHalf(sketch.Fold));
         var ran = new List<GroundMove>();
-        var through = Math.Clamp(sketch.Fixes ?? Chain.Length, 0, Chain.Length);
-        if (through == 0) return ran;
         var movableBy = new Dictionary<GroundHold, HashSet<Column>>();
         IEnumerable<Column> Images(Column cell) =>
             solved.Further.Select(image => solved.On(cell, image)).Prepend(cell).Distinct();
         bool StandsFor(Column cell) => fold.Canonical(cell.X, cell.Z) == cell;
         var passes = new Dictionary<Fix, int>();
-        for (var at = 0; at < through; at++)
+        for (var at = 0; at < Chain.Length; at++)
         {
             var fix = Chain[at];
             var pass = passes[fix] = passes.GetValueOrDefault(fix, -1) + 1;

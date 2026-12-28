@@ -187,12 +187,12 @@ public sealed class ModifierFieldsTests
             return string.Join(";", air.Select(place => place.ToString()).Order(StringComparer.Ordinal));
         }
         var layout = SketchLayout.Parse($$"""
-            {"fixes":0,"layers":[{"id":"ground","base_y":0,"layout":{"groups":[],"shapes":[
+            {"layers":[{"id":"ground","base_y":0,"layout":{"groups":[],"shapes":[
               {"id":"board","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":40,"max_z":40,"height":20}]} }],
              "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"type":"board"}]} },
               {{stated.ToJsonString()}}]}
             """)!;
-        return string.Join(";", SketchRasterizer.RasterizeColumns(layout.ToJson()).Select(column => $"{column.X},{column.Z},{column.YTop}"))
+        return string.Join(";", StagedGround.After(layout.ToJson(), SketchRasterizer.GroundHistory(layout.ToJson()).TakeWhile(move => move.Kind != GroundKinds.Fix).Count()).Columns.Select(column => $"{column.X},{column.Z},{column.YTop}"))
             + string.Join(";", SketchRasterizer.WaterOf(layout.ToJson()).Select(column => $"{column.Key} {column.Value.Surface}"));
     }
 }

@@ -13,20 +13,20 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint: a ZIP of one world with the map built to each, side by side.</summary>
+/// <summary>GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint: a ZIP of one world with the map after each, side by side.</summary>
 [Queued]
 [CostlyRead]
-[Operation(Area.World, "Build the map at each named stage, side by side")]
+[Operation(Area.World, "Show the map after each named stage of its build, side by side")]
 public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
     public override void Configure()
     {
         Get("/map/{slug}/stages");
-        Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(404).Reads(
-            new QueryWord("stages", "The stages to build the map at, comma-separated, in the order they stand along x: "
+        Description(b => b.Produces(200, typeof(byte[]), "application/zip").Refuses(400, 404, 422).Reads(
+            new QueryWord("stages", "The stages to show the map after, comma-separated, in the order they stand along x: "
                 + "a stage (`ground`, `game pieces`, `paint`, `caves`, `fluids`, `populate`), one carve (`carve:<id>`), or a move of the ground "
-                + "(`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). A name the map does not have is refused.", Required: true),
+                + "(`shapes`, `shape:<id>`, `modifier:<id>`, `fix:<name>`). A name the map does not have is refused, and so is a stage the build ended before.", Required: true),
             new QueryWord("wool", "Paint each copy's ground in one wool per kind of move that laid it: shapes white, "
                 + "mesh lime, loft orange, crest red, road light grey, cliff black, place yellow, override magenta, "
                 + "modifier purple, fix pink, room cyan, enclosure brown.", Value: QueryValue.Flag)));
@@ -54,15 +54,20 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
             return;
         }
 
-        StagedWorld.Staged staged;
-        var wool = Query<bool?>("wool", isRequired: false) ?? false;
-        try { staged = StagedWorld.SideBySide(documents.LayoutJson, documents.Intent, stages, documents.PlacesJson, wool); }
-        catch (ArgumentException fault)
+        foreach (var stage in stages)
+            if (WorldReads.NoSuchStage(documents, stage, "stages") is { } noStage)
+            {
+                await Refusals.WriteAsync(HttpContext, noStage, ct);
+                return;
+            }
+
+        var built = WorldReads.World(documents);
+        if (WorldReads.NotReached(built, stages, "stages") is { } notReached)
         {
-            await Refusals.WriteAsync(HttpContext, 400, "no such stage",
-                [new Finding(RequestRules.Unreadable, fault.Message, Field: "stages")], ct);
+            await Refusals.WriteAsync(HttpContext, notReached, ct);
             return;
         }
+        var staged = StagedWorld.SideBySide(built, documents.LayoutJson, stages, Query<bool?>("wool", isRequired: false) ?? false);
 
         var tmp = Path.Combine(Path.GetTempPath(), "stages_" + Guid.NewGuid().ToString("N"));
         try

@@ -43,14 +43,13 @@ public sealed record EnclosureEntry(
 /// <param name="Fill">The solid cells round floor and void.</param>
 /// <param name="Bedrock">The cells of the ring round the fill and of the cores.</param>
 /// <param name="Entries">The entries through the surround.</param>
-/// <param name="Through">The last of <see cref="Parts"/> laid, or null for every part.</param>
 /// <param name="LowerRoofs">The floor cells under a lower roof, each with its slab's y.</param>
 public sealed record Enclosure(
     string Id, string Layer, IReadOnlyList<string> Shapes, int FloorY, int RoofY, int Cover,
     IReadOnlyDictionary<Column, int> Floor,
     IReadOnlySet<Column> Void, IReadOnlySet<Column> Open,
     IReadOnlySet<Column> Fill, IReadOnlySet<Column> Bedrock,
-    IReadOnlyList<EnclosureEntry> Entries, string? Through = null,
+    IReadOnlyList<EnclosureEntry> Entries,
     IReadOnlyDictionary<Column, int>? LowerRoofs = null)
 {
     /// <summary>A cheek wall falling a block a row, the form of an entry stating none.</summary>
@@ -97,11 +96,9 @@ public sealed record Enclosure(
     /// <summary>The move its <paramref name="part"/> is laid by, no column moved yet.</summary>
     public GroundMove MoveOf(string part) => new(GroundKinds.Enclosure, new PieceId(PieceKinds.Shape, Id, 0), part);
 
-    /// <summary>The parts this enclosure is laid in: <see cref="Parts"/> up to <see cref="Through"/>, each where an
-    /// entry has its cells.</summary>
+    /// <summary>The ones of <see cref="Parts"/> this enclosure is laid in, a part of its entries where one has its cells.</summary>
     public IReadOnlyList<string> Laid =>
-        [.. (Through is { } last && Array.IndexOf(Parts, last) is >= 0 and var at ? Parts[..(at + 1)] : Parts)
-            .Where(part => part switch
+        [.. Parts.Where(part => part switch
             {
                 StampParts.Treads => Entries.Any(entry => entry.Flight.Keys.Any(cell => !entry.Passage.ContainsKey(cell)) || entry.Cheeks.Count > 0),
                 StampParts.Plates => Entries.Any(entry => entry.Place.Count > 0),
@@ -122,15 +119,13 @@ public sealed record Enclosure(
     /// <summary>The hall: the floor and the void beside it, the cells whose air the surround and the roof close.</summary>
     public IEnumerable<Column> Hall => Floor.Keys.Concat(Void);
 
-    /// <summary>The bedrock runs of the ring in <paramref name="columns"/> and of the slab, as far as they are laid.</summary>
+    /// <summary>The bedrock runs of the ring in <paramref name="columns"/> and of the slab.</summary>
     public IEnumerable<ColumnSegment> BedrockRuns(IEnumerable<ColumnSegment> columns)
     {
-        if (Laid.Contains(StampParts.Surround))
-            foreach (var run in columns.Where(run => run.Layer == PartsLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
-                yield return run;
-        if (Laid.Contains(StampParts.Roof))
-            foreach (var cell in Roofed)
-                yield return new ColumnSegment(cell.X, cell.Z, RoofYAt(cell), RoofYAt(cell) + 1, Layer);
+        foreach (var run in columns.Where(run => run.Layer == PartsLayer && run.YTop == RoofY && Bedrock.Contains(run.Cell)))
+            yield return run;
+        foreach (var cell in Roofed)
+            yield return new ColumnSegment(cell.X, cell.Z, RoofYAt(cell), RoofYAt(cell) + 1, Layer);
     }
 
     /// <summary>This enclosure set into <paramref name="image"/>, one of the frames the board's fold copies it to.</summary>

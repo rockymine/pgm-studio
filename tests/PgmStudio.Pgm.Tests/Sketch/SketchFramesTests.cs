@@ -75,7 +75,7 @@ public sealed class SketchFramesTests
         var stages = SketchRasterizer.GroundHistory(board).Select(made => made.Name).ToList();
 
         await Assert.That(stages).IsEquivalentTo([.. new[] { "shapes", "shape:mound" }, .. GroundFixes.Stages]);
-        var before = Tops(SketchSteps.Through(board, "shapes"));
+        var before = UnfixedGround.Tops(StagedGround.After(board, "shapes").Columns);
         await Assert.That(before.Keys.ToHashSet().SetEquals(Tops(board).Keys)).IsTrue();
         await Assert.That(before.Values.Distinct().ToList()).IsEquivalentTo(new[] { Floor + 1 });
     }
