@@ -30,10 +30,9 @@ public static class StagedWorld
         public static Stood Of(BuiltWorld built) => new(built.World, built.SpawnX, built.SpawnY, built.SpawnZ);
     }
 
-    /// <summary>The map built at each of <paramref name="stages"/> side by side, in <see cref="StageWool"/> with <paramref name="wool"/>.</summary>
-    public static Staged SideBySide(string layoutJson, MapIntent intent, IReadOnlyList<string> stages,
-                                    string? placesJson = null, bool wool = false) =>
-        SideBySide(stages, stage => Stood.Of(BuildAt(layoutJson, intent, stage, placesJson, wool)));
+    /// <summary><paramref name="built"/> at each of <paramref name="stages"/> side by side, in <see cref="StageWool"/> with <paramref name="wool"/>.</summary>
+    public static Staged SideBySide(BuiltWorld built, string layoutJson, IReadOnlyList<string> stages, bool wool = false) =>
+        SideBySide(stages, stage => Stood.Of(At(built, layoutJson, stage, wool)));
 
     /// <summary>The world <paramref name="buildAt"/> answers for each of <paramref name="stages"/>, side by side along x in that order.</summary>
     public static Staged SideBySide(IReadOnlyList<string> stages, Func<string, Stood> buildAt)
@@ -66,16 +65,58 @@ public static class StagedWorld
         return new Staged(world, record, sx, sy, sz, copies);
     }
 
-    /// <summary>The map built to one stage or one move of its ground, painted by what laid it with <paramref name="wool"/>.</summary>
-    public static BuiltWorld BuildAt(string layoutJson, MapIntent intent, string stage, string? placesJson = null,
-                                     bool wool = false)
+    /// <summary><paramref name="built"/> as it stood after one of its stages, read from its record; a name it lacks throws.</summary>
+    /// <param name="built">The build, which stays as it is.</param>
+    /// <param name="layoutJson">The sketch layout it was built from.</param>
+    /// <param name="stage">A name of <see cref="StagesOf"/> the build reached (<see cref="Reached"/>).</param>
+    /// <param name="wool">Whether its ground is painted by what laid it.</param>
+    public static BuiltWorld At(BuiltWorld built, string layoutJson, string stage, bool wool = false)
     {
-        var (laid, stopAfter) = BuildStagesOf(layoutJson).Contains(stage)
-            ? (layoutJson, stage)
-            : (SketchSteps.Through(layoutJson, stage), BuildStages.Ground);
-        var map = PieceReader.Read(laid, intent, placesJson);
-        return WorldBuilder.BuildOn(map with { Options = map.Options with { StopAfter = stopAfter, MoveKinds = wool ? StageWool.Of(laid) : null } });
+        var stages = RecordStages.Through(built.Provenance, layoutJson);
+        if (!stages.TryGetValue(stage, out var through))
+            throw new ArgumentException($"the map has no stage named '{stage}'", nameof(stage));
+        if (stage == BuildStages.Populate && !wool) return built;
+
+        var world = built.Provenance.Played(through);
+        world.Furnish(built.World);
+        var record = through > 0 ? built.Provenance.After(built.Provenance.Steps[through - 1]) : new WorldProvenance();
+        var standing = new Standing(built.Intent, record)
+        {
+            Fold = built.Standing.Fold, DoorsOf = built.Standing.DoorsOf, MaterialOf = built.Standing.MaterialOf, MeasuredCeiling = built.Standing.MeasuredCeiling,
+        };
+        var last = stage == BuildStages.Populate;
+        var staged = built with
+        {
+            World = world, Provenance = record, Standing = standing,
+            Declined = last ? built.Declined : null, Dressing = last ? built.Dressing : default, Regions = last ? built.Regions : null,
+            Ended = built.Ended?.Stage == stage ? built.Ended : null,
+        };
+        if (!BuildStagesOf(layoutJson).Contains(stage))
+        {
+            var columns = StagedGround.ColumnsOf(record, built.Columns ?? [], layoutJson);
+            var terrain = TerrainBuilder.Read(world, record, columns, built.PieceLayers);
+            staged = staged with
+            {
+                Columns = columns, Ground = terrain.Ground, SurfaceByLayer = terrain.SurfaceByLayer,
+                Enclosures = [.. (built.Enclosures ?? []).Where(enclosure => stages[enclosure.MoveOf(enclosure.Laid[^1]).Name] <= through)],
+            };
+        }
+        if (!last)
+        {
+            var (x, y, z) = WorldBuilder.SpawnOn(staged.Surface);
+            staged = staged with { SpawnX = x, SpawnY = y, SpawnZ = z };
+        }
+        if (wool) StageWool.Of(layoutJson).Paint(world, record, staged.Columns ?? []);
+        return staged;
     }
+
+    /// <summary>Whether <paramref name="built"/> went on as far as <paramref name="stage"/> before anything ended it.</summary>
+    public static bool Reached(BuiltWorld built, string stage) =>
+        built.Ended is not { } ended || Order(stage) <= Order(ended.Stage);
+
+    private static int Order(string stage) =>
+        Array.IndexOf(BuildStages.All, stage) is >= 0 and var at ? at
+        : Array.IndexOf(BuildStages.All, stage.Split(':')[0] is PieceKinds.Carve or PieceKinds.CaveDressing ? BuildStages.Caves : BuildStages.Ground);
 
     /// <summary>Every name <paramref name="layoutJson"/> can be built to: the moves of its ground, then its stages.</summary>
     public static IReadOnlyList<string> StagesOf(string layoutJson) =>

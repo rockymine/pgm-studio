@@ -21,10 +21,8 @@ namespace PgmStudio.Build.Reading;
 /// <param name="StackWater">The water the modifier stack made; null where there is none.</param>
 /// <param name="Biome">The biome field every chunk takes its byte from; null leaves plains.</param>
 /// <param name="Loadouts">The loadouts the stamped chests hold.</param>
-/// <param name="StopAfter">The stage or carve the build ends with, or null.</param>
 /// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
 /// <param name="PastRefusals">Whether a refusal at a stage's close leaves the build running.</param>
-/// <param name="MoveKinds">The wool the ground ends in by move, or null.</param>
 /// <param name="Lines">The map's placement lines.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
@@ -35,10 +33,8 @@ public sealed record BuildOptions(
     StackedWater? StackWater,
     BiomeField? Biome,
     ChestLoadouts Loadouts,
-    string? StopAfter = null,
     Func<WoolIntent, IReadOnlyList<StatedDoor>>? DoorsOf = null,
     bool PastRefusals = false,
-    StageWool? MoveKinds = null,
     IReadOnlyList<PlacementRuleJson>? Lines = null)
 {
     /// <summary>Everything a layout states for the stages after its ground, with the places its paint rules name.</summary>

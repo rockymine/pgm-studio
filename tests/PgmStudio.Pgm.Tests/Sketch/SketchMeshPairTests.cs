@@ -18,12 +18,12 @@ public sealed class SketchMeshPairTests
             """;
     }
 
-    private static List<ColumnSegment> Build(string mode, int baseY, string underside, params string[] shapes) =>
+    private static IReadOnlyList<ColumnSegment> Build(string mode, int baseY, string underside, params string[] shapes) =>
         SketchRasterizer.RasterizeColumns(
             $$$"""
             { "symmetry": { "mode": "{{{mode}}}", "centerX": 0, "centerZ": 0 },
               "layers": [{ "id": "ground", "base_y": {{{baseY}}}, {{{underside}}}
-                "layout": { "shapes": [ {{{string.Join(",", shapes)}}} ], "groups": [] } }], "fixes": 0 }
+                "layout": { "shapes": [ {{{string.Join(",", shapes)}}} ], "groups": [] } }] }
             """);
 
     [Test]

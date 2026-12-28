@@ -1314,18 +1314,11 @@ remaining parts of each enclosure, `shape:<id> <part>`. Each stage holds the blo
 `id` after the word for what it is; where two standing shapes state one id the second is `shape:<id> #2`, and so
 on, so a stage is never named twice. A standing shape a subtract removed whole is still a stage, holding nothing.
 
-**The ground is stopped after any stage by cutting the document.** `SketchSteps.Through(layout, stage)` answers
-the layout that builds the ground as it stood after the stage named: a modifier stage keeps the modifier list
-through that modifier, a stage before the last fix states how many fixes run as the
-layout's `fixes`, and `shapes` or a `shape:<id>` stage keeps no modifier and turns every standing shape that
-settles later into what it had laid by then — an ordinary shape of its outline, `height` 1, without its
-`height_mode`, `anchor_heights`, `frames`, `sides`, `points` and `skirt`. A stage before an enclosure's first
-part turns its shapes into the `add` they are laid as until then, and a stage at or past one of its parts writes
-the last part laid as the `through` of its first shape, which lays the enclosure no further. Its treads and plates
-count among its parts, so a stage between them and its floor keeps the enclosure with its entries laid. The cut layout is an ordinary document, so every read of it is the
-read of any layout. `StagedWorld.StagesOf` lists the history's names ahead of the build's own stages, and
-`GET /api/map/{slug}/stages` builds any of them (`docs/world-export/sketch-world-export.md`). `?step=N` on a
-posted ground read is the same cut counted in modifiers.
+**The ground after any stage is read from the log.** Every move is a step of the build record, so the ground as it stood
+after a stage is the finished build played back up to it (`StagedWorld.At`,
+`docs/world-export/sketch-world-export.md`). `StagedWorld.StagesOf` lists the history's names ahead of the build's own
+stages, and `GET /api/map/{slug}/stages` shows any of them. A posted layout has no build yet, so `?step=N` solves its ground
+once and lays the moves up to the Nth modifier (`StagedGround`).
 
 **The ground's fixes run after the rooms, each taking one family of artefact.** A fix moves ground nothing
 holds: columns the mesh, a modifier, a lofted side or a standing shape that does not hold laid last, and a mesh's
@@ -2090,8 +2083,8 @@ moves them nor reads them (a Level's median ignores them). Every other modifier 
 separates `leaves` from `relief_scope: hold`. An id the document does not hold leaves nothing out.
 
 **The stack can be read a step at a time.** `?step=N` on `POST …/sketch/relief` and `POST …/sketch/columns`
-reads the ground after the first N modifiers that are not switched off: 0 is the shapes alone and a number past
-the end is the whole stack. `POST …/sketch/modifiers/changes` takes the layout and answers
+reads the bare ground after the first N modifiers that are not switched off, before its fixes: 0 is the shapes alone. The
+count of them all, or a number past it, is the finished ground, which `columns` answers with everything standing on it. `POST …/sketch/modifiers/changes` takes the layout and answers
 `{ "modifiers": [ { "id", "columns" } ] }`, one entry per modifier in list order: how many columns its own run
 moved, a column counting when its top, rounded to a block, differs from what the modifiers before it left. A
 modifier switched off, or a word this build does not know, answers 0. The stack runs once for all the counts.

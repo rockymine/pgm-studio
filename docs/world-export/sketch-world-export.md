@@ -189,25 +189,29 @@ block. The courses it still paves are the ones it was the last to colour, so two
 paths crossing on one block give it to the later. A block a clipped prop did not land is the decoration's too
 (`DressingPlacement.Clips`).
 
-**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its decoration as `caveDressing:<id>`,
-and the build answers the world as it stood when that finished; the record ends there too. The build is deterministic, so
-the same map built to two stages differs only by what the stages between them wrote.
-A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any move of the ground by its
-name, or after the first N modifiers as the layout reads' `?step=N`.
+**A build can be read as it stood after any of its stages.** `StagedWorld.At(built, layout, stage)` plays the record of the
+finished build up to the last step of the stage (`RecordStages.Through`), so no stage is built again. A name is a stage, one
+carve as `carve:<id>`, its decoration as `caveDressing:<id>`, or a move of the ground. A stage that changed nothing reads as
+the one before it. The record holds no biome and no chest contents, so both come from the finished map. A build a refusal
+ended has its stages up to the one it ended after (`StagedWorld.Reached`).
+
+**The ground of an earlier stage names the layers again.** The record knows which piece owns a block, and
+`StagedGround.ColumnsOf` puts each course on the layer that piece is drawn on. What a modifier or a fix raised takes the
+layer of the ground under it.
 
 **A map's stages can be walked side by side.** `GET /api/map/{slug}/stages?stages=shapes,modifier:hill,paint`
-builds the map once per name, each stopped there (`StagedWorld.BuildAt`). A name is a stage, a carve or a move of the
+reads one build once per name (`StagedWorld.At`). A name is a stage, a carve or a move of the
 ground: `shapes`, `shape:<id>`, `modifier:<id>`, `room:rooms`, `fix:<name>`, or `shape:<id> <part>` for a part of an
 enclosure. A move that runs again is counted, and its `#` is sent as `%23`. `StagedWorld.StagesOf` lists a map's names. The
-build stops the ground with `SketchSteps.Through` and stands the copies along x, sixteen blocks apart, each signed with its
+copies stand along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
 name takes at four lines of fifteen characters (`StageCopyRecipe.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
-with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
+with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have, and 422 (`RQ17`) for a stage
+the build ended before, naming the one it ended after.
 
-**`wool=true` paints each copy's ground by the move that laid it.** The builder does it after the last stage it runs
-(`BuildOptions.MoveKinds`). `StageWool.Paint` gives each column of the laid ground the wool of the last move that raised
+**`wool=true` paints each copy's ground by the move that laid it.** `StageWool.Paint` gives each column of the laid ground the wool of the last move that raised
 or cut it, over every solid block of its run but bedrock. The log takes it as one paint step, `paint:moves`, with a part
 for each kind of move, so every block keeps its owner. The kind of a
 move is a `GroundKinds` word (`GroundMove.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a
@@ -217,7 +221,7 @@ The query word's description in the schema names each kind's colour.
 
 **The row is one method over any ground.** `StagedWorld.SideBySide(stages, buildAt)` stands whatever `buildAt`
 answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
-over `StagedWorld.BuildAt(layout, intent, stage)`.
+over `StagedWorld.At(built, layout, stage)`.
 
 **A copy is one piece of the row's own log.** `StageCopyRecipe` makes a stamp of the world it copies, with its tile
 entities, its holders and its signs, and the placer lays it through the commit. The piece is a `schematic` named after its
@@ -234,7 +238,7 @@ that built its own world with `BuildOn` calls `WriteBuilt` directly, with no lay
 **Every render draws any stage, and the record reads as text.** The reads built on the world (`render/debug`,
 `section`, `heightmap`, `render/isometric`, `render/xray`) take
 `?stage=<name>` and draw the world as it stood after that stage; a name the map does not have is 400 (`RQ1`) naming
-the ones it has. `GET /api/map/{slug}/record` answers the build record as a table, one row a step with its stage, its
+the ones it has, and a stage the build ended before is 422 (`RQ17`). `GET /api/map/{slug}/record` answers the build record as a table, one row a step with its stage, its
 operation, its piece, the blocks it laid, painted and removed and where, then one row per route with its ends, the length
 of its line and how many courses it still paves, so an agent sees
 which stage changed what without drawing a picture.

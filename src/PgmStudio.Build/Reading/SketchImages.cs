@@ -33,9 +33,6 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>The modifiers of the stack, in the order they run, the ones switched off among them.</summary>
     public IReadOnlyList<SketchModifierJson> Modifiers => layout?.Modifiers ?? [];
 
-    /// <summary>How many of the ground's fixes run, or null for all of them.</summary>
-    public int? Fixes => layout?.Fixes;
-
     /// <summary>The id of every piece drawn from layers: the stated ones, then the ones only a layer names.</summary>
     public IReadOnlyList<string> PieceIds =>
         [.. (layout?.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>().Where(id => id.Length > 0)

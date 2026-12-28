@@ -100,7 +100,7 @@ public sealed class GroundPiecesTests
         await Assert.That(carried.Select(one => one.move.Turn).Order()).IsEquivalentTo(Enumerable.Range(0, map.Ground.PieceMoves.Count));
         var hall = map.Pieces.Single(piece => piece.Id.Kind == PieceKinds.Enclosure);
         await Assert.That(((EnclosureSettings)hall.Settings!).Moves.Any(move => move.Courses.Count > 0)).IsTrue();
-        var steps = WorldBuilder.BuildOn(map with { Options = map.Options with { StopAfter = BuildStages.Ground } }).Provenance.Steps;
+        var steps = WorldBuilder.BuildOn(map).Provenance.Steps.Where(step => step.Stage == BuildStages.Ground).ToList();
         await Assert.That(steps.Select(step => step.Piece)).IsEquivalentTo(
             carried.Select(one => one.move).Where(move => move.Courses.Count + move.Removed.Count > 0).OrderBy(move => move.Turn).Select(move => move.Piece));
     }

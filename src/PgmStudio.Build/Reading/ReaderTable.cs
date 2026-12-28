@@ -54,7 +54,7 @@ public static class ReaderTable
         Drawn("layers", true, [PieceKinds.Shape], map => Moved(map, PieceKinds.Shape)),
         Drawn("rooms", false, [PieceKinds.Room], map => Moved(map, PieceKinds.Room)),
         Drawn("modifiers", false, [PieceKinds.Modifier], map => Moved(map, PieceKinds.Modifier)),
-        Drawn("fixes", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
+        Drawn("layers", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
         Drawn("things", false, PieceKinds.All, DrawnPieces),
         Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundPieces.Rest])),
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),

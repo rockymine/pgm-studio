@@ -24,13 +24,12 @@ public sealed class ShapeOnMeshTests
           {{(over.Length > 0 ? "," : "")}} {{over}}
         ],
         "groups": [ {{(grouped ? """{ "id": "half", "mirrors": true, "shapeIds": ["land", "patch", "slab"] }""" : "")}} ]
-      } }],
-      "fixes": 0
+      } }]
     }
     """;
 
     private static Dictionary<Column, int> Tops(string board) =>
-        SketchRasterizer.RasterizeColumns(board).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
+        UnfixedGround.Tops(UnfixedGround.ColumnsOf(board));
 
     private static bool OnPatch(Column cell) => cell is { X: >= -5 and < 5, Z: >= -45 and < -35 };
 
@@ -102,7 +101,7 @@ public sealed class ShapeOnMeshTests
     [Test]
     public async Task Stopping_the_ground_after_the_mesh_leaves_the_mesh_bare()
     {
-        var stopped = Tops(SketchSteps.Through(Board(Patch), "shape:land"));
+        var stopped = UnfixedGround.Tops(StagedGround.After(Board(Patch), "shape:land").Columns);
 
         await Assert.That(stopped.Values.All(top => top == Level)).IsTrue();
     }

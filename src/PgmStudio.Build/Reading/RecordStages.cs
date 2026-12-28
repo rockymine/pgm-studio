@@ -29,7 +29,7 @@ public static class RecordStages
         var stage = Array.IndexOf(BuildStages.All, name);
         var steps = stage >= 0
             ? record.Steps.Where(step => Array.IndexOf(BuildStages.All, step.Stage) <= stage)
-            : record.Steps.Where(step => GroundMove.NameOf(step.Piece.Kind, step.Piece.Unit) == name && step.Piece.Kind == PieceKinds.Carve);
+            : record.Steps.Where(step => GroundMove.NameOf(step.Piece.Kind, step.Piece.Unit) == name && BuildStages.Caves == step.Stage);
         return Math.Max(moves.GetValueOrDefault(name), steps.Select(step => step.Index + 1).DefaultIfEmpty().Max());
     }
 }
