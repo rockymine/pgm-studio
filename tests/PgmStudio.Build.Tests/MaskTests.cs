@@ -54,23 +54,28 @@ public sealed class MaskTests
     }
 
     [Test]
+    public async Task The_void_is_a_column_without_any_block_and_not_the_air_over_lower_ground()
+    {
+        var world = new VoxelWorld();
+        for (var y = 0; y < 5; y++) world.SetBlock(0, y, 0, Blocks.Stone);
+        world.SetBlock(1, 0, 0, Blocks.Stone);
+        world.SetBlock(0, 0, 1, Blocks.Stone);
+        world.SetBlock(-1, 0, 0, Blocks.Stone);
+        world.SetBlock(0, 0, -1, Blocks.Stone);
+        var around = new MaskSurroundings(world, (x, z) => (x, z));
+        var position = new MaskPosition((0, 0), (0, 0), 4, Around: around);
+
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside).Holds(position)).IsFalse();
+        await Assert.That(new BlockMask([(Blocks.Air, null)], Side: MaskSides.Beside).Holds(position)).IsTrue();
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5).Holds(position)).IsTrue();
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5, Not: true).Holds(position)).IsFalse();
+    }
+
+    [Test]
     public async Task A_block_mask_that_says_not_passes_every_other_block()
     {
         await Assert.That(new BlockMask([(Blocks.Stone, null)], Not: true).Holds(At())).IsFalse();
         await Assert.That(new BlockMask([(Blocks.Sand, null)], Not: true).Holds(At())).IsTrue();
-    }
-
-    [Test]
-    public async Task An_owner_mask_asks_who_laid_the_block_and_null_stands_for_nobody()
-    {
-        var record = new WorldProvenance();
-        record.Lay(3, 4, 0, 19, new PieceId(PieceKinds.Shape, "hill", 0));
-        var over = new MaskPosition((3, 4), (3, 4), 19, Around: new MaskSurroundings(new VoxelWorld(), (x, z) => (x, z), Record: record)).At(20);
-
-        await Assert.That(new OwnerMask([PieceKinds.Shape], Below: true).Holds(over)).IsTrue();
-        await Assert.That(new OwnerMask([PieceKinds.House, null], Below: true).Holds(over)).IsFalse();
-        await Assert.That(new OwnerMask([null]).Holds(over)).IsTrue();
-        await Assert.That(new OwnerMask([null]).Holds(over.At(19))).IsFalse();
     }
 
     private static readonly PieceId Oak = new(PieceKinds.Tree, "oak", 0);

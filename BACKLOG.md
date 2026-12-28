@@ -33,10 +33,6 @@ its commit names the id. The skill `backlog` files and closes tasks.
   split so the dock would not hold every tool at once; one step means the dock carries the shape tools and the
   piece families together. `docs/tools/sketch.md`.
 
-- [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
-  exposed leaf tops (`snow_on_crowns`). The criteria `snow carried` and `snow shallow` allow snow on leaves, up to 2
-  blocks of it. The question for the author: is one layer on a crown wanted. With a yes, a step after the `snow` stage
-  lays it over the snow line. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
   makes.* `BoardVoids.Declare` names the markers only when it adds a buffer (`ComposedBoard.WithBuffers`), so a
   composed board with an enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.Stamp`).
@@ -666,24 +662,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `StructureRecipes.RedstoneLine` answers a line of one block itself. Let the line of Geom answer it, with a test, and
   take the case out of the recipe. `docs/project-structure.md`.
 
-- [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
-  `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
-  one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what
-  the layer beneath is. The author named it as the harder half of the cover. Waits for the ground to become pieces, since
-  the layers ride on them. `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE257 — The record lists every piece of cover.** The snow of a theme lays blocks under a piece the record's list
-  does not hold, because the list wants a shape. Give it the area it covers as its shape and list it.
-  `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE258 — A cover's material is the one material format.** `CoverEntry.Material` is a function from a position to the blocks
-  of a stack, because the format of `Build/Paint` lacks a material that answers several courses. Add it to the format
-  and state every entry of `SnowOverlay` in it. `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE260 — Small ends of the cover.** `MaskPosition.Around` may be null, so a mask that looks beside its position throws when
-  the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
-  ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
-  written in the cover. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE260 — A mask that looks beside its position needs its surroundings.** `MaskPosition.Around` may be null, so
+  such a mask throws when the paint asks it: it says what it needs.
 
 - [ ] **WS108 — The isometric's faces ask `Shape.Area` for their pixels.** `BoardIsometric.Spans` fills a face by hand.
   Both test a pixel at its centre and differ only where a centre lies exactly on an edge: at scales 1, 3, 7, 11 and 15 of

@@ -114,9 +114,6 @@ public static class PieceKinds
     /// <summary>The paint of one theme over the ground.</summary>
     public const string Paint = "paint";
 
-    /// <summary>The snow one theme lays on the ground.</summary>
-    public const string Snow = "snow";
-
     /// <summary>The dirt a theme's grass turns to under what stands on it.</summary>
     public const string Soil = "soil";
 
@@ -158,12 +155,12 @@ public static class PieceKinds
     public static readonly string[] Paved = [.. OfTheGround, Fluid, Path];
 
     /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>
-    public static readonly string[] Grown = [Fluid, Path, Flora, Tree, Boulder, Cloud, Snow];
+    public static readonly string[] Grown = [Fluid, Path, Flora, Tree, Boulder, Cloud];
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline, ZoneWater,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Path, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
-         Paint, Snow, Soil, Biome, ScoreBox, Start];
+         Paint, Soil, Biome, ScoreBox, Start];
 }

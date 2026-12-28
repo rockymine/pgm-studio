@@ -94,7 +94,6 @@ public static class ReaderTable
         Prop(PieceKinds.Cloud),
         Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Populate, rule => rule is { Grows: false, Late: true })),
         Drawn("paint", true, [PieceKinds.Flora], map => PaintRules(map, BuildStages.Populate, rule => rule.Grows)),
-        Drawn("themes", true, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
         Drawn("themes", true, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
         Drawn("biome", false, [PieceKinds.Biome], Biome),
@@ -136,7 +135,7 @@ public static class ReaderTable
         (map.Options.Biome ?? (map.Options.Paint.Rules.Any(rule => rule.Biome is not null) ? new SolidBiome() : null)) is { } field
             ? [new Piece(new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), Everywhere, Settings: field)] : [];
 
-    private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<TerrainTheme, bool> lays) =>
+    private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<ThemePaint, bool> lays) =>
         from theme in map.Options.Paint.Themes
         where lays(theme.Theme)
         from image in map.Options.Paint.Images.Index()

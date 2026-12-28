@@ -121,7 +121,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public bool TakesAir => this is { Not: false, Side: MaskSides.At } && Blocks.Any(block => block.Id == Palette.Air);
 
     /// <summary>Whether the mask looks on one side for a block that is not air.</summary>
-    public bool FindsSupport => !Not && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
+    public bool FindsSupport => !Not && Of != ThingWords.Void && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch
@@ -136,6 +136,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     {
         if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
         if (Side == MaskSides.Across) return new Reached(this, Of, around.Stands, []);
+        if (Of == ThingWords.Void) return new Emptied(this, []);
         var places = Of is { } id ? around.PlacesOf?.Invoke(id, Parts) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
             && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
@@ -147,6 +148,20 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         for (var index = 0; index < Blocks.Count; index++)
             if (Blocks[index].Id == id && (Blocks[index].Data is not { } kind || kind == (Palette.HasKinds(id) ? Palette.KindOf(id, data) : data))) return true;
         return false;
+    }
+
+    private sealed record Emptied(BlockMask Stated, Dictionary<Column, bool> Seen) : Mask
+    {
+        public override bool Holds(in MaskPosition position)
+        {
+            var (world, cell) = (position.Around!.World, position.Cell);
+            foreach (var beside in cell.Within((int)Stated.Within).CellsAlongZ())
+                if (beside != cell && beside.DistanceTo(cell) <= Stated.Within && IsVoid(world, beside)) return !Stated.Not;
+            return Stated.Not;
+        }
+
+        private bool IsVoid(IBlockSource world, Column cell) =>
+            Seen.TryGetValue(cell, out var known) ? known : Seen[cell] = BlockRead.Top(world, cell.X, cell.Z, VoxelWorld.MaxHeight - 1) is null;
     }
 
     private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, int, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,
@@ -216,16 +231,6 @@ public sealed record FieldMask(Func<int, int, int, double> Field, double? From =
         var value = Field(position.Sample.X, position.Y, position.Sample.Z);
         return (From is null || value >= From) && (To is null || value <= To);
     }
-}
-
-/// <summary>The pieces that own the block at a position or under it.</summary>
-/// <param name="Kinds">The kinds that pass; null passes where nobody owns the block.</param>
-/// <param name="Below">Whether the block under the position is asked.</param>
-public sealed record OwnerMask(IReadOnlyList<string?> Kinds, bool Below = false) : Mask
-{
-    /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position) =>
-        Kinds.Contains(position.Around!.Record?.BlockAt(position.Cell.X, Below ? position.Y - 1 : position.Y, position.Cell.Z)?.Piece.Kind);
 }
 
 /// <summary>The block one step beside a position.</summary>

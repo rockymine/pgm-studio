@@ -879,8 +879,8 @@ map default does. The hall's lining is that theme's `wall` part: the innermost r
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
-build's record, so it takes the snow its theme states. A tread or a cheek wall open to the sky takes the snow of
-the enclosure's theme.
+build's record, so a paint rule of the ground lays snow on it. A tread or a cheek wall open to the sky takes snow
+from a rule that names the enclosure.
 
 **A build area over an enclosure's void is outlined as one over the open void.** The void is air from the bottom to
 the roof, so a side of the build area facing it carries the redstone line, and the floor, the fill and the ground
@@ -1068,8 +1068,7 @@ was drawn; only a column the override actually stands in is filled.
 
 **One line lets an air gap survive between two slabs.** `TerrainPainter.Paint` writes only where the world
 already holds *stone*, and the gap between a gallery and the deck over it is air. Without that invariant the
-band resolver — which runs bedrock at the bottom and surface at the top of a column — would fill the layer
-out of existence.
+painter would fill the layer out of existence.
 
 **A placement names the layer it rests on.** A goal, a spawn, a room, a prop and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
@@ -2042,6 +2041,14 @@ show a carve; `render/eye`, `column` and `transect` read the built world and do.
 
 Example: [`dressed-cave`](../examples/look/dressed-cave.json).
 
+**Snow is a block like any other, and paint rules lay it.** Block 78 with the data 0 to 7 is one to eight layers. A
+rule takes `air` with `ground` below, a `height` for the snow line and a `path` mask to spare the roads. A rule with
+`ground` `beside` within 1, 2 or 3 lays deeper snow beside a step, and states first, since a block with snow is no
+air for the next rule. A rule that asks no `ground` above within 16 lays none under a deck or in a tunnel. A rule
+`of: "house"` below lays it on roofs, and plants stated before it keep their place.
+
+Example: [`snow`](../examples/look/snow.json).
+
 **River and Coast make water, and the world build fills it.** Each wets the columns it cut and states the
 height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
 or above, so the stack answers only the cells that hold water at its end (`SketchRasterizer.WaterOf`), cached with the columns so a read of the water and of the ground
@@ -2281,6 +2288,9 @@ blocks, from middle to middle, 1 where it is left out: at most 8 `beside` and `a
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.
 
+**`of` `void` finds a column that holds no block at all.** It takes the `side` `beside` and no names: `within` 1 is a wall
+over the void and 1.5 its corners too. `"blocks": ["air"]` with the same `side` also finds the air over lower ground.
+
 **A mask that draws may leave out its `seed`.** It then draws by the id of its rule and its place among the masks, so
 two rules draw apart. A `cell` without a `cellSize` is one draw for each block.
 
@@ -2343,13 +2353,16 @@ that reads as built and the ground around it inherits the default, which a singl
 `subtract` shape standing taller than the board over a floor of zero cuts a channel clean through it: a
 subtract's height is a statement of intent rather than a depth.
 
-**The painter sorts every stone column into parts and resolves them in a fixed order.** A column is an edge
-where a neighbour (of the eight) is void or lower, as the theme's `rimEdges` reads it; otherwise it is an
-interior. The bedrock floor is claimed first, then from the top down the rim on an edge or the surface stack on
-an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled part
-claimed. Each band takes only what the band above left, so a short column runs out of stone without overlap.
-The theme a cell paints with is its shape's own, else the map default, and a stamped structure is never
-painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
+**The painter reads a theme as paint rules and gives each block to the last one that holds.** The order is `fill`
+everywhere, `wall` where air stands beside the block, `surface` in the top courses with no air within 1.5 blocks, and
+`rim` in the top courses with air there. `rimEdges` and `wallOnTerrainFaces` make a rule ask for the void
+instead of air. A course is asked by itself, so the soil goes on under a rim that is one course deep. Ground another
+block stands on takes no surface and no rim.
+
+**A pattern counts within the blocks its rule keeps.** The height of a wall counts from its own lowest course. The
+`depth` of a surface or a rim counts from the top of the ground. The `depth` of any other rule counts from
+the highest course that no surface and no rim lays. The theme a cell paints with is its shape's own, else
+the map default, and a stamped structure is never painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
 (`docs/tools/library.md`).
 
 ### Decoration

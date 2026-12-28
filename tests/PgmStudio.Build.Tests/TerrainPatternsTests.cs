@@ -449,7 +449,7 @@ public sealed class TerrainPatternsTests
         {
             Wall = new WallRunMaterial([new WallStripe(new SolidMaterial(Blocks.Wool, 0), 1), new WallStripe(new SolidMaterial(Blocks.Wool, 15), 1)]),
         };
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, theme);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceTop, ThemePaint.Of(theme));
 
         // an edge column's riser is one of the two run blocks (white or black wool), never left as stone.
         var (wid, wdata) = terrain.World.GetBlock(0, 5, 2);
@@ -840,7 +840,7 @@ public sealed class TerrainPatternsTests
     {
         var (world, tops) = Board();
         Func<int, int, Column> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned(), sampleOf: fold);
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(Patterned()), sampleOf: fold);
 
         for (var x = 0; x < 12; x++)
         for (var z = 0; z < 6; z++)
@@ -853,7 +853,7 @@ public sealed class TerrainPatternsTests
         // The other half of the previous test: a pattern is a function of position, so left to the world
         // coordinate it falls where its noise falls and the two halves disagree.
         var (world, tops) = Board();
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned());
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(Patterned()));
 
         var mismatched = 0;
         for (var x = 0; x < 12; x++)
@@ -879,7 +879,7 @@ public sealed class TerrainPatternsTests
         {
             var (world, tops) = Board();
             var fold = new Fold(mode, 6, 6);
-            TerrainPainter.Paint(world, new WorldProvenance(), tops, TerrainTheme.Default with { Wall = wall }, sampleOf: fold.Canonical);
+            TerrainPainter.Paint(world, new WorldProvenance(), tops, ThemePaint.Of(TerrainTheme.Default with { Wall = wall }), sampleOf: fold.Canonical);
 
             var unlike = tops.Keys.Sum(cell => Enumerable.Range(1, fold.Order - 1).Sum(k => Enumerable.Range(1, 8).Count(y =>
             {
