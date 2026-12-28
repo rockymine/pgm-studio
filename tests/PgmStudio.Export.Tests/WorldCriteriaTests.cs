@@ -229,7 +229,7 @@ public sealed class WorldCriteriaTests
         world.SetBlock(1, 9, 1, id);
         var record = new WorldProvenance();
         Commit.Write(world, record, BuildOperations.Place, holder, [(null, [new LaidBlock(1, 9, 1, id, 0)])]);
-        var dressing = new DressingPlacement(Stamped: [new StatedPiece(thing, stated)]);
+        var dressing = new DressingPlacement(Stamped: [new StatedPiece(thing, stated, [PieceKinds.Observer])]);
         return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), record, RoomShells.BuiltIn, Dressing: dressing);
     }
 }

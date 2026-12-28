@@ -86,23 +86,16 @@ internal static class Readings
         : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Takes(space.Record, stated.Piece)), against)
         : from stated in pieces
           where map.Takes(space.Record, stated.Piece)
-          let missing = Lacked(space, world, stated)
+          let differing = Contents.Missing(world, stated).ToHashSet()
+          let missing = stated.Blocks.Select(block => new BlockPlace(block.X, block.Y, block.Z)).Distinct()
+              .Where(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece is var holder && holder != stated.Piece
+                  && (stated.Spared is not { } spared || holder is not { } taker || !spared.Contains(taker.Kind))
+                  && (differing.Contains(at) || (stated.Spared is not null && holder is { } other && (other.Kind, other.Unit) != (stated.Piece.Kind, stated.Piece.Unit))))
+              .ToList()
           where missing.Count > 0
           let held = missing.GroupBy(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece.Stated).OrderByDescending(each => each.Count()).ThenBy(each => each.Key, StringComparer.Ordinal)
           select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
               Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing: {string.Join(", ", held.Select(each => each.Key is { } by ? $"{each.Count()} held by {by}" : $"{each.Count()} left as air"))}");
-
-    private static List<BlockPlace> Lacked(Space space, VoxelWorld world, StatedPiece stated)
-    {
-        var whole = stated.Piece.Kind == PieceKinds.Object;
-        var differing = Contents.Missing(world, stated).ToHashSet();
-        return [.. stated.Blocks.Select(block => new BlockPlace(block.X, block.Y, block.Z)).Distinct()
-            .Where(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece is var holder && holder != stated.Piece
-                && (!whole || holder?.Kind != PieceKinds.Observer)
-                && (differing.Contains(at) || (whole && holder is not null && !SameThing(holder, stated.Piece))))];
-    }
-
-    private static bool SameThing(PieceId? holder, PieceId piece) => holder is { } other && (other.Kind, other.Unit) == (piece.Kind, piece.Unit);
 
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
