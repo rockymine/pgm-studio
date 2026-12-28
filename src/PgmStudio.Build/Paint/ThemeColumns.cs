@@ -70,15 +70,15 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
         var rules = Read(decided.Paint.Theme);
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
         for (var index = rules.Count - 1; index >= 0; index--)
-            if (!(rules[index].OnTop && decided.Column.Covered) && !(decided.Column.Base > 0 && rules[index].Rule.Id == BedrockCourse) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
+            if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
         return null;
     }
 
     private IReadOnlyList<ReadRule> Read(ThemePaint theme) => read.TryGetValue(theme, out var known) ? known
         : read[theme] = [.. theme.Rules.Select(rule => new ReadRule(rule, [.. rule.Masks.Select(mask => mask.Read(around))], rule.Masks.Any(mask => mask is DepthMask)))];
 
-    private BucketContext Context(Column cell, ColumnDecision decided, ReadRule rule, int y, int depth, int height) =>
-        new(cell.X, y, cell.Z, rule.OnTop ? TerrainBucket.Surface : TerrainBucket.Fill, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, decided.Column.PerimeterArc, height,
+    private MaterialContext Context(Column cell, ColumnDecision decided, ReadRule rule, int y, int depth, int height) =>
+        new(cell.X, y, cell.Z, rule.OnTop, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, decided.Column.PerimeterArc, height,
             decided.Column.PerimeterTurn, decided.Column.PerimeterRun, decided.Column.Inset, decided.Column.Slope)
         { Sample = decided.Sample, Ground = ground, Turn = decided.Turn };
 }

@@ -24,7 +24,7 @@ public partial class SketchTool
     private int houseWing;
 
     private IReadOnlyList<HouseStyleSummary> houseShells = [];
-    private IReadOnlyList<HousePaintSummary> housePaints = [];
+    private IReadOnlyList<PaintSummary> housePaints = [];
 
     private static readonly Regex WingId = new(@"-building(?:-(\d+))?$", RegexOptions.CultureInvariant);
 
@@ -40,7 +40,7 @@ public partial class SketchTool
         try
         {
             if (houseShells.Count == 0) houseShells = await Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
-            if (housePaints.Count == 0) housePaints = await Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
+            if (housePaints.Count == 0) housePaints = await Library.ListAsync<PaintSummary>(LibraryKinds.HousePaints);
             var intent = await Http.GetFromJsonAsync<JsonObject>($"api/map/{Slug}/intent");
             // A pick made while this read was out is the one the inspector shows.
             if (selectedStructural?.Id != piece.Id) return;
@@ -112,7 +112,7 @@ public partial class SketchTool
         return WriteRoomHouse(house, houseWing);
     }
 
-    private Task SetRoomHousePaint(HousePaintSummary? paint)
+    private Task SetRoomHousePaint(PaintSummary? paint)
     {
         if (roomHouse?.DeepClone() is not JsonObject house) return Task.CompletedTask;
         house.SetOrRemove("paint", paint is null ? null : JsonNode.Parse(paint.Paint));

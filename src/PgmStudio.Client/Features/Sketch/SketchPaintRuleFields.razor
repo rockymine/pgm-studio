@@ -7,7 +7,7 @@
 
   @if (Rule is { } rule)
   {
-    @if (!OnHouse)
+    @if (Subject == PaintSubject.Map)
     {
     <DetailHeader Icon="paintbrush" Label="Paint rule">
       <span class="detail-header-badges">
@@ -28,7 +28,7 @@
         <SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(rule).StyleId" Block="@SlotOf(rule).Block"
                     Unbound="@(rule[Material] is null ? "Choose a material" : "Custom")" ValueChanged="Fill" />
       </Field>
-      @if (!OnHouse)
+      @if (Subject == PaintSubject.Map)
       {
       <Field Label="Biome">
         <div class="lib-bind">
@@ -39,7 +39,7 @@
       }
     </Section>
 
-    @if (!OnHouse)
+    @if (Subject == PaintSubject.Map)
     {
     <Section Title="Ground">
       <Field Label="Lays on">
@@ -68,14 +68,14 @@
     }
 
     <Section Title="Masks" Term="mask">
-      <Select Slim="false" Options="@(OnHouse ? HouseKindOptions : KindOptions)" Value="" Placeholder="Add a mask" ValueChanged="AddMask" />
+      <Select Slim="false" Options="@(Subject == PaintSubject.House ? HouseKindOptions : KindOptions)" Value="" Placeholder="Add a mask" ValueChanged="AddMask" />
     </Section>
     var masks = MasksOf(rule);
     @for (var index = 0; index < masks.Count; index++)
     {
       var (at, mask) = (index, masks[index]);
       var kind = Text(mask, Kind) ?? "";
-      <Section Title="@MaskLabel(kind)" Description="@(OnHouse ? HouseNote(kind) : MaskNote(kind))" @key="at">
+      <Section Title="@MaskLabel(kind)" Description="@(Subject == PaintSubject.House ? HouseNote(kind) : MaskNote(kind))" @key="at">
         <Actions>
           <Button Variant="icon" Icon="trash-2" Writes Title="Delete this mask" OnClick="() => RemoveMask(at)" />
         </Actions>
@@ -83,7 +83,7 @@
           <div class="field-grid">
             @if (kind == MaskKinds.Blocks)
             {
-              @if (OnHouse)
+              @if (Subject == PaintSubject.House)
               {
                 <Field Label="Parts">
                   <input class="field-input" value="@Listed(mask, Parts)" placeholder="wall, post" @onchange="e => SetList(at, Parts, e.Value?.ToString())" />
@@ -95,16 +95,16 @@
               <Field Label="Block groups">
                 <input class="field-input" value="@Listed(mask, Groups)" @onchange="e => SetList(at, Groups, e.Value?.ToString())" />
               </Field>
-              @if (!OnHouse)
+              @if (Subject != PaintSubject.House)
               {
               <Field Label="Only those of">
-                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="A shape's id" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
+                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="@(Subject == PaintSubject.Theme ? ThingWords.Void : "A shape's id")" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
               </Field>
               <Field Label="Side" Half>
-                <Select Options="SideOptions" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
+                <Select Options="@(Subject == PaintSubject.Theme ? GroundSides : SideOptions)" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
               </Field>
               <Field Label="Within" Unit="blocks" Half>
-                <NumberField Value="@(Number(mask, Within) ?? 1)" Min="@(Text(mask, Side) == MaskSides.Across ? 0 : 1)" Max="16" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
+                <NumberField Value="@(Number(mask, Within) ?? 1)" Min="@(Text(mask, Side) == MaskSides.Across ? 0 : 1)" Max="16" Step="0.5" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
               </Field>
               }
               <Field Label="Finds" Half>
@@ -113,10 +113,10 @@
             }
             else
             {
-              <Field Label="From" Unit="@(OnHouse && kind == MaskKinds.Height ? "blocks" : MaskUnit(kind))" Half>
+              <Field Label="From" Unit="@(Subject == PaintSubject.House && kind == MaskKinds.Height ? "blocks" : MaskUnit(kind))" Half>
                 <NumberField Value="@Number(mask, From)" placeholder="Any" Step="@MaskStep(kind)" ValueChanged="v => SetNumber(at, From, v)" OnCleared="() => SetNumber(at, From, null)" />
               </Field>
-              <Field Label="To" Unit="@(OnHouse && kind == MaskKinds.Height ? "blocks" : MaskUnit(kind))" Half>
+              <Field Label="To" Unit="@(Subject == PaintSubject.House && kind == MaskKinds.Height ? "blocks" : MaskUnit(kind))" Half>
                 <NumberField Value="@Number(mask, To)" placeholder="Any" Step="@MaskStep(kind)" ValueChanged="v => SetNumber(at, To, v)" OnCleared="() => SetNumber(at, To, null)" />
               </Field>
             }
@@ -136,7 +136,7 @@
 
 @code {
     [Parameter] public Func<string, Task<string?>>? Send { get; set; }
-    [Parameter] public bool OnHouse { get; set; }
+    [Parameter] public PaintSubject Subject { get; set; }
     [Parameter] public string PaintJson { get; set; } = "[]";
     [Parameter] public string RuleId { get; set; } = "";
     [Parameter] public IReadOnlyList<string> ModifierIds { get; set; } = [];
@@ -197,6 +197,8 @@
     private static readonly IReadOnlyList<SelectOption> SideOptions =
         [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it"), new(MaskSides.Across, "Across the ground")];
 
+    private static readonly IReadOnlyList<SelectOption> GroundSides = [.. SideOptions.Where(option => option.Value != MaskSides.Across)];
+
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
 
     private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
@@ -230,7 +232,7 @@
     private Task AddMask(string kind) => kind.Length == 0 ? Task.CompletedTask : Edit(rule =>
     {
         if (rule[Masks] is not JsonArray masks) rule[Masks] = masks = [];
-        masks.Add(OnHouse && kind == MaskKinds.Blocks ? HouseMask() : NewMask(kind));
+        masks.Add(MaskFor(Subject, kind));
     });
 
     private Task RemoveMask(int at) => Edit(rule =>

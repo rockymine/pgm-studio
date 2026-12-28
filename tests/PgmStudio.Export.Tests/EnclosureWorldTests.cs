@@ -262,13 +262,11 @@ public sealed class EnclosureWorldTests
     // The lane themed with a lining: stone, one course of team clay at y 4, and walls on every face.
     private static readonly string Lined = Board
         .Replace("\"layers\"", """
-        "themes": { "lining": {
-          "wallOnTerrainFaces": true,
-          "fill": { "kind": "solid", "id": 1, "data": 0 },
-          "wall": { "kind": "banded", "axis": "height", "from": 4, "beyond": { "kind": "solid", "id": 1, "data": 0 },
-                    "stack": { "ending": "handOver", "bands": [
-                      { "material": { "kind": "teamTint", "blockId": 159, "neutral": { "kind": "solid", "id": 159, "data": 9 } },
-                        "thickness": 1 }] } } } },
+        "themes": {"lining":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1,"data":0}},
+           {"id":"wall","material":{"kind":"banded","axis":"height","from":4,"beyond":{"kind":"solid","id":1,"data":0},"stack":{"ending":"handOver","bands":[{"material":{"kind":"teamTint","blockId":159,"neutral":{"kind":"solid","id":159,"data":9}},"thickness":1}]}},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
         "layers"
         """)
         .Replace("\"operation\": \"enclose\",", "\"operation\": \"enclose\", \"theme\": \"lining\",");
@@ -301,9 +299,16 @@ public sealed class EnclosureWorldTests
     // The land in grass under snow and the lane lined in polished andesite, with the land at a height of its own.
     private static string Finished(int landHeight) => Board
         .Replace("\"layers\"", """
-        "themes": {
-          "turf": { "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 } },
-          "lining": { "surface": { "material": { "kind": "solid", "id": 1, "data": 6 }, "depth": 1 } } },
+        "themes": {"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]},
+         "lining":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":1,"data":6},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
         "paint": [{ "id": "snow", "material": { "kind": "solid", "id": 78, "data": 2 },
                    "masks": [{ "kind": "blocks", "blocks": ["air"] }, { "kind": "blocks", "of": "ground", "side": "below" }] }],
         "layers"
@@ -505,12 +510,16 @@ public sealed class EnclosureWorldTests
     // stone bricks, with a room under a lower roof touching it at x 4|5.
     private static readonly string Climbing = Board
         .Replace("\"layers\"", """
-        "themes": {
-          "turf": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
-                    "rim": { "material": { "kind": "solid", "id": 2 }, "depth": 1 },
-                    "fill": { "kind": "solid", "id": 3 }, "wall": { "kind": "solid", "id": 24 } },
-          "lining": { "wallOnTerrainFaces": true, "surface": { "material": { "kind": "solid", "id": 98 }, "depth": 1 },
-                      "fill": { "kind": "solid", "id": 98 }, "wall": { "kind": "solid", "id": 98 } } },
+        "themes": {"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":3}},
+           {"id":"wall","material":{"kind":"solid","id":24},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]},
+         "lining":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":98}},
+           {"id":"wall","material":{"kind":"solid","id":98},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":98},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
         "layers"
         """)
         .Replace("\"height\": 12,", "\"height\": 24, \"theme\": \"turf\",")

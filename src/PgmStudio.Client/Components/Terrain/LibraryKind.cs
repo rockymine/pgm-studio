@@ -39,7 +39,7 @@ public static class LibraryKinds
     public static readonly LibraryKind Themes = new(
         ThemesSlug, "themes", "Themes", "theme", "layers",
         "theme",
-        Composed: true);
+        DraftPreview: false);
 
     /// <summary>The forms of houses: their parts and sizes, shown in oak.</summary>
     public static readonly LibraryKind Houses = new(
@@ -78,19 +78,4 @@ public static class LibraryKinds
     /// <summary>The kind a route segment names, or null where it names none.</summary>
     public static LibraryKind? Of(string? slug) =>
         All.FirstOrDefault(kind => string.Equals(kind.Slug, slug, StringComparison.OrdinalIgnoreCase));
-}
-
-/// <summary>
-/// What a delete answered, for every library alike: the row is gone, or it is still bound by these
-/// compositions. One shape because every caller asks the same question of it — a per-kind return is what let
-/// three of the six answer "did it work" in three different ways.
-/// </summary>
-/// <param name="Deleted">Whether the row is gone.</param>
-/// <param name="BoundBy">The compositions still binding it, by name — what an author has to unbind first.</param>
-public readonly record struct LibraryDelete(bool Deleted, IReadOnlyList<string> BoundBy)
-{
-    public static LibraryDelete Gone => new(true, []);
-
-    /// <summary>The request never completed, so nothing is known about what binds the row.</summary>
-    public static LibraryDelete Failed => new(false, []);
 }

@@ -31,16 +31,7 @@ public sealed class BlockListEndpoint : EndpointWithoutRequest<List<BlockDto>>
     private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
 }
 
-/// <summary>GET /api/terrain/blocks — the blocks a terrain-paint material may be built from
-/// (<see cref="TerrainPalette"/>), each with its id/data pair, display name, picker group and swatch colour.
-/// The block picker reads it, so the colour a picker shows is the colour the export places.
-///
-/// <para><b>And what each one looks like</b>, per face (<see cref="BlockLook"/>): the sprite it wears, how
-/// much that sprite varies, how many colours it is drawn from and how it is constructed. The swatch is one
-/// number and says what a pixel of the block is worth; a caller choosing two blocks to put beside each other
-/// is asking something the swatch cannot answer, and this is that answer. The two faces are given apart
-/// because a theme paints two — the surface and rim buckets write the top, the wall and fill the side — so
-/// blocks interchangeable in one bucket can be quite distinct in the other.</para></summary>
+/// <summary>GET /api/terrain/blocks: every block a material may lay, with its numbers, name, group, colour and the look of its top and side.</summary>
 [Operation(Area.Library, "List the blocks a terrain material may use")]
 public sealed class TerrainBlocksEndpoint : EndpointWithoutRequest<List<PaintBlockDto>>
 {
@@ -182,9 +173,7 @@ public sealed class MaterialPreviewEndpoint(BlockTextureStore textures) : Endpoi
     }
 }
 
-/// <summary>POST /api/terrain/theme-preview — body is a serialized terrain-paint theme (a <c>TerrainTheme</c>
-/// JSON); returns the sample plateau painted with it and cut open, plus a top-down swatch per themeable bucket,
-/// so a theme editor previews the whole finish and each brush as it is edited.</summary>
+/// <summary>POST /api/terrain/theme-preview: a sample plateau painted with the posted theme and cut open.</summary>
 [Operation(Area.Library, "Preview a terrain theme")]
 public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest<ThemePreviewDto>
 {
@@ -200,6 +189,8 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
         try
         {
             var theme = TerrainThemeJson.Deserialize(json, out var unread);
+            Complaints.Unread(HttpContext, unread);
+            if (await Refusals.StopAsync(HttpContext, 400, "invalid theme", ThemeFields.Check(theme.Paint), ct)) return;
             if (await PngAnswer.AnsweredAsync(HttpContext, StylePreview.ThemePngViews,
                     (view, scale) => StylePreview.ThemePng(theme, view, scale), ct)) return;
             await Send.OkAsync(StylePreview.ThemeViews(theme, (await textures.ForPicturesAsync(ct)).Set), ct);
@@ -211,8 +202,8 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
 /// <summary>The options of a fluid, a boulder and a tree, each drawn by the pass that builds it.</summary>
 internal static class PropOptionEndpoints
 {
-    public static TerrainTheme ThemeOf(string? json)
-        => string.IsNullOrWhiteSpace(json) ? TerrainTheme.Default : TerrainThemeJson.Deserialize(json);
+    public static ThemePaint ThemeOf(string? json)
+        => string.IsNullOrWhiteSpace(json) ? ThemePaint.Plain : PaintRuleReader.PaintOf(TerrainThemeJson.Deserialize(json), ThemePaint.Plain);
 
     /// <summary>The material the author already chose for the prop, so a card shows <em>their</em> road or rock
     /// rather than a stock one. A blob that will not parse falls back rather than failing the picker: a card is

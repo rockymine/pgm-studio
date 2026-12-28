@@ -116,7 +116,7 @@ public partial class SketchDressingInspector
         if (!editingSelection && prop is null) await LoadToolSettings();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
         if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
-        if (kind == PieceKinds.House && housePaints.Count == 0) housePaints = await Library.ListAsync<HousePaintSummary>(LibraryKinds.HousePaints);
+        if (kind == PieceKinds.House && housePaints.Count == 0) housePaints = await Library.ListAsync<PaintSummary>(LibraryKinds.HousePaints);
         if (kind == PieceKinds.Tree && trees.Count == 0) trees = await Library.ListAsync<TreeStyleSummary>(LibraryKinds.Trees);
     }
 
@@ -129,7 +129,7 @@ public partial class SketchDressingInspector
         await Set(PropFields.Style, JsonValue.Create(key));
     }
 
-    private async Task PickPaint(HousePaintSummary? paint)
+    private async Task PickPaint(PaintSummary? paint)
     {
         if (Handle is null) return;
         var key = paint is null ? null : await Handle.InvokeAsync<string?>("pullPaint", paint.Name, paint.Paint);
@@ -149,7 +149,7 @@ public partial class SketchDressingInspector
             || (key.Length > name.Length + 1 && key.StartsWith(name, StringComparison.Ordinal)
                 && key[name.Length] == '-' && key[(name.Length + 1)..].All(char.IsAsciiDigit)));
     private IReadOnlyList<HouseStyleSummary> shells = [];
-    private IReadOnlyList<HousePaintSummary> housePaints = [];
+    private IReadOnlyList<PaintSummary> housePaints = [];
 
     // ── trees ──────────────────────────────────────────────────────────────────
     /// <summary>A placement names a recipe in the document's registry. A generated tree's recipe is its species

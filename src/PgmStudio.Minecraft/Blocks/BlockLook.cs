@@ -19,30 +19,7 @@ namespace PgmStudio.Minecraft.Palette;
 public readonly record struct FaceLook(string Texture, double Contrast, int Colours,
                                        IReadOnlyList<string> Construction);
 
-/// <summary>
-/// A block's appearance beyond its mean colour, on each of the two faces a terrain theme paints.
-///
-/// <para>The palette answers one colour per block, which is the right answer for a pixel and a poor one for
-/// a choice: it puts andesite and its polished variant four counts apart, and stone and cobblestone the
-/// same, while the pairs read nothing alike. This says what a colour cannot — how much the sprite varies,
-/// how many values it is drawn from, and how it is constructed.</para>
-///
-/// <para><b>Two faces, because a theme paints two.</b> The surface and rim buckets write what a player sees
-/// from above and the wall and fill buckets what they see from the side, so a block whose faces differ
-/// answers differently to each. Most blocks wear one sprite everywhere and answer alike, which is itself
-/// the useful reading.</para>
-///
-/// <para>Measured off the 1.8 textures and stored as a table (<see cref="BlockLookData"/>): the sprites are
-/// Mojang's and are not in this repository, so nothing here can re-derive these numbers.</para>
-///
-/// <para><b>Read on the sprite the file holds, which is what the world draws with one exception.</b> A
-/// biome-tinted block — grass, and the leaves a terrain paint does not offer — is greyscale in the file and
-/// multiplied by its biome's colour at render, so <c>grass_top</c> reads here as the grey it is stored as
-/// while the swatch beside it carries the tint. The <em>structure</em> is what these numbers are for and a
-/// tint is a per-channel multiply, which moves the spread without changing what the sprite is made of. A
-/// grass block's <b>side</b> needs no such caveat: <c>grass_side</c> ships with its green fringe drawn in,
-/// and the overlay beside it is only the mask the game re-tints over the same pixels.</para>
-/// </summary>
+/// <summary>How the sprites of a block look on its top and its side: how much they vary and how they are built.</summary>
 public static class BlockLook
 {
     /// <summary>The words <see cref="FaceLook.Construction"/> is drawn from, each with what it means. They
@@ -62,11 +39,10 @@ public static class BlockLook
         ["flat"] = "contrast under 8",
     };
 
-    /// <summary>How a block reads on the face a surface or rim bucket paints, or null for a block the table
-    /// does not carry: it holds the blocks whose faces were measured, and a caller may name any id.</summary>
+    /// <summary>The look from above, or null for a block without a measured look.</summary>
     public static FaceLook? Top(int id, int data) => Of(id, data)?.Top;
 
-    /// <summary>How it reads on the face a wall or fill bucket paints.</summary>
+    /// <summary>How it reads from the side.</summary>
     public static FaceLook? Side(int id, int data) => Of(id, data)?.Side;
 
     private static (FaceLook Top, FaceLook Side)? Of(int id, int data)
@@ -77,16 +53,4 @@ public static class BlockLook
     }
 
     private static FaceLook Face(BlockLookData.Face f) => new(f.Texture, f.Contrast, f.Colours, f.Construction);
-}
-
-/// <summary>Which face of a block a theme's bucket paints. The surface and the rim are the courses a player
-/// walks on and sees from above; the wall is the vertical face of cut terrain and the fill is what shows
-/// behind it, so both are seen from the side.</summary>
-public enum TerrainBucketFace
-{
-    /// <summary>What the surface and rim buckets write.</summary>
-    Top,
-
-    /// <summary>What the wall and fill buckets write.</summary>
-    Side,
 }

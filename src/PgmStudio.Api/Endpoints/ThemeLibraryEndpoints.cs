@@ -7,24 +7,16 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>Row ↔ wire-DTO mapping for the theme/style library. A style and a theme each carry their card,
-/// drawn through <see cref="StylePreview"/> and served by <see cref="LibraryCards"/>.</summary>
+/// <summary>Row to answer for the library's patterns, and their cards.</summary>
 internal static class ThemeLibraryMapping
 {
     public static StyleDto ToDto(StyleRow row, PictureSprites sprites)
         => new(row.Id, row.Name, row.Kind, row.Params, LibraryCards.Offer(CardOf(row, sprites)), row.SeedKey is not null);
-
-    public static ThemeDetail ToDetail(ThemeRow row, IReadOnlyList<ThemeBucketRow> buckets) =>
-        new(row.Id, row.Name, row.BedrockRelative, row.BedrockValue, RimEdgeModes.Canonical(row.RimEdges),
-            row.WallOnTerrainFaces,
-            buckets.Select(b => new ThemeBucketDto(
-                b.Bucket, b.StyleId ?? 0, Slots.BlockOf(b.BlockId, b.BlockData, b.BlockLaid), b.Depth, b.Enabled,
-                ThemeLibrary.SoilDtos(b.Soil)))
-            .ToList(), row.SeedKey is not null);
 
     /// <summary>A style's card, named by its kind and params. Params that do not form a material this build can
     /// draw list the row without a picture (<see cref="LibraryCards"/>), which is visibly the one to go and fix.</summary>
@@ -32,10 +24,6 @@ internal static class ThemeLibraryMapping
         => new(Drawings.Name($"card/style/{row.Kind}/{sprites.Identity}", row.Params), LibraryCard.Sprites,
             () => StylePreview.Card(row.Kind, TerrainThemeJson.DeserializeMaterial(row.Params), sprites.Set));
 
-    /// <summary>A theme's card: the sample plateau it finishes, named by the composed theme.</summary>
-    public static LibraryCard CardOf(TerrainTheme theme, PictureSprites sprites)
-        => new(Drawings.Name($"card/theme/{sprites.Identity}", TerrainThemeJson.Serialize(theme)), LibraryCard.Sprites,
-            () => StylePreview.ThemeCardImage(theme, sprites.Set));
 }
 
 // ── styles ────────────────────────────────────────────────────────────────────
@@ -113,8 +101,7 @@ internal static class StyleSaving
     }
 }
 
-/// <summary>PUT /api/styles/{id} — update a style in place (edits every theme that binds it — a library edit,
-/// not a map's applied snapshot). Refuses what <see cref="StyleCreateEndpoint"/> does.</summary>
+/// <summary>PUT /api/styles/{id}: replaces a style, refused as <see cref="StyleCreateEndpoint"/> refuses it.</summary>
 [Operation(Area.Library, "Update a terrain style")]
 public sealed class StyleUpdateEndpoint(ThemeStore store, BlockTextureStore textures) : Endpoint<StyleSaveRequest, StyleDto>
 {
@@ -136,9 +123,9 @@ public sealed class StyleUpdateEndpoint(ThemeStore store, BlockTextureStore text
     }
 }
 
-/// <summary>Forgets a pattern; refused with 409 and the names of the themes still binding it.</summary>
+/// <summary>Forgets a pattern.</summary>
 [OwnedRow]
-[Operation(Area.Library, "Delete a terrain style nothing binds")]
+[Operation(Area.Library, "Delete a terrain style")]
 public sealed class StyleDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest
 {
     public override void Configure() { Delete("/styles/{id}"); Description(b => b.Refuses(409)); }
@@ -147,123 +134,72 @@ public sealed class StyleDeleteEndpoint(ThemeStore store) : EndpointWithoutReque
     {
         if (await SeededRows.RefusedAsync(HttpContext, (await store.GetStyleAsync(Route<long>("id"), ct)), "pattern", ct))
             return;
-        var id = Route<long>("id");
-        var users = await store.ThemesUsingStyleAsync(id, ct);
-        if (users.Count > 0)
-        {
-            await Refusals.InUseAsync(HttpContext, "style in use",
-                $"pattern {id} is still bound by {users.Count} {(users.Count == 1 ? "entry" : "entries")}",
-                ct, holding: users);
-            return;
-        }
-        await store.DeleteStyleAsync(id, ct);
+        await store.DeleteStyleAsync(Route<long>("id"), ct);
         await Send.NoContentAsync(ct);
     }
 }
 
 // ── themes ────────────────────────────────────────────────────────────────────
 
-/// <summary>GET /api/themes — the theme library, newest first, each with the sample plateau it finishes.</summary>
 [Operation(Area.Library, "List the themes, newest first")]
-public sealed class ThemeListEndpoint(ThemeLibrary library, BlockTextureStore textures) : EndpointWithoutRequest<List<ThemeSummary>>
+public sealed class ThemeListEndpoint(ThemeStore store, BlockTextureStore textures) : EndpointWithoutRequest<List<PaintSummary>>
 {
     public override void Configure() { Get("/themes"); }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         var sprites = await textures.ForPicturesAsync(ct);
-        await Send.OkAsync((await library.ComposeAllAsync(ct))
-            .Select(entry => new ThemeSummary(entry.Row.Id, entry.Row.Name,
-                LibraryCards.Offer(ThemeLibraryMapping.CardOf(entry.Theme, sprites))))
-            .ToList(), ct);
+        await Send.OkAsync((await store.ListThemesAsync(ct))
+            .Select(row => new PaintSummary(row.Id, row.Name, LibraryCards.Offer(ThemeLibrary.CardOf(row, sprites)), row.Rules)).ToList(), ct);
     }
 }
 
-/// <summary>GET /api/themes/{id} — a theme with its per-bucket style bindings.</summary>
 [Operation(Area.Library, "Read one theme")]
-public sealed class ThemeGetEndpoint(ThemeStore store) : EndpointWithoutRequest<ThemeDetail>
+public sealed class ThemeGetEndpoint(ThemeStore store) : EndpointWithoutRequest<PaintDetail>
 {
     public override void Configure() { Get("/themes/{id}"); Description(b => b.Refuses(404)); }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        var id = Route<long>("id");
-        var row = await store.GetThemeAsync(id, ct);
-        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
-        await Send.OkAsync(ThemeLibraryMapping.ToDetail(row, await store.GetBucketsAsync(id, ct)), ct);
+        if (await store.GetThemeAsync(Route<long>("id"), ct) is not { } row) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
+        await Send.OkAsync(ThemeLibrary.ToDetail(row), ct);
     }
 }
 
-/// <summary>POST /api/themes — compose a theme from existing styles (the knobs + bucket→style bindings).</summary>
 [Operation(Area.Library, "Save a theme")]
-public sealed class ThemeCreateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRequest, ThemeDetail>
+public sealed class ThemeCreateEndpoint(ThemeStore store) : Endpoint<PaintSaveRequest, PaintDetail>
 {
-    public override void Configure() { Post("/themes"); Description(b => b.Refuses(409)); }
+    public override void Configure() { Post("/themes"); Description(b => b.Refuses(400, 409)); }
 
-    public override async Task HandleAsync(ThemeSaveRequest req, CancellationToken ct)
+    public override async Task HandleAsync(PaintSaveRequest req, CancellationToken ct)
     {
-        if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
-            (await store.ListThemesAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
-        if (await Refusals.StopAsync(HttpContext, 400, "invalid theme", LibraryGate.Buckets(req.Buckets), ct)) return;
-        var id = await store.CreateThemeAsync(ThemeRowOf(req), BucketRowsOf(req), ct);
-        await Send.OkAsync(new ThemeDetail(id, req.Name, req.BedrockRelative, req.BedrockValue,
-            RimEdgeModes.Canonical(req.RimEdges), req.WallOnTerrainFaces, req.Buckets), ct);
+        if (await ReadAsync(HttpContext, store, req, null, ct) is not { } row) return;
+        row.Id = await store.CreateThemeAsync(row, ct);
+        await Send.OkAsync(ThemeLibrary.ToDetail(row), ct);
     }
 
-    internal static ThemeRow ThemeRowOf(ThemeSaveRequest req) => new()
-    {
-        Name = req.Name,
-        BedrockRelative = req.BedrockRelative, BedrockValue = req.BedrockValue,
-        RimEdges = RimEdgeModes.Canonical(req.RimEdges), WallOnTerrainFaces = req.WallOnTerrainFaces,
-    };
-
-    // A bucket naming neither a block nor a pattern (style id 0) is "bound to nothing": both columns take null,
-    // and the row survives to carry the bucket's depth and toggle.
-    internal static IEnumerable<ThemeBucketRow> BucketRowsOf(ThemeSaveRequest req)
-        => req.Buckets.Select(b => new ThemeBucketRow
-        {
-            Bucket = b.Bucket, StyleId = b.Block is not null || b.StyleId == 0 ? null : b.StyleId,
-            BlockId = b.Block?.Id, BlockData = b.Block?.Data ?? 0, BlockLaid = b.Block?.Laid ?? false,
-            Depth = b.Depth, Enabled = b.Enabled, Soil = ThemeLibrary.SoilColumn(b.Soil),
-        });
+    /// <summary>The row of a theme that is saved, or null when it is refused.</summary>
+    internal static async Task<ThemeRow?> ReadAsync(HttpContext http, ThemeStore store, PaintSaveRequest req, long? self, CancellationToken ct) =>
+        await PaintSaves.ReadAsync(http, req, self, (await store.ListThemesAsync(ct)).Select(row => (row.Id, row.Name)), ThemeFields.Check, ct) is { } paint
+            ? ThemeLibrary.RowOf(req.Name, paint) : null;
 }
 
-/// <summary>PUT /api/themes/{id} — replace a theme's knobs and its whole set of bucket bindings.</summary>
 [Operation(Area.Library, "Update a theme")]
-public sealed class ThemeUpdateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRequest, ThemeDetail>
+public sealed class ThemeUpdateEndpoint(ThemeStore store) : Endpoint<PaintSaveRequest, PaintDetail>
 {
-    public override void Configure() { Put("/themes/{id}"); Description(b => b.Refuses(404, 409)); }
+    public override void Configure() { Put("/themes/{id}"); Description(b => b.Refuses(400, 404, 409)); }
 
-    public override async Task HandleAsync(ThemeSaveRequest req, CancellationToken ct)
+    public override async Task HandleAsync(PaintSaveRequest req, CancellationToken ct)
     {
-        if (await SeededRows.RefusedAsync(HttpContext, (await store.GetThemeAsync(Route<long>("id"), ct)), "theme", ct))
-            return;
-        if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
-            (await store.ListThemesAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var id = Route<long>("id");
-        if (await Refusals.StopAsync(HttpContext, 400, "invalid theme", LibraryGate.Buckets(req.Buckets), ct)) return;
-        var updated = await store.UpdateThemeAsync(
-            id, ThemeCreateEndpoint.ThemeRowOf(req), ThemeCreateEndpoint.BucketRowsOf(req), ct);
-        if (!updated) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
-        await Send.OkAsync(new ThemeDetail(id, req.Name, req.BedrockRelative, req.BedrockValue,
-            RimEdgeModes.Canonical(req.RimEdges), req.WallOnTerrainFaces, req.Buckets), ct);
+        if (await SeededRows.RefusedAsync(HttpContext, await store.GetThemeAsync(id, ct), "theme", ct)) return;
+        if (await ThemeCreateEndpoint.ReadAsync(HttpContext, store, req, id, ct) is not { } row) return;
+        if (!await store.UpdateThemeAsync(id, row, ct)) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
+        row.Id = id;
+        await Send.OkAsync(ThemeLibrary.ToDetail(row), ct);
     }
 }
 
-/// <summary>POST /api/themes/preview — the theme a set of bindings composes to, previewed without saving any of
-/// it. What the library's theme editor re-renders as buckets are bound and knobs are turned.</summary>
-[Operation(Area.Library, "Preview a draft theme without saving it")]
-public sealed class ThemeDraftPreviewEndpoint(ThemeLibrary library, BlockTextureStore textures)
-    : Endpoint<ThemeSaveRequest, ThemePreviewDto>
-{
-    public override void Configure() { Post("/themes/preview"); }
-
-    public override async Task HandleAsync(ThemeSaveRequest req, CancellationToken ct)
-        => await Send.OkAsync(StylePreview.ThemeViews(await library.ComposeDraftAsync(req, ct),
-            (await textures.ForPicturesAsync(ct)).Set), ct);
-}
-
-/// <summary>DELETE /api/themes/{id} — forget a theme (its bucket bindings cascade; the styles stay).</summary>
 [OwnedRow]
 [Operation(Area.Library, "Delete a theme")]
 public sealed class ThemeDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest
@@ -272,46 +208,8 @@ public sealed class ThemeDeleteEndpoint(ThemeStore store) : EndpointWithoutReque
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (await SeededRows.RefusedAsync(HttpContext, (await store.GetThemeAsync(Route<long>("id"), ct)), "theme", ct))
-            return;
+        if (await SeededRows.RefusedAsync(HttpContext, await store.GetThemeAsync(Route<long>("id"), ct), "theme", ct)) return;
         await store.DeleteThemeAsync(Route<long>("id"), ct);
         await Send.NoContentAsync(ct);
-    }
-}
-
-/// <summary>GET /api/themes/{id}/json — the theme assembled into the painter's theme JSON (the form the export
-/// consumes and a map snapshots when it applies the theme).</summary>
-[Operation(Area.Library, "Read a theme as the painter reads it")]
-public sealed class ThemeJsonEndpoint(ThemeLibrary library) : EndpointWithoutRequest<ThemeJsonDto>
-{
-    public override void Configure() { Get("/themes/{id}/json"); Description(b => b.Refuses(404)); }
-
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var json = await library.ComposeJsonAsync(Route<long>("id"), ct);
-        if (json is null) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
-        await Send.OkAsync(new ThemeJsonDto(json), ct);
-    }
-}
-
-/// <summary>POST /api/themes/import — lift a whole theme JSON into the library: a block or a pattern per bucket + a
-/// theme binding them. 400, never 500, on invalid theme JSON. A theme named nothing is "Imported theme", counted on
-/// where the library holds one.</summary>
-[Operation(Area.Library, "Import a whole theme into the library")]
-public sealed class ThemeImportEndpoint(ThemeLibrary library, ThemeStore store) : Endpoint<ThemeImportRequest, CreatedDto>
-{
-    public override void Configure() { Post("/themes/import"); Description(b => b.Refuses(409)); }
-
-    public override async Task HandleAsync(ThemeImportRequest req, CancellationToken ct)
-    {
-        var held = (await store.ListThemesAsync(ct)).Select(row => (row.Id, row.Name)).ToList();
-        var name = string.IsNullOrWhiteSpace(req.Name)
-            ? FreeName.For("Imported theme", held.Select(row => row.Name).ToHashSet(StringComparer.OrdinalIgnoreCase))
-            : req.Name;
-        if (await LibraryNaming.RefusedAsync(HttpContext, name, null, held, ct)) return;
-        long id;
-        try { id = await library.ImportAsync(name, req.ThemeJson, ct); }
-        catch (JsonException ex) { await Refusals.UnreadableAsync(HttpContext, "malformed theme JSON", ex, ct); return; }
-        await Send.OkAsync(new CreatedDto(id), ct);
     }
 }

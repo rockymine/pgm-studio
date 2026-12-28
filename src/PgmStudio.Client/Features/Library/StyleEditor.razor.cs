@@ -127,7 +127,7 @@ public partial class StyleEditor
 
         // An edit reaches every theme binding this style — the library is the shared copy, and a map's applied
         // theme is its own snapshot, so nothing already exported moves.
-        note = editingId is null ? "Added to the library." : "Saved. Themes and houses that use this pattern take the change.";
+        note = editingId is null ? "Added to the library." : "Saved.";
         await OnSaved.InvokeAsync("saved");
         if (editingId is null) Nav.NavigateTo($"/library/{LibraryKinds.StylesSlug}/{saved.Id}");
         else editingId = saved.Id;
@@ -149,14 +149,7 @@ public partial class StyleEditor
     private async Task Delete()
     {
         if (editingId is not { } id) return;
-        if (await Library.DeleteAsync(LibraryKinds.Styles, id) is { Deleted: false } refused)
-        {
-            var users = string.Join(", ", refused.BoundBy);
-            note = refused.BoundBy.Count > 0
-                ? $"Couldn't delete the pattern while {users} uses it. Unbind it there first."
-                : "Couldn't delete the pattern. Try again.";
-            return;
-        }
+        if (!await Library.DeleteAsync(LibraryKinds.Styles, id)) { note = "Couldn't delete the pattern. Try again."; return; }
         Nav.NavigateTo($"/library/{LibraryKinds.StylesSlug}");
     }
 }

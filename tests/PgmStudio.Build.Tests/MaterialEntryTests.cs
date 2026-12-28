@@ -28,10 +28,10 @@ public sealed class MaterialEntryTests
         new WallFrameMaterial(First, Second),
     ];
 
-    private static IEnumerable<BucketContext> Positions() =>
+    private static IEnumerable<MaterialContext> Positions() =>
         from x in Enumerable.Range(-20, 40)
         from z in Enumerable.Range(-20, 40)
-        select new BucketContext(x, (x + z) & 15, z, TerrainBucket.Wall, z & 7, PerimeterArc: x + 20, HeightFromBottom: 3);
+        select new MaterialContext(x, (x + z) & 15, z, false, z & 7, PerimeterArc: x + 20, HeightFromBottom: 3);
 
     [Test]
     public async Task The_samples_cover_every_stored_kind()

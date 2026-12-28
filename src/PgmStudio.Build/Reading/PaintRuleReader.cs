@@ -73,18 +73,25 @@ public static class PaintRuleReader
     }
 
     /// <summary>The rules of a house's paint that are switched on, in order.</summary>
-    /// <param name="paint">The paint, or null.</param>
-    /// <param name="house">The house they paint.</param>
-    public static IReadOnlyList<PaintRule> OfHouse(IReadOnlyList<PaintRuleJson>? paint, string house)
+    public static IReadOnlyList<PaintRule> OfHouse(IReadOnlyList<PaintRuleJson>? paint, string house) =>
+        Listed((paint ?? []).Where(rule => rule is null || HousePaintFields.OnItsHouse(rule)), rule => HousePaintFields.Named(rule, house).Masks);
+
+    /// <summary>The rules of a theme that are switched on, in order.</summary>
+    public static IReadOnlyList<PaintRule> OfTheme(TerrainTheme theme) => Listed(theme.Paint, rule => rule.Masks);
+
+    /// <summary>A theme laid over the paint of its ground.</summary>
+    public static ThemePaint PaintOf(TerrainTheme theme, ThemePaint ground) => new ThemePaint(OfTheme(theme)).Over(ground);
+
+    private static List<PaintRule> Listed(IEnumerable<PaintRuleJson?> paint, Func<PaintRuleJson, List<MaskJson>?> masksOf)
     {
         var rules = new List<PaintRule>();
-        foreach (var rule in paint ?? [])
+        foreach (var rule in paint)
         {
-            if (rule is null || rule.Off || rule.Material is not { } json || !HousePaintFields.OnItsHouse(rule)) continue;
+            if (rule is null || rule.Off || rule.Material is not { } json) continue;
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(HousePaintFields.Named(rule, house).Masks, rule.Id)], rule.Id));
+            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(masksOf(rule), rule.Id)], rule.Id));
         }
         return rules;
     }

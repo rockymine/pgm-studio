@@ -43,88 +43,6 @@ public sealed record BiomePatternSummary(long Id, string Name, string Kind,
 public record BiomePatternSaveRequest(string Name,
     [property: WordSet(typeof(BiomeKinds))] string Kind, string Params);
 
-/// <summary>One block filling a slot in place of a library pattern — a theme's bucket or a building's band.
-/// A single block is not a pattern: it is named by its id and variant, which the block catalogue
-/// (<c>GET /api/terrain/blocks</c>) already answers, so a slot holds it directly rather than through a row.</summary>
-/// <param name="Id">The block id.</param>
-/// <param name="Data">Its variant: a wood's species, a stone's kind, a clay's colour.</param>
-/// <param name="Laid">Whether the block is laid along the run it sits in rather than standing — a log lying
-/// with the wall or the roof, bark out, never end-on. Only a log has an axis to lay.</param>
-public sealed record SlotBlockDto(int Id, int Data, bool Laid);
-
-/// <summary>One bucket binding of a theme (<see cref="ThemeBuckets"/>): what fills it — one block, or a
-/// library pattern — and the bucket's depth (rim/surface) and toggle. Binding neither keeps the built-in
-/// material, and the binding carries only its depth and its toggle, which is how a theme says "no rim" without
-/// first being made to choose a rim material.</summary>
-/// <param name="Bucket">Which part of the ground this binding fills.</param>
-/// <param name="StyleId">The pattern that fills it, or <c>0</c> where a block does or nothing does.</param>
-/// <param name="Block">The block that fills it, or null where a pattern does or nothing does. A binding naming
-/// both is refused.</param>
-/// <param name="Depth">How many top courses the bucket claims, where it claims a configurable number: the
-/// rim and the surface do, the wall's depth is the riser it finds, and the fill takes what is left.</param>
-/// <param name="Enabled">Whether the bucket is painted at all.</param>
-/// <param name="Soil">The surface's depth by slope, steepest last: a column takes the depth of the first entry its
-/// slope is under, and none steeper than all of them. Absent, every column takes <paramref name="Depth"/>.</param>
-public sealed record ThemeBucketDto(
-    [property: WordSet(typeof(ThemeBuckets))] string Bucket, long StyleId, SlotBlockDto? Block, int Depth,
-    bool Enabled, IReadOnlyList<SoilDepthDto>? Soil = null);
-
-/// <summary>One step of a surface's soil: on ground under <paramref name="Below"/> degrees it lies
-/// <paramref name="Depth"/> courses deep.</summary>
-/// <param name="Below">The slope, in degrees, this depth holds under.</param>
-/// <param name="Depth">How many courses of surface lie on such ground.</param>
-public sealed record SoilDepthDto(int Below, int Depth);
-
-/// <summary>One row in the theme library list (GET /api/themes), with the sample plateau the theme finishes —
-/// the same reason <see cref="StyleDto.Preview"/> travels with a style.</summary>
-/// <param name="Id">The row number every later route names it by.</param>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="Preview">The card picture, drawn through the same code the export runs, so a library is
-/// browsed by what its entries look like.</param>
-public sealed record ThemeSummary(long Id, string Name, string Preview);
-
-/// <summary>A full theme (GET /api/themes/{id}): the save request plus the row's id, since an answer that
-/// restated the same fields would be one shape twice. The painter-ready JSON is served separately at
-/// GET /api/themes/{id}/json (assembled through the styles). The id is the row number a sketch pulls it in
-/// by; every other field is the save request's and is documented there.</summary>
-/// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
-/// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
-public sealed record ThemeDetail(
-    long Id, string Name,
-    bool BedrockRelative, int BedrockValue, string RimEdges, bool WallOnTerrainFaces,
-    IReadOnlyList<ThemeBucketDto> Buckets, bool Seeded = false)
-    : ThemeSaveRequest(Name, BedrockRelative, BedrockValue, RimEdges, WallOnTerrainFaces, Buckets);
-
-/// <summary>Create or replace a theme built from existing styles (POST /api/themes, PUT /api/themes/{id}): the
-/// knobs plus the bucket→style bindings.</summary>
-/// <param name="Name">What the library lists it under.</param>
-/// <param name="BedrockRelative">Whether <paramref name="BedrockValue"/> counts up from the world floor
-/// rather than naming an absolute Y.</param>
-/// <param name="BedrockValue">Where the bedrock plate sits — the depth the fill runs down to.</param>
-/// <param name="RimEdges">Which edges the rim caps, from <see cref="RimEdgeModes"/>: only where the ground
-/// borders void, wherever it falls away, or every plateau boundary.</param>
-/// <param name="WallOnTerrainFaces">Whether a face between two plateaus is painted with the wall bucket. Off,
-/// only a face against a structure is.</param>
-/// <param name="Buckets">One binding per bucket the theme fills. A bucket left out keeps the built-in
-/// material, and a binding naming style <c>0</c> carries only its depth and its toggle.</param>
-public record ThemeSaveRequest(
-    string Name,
-    bool BedrockRelative, int BedrockValue,
-    [property: WordSet(typeof(RimEdgeModes))] string RimEdges, bool WallOnTerrainFaces,
-    IReadOnlyList<ThemeBucketDto> Buckets);
-
-/// <summary>Import a whole theme JSON into the library (POST /api/themes/import): the painter's theme JSON is
-/// decomposed into one style per bucket + a composed theme. The response id is the new theme.
-///
-/// <para><paramref name="Name"/> is optional and the endpoint names an unnamed import "Imported theme"; it is
-/// declared nullable because that is what it is. A DTO that claims a field is required when the handler
-/// happily defaults it is a claim <c>Api.Endpoints.RequiredFields</c> enforces, and the annotation
-/// is the only thing that says which fields those are.</para></summary>
-/// <param name="Name">What the imported theme is listed under. Absent means <c>Imported theme</c>.</param>
-/// <param name="ThemeJson">The painter's own theme JSON, as text — the form <c>GET /api/themes/{id}/json</c>
-/// answers, so a theme round-trips between studios through these two routes.</param>
-public sealed record ThemeImportRequest(string? Name, string ThemeJson);
-
 /// <summary>Both views of one material (POST /api/terrain/material-preview): <paramref name="Plan"/> is one
 /// course seen from above — where a voronoi, a noise field and a wall run vary — and <paramref name="Section"/>
 /// is one row of columns cut open downward, the axis a layer stack varies along.</summary>
@@ -132,14 +50,9 @@ public sealed record ThemeImportRequest(string? Name, string ThemeJson);
 /// <param name="Section">One row of columns cut open downward — the axis a layer stack varies along.</param>
 public sealed record MaterialPreviewDto(string Plan, string Section);
 
-/// <summary>A theme previewed (POST /api/terrain/theme-preview): <paramref name="Section"/> is a sample plateau
-/// painted with the theme and cut open — the buckets in their geometry — and <paramref name="Buckets"/> holds one
-/// top-down swatch per themeable bucket, keyed by <see cref="ThemeBuckets"/>.</summary>
-/// <param name="Section">The finished plateau, cut open downward.</param>
-/// <param name="Buckets">One picture per bucket, keyed by bucket, so a binding is judged on its own as well
-/// as in the whole.</param>
-public sealed record ThemePreviewDto(string Section, IReadOnlyDictionary<string, string> Buckets);
-
+/// <summary>A theme previewed (POST /api/terrain/theme-preview).</summary>
+/// <param name="Section">A sample plateau the theme paints, cut open downward.</param>
+public sealed record ThemePreviewDto(string Section);
 
 /// <summary>One form of a house as the library lists it.</summary>
 /// <param name="Id">The row every later route names it by.</param>
@@ -159,21 +72,26 @@ public sealed record HouseStyleDetail(long Id, string Name, JsonElement Style, s
 public record HouseStyleSaveRequest(string Name, JsonElement Style,
     [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default);
 
-/// <summary>One paint of a house as the library lists it.</summary>
+/// <summary>One list of paint rules as the library lists it: a theme, or the paint of a house.</summary>
 /// <param name="Id">The row every later route names it by.</param>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Preview">Its card, on the form of its name or a sample.</param>
+/// <param name="Preview">Its card, on a sample plateau or a house.</param>
 /// <param name="Paint">The rules as a map states them, as text.</param>
-public sealed record HousePaintSummary(long Id, string Name, string Preview, string Paint);
+public sealed record PaintSummary(long Id, string Name, string Preview, string Paint);
 
-/// <summary>A paint of a house (GET /api/house-paints/{id}): the save request, its row, what each rule paints in words, and whether the seed folder states it.</summary>
-public sealed record HousePaintDetail(long Id, string Name, JsonElement Paint, IReadOnlyList<string> Paints, bool Seeded = false)
-    : HousePaintSaveRequest(Name, Paint);
-
-/// <summary>Create or replace a paint of a house.</summary>
+/// <summary>One list of paint rules (GET /api/themes/{id}, GET /api/house-paints/{id}): the save request and its row.</summary>
+/// <param name="Id">The row every later route names it by.</param>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="Paint">Paint rules on its parts; <c>height</c> counts from its floor.</param>
-public record HousePaintSaveRequest(string Name, JsonElement Paint);
+/// <param name="Paint">The rules, a later one over an earlier one.</param>
+/// <param name="Paints">What each rule paints in words, on a house.</param>
+/// <param name="Seeded">Whether the studio ships it and only a copy can change.</param>
+public sealed record PaintDetail(long Id, string Name, JsonElement Paint, IReadOnlyList<string>? Paints = null, bool Seeded = false)
+    : PaintSaveRequest(Name, Paint);
+
+/// <summary>Create or replace a theme or the paint of a house.</summary>
+/// <param name="Name">What the library lists it under.</param>
+/// <param name="Paint">Its rules, whose <c>height</c> counts from the floor of a house.</param>
+public record PaintSaveRequest(string Name, JsonElement Paint);
 
 /// <summary>A house to draw without saving it (POST /api/house-styles/preview).</summary>
 /// <param name="Style">Its form, or null for a sample house.</param>
@@ -312,10 +230,6 @@ public sealed record StyleCardDto(string Card);
 /// <param name="Newest">The cards of its newest rows, up to three.</param>
 public sealed record LibraryCount(string List, int Count, IReadOnlyList<string> Newest);
 
-/// <summary>A terrain theme as the painter's own JSON.</summary>
-/// <param name="ThemeJson">The painter's own JSON for the theme, as text — the form a sketch snapshots and
-/// <c>POST /api/themes/import</c> reads back.</param>
-public sealed record ThemeJsonDto(string ThemeJson);
 
 /// <summary>One chest loadout of the library, as a browse row lists it.</summary>
 /// <param name="Id">The row.</param>

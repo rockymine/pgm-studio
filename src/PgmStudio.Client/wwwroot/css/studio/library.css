@@ -234,24 +234,3 @@ img.block-render { image-rendering: auto; }
 .lib-preview .canvas-overlay-bar { top: 8px; right: 8px; left: 8px; justify-content: flex-end; }
 .lib-preview .canvas-dock { bottom: 10px; }
 .lib-preview .canvas-note { position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; }
-
-/* A bucket is a binding and the swatch of what that binding paints, side by side — the control and its
-   answer, which is the whole reason the fields column has width. */
-.lib-bucket { display: flex; align-items: flex-start; gap: var(--space-3); }
-.lib-bucket-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.lib-bucket-swatch { flex: 0 0 64px; width: 64px; }
-
-/* The geometry knobs read across rather than down: three unrelated questions, none of which is a step. */
-.lib-knobs { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-start; }
-.lib-knobs > .field { flex: 1 1 240px; min-width: 0; max-width: 360px; }
-/* The bedrock floor is a mode and the number it takes: one question, so the two share a row and the mode —
-   which carries a sentence — gets the width, not the count. */
-.lib-knobs .panel-actions { flex-wrap: nowrap; gap: var(--space-2); }
-.lib-knobs .panel-actions > :first-child { flex: 1 1 auto; min-width: 0; }
-.lib-knobs .panel-actions .field-input--slim { flex: 0 0 68px; width: 68px; }
-
-/* One step of a surface's soil by slope: the steepness it holds under beside the courses it lays. */
-.lib-soil-row {
-  display: flex;
-  gap: var(--space-2);
-}

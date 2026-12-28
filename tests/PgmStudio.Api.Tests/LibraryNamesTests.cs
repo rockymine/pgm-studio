@@ -44,7 +44,7 @@ public sealed class LibraryNamesTests
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var layout = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch");
-        await Assert.That(FirstStop(layout.GetProperty("themes").GetProperty("heath").GetProperty("surface")
+        await Assert.That(FirstStop(layout.GetProperty("themes").GetProperty("heath").GetProperty("paint")[0]
             .GetProperty("material"))).IsEqualTo(12);
         await Assert.That(layout.GetProperty("themeSources").GetProperty("heath").GetInt64()).IsEqualTo(dunes)
             .Because("the Sketch tool says which row a copied theme came from");
@@ -88,17 +88,16 @@ public sealed class LibraryNamesTests
 
         var stored = await client.PutAsJsonAsync(Source, Body(new
         {
-            themes = new { heath = new { library = "weir-dunes", rimEdges = "boundary", wall = new { library = "weir-sand" } } },
+            themes = new { heath = new { library = "weir-dunes", note = "kept" }, scree = new { paint = new[] { new { id = "wall", material = new { library = "weir-sand" } } } } },
         }));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
-        var heath = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch"))
-            .GetProperty("themes").GetProperty("heath");
-        await Assert.That(heath.GetProperty("rimEdges").GetString()).IsEqualTo("boundary");
-        await Assert.That(FirstStop(heath.GetProperty("wall"))).IsEqualTo(12)
-            .Because("a name inside a theme stands for a material");
-        await Assert.That(FirstStop(heath.GetProperty("surface").GetProperty("material"))).IsEqualTo(12)
+        var themes = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("themes");
+        await Assert.That(themes.GetProperty("heath").GetProperty("note").GetString()).IsEqualTo("kept");
+        await Assert.That(FirstStop(themes.GetProperty("heath").GetProperty("paint")[0].GetProperty("material"))).IsEqualTo(12)
             .Because("what was not stated beside the name is the row's");
+        await Assert.That(FirstStop(themes.GetProperty("scree").GetProperty("paint")[0].GetProperty("material"))).IsEqualTo(12)
+            .Because("a name inside a theme stands for a material");
     }
 
     [Test]
@@ -131,13 +130,12 @@ public sealed class LibraryNamesTests
     public async Task The_state_names_a_row_that_has_moved_on_and_the_next_apply_takes_it()
     {
         using var client = await FreshAsync();
-        var (sand, dunes) = await LibraryAsync(client);
+        var (_, dunes) = await LibraryAsync(client);
         var body = Body(new { themes = new { heath = new { library = "weir-dunes" } } });
         await client.PutAsJsonAsync(Source, body);
         await Assert.That((await StateAsync(client)).GetProperty("behind").GetArrayLength()).IsEqualTo(0);
 
-        var edited = await client.PutAsJsonAsync($"/api/styles/{sand}",
-            new { name = "weir-sand", kind = "noise", @params = Field(24) });
+        var edited = await client.PutAsJsonAsync($"/api/themes/{dunes}", Dunes("weir-dunes", 24));
         await Assert.That(edited.IsSuccessStatusCode).IsTrue().Because(await edited.Content.ReadAsStringAsync());
 
         var behind = (await StateAsync(client)).GetProperty("behind").EnumerateArray().Single();
@@ -145,7 +143,7 @@ public sealed class LibraryNamesTests
             .IsEqualTo(("themes.heath", "theme"));
         await Assert.That(behind.GetProperty("row").GetInt64()).IsEqualTo(dunes);
         var layout = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch");
-        await Assert.That(FirstStop(layout.GetProperty("themes").GetProperty("heath").GetProperty("surface")
+        await Assert.That(FirstStop(layout.GetProperty("themes").GetProperty("heath").GetProperty("paint")[0]
             .GetProperty("material"))).IsEqualTo(12).Because("a library edit never rebuilds a stored board");
 
         var again = await client.PutAsJsonAsync(Source, body);
@@ -228,16 +226,15 @@ public sealed class LibraryNamesTests
             new { name = "weir-sand", kind = "noise", @params = Field(12) });
         await Assert.That(sand.IsSuccessStatusCode).IsTrue().Because(await sand.Content.ReadAsStringAsync());
         var sandId = (await sand.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt64();
-        return (sandId, await ThemeAsync(client, "weir-dunes", sandId));
+        return (sandId, await ThemeAsync(client, "weir-dunes", 12));
     }
 
-    private static async Task<long> ThemeAsync(HttpClient client, string name, long surface)
+    private static object Dunes(string name, int block) =>
+        new { name, paint = new[] { new { id = "surface", material = JsonDocument.Parse(Field(block)).RootElement, masks = new[] { new { kind = "depth", to = 1 } } } } };
+
+    private static async Task<long> ThemeAsync(HttpClient client, string name, int block)
     {
-        var theme = await client.PostAsJsonAsync("/api/themes", new
-        {
-            name, bedrockRelative = false, bedrockValue = 0, rimEdges = "drop", wallOnTerrainFaces = false,
-            buckets = new[] { new { bucket = "surface", styleId = surface, depth = 1, enabled = true } },
-        });
+        var theme = await client.PostAsJsonAsync("/api/themes", Dunes(name, block));
         await Assert.That(theme.IsSuccessStatusCode).IsTrue().Because(await theme.Content.ReadAsStringAsync());
         return (await theme.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt64();
     }

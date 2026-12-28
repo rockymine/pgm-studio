@@ -11,6 +11,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -24,9 +25,9 @@ public sealed class DressingPreviewTests
 {
     // A theme whose surface is grass — what flora needs underfoot to place at all, since the built-in default
     // paints nothing organic.
-    private static readonly TerrainTheme Grassed = TerrainTheme.Default with
+    private static readonly SampleTheme Grassed = SampleTheme.Stone with
     {
-        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), 1),
+        Surface = new Cap(new SolidMaterial(Blocks.Grass), 1),
     };
 
     [Test]
@@ -63,7 +64,7 @@ public sealed class DressingPreviewTests
         // the document and a caller reading a refusal are told the same set.
         using var client = ApiTestFactory.Shared.CreateClient();
         var resp = await client.PostAsync("/api/terrain/theme-preview?format=png&view=elevation",
-            new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
+            new StringContent("""{"paint":[]}""", System.Text.Encoding.UTF8, "application/json"));
 
         await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.BadRequest);
         var body = await resp.Content.ReadAsStringAsync();
@@ -106,15 +107,15 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task A_picture_is_taken_over_what_stands_so_a_boulder_is_boxed_lower_than_a_tree()
     {
-        var boulder = DressingPreview.Standing(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
-        var tree = DressingPreview.Standing(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default);
+        var boulder = DressingPreview.Standing(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, SampleTheme.Stone.Paint);
+        var tree = DressingPreview.Standing(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, SampleTheme.Stone.Paint);
 
         await Assert.That(tree.Box.Height).IsGreaterThan(boulder.Box.Height);
     }
 
     private static string Blocked(PlacedProp prop)
     {
-        var (world, box) = DressingPreview.Standing(prop, TerrainTheme.Default);
+        var (world, box) = DressingPreview.Standing(prop, SampleTheme.Stone.Paint);
         return string.Join(',', box.Blocks().Select(at => world.GetBlock(at.X, at.Y, at.Z)));
     }
 

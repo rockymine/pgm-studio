@@ -1,0 +1,55 @@
+@namespace PgmStudio.Client.Features.Library
+@using PgmStudio.Client.Features.Sketch
+@inject TerrainLibraryClient Library
+@inject NavigationManager Nav
+
+<LibraryEditor Kind="Kind" Name="@draftName" NameChanged="SetName"
+               Outline="Outline" Selected="@selected" OnSelect="part => selected = part"
+               Footnote="@Footnote" Note="@note">
+  <Dock>
+    @if (OnHouse)
+    {
+      @foreach (var (id, width, depth) in HouseFootprints.All)
+      {
+        <DockChoice Active="@(id == footprint)" @key="id" OnClick="() => SetFootprint(id)">@width × @depth</DockChoice>
+      }
+    }
+  </Dock>
+  <Preview>
+    @if (OnHouse) { <TurnableView Preview="house" /> }
+    else if (ground is null) { <p class="lib-status">Nothing to draw yet.</p> }
+    else { <figure class="lib-fig lib-fig--section">@((MarkupString)ground.Section)</figure> }
+  </Preview>
+  <Fields>
+    @if (rules is null) { @if (note is null) { <StatusLine /> } }
+    else if (selected == ListPart)
+    {
+      @if (OnHouse)
+      {
+        <Section>
+          <Field Label="Shown on">
+            <Select Slim="false" Options="Forms" Value="@shownOn.ToString()" Placeholder="A sample house" PlaceholderValue="0" ValueChanged="ShowOn" />
+          </Field>
+        </Section>
+      }
+      <SketchPaintRuleList Subject="Subject" PaintJson="@rules" Send="Take" OnSelect="id => selected = id" />
+    }
+    else
+    {
+      <SketchPaintRuleFields Subject="Subject" PaintJson="@rules" RuleId="@selected" Send="Take" OnClose="() => selected = ListPart" />
+    }
+  </Fields>
+  <Actions>
+    @if (!seeded)
+    {
+      <Button Variant="primary" Icon="save" Disabled="@(string.IsNullOrWhiteSpace(draftName))" Writes OnClick="Save">
+        @(editingId is null ? "Add to library" : "Save changes")
+      </Button>
+    }
+    @if (editingId is not null)
+    {
+      <Button Icon="copy" Writes OnClick="SaveAsCopy">Save as copy</Button>
+      @if (!seeded) { <Button Variant="danger" Icon="trash-2" Deletes OnClick="Delete">Delete</Button> }
+    }
+  </Actions>
+</LibraryEditor>

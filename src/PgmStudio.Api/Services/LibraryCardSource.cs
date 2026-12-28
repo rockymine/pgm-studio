@@ -5,7 +5,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Services;
 
 /// <summary>Every library's cards, newest first, each list under the route it is answered at.</summary>
-public sealed class LibraryCardSource(ThemeStore styles, ThemeLibrary themes, HouseStore houses,
+public sealed class LibraryCardSource(ThemeStore styles, HouseStore houses,
     PropStyleLibrary props, BlockTextureStore textures)
 {
     public async Task<IReadOnlyList<(string List, IReadOnlyList<LibraryCard> Cards)>> AllAsync(CancellationToken ct)
@@ -15,7 +15,7 @@ public sealed class LibraryCardSource(ThemeStore styles, ThemeLibrary themes, Ho
         return
         [
             ("styles", [.. (await styles.ListStylesAsync(null, ct)).Select(row => ThemeLibraryMapping.CardOf(row, sprites))]),
-            ("themes", [.. (await themes.ComposeAllAsync(ct)).Select(entry => ThemeLibraryMapping.CardOf(entry.Theme, sprites))]),
+            ("themes", [.. (await styles.ListThemesAsync(ct)).Select(row => ThemeLibrary.CardOf(row, sprites))]),
             ("biome-patterns", [.. (await styles.ListBiomesAsync(null, ct)).Select(row => BiomeLibraryMapping.CardOf(row.Params, sprites))]),
             ("house-styles", [.. forms.Select(row => HouseLibrary.CardOf(row, sprites))]),
             ("house-paints", [.. (await houses.ListPaintsAsync(ct)).Select(row => HouseLibrary.CardOf(row, forms, sprites))]),

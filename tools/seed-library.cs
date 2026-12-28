@@ -42,4 +42,4 @@ Console.WriteLine($"paints     {tally.HousePaintsAdded} added, {tally.HousePaint
 Console.WriteLine($"themes     {tally.ThemesAdded} added, {tally.ThemesUpdated} updated");
 Console.WriteLine($"recipes    {tally.RecipesAdded} added, {tally.RecipesUpdated} updated");
 Console.WriteLine($"loadouts   {tally.LoadoutsAdded} added, {tally.LoadoutsUpdated} updated");
-Console.WriteLine($"retired    {tally.Retired} deleted, {tally.Released} handed to their authors");
+Console.WriteLine($"retired    {tally.Retired} deleted");

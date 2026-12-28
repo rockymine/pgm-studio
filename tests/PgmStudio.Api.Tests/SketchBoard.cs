@@ -40,9 +40,10 @@ internal static class SketchBoard
     /// else starts from.</summary>
     public static object Theme(int surface = 2) => new
     {
-        rim = new { material = new { kind = "solid", id = 4 }, depth = 1 },
-        surface = new { material = new { kind = "solid", id = surface }, depth = 1 },
-        wall = new { kind = "solid", id = 1 },
-        fill = new { kind = "solid", id = 1 },
+        paint = new object[]
+        {
+            new { id = "fill", material = new { kind = "solid", id = 1 } },
+            new { id = "surface", material = new { kind = "solid", id = surface }, masks = new[] { new { kind = "depth", to = 1 } } },
+        },
     };
 }

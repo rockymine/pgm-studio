@@ -114,7 +114,7 @@ public sealed class HousePreviewEndpoint : Endpoint<HousePreviewRequest, Turnabl
     {
         IReadOnlyList<string> unread = [], dropped = [];
         var (style, faults) = req.Style is { } form ? HouseLibrary.Read(form, out unread) : (HousePreview.Sample, Findings.None);
-        var (paint, paintFaults) = req.Paint is { } rules ? HouseLibrary.ReadPaint(rules, out dropped) : ([], Findings.None);
+        var (paint, paintFaults) = req.Paint is { } rules ? PaintSaves.Read(rules, HousePaintFields.Check, out dropped) : ([], Findings.None);
         Complaints.Unread(HttpContext, [.. unread, .. dropped]);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house", faults.And(paintFaults), ct)) return;
         await Send.OkAsync(HousePreview.Turnable(style!, paint!, HttpContext.Footprint(), HttpContext.Part()), ct);
@@ -122,7 +122,7 @@ public sealed class HousePreviewEndpoint : Endpoint<HousePreviewRequest, Turnabl
 }
 
 [Operation(Area.Library, "List the house paints, newest first")]
-public sealed class HousePaintListEndpoint(HouseStore houses, BlockTextureStore textures) : EndpointWithoutRequest<List<HousePaintSummary>>
+public sealed class HousePaintListEndpoint(HouseStore houses, BlockTextureStore textures) : EndpointWithoutRequest<List<PaintSummary>>
 {
     public override void Configure() { Get("/house-paints"); }
 
@@ -131,12 +131,12 @@ public sealed class HousePaintListEndpoint(HouseStore houses, BlockTextureStore 
         var sprites = await textures.ForPicturesAsync(ct);
         var forms = await houses.ListStylesAsync(ct);
         await Send.OkAsync((await houses.ListPaintsAsync(ct))
-            .Select(row => new HousePaintSummary(row.Id, row.Name, LibraryCards.Offer(HouseLibrary.CardOf(row, forms, sprites)), row.Rules)).ToList(), ct);
+            .Select(row => new PaintSummary(row.Id, row.Name, LibraryCards.Offer(HouseLibrary.CardOf(row, forms, sprites)), row.Rules)).ToList(), ct);
     }
 }
 
 [Operation(Area.Library, "Read one house paint")]
-public sealed class HousePaintGetEndpoint(HouseStore houses) : EndpointWithoutRequest<HousePaintDetail>
+public sealed class HousePaintGetEndpoint(HouseStore houses) : EndpointWithoutRequest<PaintDetail>
 {
     public override void Configure() { Get("/house-paints/{id}"); Description(b => b.Refuses(404)); }
 
@@ -148,11 +148,11 @@ public sealed class HousePaintGetEndpoint(HouseStore houses) : EndpointWithoutRe
 }
 
 [Operation(Area.Library, "Save a house paint")]
-public sealed class HousePaintCreateEndpoint(HouseStore houses) : Endpoint<HousePaintSaveRequest, HousePaintDetail>
+public sealed class HousePaintCreateEndpoint(HouseStore houses) : Endpoint<PaintSaveRequest, PaintDetail>
 {
     public override void Configure() { Post("/house-paints"); Description(b => b.Refuses(400, 409)); }
 
-    public override async Task HandleAsync(HousePaintSaveRequest req, CancellationToken ct)
+    public override async Task HandleAsync(PaintSaveRequest req, CancellationToken ct)
     {
         if (await HouseSaves.ReadAsync(HttpContext, houses, req, null, ct) is not { } row) return;
         row.Id = await houses.CreatePaintAsync(row, ct);
@@ -161,11 +161,11 @@ public sealed class HousePaintCreateEndpoint(HouseStore houses) : Endpoint<House
 }
 
 [Operation(Area.Library, "Update a house paint")]
-public sealed class HousePaintUpdateEndpoint(HouseStore houses) : Endpoint<HousePaintSaveRequest, HousePaintDetail>
+public sealed class HousePaintUpdateEndpoint(HouseStore houses) : Endpoint<PaintSaveRequest, PaintDetail>
 {
     public override void Configure() { Put("/house-paints/{id}"); Description(b => b.Refuses(400, 404, 409)); }
 
-    public override async Task HandleAsync(HousePaintSaveRequest req, CancellationToken ct)
+    public override async Task HandleAsync(PaintSaveRequest req, CancellationToken ct)
     {
         var id = Route<long>("id");
         if (await SeededRows.RefusedAsync(HttpContext, await houses.GetPaintAsync(id, ct), "house paint", ct)) return;
@@ -203,25 +203,14 @@ internal static class HouseSaves
     {
         if (await LibraryNaming.RefusedAsync(http, req.Name, self, (await houses.ListStylesAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return null;
         var (style, faults) = HouseLibrary.Read(req.Style, out var unread);
-        return await StoppedAsync(http, req.Name, faults, unread, ct) ? null : HouseLibrary.RowOf(req, style!);
-    }
-
-    /// <summary>The row a paint's save stores, or null once its refusal is written.</summary>
-    /// <param name="http">The request.</param>
-    /// <param name="houses">The library.</param>
-    /// <param name="req">What is saved.</param>
-    /// <param name="self">The row it replaces, or null for a new one.</param>
-    /// <param name="ct">Stops the reads.</param>
-    public static async Task<Data.Schema.HousePaintRow?> ReadAsync(HttpContext http, HouseStore houses, HousePaintSaveRequest req, long? self, CancellationToken ct)
-    {
-        if (await LibraryNaming.RefusedAsync(http, req.Name, self, (await houses.ListPaintsAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return null;
-        var (paint, faults) = HouseLibrary.ReadPaint(req.Paint, out var unread);
-        return await StoppedAsync(http, null, faults, unread, ct) ? null : HouseLibrary.RowOf(req.Name, paint!);
-    }
-
-    private static async Task<bool> StoppedAsync(HttpContext http, string? name, Findings faults, IReadOnlyList<string> unread, CancellationToken ct)
-    {
         Complaints.Unread(http, unread);
-        return await Refusals.StopAsync(http, 400, "invalid house", name is null ? faults : faults.And(FieldCheck.Of(HouseStyleFields.Name, name)), ct);
+        return await Refusals.StopAsync(http, 400, "invalid house", faults.And(FieldCheck.Of(HouseStyleFields.Name, req.Name)), ct) ? null : HouseLibrary.RowOf(req, style!);
     }
+
+    /// <summary>The row of a house paint that is saved, or null when it is refused.</summary>
+    public static async Task<Data.Schema.HousePaintRow?> ReadAsync(HttpContext http, HouseStore houses, PaintSaveRequest req, long? self, CancellationToken ct) =>
+        await PaintSaves.ReadAsync(http, req, self, (await houses.ListPaintsAsync(ct)).Select(row => (row.Id, row.Name)), HousePaintFields.Check, ct) is { } paint
+            ? HouseLibrary.RowOf(req.Name, paint) : null;
+
+
 }

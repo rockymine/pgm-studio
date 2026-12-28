@@ -38,9 +38,9 @@ checks.add("the board yields multiple shapes", shapeCount >= 2, `${shapeCount} t
 // The board's registry, put there over the API — the phase picks and places themes, it does not author them,
 // so a board with an empty registry has nothing for the strip to hand out.
 const seeded = structuredClone(composed);
-seeded.themes = { grass: { bedrock: { relative: false, value: 1 },
-  surface: { material: { kind: "solid", id: 2 }, depth: 1, enabled: true },
-  fill: { kind: "solid", id: 3 } } };
+seeded.themes = { grass: { paint: [
+  { id: "fill", material: { kind: "solid", id: 3 } },
+  { id: "surface", material: { kind: "solid", id: 2 }, masks: [{ kind: "depth", to: 1 }] }] } };
 await api(`/map/${slug}/sketch`, { method: "PUT", body: seeded });
 
 // ── drive the UI: assign a theme to ONE shape, and prove it persisted ──────────────────────────────────
@@ -121,11 +121,10 @@ checks.add("two contrasting palette blocks", a && b && a.id !== b.id, `${a?.name
 const shapes = terrainShapes(saved);
 const grassShape = shapes.find(s => s.theme === "grass");
 const other = shapes.find(s => !s.theme && s.id !== grassShape?.id) ?? shapes.find(s => s.id !== grassShape?.id);
-saved.themes = {
-  ...(saved.themes ?? {}),
-  grass: { bedrock: { relative: false, value: 1 }, surface: { material: { kind: "solid", id: a.id, data: a.data }, depth: 1, enabled: true }, fill: { kind: "solid", id: 1 } },
-  dirt:  { bedrock: { relative: false, value: 1 }, surface: { material: { kind: "solid", id: b.id, data: b.data }, depth: 1, enabled: true }, fill: { kind: "solid", id: 1 } },
-};
+const topped = block => ({ paint: [
+  { id: "fill", material: { kind: "solid", id: 1 } },
+  { id: "surface", material: { kind: "solid", id: block.id, data: block.data }, masks: [{ kind: "depth", to: 1 }] }] });
+saved.themes = { ...(saved.themes ?? {}), grass: topped(a), dirt: topped(b) };
 if (grassShape) grassShape.theme = "grass";
 if (other) other.theme = "dirt";
 saved.mapTheme = "";   // no map default — the two themed shapes read as their two colours against the stone rest

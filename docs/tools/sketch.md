@@ -875,7 +875,7 @@ The flat entry plate stays the drawn layer's ground.
 **The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
 reaches every cell of the enclosure's layers (`Enclosure.ThingCells`): the floor, the fill, the bedrock ring, the
 passages, the treads, the cheek walls and the faces over a lower roof, on every image, and with none stated the
-map default does. The hall's lining is that theme's `wall` part: the innermost ring of
+map default does. The hall's lining is that theme's rule for air beside, `wall` in most: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
@@ -2272,8 +2272,7 @@ a block drops as soon as a block beside it changes.
 **The placement lines for `flora` are asked of such a rule at each block's own height.** They keep plants off kept clear ground and
 game pieces, and a line of the map takes the rule's id in `for`.
 
-**`of` `ground` with `parts` paints those parts of the themed ground.** The words are `rim`, `surface`, `wall` and `fill`,
-as a theme lays them, and the rule reaches the whole column: `{"kind": "blocks", "of": "ground", "parts": ["wall"]}`.
+**`of` `ground` with `parts` paints what those rules of the themes laid.** A word is the `id` of a theme's rule, and the rule reaches the whole column: `{"kind": "blocks", "of": "ground", "parts": ["wall"]}`.
 
 **`of` a hall with `parts` paints those parts of it.** The hall's floor is `{"kind": "blocks", "of": "<hall shape>",
 "parts": ["floor"]}`. A hall is ground, so such a rule is laid where it stands in the list. It takes `treads`,
@@ -2353,15 +2352,13 @@ that reads as built and the ground around it inherits the default, which a singl
 `subtract` shape standing taller than the board over a floor of zero cuts a channel clean through it: a
 subtract's height is a statement of intent rather than a depth.
 
-**The painter reads a theme as paint rules and gives each block to the last one that holds.** The order is `fill`
-everywhere, `wall` where air stands beside the block, `surface` in the top courses with no air within 1.5 blocks, and
-`rim` in the top courses with air there. `rimEdges` and `wallOnTerrainFaces` make a rule ask for the void
-instead of air. A course is asked by itself, so the soil goes on under a rim that is one course deep. Ground another
-block stands on takes no surface and no rim.
+**A theme is a list of paint rules, and each block goes to the last one that holds.** The four rules most
+themes use stand in `library.md`, *A theme is the paint of the ground*. A course is asked by itself, so the soil goes on under a rim that is one course deep. Ground another
+block stands on takes no rule that states a `depth`.
 
-**A pattern counts within the blocks its rule keeps.** The height of a wall counts from its own lowest course. The
-`depth` of a surface or a rim counts from the top of the ground. The `depth` of any other rule counts from
-the highest course that no surface and no rim lays. The theme a cell paints with is its shape's own, else
+**A pattern counts within the blocks its rule keeps.** The height of a wall counts from its own lowest course. In a
+rule with a `depth` mask, a material's own depth counts from the top of the ground. In any other rule it counts from
+the highest course that no such rule lays. The theme a cell paints with is its shape's own, else
 the map default, and a stamped structure is never painted. A room shell and the Decoration phase's building prop are both stamped from the library's house forms and paints
 (`docs/tools/library.md`).
 
@@ -3313,9 +3310,9 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint, the theme as a cut-open sample
-plateau plus a top-down swatch per part. The default is **SVG text inside JSON**, which the client renders
+plateau. The default is **SVG text inside JSON**, which the client renders
 inline, and both also answer **`?format=png&view=…`** with one named view as raw `image/png` bytes:
-`view=plan|section` on `material-preview`, `view=section|rim|surface|wall|fill` on `theme-preview`. Both
+`view=plan|section` on `material-preview`, `view=section` on `theme-preview`. Both
 encodings come off one `CellRaster` per picture, so they cannot disagree; a view name an endpoint does not have
 is a 400 naming the ones it does.
 

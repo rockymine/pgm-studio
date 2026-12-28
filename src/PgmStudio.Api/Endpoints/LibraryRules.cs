@@ -7,29 +7,17 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// The library's own refusals: what a pattern is, what a slot binds, what a row is called and whose it is. A single
-/// block is not a pattern, a slot holds one block or one pattern and never both, the library holds each pattern
-/// once, a name is one row's, and a row the seed folder states is changed in the folder.
-/// </summary>
+/// <summary>What the library refuses: what a pattern is, what a row is called and whose it is.</summary>
 internal static class LibraryRules
 {
     /// <summary>A pattern saved to the library holds only one solid block or one laid log.</summary>
-    /// <remarks>Set the <c>block</c> of the entry in <c>buckets</c> or <c>bands</c> to the block the pattern
-    /// holds.</remarks>
+    /// <remarks>Set the <c>material</c> of the paint rule or band to the block itself.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
         Name = "pattern of one block", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string OneBlock = "LB1";
 
-    /// <summary>A theme part or a band names both a block and a pattern as its material.</summary>
-    /// <remarks>Either set the <c>styleId</c> of the entry in <c>buckets</c> or <c>bands</c> to 0, or set its
-    /// <c>block</c> to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
-        Name = "block and pattern both", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
-    public const string BlockAndPattern = "LB2";
-
     /// <summary>A pattern saved to the library has the same material as another library entry.</summary>
-    /// <remarks>Either set the <c>styleId</c> of the theme part or band to the entry the finding names, or
+    /// <remarks>Either set the <c>material</c> of the paint rule to the entry the finding names, or
     /// change the <c>params</c> of the pattern until it differs from the entry.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
         Name = "pattern held already", Group = CriteriaGroups.Request,
@@ -149,26 +137,16 @@ internal static class LibraryGate
     /// <summary>A pattern's params, refused where they lay one block.</summary>
     public static Findings Pattern(string kind, string paramsJson)
     {
-        if (Slots.IsBlockKind(kind)) return Refused(kind);
+        if (IsOneBlock(kind)) return Refused(kind);
         try
         {
-            return Slots.AsBlock(TerrainThemeJson.DeserializeMaterial(paramsJson)) is null
-                ? Findings.None
-                : Refused(kind);
+            return IsOneBlock(Materials.KindOf(TerrainThemeJson.DeserializeMaterial(paramsJson))) ? Refused(kind) : Findings.None;
         }
         catch { return Findings.None; }
     }
 
-    /// <summary>Every slot of a save, refused where one names both a block and a pattern.</summary>
-    public static Findings Bindings(IEnumerable<(string Where, long StyleId, SlotBlockDto? Block)> slots)
-        => new(slots.Where(slot => slot.StyleId != 0 && slot.Block is not null)
-            .Select(slot => new Finding(LibraryRules.BlockAndPattern,
-                $"the entry `{slot.Where}` names both a block and pattern {slot.StyleId}",
-                Field: slot.Where)));
-
-    /// <summary>A theme's buckets, refused where one names both.</summary>
-    public static Findings Buckets(IEnumerable<ThemeBucketDto> buckets)
-        => Bindings(buckets.Select(bucket => ($"buckets[{bucket.Bucket}]", bucket.StyleId, bucket.Block)));
+    /// <summary>Whether a material of this kind is one block instead of a pattern.</summary>
+    public static bool IsOneBlock(string kind) => kind is MaterialKind.Solid or MaterialKind.LaidLog;
 
     private static Findings Refused(string kind) => Findings.Of(new Finding(LibraryRules.OneBlock,
         $"the pattern of kind `{kind}` holds only one block",

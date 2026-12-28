@@ -80,7 +80,6 @@ public sealed class PgmDb : DataConnection
     public ITable<MinecraftPlayerRow> MinecraftPlayers => this.GetTable<MinecraftPlayerRow>();
     public ITable<StyleRow> Styles => this.GetTable<StyleRow>();
     public ITable<ThemeRow> Themes => this.GetTable<ThemeRow>();
-    public ITable<ThemeBucketRow> ThemeBuckets => this.GetTable<ThemeBucketRow>();
     public ITable<HouseStyleRow> HouseStyles => this.GetTable<HouseStyleRow>();
     public ITable<HousePaintRow> HousePaints => this.GetTable<HousePaintRow>();
     public ITable<TreeStyleRow> TreeStyles => this.GetTable<TreeStyleRow>();

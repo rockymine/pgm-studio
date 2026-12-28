@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Tests;
 /// A field that takes one of a closed set of words publishes them.
 ///
 /// <para><c>PgmStudio.Vocabulary</c> exists because three parties have to spell a <c>map.stage</c>, a
-/// <c>style.kind</c>, a theme bucket, a room part or a roof form identically, and the words are
+/// <c>style.kind</c>, a room part or a roof form identically, and the words are
 /// <c>const string</c>s rather than a C# enum because the party writing one furthest down cannot see
 /// <c>Contracts</c>. So nothing in the compiler carries the tie to the wire: a <c>[WordSet]</c> forgotten on
 /// a new field leaves it a bare <c>string</c> in the document, which is what every one of them was, and no
@@ -28,7 +28,7 @@ public sealed class WordSetSchemaTests
     /// is a set the document says nothing about, so it is named here rather than counted.</summary>
     private static readonly Type[] Sets =
     [
-        typeof(MapProgress), typeof(MaterialKind), typeof(ThemeBuckets), typeof(RimEdgeModes),
+        typeof(MapProgress), typeof(MaterialKind),
         typeof(EditZone),
         typeof(WoolColors), typeof(TreeForms), typeof(TreeSpeciesNames),
         typeof(BoulderForms), typeof(BiomeKinds), typeof(PieceParts), typeof(EdgeWords),

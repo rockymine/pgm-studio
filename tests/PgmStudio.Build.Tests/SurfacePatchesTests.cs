@@ -4,6 +4,7 @@ using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
 
@@ -11,11 +12,11 @@ namespace PgmStudio.Build.Tests;
 /// surface of the ground round it, a patch at the floor or over it keeps its own, and a mirrored board settles alike on both halves.</summary>
 public sealed class SurfacePatchesTests
 {
-    private static readonly TerrainTheme Theme = TerrainTheme.Default with
+    private static readonly SampleTheme Theme = SampleTheme.Stone with
     {
-        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
+        Surface = new Cap(new SolidMaterial(Blocks.Grass), Depth: 1),
         Fill = new SolidMaterial(Blocks.Dirt),
-        RimEdges = RimEdges.Void,
+        RimAtVoid = true,
     };
 
     private static readonly TerrainMaterial SandFromSix = new BandedMaterial(
@@ -23,7 +24,7 @@ public sealed class SurfacePatchesTests
 
     /// <summary>A 20 by 20 field topping out at y 5 with <paramref name="raised"/> columns a course higher, whose
     /// surface is sand from y 6 and grass below.</summary>
-    private static VoxelWorld Painted(IEnumerable<Column> raised, TerrainTheme theme)
+    private static VoxelWorld Painted(IEnumerable<Column> raised, SampleTheme theme)
     {
         var world = new VoxelWorld();
         var bump = raised.ToHashSet();
@@ -35,7 +36,7 @@ public sealed class SurfacePatchesTests
                 for (var y = 0; y < top; y++) world.SetBlock(x, y, z, y == 0 ? Blocks.Bedrock : Blocks.Stone, 0);
                 tops[(x, z)] = top;
             }
-        var paint = new CellPaint(ThemePaint.Of(theme with { Surface = new BucketSetting(SandFromSix, Depth: 1) }));
+        var paint = new CellPaint((theme with { Surface = new Cap(SandFromSix) }).Paint);
         TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => paint);
         return world;
     }
@@ -52,18 +53,10 @@ public sealed class SurfacePatchesTests
     }
 
     [Test]
-    public async Task A_floor_of_nought_keeps_every_patch()
-    {
-        var world = Painted(Square(8, 8, 2), Theme with { PatchFloor = 0 });
-        foreach (var (x, z) in Square(8, 8, 2))
-            await Assert.That(world.GetBlock(x, 6, z).Id).IsEqualTo(Blocks.Sand);
-    }
-
-    [Test]
     public async Task A_patch_at_the_floor_keeps_its_own_surface()
     {
         var patch = Square(8, 8, 3).Concat(Square(11, 8, 1)).Concat(Square(11, 9, 1)).Concat(Square(11, 10, 1)).ToList();
-        await Assert.That(patch.Count).IsEqualTo(TerrainTheme.DefaultPatchFloor);
+        await Assert.That(patch.Count).IsEqualTo(SurfacePatches.Least);
         var world = Painted(patch, Theme);
         foreach (var (x, z) in patch)
             await Assert.That(world.GetBlock(x, 6, z).Id).IsEqualTo(Blocks.Sand);
@@ -74,12 +67,12 @@ public sealed class SurfacePatchesTests
     [Test]
     public async Task Both_images_of_a_mirrored_patch_settle_alike()
     {
-        var theme = ThemePaint.Of(Theme);
+        var theme = Theme.Paint;
         PatchColumn Column(SurfaceChoice choice, int x, int z) =>
             new(choice, theme, (Math.Min(x, 19 - x), z));
-        var grass = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Grass));
-        var dirt = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Dirt));
-        var sand = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Sand));
+        var grass = new SurfaceChoice("surface", new SolidMaterial(Blocks.Grass));
+        var dirt = new SurfaceChoice("surface", new SolidMaterial(Blocks.Dirt));
+        var sand = new SurfaceChoice("surface", new SolidMaterial(Blocks.Sand));
         var columns = new Dictionary<Column, PatchColumn>();
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)

@@ -222,7 +222,8 @@ public static class PaintRuleFields
         return [.. Rules(layout).Where(entry => !entry.Rule.Off && Grows(entry.Rule, things, halls))];
     }
 
-    private static bool TakesAir(PaintRuleJson rule) =>
+    /// <summary>Whether a mask of <paramref name="rule"/> takes air at the block itself.</summary>
+    internal static bool TakesAir(PaintRuleJson rule) =>
         rule.Material is not null && MaskReader.MasksOf([.. (rule.Masks ?? []).OfType<MaskJson>()], rule.Id).Any(mask => mask is BlockMask { TakesAir: true });
 
     /// <summary>Whether a mask of <paramref name="rule"/> takes air at the block itself, and none names what it paints.</summary>
@@ -351,7 +352,8 @@ public static class PaintRuleFields
                 mask.Of is { } id && !IsWord(mask) && Recipes(layout).Contains(id) ? Named(mask).Except(Things(layout)[id].Parts) : []),
             Parts(new TextThat("a part that one of its kind has", _ => false), (layout, mask) =>
                 IsWord(mask) && Things(layout).TryGetValue(mask.Of!, out var every) ? Named(mask).Except(every.Parts) : []),
-            Parts(new WordOf(ThemeBuckets.All), (_, mask) => mask.Of == PieceKinds.Ground ? Named(mask) : []),
+            Parts(new TextThat("the id of a rule of a theme of this map", _ => false), (layout, mask) =>
+                mask.Of == PieceKinds.Ground ? Named(mask).Except(TerrainThemeScope.RulesOf(layout)) : []),
             Parts(new TextThat("left out: only a thing painted by its id, or the `ground`, has parts", _ => false),
                 (layout, mask) => mask.Parts is not null && (mask.Of is not { } id || id != PieceKinds.Ground && !Things(layout).ContainsKey(id) && !Halls(layout).Contains(id)) ? ["parts"] : []),
         ];
@@ -470,7 +472,7 @@ public static class PaintRuleFields
         yield return new FieldRow<SketchLayout, string?>(Layout, "paint[].material.kind", "material kind", HouseStyleRules.RoofMaterial, Severity.Complaint,
             new WordOf([MaterialKind.Solid, MaterialKind.LaidLog]),
             layout => OnRoofs(layout).Select(entry => new FieldPlace<string?>($"paint[{entry.At}].material.kind",
-                MaterialOf(entry.Rule) is { } material ? TerrainThemeParts.KindOf(material) : null, $"paint rule '{entry.Rule.Id}' on a roof", [entry.Rule.Id])));
+                MaterialOf(entry.Rule) is { } material ? Materials.KindOf(material) : null, $"paint rule '{entry.Rule.Id}' on a roof", [entry.Rule.Id])));
 
         IEnumerable<(PaintRuleJson Rule, int At, string Thing, string Kind)> OnRoofs(SketchLayout layout) => OnThings(layout)
             .Where(entry => entry.Kind == PieceKinds.House && Reaches(entry.Rule, entry.Thing, [StampParts.Roof, StampParts.Verge, StampParts.Canopy, StampParts.CanopyVerge]));

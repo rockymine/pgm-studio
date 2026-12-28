@@ -6,6 +6,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Render.Grid;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -80,19 +81,19 @@ public sealed class StylePreviewTests
     }
 
     [Test]
-    public async Task The_theme_section_carries_every_bucket_of_the_theme_it_paints()
+    public async Task The_theme_section_shows_every_rule_of_the_theme_it_paints()
     {
-        // A theme whose four buckets are four unmistakable blocks: whatever the sample plateau's geometry does,
-        // each bucket has to appear somewhere in the cut-open picture, bedrock included.
-        var theme = new TerrainTheme
+        // A theme whose four rules lay four unmistakable blocks: whatever the sample plateau's geometry does,
+        // each rule has to appear somewhere in the cut-open picture, bedrock included.
+        var theme = SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(Blocks.GoldBlock), Depth: 1),
-            Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 2),
+            Rim = new Cap(new SolidMaterial(Blocks.GoldBlock), Depth: 1),
+            Surface = new Cap(new SolidMaterial(Blocks.Grass), Depth: 2),
             Wall = new SolidMaterial(Blocks.Obsidian),
             Fill = new SolidMaterial(Blocks.EndStone),
         };
 
-        var fills = Fills(StylePreview.ThemeCard(theme, null));
+        var fills = Fills(StylePreview.ThemeViews(theme.Stated, null).Section);
         await Assert.That(fills).Contains(Blocks.Hex(Blocks.GoldBlock, 0));
         await Assert.That(fills).Contains(Blocks.Hex(Blocks.Grass, 0));
         await Assert.That(fills).Contains(Blocks.Hex(Blocks.Obsidian, 0));
@@ -101,21 +102,13 @@ public sealed class StylePreviewTests
     }
 
     [Test]
-    public async Task Switching_a_theme_bucket_off_changes_the_picture()
+    public async Task A_theme_without_a_wall_rule_shows_none()
     {
-        var painting = new TerrainTheme { Wall = new SolidMaterial(Blocks.Obsidian) };
-        var off = painting with { WallEnabled = false };
+        var painting = SampleTheme.Stone with { Wall = new SolidMaterial(Blocks.Obsidian) };
+        var off = painting with { Wall = null };
 
-        await Assert.That(Fills(StylePreview.ThemeCard(painting, null))).Contains(Blocks.Hex(Blocks.Obsidian, 0));
-        await Assert.That(Fills(StylePreview.ThemeCard(off, null))).DoesNotContain(Blocks.Hex(Blocks.Obsidian, 0));
-    }
-
-    [Test]
-    public async Task A_theme_preview_carries_a_swatch_per_themeable_bucket()
-    {
-        var views = StylePreview.ThemeViews(TerrainTheme.Default, null);
-        await Assert.That(views.Buckets.Keys.Order()).IsEquivalentTo(ThemeBuckets.All.Order());
-        await Assert.That(views.Section).Contains("<svg");
+        await Assert.That(Fills(StylePreview.ThemeViews(painting.Stated, null).Section)).Contains(Blocks.Hex(Blocks.Obsidian, 0));
+        await Assert.That(Fills(StylePreview.ThemeViews(off.Stated, null).Section)).DoesNotContain(Blocks.Hex(Blocks.Obsidian, 0));
     }
 
     [Test]

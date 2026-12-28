@@ -18,7 +18,7 @@ public sealed class MaterialRecipesTests
         foreach (var family in TerrainPalette.Families)
             foreach (var material in MaterialRecipes.Family(family.Name))
             {
-                var (id, data) = material.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, -1));
+                var (id, data) = material.Resolve(new MaterialContext(0, 0, 0, true, 0, -1));
                 await Assert.That((family.Name, id, data, MaterialRecipes.IsTopFaced(id, data)))
                     .IsEqualTo((family.Name, id, data, false));
             }
@@ -29,8 +29,8 @@ public sealed class MaterialRecipesTests
     {
         // The most-repeated authoring mistake in this repository is a surface that repeats grass down every
         // course, which reads as a wall of turf. The recipe answers grass at the top and dirt below it.
-        var top = MaterialRecipes.Grass.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, DepthFromTop: 0, -1));
-        var under = MaterialRecipes.Grass.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Surface, DepthFromTop: 1, -1));
+        var top = MaterialRecipes.Grass.Resolve(new MaterialContext(0, 0, 0, true, DepthFromTop: 0, -1));
+        var under = MaterialRecipes.Grass.Resolve(new MaterialContext(0, 0, 0, true, DepthFromTop: 1, -1));
 
         await Assert.That(top).IsEqualTo((2, 0));
         await Assert.That(under).IsEqualTo((3, 0));
