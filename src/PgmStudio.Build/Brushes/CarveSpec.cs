@@ -66,9 +66,6 @@ public sealed record CarveSpec
     /// <summary>Whether a shaft carries a ladder up one wall.</summary>
     public bool Ladder { get; init; } = true;
 
-    /// <summary>Whether the cave gets gravel, stalactites and ore.</summary>
-    public bool Dress { get; init; } = true;
-
     /// <summary>What every draw of the carve is hashed from.</summary>
     public int Seed { get; init; } = 1;
 }

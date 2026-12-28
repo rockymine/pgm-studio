@@ -133,13 +133,11 @@
     case ModifierOps.Tunnel:
       @NumberRow("Cover", Cover, 3, unit: "blocks", help: CoverHelp, min: 0)
       @NumberRow("Mouth", Mouth, 0, unit: "blocks", help: "How far in from each end it is open to the sky.", min: 0)
-      @DecorateRow
       break;
     case ModifierOps.Chamber:
       @NumberRow("Floor", Floor, null, unit: "world y", note: "Auto: its cover and height below the lowest ground.")
       @NumberRow("Height", Height, 6, unit: "blocks", min: 1)
       @NumberRow("Cover", Cover, 3, unit: "blocks", help: CoverHelp, min: 0)
-      @DecorateRow
       break;
     case ModifierOps.Shaft:
       @NumberRow("Floor", Floor, null, unit: "world y", note: "Auto: 16 below the lowest ground.")
@@ -148,7 +146,6 @@
                @onchange="e => SetBool(LadderField, e.Value is true)" />
         Ladder up the south wall
       </label>
-      @DecorateRow
       break;
   }
 
@@ -279,15 +276,6 @@
     private const string CoverHelp = "The least ground it keeps over itself.";
     private const string WaterLevelNote = "Auto: one below the height nine tenths of its edge stands above.";
     private const string SideNote = "Right and left walking along the line the way it was traced.";
-
-    private RenderFragment DecorateRow => __builder =>
-    {
-        <label class="check-row">
-          <input type="checkbox" checked="@(Modifier[DressField]?.GetValue<bool>() != false)"
-                 @onchange="e => SetBool(DressField, e.Value is true)" />
-          Gravel floors, stalactites and ore
-        </label>
-    };
 
     /// <summary>A stated range of the operation, least then most.</summary>
     private RenderFragment RangeRow(string label, string field, double least, double most, string? unit = null,

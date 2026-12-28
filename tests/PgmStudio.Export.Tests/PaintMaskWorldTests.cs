@@ -12,7 +12,7 @@ public sealed class PaintMaskWorldTests
     private const string Hill =
         """
         {"modifiers":[{"id":"hill","op":"level","top":30,"inner":1,"outer":1,"mask":{"areas":[{"type":"polygon","vertices":[[-20,-20],[20,-20],[20,20],[-20,20]]}],"mirror":false}},
-                      {"id":"adit","op":"chamber","floor":10,"height":6,"dress":false,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":7}],"mirror":false}}],
+                      {"id":"adit","op":"chamber","floor":10,"height":6,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":7}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":82},"masks":[MASKS]}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-24,"min_z":-24,"max_x":24,"max_z":24,"height":10}],"groups":[]}}]}
@@ -99,8 +99,8 @@ public sealed class PaintMaskWorldTests
     [Test]
     public async Task The_ladder_of_a_shaft_is_found_and_never_painted()
     {
-        const string shaft = """{"id":"adit","op":"shaft","floor":4,"dress":false,""";
-        var layout = Hill.Replace("""{"id":"adit","op":"chamber","floor":10,"height":6,"dress":false,""", shaft).Replace("\"radius\":7", "\"radius\":4");
+        const string shaft = """{"id":"adit","op":"shaft","floor":4,""";
+        var layout = Hill.Replace("""{"id":"adit","op":"chamber","floor":10,"height":6,""", shaft).Replace("\"radius\":7", "\"radius\":4");
         var bare = Blocks(Built(layout.Replace("MASKS", """{"kind":"blocks","blocks":["glass"],"side":"above"}""")), Ladder);
         await Assert.That(bare.Count).IsGreaterThan(10);
 

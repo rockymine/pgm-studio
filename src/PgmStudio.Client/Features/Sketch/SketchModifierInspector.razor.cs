@@ -35,7 +35,7 @@ public partial class SketchModifierInspector
         Sharpness = "sharpness", Amount = "amount", Radius = "radius", Rough = "rough", Listed = "masks", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
         StepsField = "steps", Start = "start", End = "end", Cover = "cover",
-        Mouth = "mouth", LadderField = "ladder", DressField = "dress";
+        Mouth = "mouth", LadderField = "ladder";
 
     /// <summary>The width a line is traced with, which a line that states none is read at.</summary>
     private const double DefaultLineWidth = 6;

@@ -12,7 +12,7 @@ public sealed class RecordPlaybackTests
     private const string Layout =
         """
         {"symmetry":{"mode":"MODE","centerX":0,"centerZ":0},
-         "modifiers":[{"id":"way","op":"tunnel","mouth":0,"cover":1,"dress":false,"mask":{"areas":[{"type":"polyline","vertices":[[-30,4,6],[0,4,6],[30,4,6]],"radius":2.5}],"mirror":true}}],
+         "modifiers":[{"id":"way","op":"tunnel","mouth":0,"cover":1,"mask":{"areas":[{"type":"polyline","vertices":[[-30,4,6],[0,4,6],[30,4,6]],"radius":2.5}],"mirror":true}}],
          "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":4},"outline":{"type":"polyline","vertices":[[-30,18],[30,18]],"radius":1.5}}],
          "dressing":{"props":[
            {"kind":"house","id":"mill","wings":[{"corners":[[8,24],[18,32]]}]},
