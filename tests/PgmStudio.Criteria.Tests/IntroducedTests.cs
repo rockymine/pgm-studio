@@ -65,6 +65,40 @@ public sealed class IntroducedTests
     }
 
     [Test]
+    public async Task A_path_over_older_ground_is_named_by_its_own_step()
+    {
+        var (_, record) = Ground();
+        var path = new PieceId(PieceKinds.Path, "road", 0);
+        record.AddStep(new BuildStep(BuildStages.Fluids, BuildOperations.Lay, path)
+            { Coloured = [new StepPart(null, new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(9, 9) })] });
+
+        var step = Introduced.By(new Space(record), new Subject(path), null, [(0, 9, 0)]);
+
+        await Assert.That(step!.Stage).IsEqualTo(BuildStages.Fluids);
+    }
+
+    [Test]
+    public async Task The_upper_of_two_floating_lamps_is_offered_no_height()
+    {
+        var (world, record) = Ground();
+        var (low, high) = (new PieceId(PieceKinds.Object, "low", 0), new PieceId(PieceKinds.Object, "high", 0));
+        foreach (var (lamp, y) in new[] { (low, 12), (high, 15) })
+        {
+            record.List(new Piece(lamp, new Placement(new Frame((0, 0)), new Height.Absolute(y))));
+            record.LayRect(0, 0, 0, 0, y, y, lamp);
+            world.SetBlock(0, y, 0, Blocks.Stone);
+        }
+        var space = new Space(record, world, Surface: ColumnRect.FromLast(-5, -5, 5, 5).Cells().ToDictionary(cell => cell, _ => 10));
+
+        var judged = CriteriaCatalogue.Judge(space, PieceCriteria.PieceHeld).Where(judgement => !judgement.Met).ToList();
+
+        await Assert.That(judged.Single(judgement => judgement.Subject.Piece == high).Suggestions ?? [])
+            .DoesNotContain(edit => edit.Path == "dressing.props[high].height");
+        await Assert.That(judged.Single(judgement => judgement.Subject.Piece == low).Suggestions!.Select(edit => edit.Path))
+            .Contains("dressing.props[low].height");
+    }
+
+    [Test]
     public async Task A_floating_object_says_the_air_under_it_and_the_height_that_stands_it_ahead_of_any_move()
     {
         var (world, record) = Ground();

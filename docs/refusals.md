@@ -172,7 +172,8 @@ modifiers still change the walks behind them. The pre-flight says which remain.
 
 **A list can be asked for in part.** `GET /map/{slug}/findings`, `/preflight` and `/criteria` take these words, which
 narrow together, through the one `FindingFilter`. `piece`, `stage`, `from`, `to`, `box` and `masks` are the words of the
-record read and are read by the same reader (`StepWords`):
+record read and are read by the same reader (`StepWords`). `/findings` reads the drawn board, whose findings have no step,
+so it refuses `stage`, `from`, `to` and `masks`:
 
 | Word | Keeps the findings |
 |---|---|

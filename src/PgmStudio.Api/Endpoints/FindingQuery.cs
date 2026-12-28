@@ -21,15 +21,29 @@ internal static class FindingQuery
         new("verdict", "List only the findings of one verdict.", Verdicts.All),
     ];
 
+    private static readonly string[] OfTheRecord = ["stage", "from", "to", "masks"];
+
+    /// <summary>The words of a read that builds no record.</summary>
+    public static readonly QueryWord[] DrawnWords = [.. Words.Where(word => !OfTheRecord.Contains(word.Name))];
+
     /// <summary>The filter the request states, or null once refused.</summary>
     /// <param name="http">The request, answered here where a word does not read.</param>
     /// <param name="intent">What the map is played for, read only for a piece.</param>
     /// <param name="built">The built map, or null; read for record words.</param>
     /// <param name="layoutJson">The sketch layout, or null; read with the built map.</param>
     /// <param name="ct">Cancels the read.</param>
+    /// <param name="drawn">Whether the findings are of the drawn board, which have no step.</param>
     public static async Task<FindingFilter?> ReadAsync(
-        HttpContext http, Func<Task<MapIntent>> intent, Func<Task<BuiltWorld?>> built, Func<Task<string?>> layoutJson, CancellationToken ct)
+        HttpContext http, Func<Task<MapIntent>> intent, Func<Task<BuiltWorld?>> built, Func<Task<string?>> layoutJson, CancellationToken ct,
+        bool drawn = false)
     {
+        if (drawn && OfTheRecord.FirstOrDefault(word => Stated(http, word) is not null) is { } unread)
+        {
+            await Refusals.UnreadableAsync(http, "word of another read",
+                $"`{unread}` is not a word of `/findings`, `GET /map/{{slug}}/preflight` takes it", ct, field: unread);
+            return null;
+        }
+
         var (at, verdict) = (Stated(http, "at"), Stated(http, "verdict"));
         if (verdict is not null && Array.IndexOf(Verdicts.All, verdict) < 0)
         {

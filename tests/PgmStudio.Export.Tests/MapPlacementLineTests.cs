@@ -228,6 +228,18 @@ public sealed class MapPlacementLineTests
         await Assert.That(SketchLayoutCheck.Check(asked).Where(finding => finding.Refuses).SelectMany(finding => finding.SubjectIds)).Contains(id);
     }
 
+    [Test]
+    public async Task What_the_build_said_of_a_standing_piece_without_a_step_takes_the_pieces_first()
+    {
+        var built = Built(With(Tree("oak", 6, 8)));
+        var tree = built.Provenance.Steps.First(step => step.Piece.Kind == PieceKinds.Tree);
+        var said = new Finding(null, "said", Severity.Complaint) { Stage = BuildStages.Populate, Subjects = [tree.Piece.ToString()] };
+
+        var answered = (built with { Declined = [said] }).Declines.Single();
+
+        await Assert.That(answered.Step).IsEqualTo(tree.Index + 1);
+    }
+
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","style":"{{style}}","x":{{x}},"z":{{z}}}""";
 
     private static string With(string prop, params string[] lines)

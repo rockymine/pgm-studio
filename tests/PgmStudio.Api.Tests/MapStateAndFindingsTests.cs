@@ -53,6 +53,13 @@ public sealed class MapStateAndFindingsTests
         await Assert.That(boxed.Select(finding => finding.Line)).IsEquivalentTo(every.Where(finding => finding.Blocks is not null).Select(finding => finding.Line));
         await Assert.That(await Asked("?box=300,0,300,301,1,301")).IsEmpty();
 
+        foreach (var word in new[] { "stage=ground", "from=1", "to=1", "masks=%5B%5D" })
+        {
+            var drawn = await client.GetAsync($"/api/map/{slug}/findings?{word}");
+            await Assert.That((int)drawn.StatusCode).IsEqualTo(400);
+            await Assert.That((await drawn.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo(word.Split('=')[0]);
+        }
+
         var refused = await client.GetAsync($"/api/map/{slug}/preflight?stage=nowhere");
         await Assert.That((int)refused.StatusCode).IsEqualTo(400);
         await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo("stage");

@@ -33,7 +33,8 @@ public static class Moves
             || props.FirstOrDefault(prop => prop.Drawn.Id == piece.At(0)) is not { Drawn.Placement.Height: Height.Absolute held } floating
             || floating.Lowered(air) is not { } moved) return null;
         var told = floating.Images.SelectMany(image => Failing(space, image)).Select(judgement => judgement.Criterion.Name).ToHashSet();
-        if (Judge.Plainly(moved, criterion, null).Any(judgement => !judgement.Met && judgement.Subject.Piece?.At(0) == piece.At(0))
+        var loose = (reading.Where ?? []).ToHashSet();
+        if (space.Record.BlocksOf(piece).Any(column => column.Value.Courses().Any(y => !loose.Contains((column.Key.X, y, column.Key.Z))))
             || !floating.Images.All(image => Failing(moved, image).All(judgement => judgement.Criterion.Verdict != Severity.Decline && told.Contains(judgement.Criterion.Name)))) return null;
         var (path, at) = ($"dressing.props[{piece.Unit}].height", held.Y - air);
         return DocumentEdit.Of(DocumentNames.Layout, path, DocumentEdit.Set, new { at },
