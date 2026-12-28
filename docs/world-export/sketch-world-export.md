@@ -189,7 +189,7 @@ block. The courses it still paves are the ones it was the last to colour, so two
 paths crossing on one block give it to the later. A block a clipped prop did not land is the decoration's too
 (`DressingPlacement.Clips`).
 
-**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its decoration as `caveDressing:<id>`,
+**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>`,
 and the build answers the world as it stood when that finished; the record ends there too. The build is deterministic, so
 the same map built to two stages differs only by what the stages between them wrote.
 A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any move of the ground by its

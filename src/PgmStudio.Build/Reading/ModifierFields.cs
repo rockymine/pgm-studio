@@ -29,9 +29,9 @@ public static class ModifierFields
         [ModifierOps.Coast] = [.. Ground, "level", "shelf", "depth", "slope"],
         [ModifierOps.Lumps] = [.. Ground, "count", "across", "heights", "stretch", "angle", "rough", "power"],
         [ModifierOps.Shatter] = [.. Ground, "cell", "amount", "tilt", "gap", "depth", "wander"],
-        [ModifierOps.Tunnel] = ["cover", "mouth", "brush", "dress"],
-        [ModifierOps.Chamber] = ["floor", "height", "cover", "dress"],
-        [ModifierOps.Shaft] = ["floor", "ladder", "dress"],
+        [ModifierOps.Tunnel] = ["cover", "mouth", "brush"],
+        [ModifierOps.Chamber] = ["floor", "height", "cover"],
+        [ModifierOps.Shaft] = ["floor", "ladder"],
     };
 
     /// <summary>Every field that only some operations read, by its name in the document.</summary>

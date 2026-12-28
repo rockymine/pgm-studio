@@ -15,7 +15,7 @@ public sealed class RemovedBlocksTests
         """;
 
     private const string Cave =
-        """{"id":"way","op":"tunnel","mouth":0,"cover":1,"dress":false,"mask":{"areas":[{"type":"polyline","vertices":[[-14,0,6],[0,6,8],[14,0,6]],"radius":2.5}],"mirror":false}}""";
+        """{"id":"way","op":"tunnel","mouth":0,"cover":1,"mask":{"areas":[{"type":"polyline","vertices":[[-14,0,6],[0,6,8],[14,0,6]],"radius":2.5}],"mirror":false}}""";
 
     [Test]
     public async Task The_removed_blocks_of_a_cave_are_those_the_map_has_without_it()

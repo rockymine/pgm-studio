@@ -102,7 +102,7 @@ public static class StampParts
     /// <summary>An enclosure's flat entry plates.</summary>
     public const string Plates = "plates";
 
-    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or a floor of a house or cave.</summary>
+    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or a floor of a house.</summary>
     public const string Floor = "floor";
 
     /// <summary>The void beside an enclosure's floor.</summary>
@@ -197,18 +197,6 @@ public static class StampParts
 
     /// <summary>The ladder up a shaft.</summary>
     public const string Ladder = "ladder";
-
-    /// <summary>The blocks lying loose on the floor of a cave.</summary>
-    public const string Loose = "loose";
-
-    /// <summary>The mushrooms of a cave.</summary>
-    public const string Mushrooms = "mushrooms";
-
-    /// <summary>What hangs from the roof of a cave.</summary>
-    public const string Stalactites = "stalactites";
-
-    /// <summary>The ore in the walls and the roof of a cave.</summary>
-    public const string Ore = "ore";
 
     /// <summary>The parts a house built from a style lays blocks under, each recorded under <see cref="House"/>.</summary>
     public static readonly string[] OfHouse = [Foundation, Footing, Floor, Border, Inlay, Wall, Head, Post, Bay, Beam, Door, Window,
