@@ -13,7 +13,7 @@ public sealed class M0154_AngularAndPaintKeepClearGo : Migration
 {
     private const string Line = "painted ground stays open";
     private const string Angular = "angular";
-    private static readonly string[] Standing = ["tree", "boulder", "object", "chest", "flora"];
+    private static readonly string[] Standing = ["tree", "boulder", "object", "chest"];
     private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <inheritdoc/>

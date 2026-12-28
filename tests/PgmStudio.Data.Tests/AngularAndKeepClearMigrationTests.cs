@@ -34,7 +34,7 @@ public sealed class AngularAndKeepClearMigrationTests
         await Assert.That(line["for"]!.AsArray().Select(word => (string)word!)).Contains("boulder");
         await Assert.That(line["masks"]!.AsArray().Select(mask => (string)mask!["of"]!))
             .IsEquivalentTo(["plaza", (string)carried["paint"]![1]!["id"]!, "road"]);
-        await Assert.That(line["for"]!.AsArray().Select(word => (string)word!)).DoesNotContain("house").And.DoesNotContain("fluid");
+        await Assert.That(line["for"]!.AsArray().Select(word => (string)word!)).DoesNotContain("house").And.DoesNotContain("fluid").And.DoesNotContain("flora");
         await Assert.That(line["masks"]!.AsArray().All(mask => (bool)mask!["not"]!)).IsTrue();
     }
 
