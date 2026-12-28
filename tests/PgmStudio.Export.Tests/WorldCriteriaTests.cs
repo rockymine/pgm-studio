@@ -211,9 +211,11 @@ public sealed class WorldCriteriaTests
     }
 
     [Test]
-    public async Task What_the_mirror_image_of_an_object_lays_alike_over_it_is_not_counted()
+    [Arguments(5)]
+    [Arguments(4)]
+    public async Task What_the_mirror_image_of_an_object_lays_over_it_is_not_counted(int id)
     {
-        var built = Object(new PieceId(PieceKinds.Object, "cart", 1), new PieceId(PieceKinds.Object, "cart", 0), id: 5);
+        var built = Object(new PieceId(PieceKinds.Object, "cart", 1), new PieceId(PieceKinds.Object, "cart", 0), id);
 
         await Assert.That(Of(built, LossCriteria.ObjectStandsWhole)).IsEmpty();
     }

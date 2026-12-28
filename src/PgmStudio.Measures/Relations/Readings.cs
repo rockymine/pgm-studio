@@ -99,9 +99,11 @@ internal static class Readings
         var differing = Contents.Missing(world, stated).ToHashSet();
         return [.. stated.Blocks.Select(block => new BlockPlace(block.X, block.Y, block.Z)).Distinct()
             .Where(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece is var holder && holder != stated.Piece
-                && (!whole || holder?.Kind != PieceKinds.Observer)
-                && (differing.Contains(at) || (whole && holder is { } other && (other.Kind, other.Unit) != (stated.Piece.Kind, stated.Piece.Unit))))];
+                && (!whole || (holder?.Kind != PieceKinds.Observer && !SameThing(holder, stated.Piece)))
+                && (differing.Contains(at) || (whole && holder is not null)))];
     }
+
+    private static bool SameThing(PieceId? holder, PieceId piece) => holder is { } other && (other.Kind, other.Unit) == (piece.Kind, piece.Unit);
 
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
