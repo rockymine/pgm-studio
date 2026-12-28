@@ -183,7 +183,7 @@ public static class HouseSplit
         foreach (var coat in Layered(StampParts.Wall, [.. Each((level, course) => level.IsHead(course) ? null : Course(level.Wall, course - 1))])) yield return coat;
         foreach (var coat in Layered(StampParts.Head, [.. Each((level, course) => level.IsHead(course) ? level.Head : null)])) yield return coat;
         foreach (var coat in Layered(StampParts.Post, [.. Each((level, _) => level.Post)])) yield return coat;
-        foreach (var coat in Layered(StampParts.Bay, [.. Each((level, _) => level.Bays is { } bays ? bays["post"] ?? level.Post : null)])) yield return coat;
+        foreach (var coat in Layered(StampParts.Bay, [.. Each((level, course) => level.Bays is { } bays ? bays["post"] ?? level.Post ?? Course(level.Wall, course - 1) : null)])) yield return coat;
         foreach (var coat in Layered(StampParts.Window, [.. Each((level, _) => Pane(level.Windows, level.Wall))])) yield return coat;
 
         IEnumerable<(int, JsonNode)> Each(Func<Level, int, JsonNode?> laid) =>
@@ -197,12 +197,13 @@ public static class HouseSplit
     private static JsonNode? Pane(JsonObject windows, JsonObject? wall)
     {
         var (form, pane) = (Word(Window(windows, wall), "form") ?? "none", Whole(windows["block"], Blocks.GlassPane, windows["data"]).Material);
-        return form is "none" or "open" || (form == "pane" && (JsonNode.DeepEquals(pane, Solid(Blocks.GlassPane, 0)) || Blocks.Is(Number(pane["id"], 0), Number(pane["data"], 0), BlockTag.Full))) ? null : pane;
+        if (form is "none" or "open") return null;
+        return form == "pane" && Blocks.Is(Number(pane["id"], 0), Number(pane["data"], 0), BlockTag.Full) ? Solid(Blocks.GlassPane, 0) : pane;
     }
 
     private static IEnumerable<Coat> Layered(string part, List<(int Course, JsonNode Material)> courses, int? lowest = null)
     {
-        foreach (var hole in courses.Where(course => part == StampParts.Floor && course.Course > 0 && IsAir(course.Material)))
+        foreach (var hole in courses.Where(course => (part == StampParts.Floor && course.Course > 0 || part is StampParts.Head or StampParts.Bay) && IsAir(course.Material)))
             yield return new Coat([part], hole.Course, hole.Course, null, hole.Material);
         var runs = Runs([.. courses.Where(course => !IsAir(course.Material)).OrderBy(course => course.Course)]);
         if (runs.Count == 0) yield break;
@@ -254,13 +255,15 @@ public static class HouseSplit
         var (roof, porch) = (Object(style["roof"]), style["porch"] as JsonObject);
         List<string> slopes = porch is null ? [StampParts.Roof] : [StampParts.Roof, StampParts.Canopy];
         List<string> edges = porch is null ? [StampParts.Verge] : [StampParts.Verge, StampParts.CanopyVerge];
-        yield return new Coat([.. slopes, .. edges], null, null, null, Body(roof));
+        yield return Over([.. slopes, .. edges], Body(roof));
         if (Laid(roof) == "stairs") yield return new Coat([.. slopes, .. edges], null, null, BlockGroups.Stairs, Whole(roof["stair"], Blocks.OakStairs, null).Material);
         if (Laid(roof) == "slabs") yield return new Coat([.. slopes, .. edges], null, null, BlockGroups.Slabs, Whole(roof["slab"], Blocks.WoodenSlab, roof["slabData"]).Material);
-        yield return new Coat(edges, null, null, null, Verge(roof));
-        if (porch?["canopy"] is { } canopy) yield return new Coat([StampParts.Canopy, StampParts.CanopyVerge], null, null, null, canopy);
+        yield return Over(edges, Verge(roof));
+        if (porch?["canopy"] is { } canopy) yield return Over([StampParts.Canopy, StampParts.CanopyVerge], canopy);
         yield return new Coat([StampParts.Gable], null, null, null, roof["gable"] ?? Course(top.Wall, Math.Max(1, Number(top.Wall["extent"], 1)) - 1));
         if (Pane(Object(roof["gableWindows"]), null) is { } pane) yield return new Coat([StampParts.GableWindow], null, null, null, pane);
+
+        static Coat Over(List<string> parts, JsonNode material) => new(parts, null, null, IsAir(material) ? BlockGroups.Planks : null, material);
     }
 
     private static IEnumerable<Coat> Fittings(JsonObject style, Level ground)
@@ -275,7 +278,7 @@ public static class HouseSplit
         var head = Object((style["doorway"] as JsonObject)?["head"]);
         if ((Word(head, "form") ?? "none") == "none") yield break;
         var (arch, fill) = (Whole(head["block"], Blocks.OakStairs, null), Whole(head["fillBlock"], Blocks.WoodenSlab, head["fillData"]));
-        if (JsonNode.DeepEquals(arch.Material, fill.Material))
+        if (Word(Object(style["doorway"]), "door") is null or "air" or "web" && JsonNode.DeepEquals(arch.Material, fill.Material))
         {
             yield return new Coat([StampParts.Door], null, null, null, arch.Material);
             yield break;
@@ -290,12 +293,13 @@ public static class HouseSplit
         for (var at = coats.Count - 1; at >= 0; at--)
         {
             var coat = coats[at];
-            if (coat.From is null && IsAir(coat.Material)) coats.RemoveAt(at);
-            else coat.Parts.RemoveAll(part => Reached(part, laid, coat.Only).All(kind => coats.Skip(at + 1).Any(over => Covers(over, coat, part, kind))));
+            coat.Parts.RemoveAll(part => Reached(part, laid, coat.Only).All(kind => coats.Skip(at + 1).Any(over => Covers(over, coat, part, kind))));
         }
         for (var at = 0; at < coats.Count; at++)
         {
             var (coat, before) = (coats[at], coats[..at]);
+            if (JsonNode.DeepEquals(coat.Material, Solid(Blocks.GlassPane, 0)))
+                coat.Parts.RemoveAll(part => part is StampParts.Window or StampParts.GableWindow && !before.Any(under => under.Parts.Contains(part) && IsThin(under.Material)));
             coat.Parts.RemoveAll(part => Reached(part, laid, coat.Only).All(kind =>
                 before.FindLast(under => under.Parts.Contains(part) && (under.Only is null || under.Only == kind)) is { } under
                     ? under.From is null && under.To is null && coat.Only is not null && Takes(under.Material, kind) && JsonNode.DeepEquals(under.Material, coat.Material)
@@ -303,6 +307,9 @@ public static class HouseSplit
         }
         return [.. coats.Where(coat => coat.Parts.Count > 0)];
     }
+
+    private static bool IsThin(JsonNode material) => Number(material["id"], 0) is var id
+        && (id is Blocks.CobblestoneWall or Blocks.IronBars || Blocks.Is(id, Number(material["data"], 0), BlockTag.Pane | BlockTag.Fence));
 
     private static JsonObject OakOf(string part) => part switch
     {

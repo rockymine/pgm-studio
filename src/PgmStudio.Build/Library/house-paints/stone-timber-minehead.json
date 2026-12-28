@@ -120,9 +120,13 @@
    {
     "kind": "blocks",
     "parts": [
-     "window",
-     "gable"
+     "window"
     ]
+   },
+   {
+    "kind": "height",
+    "from": 1,
+    "to": 5
    }
   ],
   "material": {
@@ -161,6 +165,22 @@
    "kind": "solid",
    "id": 5,
    "data": 5
+  }
+ },
+ {
+  "id": "gable",
+  "masks": [
+   {
+    "kind": "blocks",
+    "parts": [
+     "gable"
+    ]
+   }
+  ],
+  "material": {
+   "kind": "solid",
+   "id": 5,
+   "data": 1
   }
  },
  {

@@ -40,6 +40,36 @@ public sealed class HousesAreAFormAndAPaintMigrationTests
     }
 
     [Test]
+    public async Task A_bay_without_a_post_is_painted_as_the_wall()
+    {
+        const string style = """{"wall":{"stack":{"bands":[{"material":{"kind":"solid","id":45},"thickness":1}]},"extent":5},"post":null,"storeys":[{"clear":5,"bays":{"period":3,"post":null}}]}""";
+        var paint = (await Carried("sketch_layout_json", $$$"""{"roomStyles":{"wool":{{{style}}}}}"""))["roomStyles"]!["wool"]!["paint"];
+
+        await Assert.That(Laid(paint, "bay")).IsEqualTo(45);
+    }
+
+    [Test]
+    public async Task Fence_windows_on_one_storey_leave_the_glass_of_the_next()
+    {
+        const string style = """{"windows":{"form":"pane","block":102},"storeys":[{"clear":3,"windows":{"form":"pane","block":188}},{"clear":3}]}""";
+        var paint = (await Carried("sketch_layout_json", $$$"""{"roomStyles":{"wool":{{{style}}}}}"""))["roomStyles"]!["wool"]!["paint"]!;
+        var blocks = paint.AsArray().Where(rule => rule!["masks"]![0]!["parts"]!.AsArray().Any(part => (string?)part == "window")).Select(rule => rule!.ToJsonString());
+
+        await Assert.That(string.Concat(blocks)).Contains("188").And.Contains("102");
+    }
+
+    [Test]
+    public async Task An_arch_and_its_fill_of_one_block_leave_the_glass_of_the_door()
+    {
+        const string style = """{"doorway":{"door":"stainedGlass","width":3,"head":{"form":"arched","block":109,"fill":"solid","fillBlock":98}}}""";
+        var paint = (await Carried("sketch_layout_json", $$$"""{"roomStyles":{"wool":{{{style}}}}}"""))["roomStyles"]!["wool"]!["paint"]!;
+        var doors = paint.AsArray().Where(rule => rule!["masks"]![0]!["parts"]!.AsArray().Any(part => (string?)part == "door")).ToList();
+
+        await Assert.That(doors.Count).IsGreaterThan(0);
+        await Assert.That(doors.All(rule => rule!["masks"]!.AsArray().Count == 2)).IsTrue();
+    }
+
+    [Test]
     public async Task A_word_stored_as_its_number_is_written_out()
     {
         const string style = """{"roof":{"form":2,"gableWindows":{"form":3}},"front":1,"windows":{"form":5},"doorway":{"door":5,"head":{"form":1,"fill":1}}}""";

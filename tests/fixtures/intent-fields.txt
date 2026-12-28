@@ -147,7 +147,6 @@ RegionRing.points
 RespawnIntent.auto
 RespawnIntent.delay
 RespawnIntent.spectate
-RoomHouse.paint
 RoomHouse.wings
 ScoreBoxIntent.box
 ScoreBoxIntent.door
