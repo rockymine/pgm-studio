@@ -85,7 +85,7 @@ public sealed class RoomPlinthPaintTests
         var record = new WorldProvenance();
         Level(world, record, tops);
 
-        TerrainPainter.Paint(world, record, tops, Crest());
+        TerrainPainter.Paint(world, record, tops, ThemePaint.Of(Crest()));
 
         // Half the footprint stood at the level already and was painted; the half the fill raised is stone.
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(50);
@@ -105,7 +105,7 @@ public sealed class RoomPlinthPaintTests
 
         var surface = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
-        TerrainPainter.Paint(world, record, surface, Crest());
+        TerrainPainter.Paint(world, record, surface, ThemePaint.Of(Crest()));
 
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(0);
         await Assert.That(world.GetBlock(2, 15, 5)).IsEqualTo((Quartz, 0));   // the levelled half

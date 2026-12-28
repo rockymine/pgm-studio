@@ -31,13 +31,13 @@ public static class TerrainPreview
     /// <summary>The terrain paint a sketch layout exports, one entry per footprint cell: the block seen from
     /// directly above, with its data value. The real export path produces it — rasterise the columns, build the
     /// terrain, classify it into <see cref="TerrainProfile"/> columns, then take each column's top block from
-    /// <see cref="TerrainPainter.TopBlock"/>, resolved through <see cref="TerrainThemeScope"/>'s per-cell theme
+    /// the first block of <see cref="ThemeColumns.Of"/>, resolved through <see cref="TerrainThemeScope"/>'s per-cell theme
     /// and <see cref="TeamTerritory"/>'s ownership — so a cell carries the block the export actually places,
     /// patterns and team tints included. Empty when nothing is drawn. The caller shapes these into the
     /// block-pixel payload the canvas block overlays blit.
     /// <para>Only the tops are resolved, not the whole world: painting every block of every column and then
     /// reading one of them back was the bulk of this call. It is the same painter either way —
-    /// <see cref="TerrainPainter.ColumnBlocks"/> is the single place a band becomes blocks, and the full paint
+    /// <see cref="ThemeColumns.Of"/> is the single place a theme becomes blocks, and the full paint
     /// walks the sequence this stops after the first element of.</para></summary>
     public static SketchPaint SketchPaintCells(string layoutJson, MapIntent intent, string? placesJson = null)
     {
@@ -57,16 +57,16 @@ public static class TerrainPreview
             foreach (var (cell, top) in tops)
                 if (surface.TryGetValue(cell, out var whole) && top == whole) topLayer[cell] = layer;
 
+        var themes = new ThemeColumns(new MaskSurroundings(terrain.World, fold.Canonical), profile.Ground, teamAt);
         var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
-            profile, (x, z) => paint.At(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt, fold.Canonical, paint.Images));
+            profile, (x, z) => paint.At(topLayer.GetValueOrDefault((x, z), ""), x, z), themes, fold.Canonical, paint.Images));
 
         var painted = new Dictionary<Column, (int Id, int Data)>(surface.Count);
         var ground = new Dictionary<Column, RuledColumn>(surface.Count);
         foreach (var (cell, top) in surface)
         {
             if (decided.TryGetValue(cell, out var column) && !column.Column.Structure
-                && TerrainPainter.TopBlock(cell.X, cell.Z, column.Column, column.Paint.Theme,
-                       teamAt(cell.X, cell.Z), column.Sample, profile.Ground, column.Turn, top: column.Top) is { } block)
+                && themes.Of(cell, column).FirstOrDefault() is { Rule: not null } block && block.Y == top - 1)
             {
                 painted[cell] = (block.Id, block.Data);
                 ground[cell] = new RuledColumn(top - 1, !column.Column.Covered,

@@ -136,6 +136,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     {
         if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
         if (Side == MaskSides.Across) return new Reached(this, Of, around.Stands, []);
+        if (Of == ThingWords.Void) return new Emptied(this, []);
         var places = Of is { } id ? around.PlacesOf?.Invoke(id, Parts) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
             && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
@@ -147,6 +148,20 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         for (var index = 0; index < Blocks.Count; index++)
             if (Blocks[index].Id == id && (Blocks[index].Data is not { } kind || kind == (Palette.HasKinds(id) ? Palette.KindOf(id, data) : data))) return true;
         return false;
+    }
+
+    private sealed record Emptied(BlockMask Stated, Dictionary<Column, bool> Seen) : Mask
+    {
+        public override bool Holds(in MaskPosition position)
+        {
+            var (world, cell) = (position.Around!.World, position.Cell);
+            foreach (var beside in cell.Within((int)Stated.Within).CellsAlongZ())
+                if (beside != cell && beside.DistanceTo(cell) <= Stated.Within && IsVoid(world, beside)) return !Stated.Not;
+            return Stated.Not;
+        }
+
+        private bool IsVoid(IBlockSource world, Column cell) =>
+            Seen.TryGetValue(cell, out var known) ? known : Seen[cell] = BlockRead.Top(world, cell.X, cell.Z, VoxelWorld.MaxHeight - 1) is null;
     }
 
     private sealed record Reached(BlockMask Stated, string? Named, Func<string, IReadOnlyList<string>?, CourseSet, int, Func<Column, (bool Holds, PieceId? Piece)>>? Stands,

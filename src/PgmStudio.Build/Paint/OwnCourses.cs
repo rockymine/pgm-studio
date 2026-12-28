@@ -44,9 +44,8 @@ internal sealed class OwnCourses
     /// <summary>The parts of a column by what paints them, top part first, each with its lowest course.</summary>
     /// <param name="cell">The column.</param>
     /// <param name="whole">What paints it by its surface.</param>
-    /// <param name="teamDamage">The team colour there, or -1.</param>
-    /// <param name="ground">The layer's smoothed ground.</param>
-    public IEnumerable<(ColumnDecision Part, int From)> Split(Column cell, ColumnDecision whole, int teamDamage, SmoothedGround ground)
+    /// <param name="themes">What lays the themes of the layer.</param>
+    public IEnumerable<(ColumnDecision Part, int From)> Split(Column cell, ColumnDecision whole, ThemeColumns themes)
     {
         if (whole.Paint.Over is not { } over)
         {
@@ -74,7 +73,7 @@ internal sealed class OwnCourses
         ColumnDecision Under(CellPaint paint)
         {
             var top = BlockRead.Top(_world, cell.X, cell.Z, lowest - 1) is { } solid ? solid.At.Y + 1 : 0;
-            var covered = top == lowest && TerrainPainter.ColumnBlocks(cell.X, cell.Z, part.Column, part.Paint.Theme, teamDamage, whole.Sample, ground, part.Turn)
+            var covered = top == lowest && themes.Of(cell, part with { Top = null })
                 .Any(block => block.Y == lowest && TerrainProfile.Covers(block.Id));
             var column = whole.Column with { SurfaceTop = top, Covered = covered, Structure = false };
             return new ColumnDecision(column, whole.Sample, paint, null, TerrainPainter.TurnOf(_images, paint));

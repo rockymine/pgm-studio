@@ -325,8 +325,7 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
 /// shape — both finish the top of a column with a configurable depth (the rim on an edge, the surface on an
 /// interior), and the wall then fills the exposed riser below. Depth is a per-bucket knob living with its
 /// bucket, not a loose theme scalar, so a theme sets each independently (a 3-block rim, a grass-over-two-dirt
-/// surface). Distinct from <see cref="BucketSpan"/>, which is a <em>resolved</em> Y-run in the output — this
-/// is the <em>theme</em> spec a span resolves from. The resolver always clamps depth to the stone the
+/// surface). The resolver always clamps depth to the stone the
 /// bedrock floor leaves, so it never recolours bedrock.</summary>
 /// <param name="Material">What the bucket's courses resolve through — a block, a stack read down from the top,
 /// or a pattern picked per cell.</param>

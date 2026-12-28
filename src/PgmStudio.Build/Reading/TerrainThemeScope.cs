@@ -34,7 +34,10 @@ public static class TerrainThemeScope
                     shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
                 else if (s.Theme is { } tid && themes.TryGetValue(tid, out var theme))
                     shapeTheme[(layer.Id!, s.Id)] = (tid, theme);
-        IReadOnlyList<(string Name, TerrainTheme Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)];
+        var paints = new Dictionary<TerrainTheme, ThemePaint> { [TerrainTheme.Default] = ThemePaint.Plain };
+        ThemePaint PaintBy(TerrainTheme theme) => paints.TryGetValue(theme, out var known) ? known : paints[theme] = ThemePaint.Of(theme);
+        IReadOnlyList<(string Name, ThemePaint Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)
+            .Select(theme => (theme.Item1, PaintBy(theme.Item2)))];
 
         var places = PlaceAreas.Of(placesJson);
         var rules = PaintRuleReader.Of(layout, places);
@@ -45,7 +48,7 @@ public static class TerrainThemeScope
         var cellToShape = shapeTheme.Count == 0 ? [] : SketchRasterizer.ShapeThemeOwners(layoutJson);
         if (shapeTheme.Count > 0) PaintEnclosures(layoutJson, shapeTheme, cellToShape);
 
-        var plain = new CellPaint(mapDefault, Name: MapThemeName(layout));
+        var plain = new CellPaint(PaintBy(mapDefault), Name: MapThemeName(layout));
         CellPaint Plain(string layer, int x, int z) =>
             images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
         if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Rules = rules };
@@ -53,7 +56,7 @@ public static class TerrainThemeScope
         var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
                 .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
                     .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
-                        new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
+                        new CellPaint(PaintBy(shapeTheme[(layer.Id!, shape.Id)].Theme), Name: MaterialName(shape.Id)),
                         shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
 
         CellPaint Painted(IReadOnlyList<(string Shape, int Image)> owners, string layer, int x, int z)
@@ -61,7 +64,7 @@ public static class TerrainThemeScope
             if (owners is not [var owner, ..] || !shapeTheme.TryGetValue((layer, owner.Shape), out var theme)) return Plain(layer, x, z);
             var stood = standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
                 ? new StoodOn(owner.Shape, Painted([.. owners.Where(under => !shapes.ContainsKey(under.Shape))], layer, x, z), shapes) : null;
-            return new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), owner.Image, theme.Name, stood);
+            return new CellPaint(PaintBy(TerrainTheme.OverGround(theme.Theme, mapDefault)), owner.Image, theme.Name, stood);
         }
         return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z)) { Rules = rules };
     }

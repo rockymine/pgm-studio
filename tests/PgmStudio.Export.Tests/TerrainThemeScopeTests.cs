@@ -24,7 +24,9 @@ public sealed class TerrainThemeScopeTests
 {
     private static JsonElement Fill(int id) => JsonSerializer.Deserialize<JsonElement>(
         TerrainThemeJson.Serialize(TerrainTheme.Default with { Fill = new SolidMaterial(id) }));
-    private static int FillId(TerrainTheme theme) => theme.Fill.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Fill, 0)).Id;
+    private static int FillId(ThemePaint theme) => LaidBy(theme, ThemeBuckets.Fill);
+    private static int LaidBy(ThemePaint theme, string rule) =>
+        theme.Rules.Single(stated => stated.Id == rule).Material!.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Fill, 0)).Id;
 
     /// <summary>A theme whose top course is a distinctive solid — what a painted surface reads back as.</summary>
     private static JsonElement Surfaced(int id) => JsonSerializer.Deserialize<JsonElement>(
@@ -54,8 +56,8 @@ public sealed class TerrainThemeScopeTests
     public async Task No_theming_resolves_the_builtin_default_everywhere()
     {
         var at = TerrainThemeScope.ThemeAt(Layout(null, null, Rect("s0", 0, 0, 4, 4, null)));
-        await Assert.That(at("ground", 3, 3).Theme).IsEqualTo(TerrainTheme.Default);
-        await Assert.That(at("ground", -99, 99).Theme).IsEqualTo(TerrainTheme.Default);
+        await Assert.That(at("ground", 3, 3).Theme).IsSameReferenceAs(ThemePaint.Plain);
+        await Assert.That(at("ground", -99, 99).Theme).IsSameReferenceAs(ThemePaint.Plain);
     }
 
     [Test]
@@ -144,7 +146,7 @@ public sealed class TerrainThemeScopeTests
     public async Task An_unknown_map_theme_id_falls_back_to_the_builtin_default()
     {
         var at = TerrainThemeScope.ThemeAt(Layout(null, "missing", Rect("s0", 0, 0, 4, 4, null)));
-        await Assert.That(at("ground", 0, 0).Theme).IsEqualTo(TerrainTheme.Default);
+        await Assert.That(at("ground", 0, 0).Theme).IsSameReferenceAs(ThemePaint.Plain);
     }
 
     // ── A stacked board wears one theme per storey ───────────────────────────────────────────────────────
@@ -240,20 +242,13 @@ public sealed class TerrainThemeScopeTests
             Made("rail", 0, 0, 2, 2, 42)));
         var theme = at("ground", 1, 1).Theme;
 
-        TerrainBucket[] buckets = [TerrainBucket.Fill, TerrainBucket.Wall, TerrainBucket.Surface, TerrainBucket.Rim];
-        foreach (var bucket in buckets)
-            await Assert.That(theme.MaterialFor(bucket).Resolve(new BucketContext(0, 0, 0, bucket, 0)).Id)
-                .IsEqualTo(42);
-
-        // And the three buckets that choose themselves by geometry are off, which is what leaves one band.
-        await Assert.That(theme.Rim.Enabled).IsFalse();
-        await Assert.That(theme.Surface.Enabled).IsFalse();
-        await Assert.That(theme.WallEnabled).IsFalse();
+        await Assert.That(FillId(theme)).IsEqualTo(42);
+        await Assert.That(theme.Rules.Count).IsEqualTo(1).Because("no other rule lies over it");
     }
 
     /// <summary>The whole point: on a shape every one of whose columns is an edge, a theme paints its rim over
-    /// its wall and never its surface, and a material paints itself. The column is resolved through the
-    /// painter's own band split, so this is what the world holds and not what the theme record says.</summary>
+    /// its wall and never its surface, and a material paints itself. The column is laid as the
+    /// painter lays it, so this is what the world holds and not what the theme says.</summary>
     [Test]
     public async Task A_material_covers_the_span_a_theme_would_have_split_into_rim_and_wall()
     {
@@ -273,11 +268,16 @@ public sealed class TerrainThemeScopeTests
             Rect("stilt", 0, 0, 2, 2, "kerbed"),
             Made("post", 10, 10, 12, 12, 42)));
 
-        // One two-by-two column standing free: every side is void, so it is a rim column under any rimEdges.
+        var world = new VoxelWorld();
+        var laying = new ThemeColumns(new MaskSurroundings(world, (x, z) => (x, z)));
         var column = new ColumnProfile(SurfaceTop: 6, Base: 1, VoidEdge: true, OpenEdge: true, ClosedEdge: true,
                                        VoidDrop: 1, TerrainDrop: -1);
-        var themed = TerrainPainter.ColumnBlocks(0, 0, column, at("ground", 1, 1).Theme).Select(b => b.Id).ToList();
-        var made = TerrainPainter.ColumnBlocks(10, 10, column, at("ground", 11, 11).Theme).Select(b => b.Id).ToList();
+        List<int> Laid(Column cell)
+        {
+            for (var y = 1; y < 6; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
+            return [.. laying.Of(cell, new ColumnDecision(column, cell, at("ground", cell.X, cell.Z), null)).Select(block => block.Id)];
+        }
+        var (themed, made) = (Laid((1, 1)), Laid((11, 11)));
 
         await Assert.That(themed[0]).IsEqualTo(7).Because("the theme's rim caps the column");
         await Assert.That(themed.Skip(1).Distinct().ToList()).IsEquivalentTo(new List<int> { 8 })
@@ -373,9 +373,6 @@ public sealed class TerrainThemeScopeTests
             EdgesFromGround = edgesFromGround,
         }));
 
-    private static int BucketId(TerrainTheme theme, TerrainBucket bucket) =>
-        theme.MaterialFor(bucket).Resolve(new BucketContext(0, 0, 0, bucket, 0)).Id;
-
     /// <summary><b>A stroke keeps its own top and leaves the landmass's edge alone.</b> A theme is a whole
     /// column, which is right for a theme that <em>is</em> the ground and wrong for one laid over it: scoped
     /// to a road marking or a worn patch it repaints the rim and runs its own material the whole height of the
@@ -394,10 +391,10 @@ public sealed class TerrainThemeScopeTests
             Rect("brake", 4, 4, 8, 8, "stroke")));
 
         var paint = at("ground", 5, 5).Theme;
-        await Assert.That(BucketId(paint, TerrainBucket.Surface)).IsEqualTo(22).Because("the stroke's own top");
-        await Assert.That(BucketId(paint, TerrainBucket.Fill)).IsEqualTo(23).Because("and its own fill");
-        await Assert.That(BucketId(paint, TerrainBucket.Rim)).IsEqualTo(10).Because("the landmass's edge");
-        await Assert.That(BucketId(paint, TerrainBucket.Wall)).IsEqualTo(11).Because("and the landmass's face");
+        await Assert.That(LaidBy(paint, ThemeBuckets.Surface)).IsEqualTo(22).Because("the stroke's own top");
+        await Assert.That(LaidBy(paint, ThemeBuckets.Fill)).IsEqualTo(23).Because("and its own fill");
+        await Assert.That(LaidBy(paint, ThemeBuckets.Rim)).IsEqualTo(10).Because("the landmass's edge");
+        await Assert.That(LaidBy(paint, ThemeBuckets.Wall)).IsEqualTo(11).Because("and the landmass's face");
     }
 
     /// <summary>Unset, a theme is the whole column it always was — the word is opt-in, and a board that states
@@ -416,9 +413,9 @@ public sealed class TerrainThemeScopeTests
 
         var paint = at("ground", 5, 5).Theme;
         foreach (var (bucket, id) in new[]
-                 { (TerrainBucket.Rim, 20), (TerrainBucket.Wall, 21),
-                   (TerrainBucket.Surface, 22), (TerrainBucket.Fill, 23) })
-            await Assert.That(BucketId(paint, bucket)).IsEqualTo(id);
+                 { (ThemeBuckets.Rim, 20), (ThemeBuckets.Wall, 21),
+                   (ThemeBuckets.Surface, 22), (ThemeBuckets.Fill, 23) })
+            await Assert.That(LaidBy(paint, bucket)).IsEqualTo(id);
     }
 
     /// <summary>The word survives the round trip, since a theme is stored as the record graph.</summary>
