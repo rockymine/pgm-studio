@@ -50,7 +50,7 @@ public sealed record BuildOptions(
             paint,
             CarveReader.Of(layoutJson),
             DressingScope.PropsOf(layoutJson),
-            [.. SketchRasterizer.KeepClearCells(layoutJson), .. paint.Rules.Where(rule => rule.KeepClear).SelectMany(rule => rule.Covered)],
+            [.. SketchRasterizer.KeepClearCells(layoutJson)],
             DressingScope.StackWaterOf(layoutJson),
             BiomeScope.FieldOf(layoutJson),
             ChestLoadouts.OfSketch(layoutJson),

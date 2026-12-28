@@ -2180,8 +2180,9 @@ that state theirs.
 not stand across it, and snow and plants stay off its whole width. The read `path` walks its line, and the checks along a line are silent
 for a path drawn as a polygon. A path owns no block: its blocks are the ones it coloured and no later piece took.
 
-**`keepClear` keeps props off the ground of an outline that is no path.** A plaza before a monument is one. Without either word a
-rule is a finish, and trees and houses stand on it.
+**A placement line keeps things off painted ground.** A line with a `blocks` mask that names the rule by its id in `of`, with
+`not`, refuses a tree or a rock there, as before a monument. Without it a rule is a finish, and trees and houses stand on it.
+The line takes no `side`.
 
 **The `masks` say which blocks of that ground it lays, and all of them have to hold.** A rule lays the top block, unless
 a mask says where else: `depth`, or `blocks` with a `side`. A mask without a side, or one with `not`, only takes blocks
@@ -2505,14 +2506,15 @@ knobs: its card names who built it, and it shows no Height and no Seed.
 **A boulder** is a glacial erratic: a mass standing on the ground, bedded a quarter of its height into it and
 laid at the ground's angle up to 45 degrees. Every form is parts of the one boulder brush, an icosphere with a
 size, a stretch per axis and a share its corners move by, where 0 is a clean ball, egg or disc.
+No block of a rock touches it at one side only: such blocks are taken off until there is none.
 
 A boulder takes a `form`:
-`round` (one lumpy erratic), `angular` (the same rock twice as rough), `outcrop` (two wide flat parts with their
+`round` (one lumpy erratic), `outcrop` (two wide flat parts with their
 middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, and `rock`, a full terrain
 material like a paint rule's. All of these are the recipe's.
 
 **`"rough": {"share": 0.25}` says how far a boulder's corners move**, as a share of its size from 0 to 0.5. Absent, a `round` rock
-has 0.25, an `angular` one 0.5, an `outcrop` 0.3 and a `cairn` 0.15. `cell` is refused, since the bumps are as wide as the
+has 0.25, an `outcrop` 0.3 and a `cairn` 0.15. `cell` is refused, since the bumps are as wide as the
 triangles of the rock, and so is `seed`, since each placement has its own.
 
 **A boulder's width and height reshape its form.** `width`, from 0.25 to 1, narrows every part of the form
@@ -2682,7 +2684,7 @@ wings, each the two opposite corners of a rectangle.
 a `style` key into the document's own `styles` registry, and the registry states each recipe once — a board
 carrying hundreds of trees over a few dozen recipes stores the recipes and not the repetition, and changing one
 changes every placement wearing it. A recipe names its kind the way a placement does, so one registry holds all
-four; the key is read off the recipe (`oak-10`, `tree-716`, `object-40`, `angular-6`), so it says what
+four; the key is read off the recipe (`oak-10`, `tree-716`, `object-40`, `outcrop-6`), so it says what
 it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. The key of
 a stated recipe is its label and its number of blocks.
 

@@ -127,7 +127,6 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     {
         Form = BoulderForms.Canonical(row.Form) switch
         {
-            BoulderForms.Angular => BoulderForm.Angular,
             BoulderForms.Outcrop => BoulderForm.Outcrop,
             BoulderForms.Cairn => BoulderForm.Cairn,
             _ => BoulderForm.Round,
@@ -158,7 +157,6 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         Name = name,
         Form = boulder.Form switch
         {
-            BoulderForm.Angular => BoulderForms.Angular,
             BoulderForm.Outcrop => BoulderForms.Outcrop,
             BoulderForm.Cairn => BoulderForms.Cairn,
             _ => BoulderForms.Round,

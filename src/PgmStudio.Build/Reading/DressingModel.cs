@@ -16,8 +16,6 @@ public enum BoulderForm
 {
     /// <summary>An erratic: one rounded mass standing on the ground, weathered into broad facets.</summary>
     Round,
-    /// <summary>The same mass broken up: angular and heavily weathered.</summary>
-    Angular,
     /// <summary>Wide, flat parts with their middle at the surface: a low outcrop.</summary>
     Outcrop,
     /// <summary>Three shrinking stones stacked up: a cairn.</summary>

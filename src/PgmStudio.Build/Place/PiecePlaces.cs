@@ -55,7 +55,8 @@ public static class PiecePlaces
         foreach (var step in log.Steps.Where(step => listed ? log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
             foreach (var part in (step.Piece.Kind == PieceKinds.Path ? step.Coloured : step.Laid.Concat(step.Removed)).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
-        foreach (var step in log.Steps.Where(step => parts is null && step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
+        foreach (var step in log.Steps.Where(step => parts is null && (step.Piece.Kind == PieceKinds.Path ? step.Piece.Unit == id
+                     : step.Piece.Kind == PieceKinds.Paint && (step.Piece.Unit == TerrainThemeScope.MaterialName(id) || step.Piece.Unit == TerrainThemeScope.RuleName(id)))))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
         if (stacked?.Columns is { } stack)
             foreach (var (cell, courses) in log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))

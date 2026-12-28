@@ -21,7 +21,6 @@ public static class StylePaintFields
         RefusedRule("paint[].outline", "outline", "left out: a style's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
         RefusedRule("paint[].label", "label", "left out: a house is no path", rule => rule.Label),
         RefusedRule("paint[].biome", "field", "left out: a style's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
-        RefusedRule("paint[].keepClear", "field", "left out: a house keeps no ground clear", rule => rule.KeepClear ? "true" : null),
         RefusedRule("paint[].patchFloor", "number", "left out: a rule on a house is not held to a smallest patch", rule => rule.PatchFloor?.ToString()),
         RefusedRule("paint[].material", "material", "a terrain material", rule => rule.Material is null ? "none" : null),
         new FieldRow<HouseStyle, string?>(Document, "paint[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal, new OwnId(),
@@ -73,7 +72,7 @@ public static class StylePaintFields
     internal static PaintRuleJson Named(PaintRuleJson stated, string house)
     {
         var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
-        (rule.Outline, rule.Label, rule.KeepClear, rule.PatchFloor) = (null, null, false, null);
+        (rule.Outline, rule.Label, rule.PatchFloor) = (null, null, null);
         foreach (var mask in (rule.Masks ?? []).OfType<MaskJson>())
             (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
         rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];

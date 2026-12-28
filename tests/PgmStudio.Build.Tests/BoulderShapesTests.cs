@@ -49,7 +49,6 @@ public sealed class BoulderShapesTests
 
     [Test]
     [Arguments(BoulderForm.Round, 0.25)]
-    [Arguments(BoulderForm.Angular, 0.5)]
     [Arguments(BoulderForm.Outcrop, 0.3)]
     [Arguments(BoulderForm.Cairn, 0.15)]
     public async Task A_rock_without_a_rough_edge_is_as_rough_as_its_form(BoulderForm form, double share)
@@ -80,10 +79,10 @@ public sealed class BoulderShapesTests
     [Test]
     public async Task An_erratic_stands_on_the_ground_and_is_only_bedded_into_it()
     {
-        foreach (var form in new[] { BoulderForm.Round, BoulderForm.Angular })
+        foreach (var share in new[] { 0.25, 0.5 })
         foreach (var size in new[] { 2.0, 4.0, 7.0, 10.0 })
         {
-            var rock = Rock(form, size, seed: 11);
+            var rock = Rock(new BoulderStyle { Size = size, Rough = new StatedRough { Share = share } }, seed: 11);
             var below = rock.Count(cell => cell.Y < 0);
 
             // Most of the rock is over the surface: a mass a glacier left, not a knuckle of bedrock emerging.
@@ -182,5 +181,38 @@ public sealed class BoulderShapesTests
             }
             await Assert.That(pieces).IsEqualTo(1);
         }
+    }
+
+    [Test]
+    public async Task No_block_of_a_rock_touches_it_at_one_side_only()
+    {
+        foreach (var form in Enum.GetValues<BoulderForm>())
+        foreach (var size in new[] { 2.0, 4.0, 6.0 })
+        for (uint seed = 1; seed <= 60; seed++)
+        {
+            var rock = Rock(form, size, seed);
+
+            var single = rock.Where(cell => Beside(cell).Count(rock.Contains) == 1).ToList();
+            await Assert.That(single).IsEmpty();
+            await Assert.That(Reached(rock).Count).IsEqualTo(rock.Count).Because($"{form} {size} {seed} is one piece");
+        }
+    }
+
+    private static IEnumerable<BlockPlace> Beside(BlockPlace cell)
+    {
+        var (x, y, z) = cell;
+        return [(x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)];
+    }
+
+    /// <summary>The blocks of the rock reached from one of them through faces.</summary>
+    private static HashSet<BlockPlace> Reached(HashSet<BlockPlace> rock)
+    {
+        var reached = new HashSet<BlockPlace> { rock.First() };
+        var open = new Queue<BlockPlace>(reached);
+        while (open.TryDequeue(out var cell))
+            foreach (var next in Beside(cell))
+                if (rock.Contains(next) && reached.Add(next))
+                    open.Enqueue(next);
+        return reached;
     }
 }
