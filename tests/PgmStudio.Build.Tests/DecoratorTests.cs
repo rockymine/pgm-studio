@@ -441,7 +441,7 @@ public sealed class DecoratorTests
         var cart = new RecipeProp
         {
             Id = "middle", X = 30, Z = 30,
-            Style = Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0]),
+            Style = Cart([0, 0, 0, Blocks.Planks, 0], [-1, 0, 0, Blocks.Planks, 0], [0, 0, -1, Blocks.Planks, 0], [-1, 0, -1, opposite, 0]) with { Label = PieceKinds.Tree },
         };
 
         var placed = PropGround.Decorate(world, Context(top, [cart], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));

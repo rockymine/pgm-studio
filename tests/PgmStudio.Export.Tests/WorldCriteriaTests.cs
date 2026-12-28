@@ -211,13 +211,13 @@ public sealed class WorldCriteriaTests
     }
 
     [Test]
-    [Arguments(5)]
-    [Arguments(4)]
-    public async Task What_the_mirror_image_of_an_object_lays_over_it_is_not_counted(int id)
+    [Arguments(5, false)]
+    [Arguments(4, true)]
+    public async Task The_mirror_image_of_an_object_costs_it_a_block_only_where_it_lays_another(int id, bool lost)
     {
         var built = Object(new PieceId(PieceKinds.Object, "cart", 1), new PieceId(PieceKinds.Object, "cart", 0), id);
 
-        await Assert.That(Of(built, LossCriteria.ObjectStandsWhole)).IsEmpty();
+        await Assert.That(Of(built, LossCriteria.ObjectStandsWhole).Count() == 1).IsEqualTo(lost);
     }
 
     // A world where a second piece holds the upper of the two blocks a thing states.

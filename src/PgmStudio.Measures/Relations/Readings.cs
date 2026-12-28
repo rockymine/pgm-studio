@@ -92,15 +92,14 @@ internal static class Readings
           select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
               Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing: {string.Join(", ", held.Select(each => each.Key is { } by ? $"{each.Count()} held by {by}" : $"{each.Count()} left as air"))}");
 
-    // An object lacks each block another piece holds, a house or boulder each block that differs.
     private static List<BlockPlace> Lacked(Space space, VoxelWorld world, StatedPiece stated)
     {
         var whole = stated.Piece.Kind == PieceKinds.Object;
         var differing = Contents.Missing(world, stated).ToHashSet();
         return [.. stated.Blocks.Select(block => new BlockPlace(block.X, block.Y, block.Z)).Distinct()
             .Where(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Piece is var holder && holder != stated.Piece
-                && (!whole || (holder?.Kind != PieceKinds.Observer && !SameThing(holder, stated.Piece)))
-                && (differing.Contains(at) || (whole && holder is not null)))];
+                && (!whole || holder?.Kind != PieceKinds.Observer)
+                && (differing.Contains(at) || (whole && holder is not null && !SameThing(holder, stated.Piece))))];
     }
 
     private static bool SameThing(PieceId? holder, PieceId piece) => holder is { } other && (other.Kind, other.Unit) == (piece.Kind, piece.Unit);

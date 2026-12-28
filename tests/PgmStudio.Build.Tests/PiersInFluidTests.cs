@@ -84,7 +84,7 @@ public class PiersInFluidTests
 
         var (world, _, placed) = Built(Fluid.Water, deck);
 
-        await Assert.That(placed.Declines.Select(finding => finding.Rule)).IsEquivalentTo(stated ? Array.Empty<string?>() : [DressingRules.PropCut]);
+        await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(Enumerable.Range(1, Side).Where(y => world.GetBlock(Middle, y, Middle).Id == Blocks.Planks)).IsEquivalentTo([course]);
     }
 
