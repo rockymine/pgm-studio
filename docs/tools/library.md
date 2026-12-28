@@ -175,7 +175,7 @@ and the four are read in that order:
   void. It claims a stated `depth` of top courses.
 - **`surface`** — the stack finishing the top of **interior** columns, claimed downward, also to a stated
   `depth`. Grass over two dirt is a surface three deep.
-- **`wall`** — the exposed **riser** under the rim, down as far as the shallowest drop beside it. A team tint
+- **`wall`** — the exposed **riser** under the rim, every block with air on one of its four sides. A team tint
   here is what makes a team's ground read as theirs. Its depth is not a knob: the riser it finds is its depth.
 - **`fill`** — every block no other part claimed, the body of the terrain under the surface and behind the
   wall. It takes what is left, so it has no depth either.
@@ -183,8 +183,7 @@ and the four are read in that order:
 **Ground something rests on has no rim and no surface.** Where another layer's stone stands on a column — a
 tunnel wall on the ground it rises from — or a stamp is set down on it, that column's top course is not open
 ground: the wall takes it where its face shows and the fill where it does not, so a cliff under a wall reads as
-rock rather than as a buried stripe of turf. Its open neighbours keep their surface, and a `boundary` rim lips
-them along it the way it lips a room.
+rock rather than as a buried stripe of turf. Its open neighbours keep their surface right up to it.
 
 They **fall through** in that order: an unpainted rim falls to the surface, an unpainted surface or wall to the
 fill, and the fill to nothing — which is why the fill alone cannot be switched off. Only the rim and the
@@ -208,8 +207,7 @@ Three knobs sit beside the parts rather than in them. **`bedrock`** is the floor
 thickness or a terrain-relative depth, and the band resolver always clamps a part's depth to the stone above
 it, so no part ever recolours bedrock. **`rimEdges`** decides which edges the rim caps at all: `void` caps
 only where the ground borders the void, so a staircase of stacked plateaus takes one rim around its outside
-rather than a lip on every tread; `drop` caps wherever the ground falls away; `boundary` caps every plateau
-boundary, a face against a structure included. **`wallOnTerrainFaces`** decides whether risers inside the
+rather than a lip on every tread; `drop` and `boundary` cap wherever air stands beside the top. **`wallOnTerrainFaces`** decides whether risers inside the
 terrain are painted as wall or left to the fill.
 
 That is the whole of a theme, and this is one written out — the form `GET /themes/{id}/json` returns, the form

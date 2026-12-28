@@ -1,3 +1,4 @@
+using PgmStudio.Build.Masks;
 using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Build.Lay;
@@ -222,7 +223,7 @@ public static class StylePreview
 
     /// <summary>The sample plateau painted with <paramref name="theme"/> and cut open along its middle row: what
     /// the theme actually finishes terrain into, geometry decisions included. Each column is resolved by the same
-    /// <see cref="TerrainPainter.ColumnBlocks"/> the export writes from, so a rim depth, a disabled wall or a
+    /// <see cref="ThemeColumns.Of"/> the export writes from, so a rim depth, a disabled wall or a
     /// bedrock floor moves the picture exactly as it moves the world.</summary>
     public static string ThemeCard(TerrainTheme theme, BlockTextureSet? textures)
         => Markup(ThemeGrid(theme), top: false, 8, SpriteCell, textures);
@@ -239,12 +240,13 @@ public static class StylePreview
     public static BlockGrid ThemeGrid(TerrainTheme theme)
     {
         var courses = new GridBlock?[SampleTerrain.Width, SampleTerrain.Height];
+        var themes = new ThemeColumns(new MaskSurroundings(SampleTerrain.World, (x, z) => (x, z)), SampleTerrain.Profile.Ground,
+            (x, z) => TeamOf(SampleTerrain.High, (x, z)));
+        var paint = new CellPaint(ThemePaint.Of(theme));
         foreach (var (x, z) in SampleTerrain.Section.Cells())
         {
             if (!SampleTerrain.Profile.TryGetColumn((x, z), out var column)) continue;
-            foreach (var (y, id, data) in TerrainPainter.ColumnBlocks(
-                         x, z, column, theme, TeamOf(SampleTerrain.High, (x, z)),
-                         ground: SampleTerrain.Profile.Ground))
+            foreach (var (y, id, data, _) in themes.Of((x, z), new ColumnDecision(column, (x, z), paint, null)))
                 if (y >= 0 && y < SampleTerrain.Height) courses[x, y] = new GridBlock(id, data);
         }
         // The raster's rows run downward and a course index runs upward, so the top row is the tallest course.
@@ -314,15 +316,16 @@ public static class StylePreview
         /// <summary>The row the section cuts along: the middle, so every neighbour it reads exists.</summary>
         public static readonly ColumnRect Section = ColumnRect.FromSize(0, Depth / 2, Width, 1);
 
+        public static VoxelWorld World { get; } = new();
+
         public static TerrainProfile Profile { get; } = Build();
 
         private static TerrainProfile Build()
         {
-            var world = new VoxelWorld();
             var surfaceTop = High.CellsAlongZ().Select(column => (column, Height))
                 .Concat(Low.CellsAlongZ().Select(column => (column, LowTop))).ToDictionary();
-            PreviewGround.Lay(world, new WorldProvenance(), surfaceTop, _ => Blocks.Stone);
-            return new TerrainProfile(world, surfaceTop);
+            PreviewGround.Lay(World, new WorldProvenance(), surfaceTop, _ => Blocks.Stone);
+            return new TerrainProfile(World, surfaceTop);
         }
     }
 }

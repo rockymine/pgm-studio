@@ -54,6 +54,24 @@ public sealed class MaskTests
     }
 
     [Test]
+    public async Task The_void_is_a_column_without_any_block_and_not_the_air_over_lower_ground()
+    {
+        var world = new VoxelWorld();
+        for (var y = 0; y < 5; y++) world.SetBlock(0, y, 0, Blocks.Stone);
+        world.SetBlock(1, 0, 0, Blocks.Stone);
+        world.SetBlock(0, 0, 1, Blocks.Stone);
+        world.SetBlock(-1, 0, 0, Blocks.Stone);
+        world.SetBlock(0, 0, -1, Blocks.Stone);
+        var around = new MaskSurroundings(world, (x, z) => (x, z));
+        var position = new MaskPosition((0, 0), (0, 0), 4, Around: around);
+
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside).Holds(position)).IsFalse();
+        await Assert.That(new BlockMask([(Blocks.Air, null)], Side: MaskSides.Beside).Holds(position)).IsTrue();
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5).Holds(position)).IsTrue();
+        await Assert.That(new BlockMask([], ThingWords.Void, MaskSides.Beside, 1.5, Not: true).Holds(position)).IsFalse();
+    }
+
+    [Test]
     public async Task A_block_mask_that_says_not_passes_every_other_block()
     {
         await Assert.That(new BlockMask([(Blocks.Stone, null)], Not: true).Holds(At())).IsFalse();

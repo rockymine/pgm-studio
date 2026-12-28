@@ -128,6 +128,9 @@ public static class PaintRuleFields
             NamesAt(path, of, "groups", "block group", SketchRules.NamesNothing, new WordOf([.. BlockGroups.All.Select(group => group.Name)]), (_, mask) => mask.Groups ?? []),
             NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("a place read `across`, as `side: across`", _ => false),
                 (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && ThingWords.PaintedPlace(word) ? [word] : []),
+            NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat(standing ? "a thing or a kind: only a paint rule looks for the void"
+                    : "the void with `side: beside` and no blocks, groups or parts: it is a column that holds no block", _ => false),
+                (_, mask) => mask.Of == ThingWords.Void && (standing || mask is not { Side: MaskSides.Beside, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 }, Parts: null }) ? [mask.Of] : []),
             .. standing
                 ? (FieldRow<SketchLayout>[])[NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new StatedId(),
                     (layout, mask) => mask.Of is { } id && !ThingWords.Listed(id) && id != ThingWords.OtherPieces ? [id] : [], StandingIds),

@@ -9,11 +9,8 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Paint;
 
 
-/// <summary>Which edges the rim caps — the three nested edge tests a <see cref="ColumnProfile"/> answers,
-/// narrowest first. <see cref="Void"/> caps only the landmass's true outside, so a staircase of stacked
-/// plateaus reads as one body with a rim around it rather than a lip on every tread; <see cref="Drop"/> caps
-/// wherever the ground falls away, tread edges included; <see cref="Boundary"/> caps every plateau boundary,
-/// including a face against a structure or against level ground the paint calls a different plateau.</summary>
+/// <summary>Which edges the rim caps: <see cref="Void"/> only those beside a column without a block, <see cref="Drop"/>
+/// and <see cref="Boundary"/> every one with air beside its top.</summary>
 [JsonConverter(typeof(RimEdgesConverter))]
 public enum RimEdges { Void, Drop, Boundary }
 
@@ -325,8 +322,7 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
 /// shape — both finish the top of a column with a configurable depth (the rim on an edge, the surface on an
 /// interior), and the wall then fills the exposed riser below. Depth is a per-bucket knob living with its
 /// bucket, not a loose theme scalar, so a theme sets each independently (a 3-block rim, a grass-over-two-dirt
-/// surface). Distinct from <see cref="BucketSpan"/>, which is a <em>resolved</em> Y-run in the output — this
-/// is the <em>theme</em> spec a span resolves from. The resolver always clamps depth to the stone the
+/// surface). The resolver always clamps depth to the stone the
 /// bedrock floor leaves, so it never recolours bedrock.</summary>
 /// <param name="Material">What the bucket's courses resolve through — a block, a stack read down from the top,
 /// or a pattern picked per cell.</param>

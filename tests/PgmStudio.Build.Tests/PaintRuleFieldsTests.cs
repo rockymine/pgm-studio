@@ -39,6 +39,7 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"tree","parts":["crown"]}""")]
     [Arguments("""{"kind":"blocks","of":"tree","side":"across","within":2}""")]
     [Arguments("""{"kind":"blocks","of":"oak","side":"beside"}""")]
+    [Arguments("""{"kind":"blocks","of":"void","side":"beside","within":1.5}""")]
     [Arguments("""{"kind":"cell","seed":3,"cellSize":1,"jitter":0,"warp":0,"rise":2,"to":0.3}""")]
     [Arguments("""{"kind":"cell","to":0.3}""")]
     [Arguments("""{"kind":"voronoi","cellSize":5,"from":1}""")]
@@ -69,6 +70,9 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"tree","parts":["leafs"]}""", "parts")]
     [Arguments("""{"kind":"blocks","of":"drawn object","side":"across"}""", "of")]
     [Arguments("""{"kind":"blocks","of":"spawn ground","side":"beside"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"void"}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"void","side":"across","within":2}""", "of")]
+    [Arguments("""{"kind":"blocks","of":"void","side":"beside","blocks":["air"]}""", "of")]
     [Arguments("""{"kind":"depth","to":0}""", "to")]
     [Arguments("""{"kind":"depth","from":0,"to":3}""", "from")]
     [Arguments("""{"kind":"noise","scale":4,"from":50}""", "from")]
@@ -272,6 +276,7 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","blocks":["grass block"],"side":"below","not":true}""", "paint[0].masks")]
     [Arguments("""{"kind":"blocks","blocks":["air"],"side":"above"}""", "paint[0].masks")]
     [Arguments("""{"kind":"blocks","of":"oak","side":"across"}""", "paint[0].masks")]
+    [Arguments("""{"kind":"blocks","of":"void","side":"beside"}""", "paint[0].masks")]
     [Arguments("""{"kind":"blocks","blocks":["grass block"],"side":"below"},{"kind":"depth","to":1}""", "paint[0].masks[2].kind")]
     public async Task A_rule_into_the_air_that_names_no_block_with_a_side_is_refused(string masks, string field)
     {

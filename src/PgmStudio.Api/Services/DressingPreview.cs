@@ -177,7 +177,7 @@ public static class DressingPreview
 
         var record = new WorldProvenance();
         PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
-        TerrainPainter.Paint(world, record, surface, theme);
+        TerrainPainter.Paint(world, record, surface, ThemePaint.Of(theme));
         return (world, Decorator.Decorate(Decorator.Site(world, surface, props, record: record)), patch.Grown(-Edge));
     }
 }

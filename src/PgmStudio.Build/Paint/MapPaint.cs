@@ -8,7 +8,7 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Themes">Every theme a cell may take, by its name in the log.</param>
 /// <param name="Images">Where each image of a theme's piece stands, the drawn one first.</param>
 /// <param name="At">What paints a cell of a layer.</param>
-public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> Themes, IReadOnlyList<Frame> Images, Func<string, int, int, CellPaint> At)
+public sealed record MapPaint(IReadOnlyList<(string Name, ThemePaint Theme)> Themes, IReadOnlyList<Frame> Images, Func<string, int, int, CellPaint> At)
 {
     /// <summary>The paint rules in the order they lie over each other.</summary>
     public IReadOnlyList<PaintRule> Rules { get; init; } = [];
@@ -17,5 +17,5 @@ public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> T
     public CellPaint Over(string? layer, int x, int z) => At(layer is { Length: > 0 } ? layer : LayoutText.GroundId, x, z);
 
     /// <summary>The paint of a map that states none.</summary>
-    public static readonly MapPaint Plain = new([(PieceDefaults.Theme, TerrainTheme.Default)], [default], (_, _, _) => new CellPaint(TerrainTheme.Default));
+    public static readonly MapPaint Plain = new([(PieceDefaults.Theme, ThemePaint.Plain)], [default], (_, _, _) => new CellPaint(ThemePaint.Plain));
 }

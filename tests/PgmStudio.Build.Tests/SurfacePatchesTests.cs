@@ -35,7 +35,8 @@ public sealed class SurfacePatchesTests
                 for (var y = 0; y < top; y++) world.SetBlock(x, y, z, y == 0 ? Blocks.Bedrock : Blocks.Stone, 0);
                 tops[(x, z)] = top;
             }
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => new CellPaint(theme with { Surface = new BucketSetting(SandFromSix, Depth: 1) }));
+        var paint = new CellPaint(ThemePaint.Of(theme with { Surface = new BucketSetting(SandFromSix, Depth: 1) }));
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => paint);
         return world;
     }
 
@@ -73,11 +74,12 @@ public sealed class SurfacePatchesTests
     [Test]
     public async Task Both_images_of_a_mirrored_patch_settle_alike()
     {
-        static PatchColumn Column(SurfaceChoice choice, int x, int z) =>
-            new(choice, Theme, (Math.Min(x, 19 - x), z));
-        var grass = new SurfaceChoice(TerrainBucket.Surface, new SolidMaterial(Blocks.Grass));
-        var dirt = new SurfaceChoice(TerrainBucket.Surface, new SolidMaterial(Blocks.Dirt));
-        var sand = new SurfaceChoice(TerrainBucket.Surface, new SolidMaterial(Blocks.Sand));
+        var theme = ThemePaint.Of(Theme);
+        PatchColumn Column(SurfaceChoice choice, int x, int z) =>
+            new(choice, theme, (Math.Min(x, 19 - x), z));
+        var grass = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Grass));
+        var dirt = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Dirt));
+        var sand = new SurfaceChoice(ThemeBuckets.Surface, new SolidMaterial(Blocks.Sand));
         var columns = new Dictionary<Column, PatchColumn>();
         for (var x = 0; x < 20; x++)
             for (var z = 0; z < 20; z++)
