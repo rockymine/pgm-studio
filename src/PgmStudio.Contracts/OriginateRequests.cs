@@ -36,16 +36,16 @@ public sealed record SketchOriginateRequest(
     double? CenterX = null,
     double? CenterZ = null);
 
-/// <summary>Originate a map from a world archive the studio fetches. The archive is read for its region
-/// files, and a world that already carries a <c>map.xml</c> is a map rather than a candidate to originate one
-/// from.</summary>
-/// <param name="Url">Where to fetch the archive. Required, absolute, and <c>https</c> alone — anything else
-/// is refused as <c>RQ1</c>. The host is checked against the import policy's allow-list, and one outside it
-/// is refused 403 rather than fetched.</param>
-public sealed record ImportUrlRequest(string Url);
+/// <summary>Originate a map from a world archive the studio fetches.</summary>
+/// <param name="Url">An <c>https</c> address on an allowed host.</param>
+/// <param name="Slug">The new map's slug, else the archive's name.</param>
+public sealed record ImportUrlRequest(string Url, string? Slug = null);
 
-/// <summary>Originate a map from a world already sitting under the studio's imports root.</summary>
-/// <param name="Folder">The world's folder, named by <b>one path segment</b> under the imports root: a name
-/// carrying a separator or <c>..</c> is refused as <c>RQ1</c> without being looked up, and one naming no
-/// folder with a <c>region</c> directory in it as <c>RQ4</c>.</param>
-public sealed record ImportFolderRequest(string Folder);
+/// <summary>Import a fetched world over the world a map has.</summary>
+/// <param name="Url">An <c>https</c> address on an allowed host.</param>
+public sealed record ReimportUrlRequest(string Url);
+
+/// <summary>Originate a map from a world under the studio's imports root.</summary>
+/// <param name="Folder">The world's folder name, one path segment.</param>
+/// <param name="Slug">The new map's slug, else the folder's name.</param>
+public sealed record ImportFolderRequest(string Folder, string? Slug = null);

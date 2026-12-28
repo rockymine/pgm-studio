@@ -26,7 +26,7 @@ public sealed class PieceMoveRouteTests
     /// on it — the smallest board that can answer every rule the move has.</summary>
     private const string Board = """
         {"meta":{"name":"Weirgate"},
-         "teams":[{"id":"red","name":"Red","color":"red","size":8}],
+         "teams":[{"id":"red","name":"Red","color":"red"}],
          "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
                     "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}],
                     "house":{"wings":[{"corners":[[2,2],[7,7]]}]}}]}

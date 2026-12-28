@@ -55,9 +55,6 @@ public sealed class LayoutTextTests
         var fault = LayoutText.Unreadable("""{"layers":[{"base_y":"high"}]}""", "layout")!;
         await Assert.That(fault.Rule).IsEqualTo(RequestRules.Unreadable);
         await Assert.That(fault.Field!).Contains("base_y");
-
-        await Assert.That(UnreadFields.OfLayout("""{"layers":[{"heigth":3}]}""")).IsEquivalentTo(["layers[0].heigth"]);
-        await Assert.That(UnreadFields.OfLayout("not a layout")).IsEmpty();
     }
 
     [Test]

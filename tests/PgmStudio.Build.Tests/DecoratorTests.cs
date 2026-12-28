@@ -2217,16 +2217,6 @@ public sealed class DecoratorTests
         await Assert.That(column[^2].Id).IsEqualTo(Blocks.Stone);            // the core under it
     }
 
-    /// <summary>A boulder that stored one block, from before a rock was a material, keeps that block. A silent
-    /// repaint on the next export is worse than a refusal, because nothing says it happened.</summary>
-    [Test]
-    public async Task A_boulder_written_before_the_rock_material_keeps_the_block_it_named()
-    {
-        var prop = (BoulderProp)DressingJson.DeserializeProp(
-            "{\"kind\":\"boulder\",\"id\":\"b\",\"x\":1,\"z\":2,\"blockId\":4,\"blockData\":3}")!;
-        await Assert.That(prop.Style.Rock).IsEqualTo((TerrainMaterial)new SolidMaterial(4, 3));
-    }
-
     // The part of one column standing above the plateau's surface, bottom-up — the half of a boulder that is
     // the boulder rather than the ground it is set into, and so the half a block id identifies unambiguously.
     private static List<(int Id, int Data)> Column(VoxelWorld world, int x, int z)

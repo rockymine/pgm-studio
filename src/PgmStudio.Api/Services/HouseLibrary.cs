@@ -17,18 +17,15 @@ public static class HouseLibrary
     /// <summary>The rules a row holds.</summary>
     public static IReadOnlyList<PaintRuleJson> PaintOf(HousePaintRow row) => JsonSerializer.Deserialize<List<PaintRuleJson>>(row.Rules) ?? [];
 
-    /// <summary>The form a request states, with what is wrong with it and every field of it no form has.</summary>
+    /// <summary>The form a request states, with what is wrong with it.</summary>
     /// <param name="stated">The form as posted.</param>
-    /// <param name="unread">The fields that are dropped.</param>
-    public static (HouseStyle? Style, Findings Findings) Read(JsonElement stated, out IReadOnlyList<string> unread)
+    public static (HouseStyle? Style, Findings Findings) Read(JsonElement stated)
     {
-        unread = [];
         if (stated.ValueKind != JsonValueKind.Object)
             return (null, Findings.Of(new Finding(RequestRules.Unreadable, "`style` is not the form of a house", Field: "style")));
         try
         {
-            var style = HouseStyleJson.Deserialize(stated.GetRawText(), out var dropped);
-            unread = [.. dropped.Select(field => $"style.{field}")];
+            var style = HouseStyleJson.Deserialize(stated.GetRawText());
             return (style, HouseStyleValidation.Check(style).Under("style"));
         }
         catch (JsonException fault) { return (null, Findings.Of(JsonFaults.Said(RequestRules.Unreadable, fault, "style"))); }

@@ -141,9 +141,9 @@ public sealed class IntentWriteTests
     [Arguments("""{"spawns":[{"team":"red","footprint":{"minX":2,"minZ":2,"maxX":8,"maxZ":8}}]}""", "spawns[0].footprint")]
     [Arguments("""{"spawns":[{"team":"red","house":{"wings":[]}}]}""", "spawns[0].house.wings")]
     [Arguments("""{"wools":[{"owner":"red","house":{"wings":[{"corners":[[2,2]]}]}}]}""", "wools[0].house.wings[0]")]
-    [Arguments("""{"structures":{"walls":[{"minX":-24,"minZ":63,"maxX":-12,"maxZ":65,"topY":11}]}}""", "structures.walls[0].points")]
+    [Arguments("""{"structures":{"walls":[{"topY":11}]}}""", "structures.walls[0].points")]
     [Arguments("""{"structures":{"walls":[{"points":[[0,0]],"topY":11}]}}""", "structures.walls[0].points")]
-    [Arguments("""{"spawns":[{"team":"red","protection":[{"minX":0,"minZ":0,"maxX":8,"maxZ":8}]}]}""", "spawns[0].protection[0].points")]
+    [Arguments("""{"spawns":[{"team":"red","protection":[{}]}]}""", "spawns[0].protection[0].points")]
     [Arguments("""{"wools":[{"owner":"red","protection":[{"points":[[0,0],[8,0]]}]}]}""", "wools[0].protection[0].points")]
     [Arguments("""{"build":{"holes":[{"points":[[0,0],[8],[8,8]]}]}}""", "build.holes[0].points")]
     public async Task A_house_wall_or_region_the_build_cannot_raise_is_refused_naming_its_field(string body, string field)

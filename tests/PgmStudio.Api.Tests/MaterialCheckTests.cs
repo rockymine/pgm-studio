@@ -37,8 +37,9 @@ public sealed class MaterialCheckTests
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
-         "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],
-                               "style":{},"paint":[{"id":"steep","material":{"kind":"solid","id":4},"masks":[{"kind":"slope","from":30}]}]}]}}
+         "dressing":{"styles":{"bothy":{"kind":"house","shell":{}}},
+                     "paints":{"steep":[{"id":"steep","material":{"kind":"solid","id":4},"masks":[{"kind":"slope","from":30}]}]},
+                     "props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy","paint":"steep"}]}}
         """;
 
     private const string Clean = """

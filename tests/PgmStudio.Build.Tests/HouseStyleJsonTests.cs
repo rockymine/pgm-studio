@@ -88,14 +88,6 @@ public sealed class HouseStyleJsonTests
     }
 
     [Test]
-    public async Task A_field_the_form_does_not_have_is_named_unread()
-    {
-        HouseStyleJson.Deserialize("""{"storeys":[{"clear":3}],"wall":{"extent":5}}""", out var unread);
-
-        await Assert.That(unread).IsEquivalentTo(["wall"]);
-    }
-
-    [Test]
     public async Task An_absent_or_unreadable_snapshot_falls_back_rather_than_throwing()
     {
         // The snapshot is a hand-editable leaf inside a map's layout. A malformed one should cost that map its

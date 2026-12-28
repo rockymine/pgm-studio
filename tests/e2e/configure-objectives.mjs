@@ -26,7 +26,7 @@ function core(owner) {
   return {
     owner, name: "Probe Core",
     anchor: { x: 42.5, y: 14, z: 42.5 },
-    size: 5, shell: 1, height: { over: 6 }, leak: 9, openTop: false,
+    height: { over: 6 }, leak: 9, openTop: false,
     box: CASING,
   };
 }

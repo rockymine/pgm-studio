@@ -116,27 +116,4 @@ public sealed class SketchShellBiomeEndpointsTests
             : [];
     }
 
-    /// <summary>A field the biome field has no place for is named rather than dropped: the write succeeds,
-    /// since a stored document may carry a name an upgrade retired, and the answer says what was not read.</summary>
-    [Test]
-    public async Task A_biome_field_under_a_name_it_does_not_have_is_answered_unread()
-    {
-        using var client = await SketchBoard.FreshAsync();
-
-        var resp = await client.PutAsync(Biome, Json("""{"kind":"solid","biome":3}"""));
-
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "biome.biome" });
-    }
-
-    [Test]
-    public async Task A_room_style_field_it_does_not_have_is_answered_unread()
-    {
-        using var client = await SketchBoard.FreshAsync();
-
-        var resp = await client.PutAsync($"{Shells}/wool", Json("""{"style":{"wallz":5}}"""));
-
-        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "style.wallz" });
-    }
 }

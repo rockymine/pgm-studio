@@ -11,10 +11,9 @@ public sealed class TerrainThemeJsonTests
     public async Task A_theme_is_its_list_of_rules_and_reads_back_as_written()
     {
         const string json = """{"paint":[{"id":"fill","material":{"kind":"solid","id":1}},{"id":"top","masks":[{"kind":"depth","to":2}],"material":{"kind":"solid","id":2}}]}""";
-        var theme = TerrainThemeJson.Deserialize(json, out var unread);
+        var theme = TerrainThemeJson.Deserialize(json);
 
         await Assert.That(theme.Paint.Select(rule => rule.Id)).IsEquivalentTo(new[] { "fill", "top" });
-        await Assert.That(unread).IsEmpty();
         await Assert.That(TerrainThemeJson.Deserialize(TerrainThemeJson.Serialize(theme)).Paint[1].Masks!.Single().To).IsEqualTo(2);
     }
 
@@ -25,14 +24,6 @@ public sealed class TerrainThemeJsonTests
     [Arguments("""[]""")]
     public async Task A_theme_without_a_list_of_rules_is_refused(string json)
         => await Assert.That(() => TerrainThemeJson.Deserialize(json)).Throws<JsonException>();
-
-    [Test]
-    public async Task A_field_no_rule_has_is_named_where_it_stands()
-    {
-        TerrainThemeJson.Deserialize("""{"bedrock":1,"paint":[{"id":"fill","deep":2,"material":{"kind":"solid","id":1,"colour":3}}]}""", out var unread);
-
-        await Assert.That(unread).IsEquivalentTo(new[] { "bedrock", "paint[0].deep", "paint[0].material.colour" });
-    }
 
     [Test]
     public async Task Patterns_of_every_shape_round_trip_and_keep_their_resolution()
@@ -115,8 +106,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(json).Contains("\"follow\":100");
         await Assert.That(json).Contains("\"reach\":24");
 
-        var back = TerrainThemeJson.DeserializeMaterial(json, out var unread);
-        await Assert.That(unread).IsEmpty();
+        var back = TerrainThemeJson.DeserializeMaterial(json);
         await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(json);
 
         var level = TerrainThemeJson.Serialize(new BandedMaterial(bands, BandAxis.Height, From: 12));
@@ -125,7 +115,7 @@ public sealed class TerrainThemeJsonTests
     }
 
     /// <summary>A stack that dips and folds writes <c>dip</c> as the array <c>[east, south]</c> and
-    /// <c>fold</c> as a number, reads both back with nothing left over, and a stack stating neither writes
+    /// <c>fold</c> as a number, reads both back, and a stack stating neither writes
     /// neither.</summary>
     [Test]
     public async Task Dip_and_fold_round_trip_and_are_written_only_when_stated()
@@ -137,8 +127,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(json).Contains("\"dip\":[0.5,-0.25]");
         await Assert.That(json).Contains("\"fold\":3.5");
 
-        var back = TerrainThemeJson.DeserializeMaterial(json, out var unread);
-        await Assert.That(unread).IsEmpty();
+        var back = TerrainThemeJson.DeserializeMaterial(json);
         await Assert.That(back).IsEqualTo(bent);
         await Assert.That(TerrainThemeJson.Serialize(back)).IsEqualTo(json);
 
@@ -160,8 +149,7 @@ public sealed class TerrainThemeJsonTests
                {"material":{"kind":"solid","id":172,"data":0},"thickness":2},
                {"material":{"kind":"solid","id":159,"data":12},"thickness":1}]}}
             """;
-        var material = (BandedMaterial)TerrainThemeJson.DeserializeMaterial(Example, out var unread);
-        await Assert.That(unread).IsEmpty();
+        var material = (BandedMaterial)TerrainThemeJson.DeserializeMaterial(Example);
         await Assert.That(material.Dip).IsEqualTo(new BedDip(0.25, -0.1));
         await Assert.That(material.Fold).IsEqualTo(3.0);
         await Assert.That(material.Follow).IsEqualTo(60);

@@ -205,10 +205,13 @@ schema at `/api/openapi/v1.json` carries them.
 request that will not read answers `RQ1` per field, named as the wire spells it. A caller writes one parser.
 
 **A JSON body is read against the form its route publishes, before any reader meets it.** An empty entry, a value
-of the wrong kind, a word that is not on the list and a kind of a form that does not exist each answer 400 `RQ1`, with
-the place in `field` and what the field takes in the message. `BodyForm` reads the forms from the API document. A field
-the document does not declare goes to the route's reader. A `PATCH` may take a field away with `null`, and an empty
-text in a field of words counts as not stated.
+of the wrong kind, a word that is not on the list, a kind of a form that does not exist and a field the form does not
+declare each answer 400 `RQ1`, with the place in `field` and what the field takes in the message. `BodyForm` reads the
+forms from the API document. A `PATCH` may take a field away with `null`, and an empty text in a field of words counts
+as not stated.
+
+**A name matches exactly, case included.** A `PUT` also takes the names its path's `GET` answers, so that a read can
+be sent back.
 
 **A stored document with an empty entry answers 422 `RQ6`.** The store checks layouts, intents and library rows as it
 hands them out.

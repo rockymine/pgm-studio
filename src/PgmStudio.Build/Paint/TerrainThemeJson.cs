@@ -24,27 +24,11 @@ public static class TerrainThemeJson
     public static string Serialize(TerrainTheme theme) => JsonSerializer.Serialize(theme, Options);
 
     /// <summary>Reads a theme.</summary>
-    public static TerrainTheme Deserialize(string json) => Deserialize(json, out _);
-
-    /// <summary>Reads a theme, and the fields of its document that went unread.</summary>
-    public static TerrainTheme Deserialize(string json, out IReadOnlyList<string> unread)
+    public static TerrainTheme Deserialize(string json)
     {
         if (Parsed(json) is not JsonObject stated) throw new DocumentFault("", "is not a theme");
         if (stated["paint"] is not JsonArray) throw new DocumentFault("paint", "is not a list of paint rules, which is what a theme is");
-        var theme = Read<TerrainTheme>(stated);
-        unread = [.. DocumentShape.Unread(stated, theme), .. theme.Paint.Index().SelectMany(rule => UnreadOf(rule.Item?.Material).Select(field => $"paint[{rule.Index}].material.{field}"))];
-        return theme;
-    }
-
-    private static IReadOnlyList<string> UnreadOf(JsonElement? material)
-    {
-        try
-        {
-            if (material is not { } json) return [];
-            DeserializeMaterial(json.GetRawText(), out var unread);
-            return unread;
-        }
-        catch (JsonException) { return []; }
+        return Read<TerrainTheme>(stated);
     }
 
     private static JsonNode Upgraded(string json)
@@ -66,19 +50,6 @@ public static class TerrainThemeJson
             return;
         }
         if (node is not JsonObject obj) return;
-
-        if (obj["kind"] is JsonValue kind && kind.TryGetValue<string>(out var k) && k == "voronoi"
-            && obj["bands"] is null)
-        {
-            var bands = new JsonArray();
-            int rimWidth = obj["rimWidth"] is JsonValue w && w.TryGetValue<int>(out var rw) ? rw : 0;
-            if (rimWidth > 0 && obj["rim"] is JsonObject rim)
-                bands.Add(new JsonObject { ["material"] = rim.DeepClone(), ["depth"] = rimWidth });
-            if (obj["palette"] is JsonArray palette && palette.Count > 0 && palette[0] is { } fill)
-                bands.Add(new JsonObject { ["material"] = fill.DeepClone(), ["depth"] = 1 });
-            if (bands.Count > 0) obj["bands"] = bands;
-            obj.Remove("palette"); obj.Remove("rim"); obj.Remove("rimWidth");
-        }
 
         BlockNaming.Resolve(obj, path);
         foreach (var (name, child) in obj.ToList()) Upgrade(child, path.Length == 0 ? name : $"{path}.{name}");
@@ -107,16 +78,11 @@ public static class TerrainThemeJson
     public static TerrainMaterial DeserializeMaterial(string json) => Read<TerrainMaterial>(Upgraded(json));
 
     /// <summary>Reads a biome field.</summary>
-    public static BiomeField DeserializeBiome(string json) => DeserializeBiome(json, out _);
-
-    /// <summary>Reads a biome field, and the fields of its document that went unread.</summary>
-    public static BiomeField DeserializeBiome(string json, out IReadOnlyList<string> unread)
+    public static BiomeField DeserializeBiome(string json)
     {
         if (JsonNode.Parse(json) is not JsonObject node)
             throw new DocumentFault("", $"is not a biome field, which states a `kind` of {string.Join(", ", BiomeKinds.All)}");
-        var field = Read<BiomeField>(node);
-        unread = DocumentShape.Unread(node, field);
-        return field;
+        return Read<BiomeField>(node);
     }
 
     /// <summary>Write one biome field — the form a library row stores and a map snapshots.</summary>
@@ -126,19 +92,6 @@ public static class TerrainThemeJson
     {
         try { return JsonSerializer.Deserialize<T>(node, Options)!; }
         catch (NotSupportedException ex) { throw KindFaultAt(ex); }
-    }
-
-    /// <summary>Read one material and say what of it went unread. A material is polymorphic, so the walk goes
-    /// down the value rather than the declared type — a misspelled knob on a voronoi is checked against the
-    /// voronoi record, which a walk over <see cref="TerrainMaterial"/> alone could not do.</summary>
-    public static TerrainMaterial DeserializeMaterial(string json, out IReadOnlyList<string> unread)
-    {
-        var node = Upgraded(json);
-        TerrainMaterial material;
-        try { material = JsonSerializer.Deserialize<TerrainMaterial>(node, Options)!; }
-        catch (NotSupportedException ex) { throw KindFaultAt(ex); }
-        unread = DocumentShape.Unread(node, material);
-        return material;
     }
 
     /// <summary>The kind fault at the field <paramref name="fault"/> stopped at, said the way every reader's
