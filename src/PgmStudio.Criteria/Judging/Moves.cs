@@ -21,7 +21,7 @@ public static class Moves
     /// <param name="reading">The answer that failed.</param>
     internal static IReadOnlyList<DocumentEdit> Of(Space space, Criterion criterion, Subject subject, Reading reading)
     {
-        if (space.Drawn || MeasureCatalogue.Cause(criterion.Relation, criterion.Reads) is LogQuestion.Size or LogQuestion.None) return [];
+        if (space.Drawn || criterion.Reads is { Found: MeasuredPlaces.Missing } || MeasureCatalogue.Cause(criterion.Relation, criterion.Reads) is LogQuestion.Size or LogQuestion.None) return [];
         var props = Involved(space, subject, reading).Select(piece => piece.At(0)).Distinct().Select(piece => MovedProp.Of(space, piece)).OfType<MovedProp>().ToList();
         var lowered = Lowering(space, criterion, subject, reading, props) is { } edit ? (IReadOnlyList<DocumentEdit>)[edit] : [];
         return [.. lowered, .. Settling(space, criterion, subject, reading, props).DistinctBy(move => (move.Prop, move.Side)).Take(Most - lowered.Count).Select(move => Edit(move.Prop, move.Side, move.Blocks))];

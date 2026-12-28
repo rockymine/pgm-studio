@@ -26,8 +26,7 @@ public static class Growing
 
     private static HashSet<Column> Lay(BuildSite site, PaintRule rule, ILookup<int, LaidBlock> wanted, IReadOnlyList<Piece> pieces)
     {
-        Func<Column, int?, string?> none = (_, _) => null;
-        var lines = site.Terrain.SurfaceTop.Count == 0 ? (Bars: none, Warns: none) : site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
+        var lines = site.Terrain.SurfaceTop.Count == 0 ? (Bars: (_, _) => null, Warns: (_, _) => []) : site.Barred(PieceKinds.Flora, rule.Id, site.Terrain.SurfaceTop);
         wanted = wanted.SelectMany(image => image.Where(block => !site.Log.HeldInside(rule.PieceOn(image.Key), null, block.X, block.Y, block.Z)).Select(block => (image.Key, block)))
             .ToLookup(entry => entry.Key, entry => entry.block);
         var all = wanted.SelectMany(image => image).ToDictionary(block => new BlockPlace(block.X, block.Y, block.Z));
@@ -45,7 +44,7 @@ public static class Growing
                 var (cell, at) = (new Column(block.X, block.Z), new BlockPlace(block.X, block.Y, block.Z));
                 if (lines.Bars(cell, block.Y) is { } line) { barred.Add((line, at)); continue; }
                 if (!Stands(site.World, block, all, site.Around.SampleOf)) { dropped.Add(at); continue; }
-                if (lines.Warns(cell, block.Y) is { } said) warned.Add((said, at));
+                warned.AddRange(lines.Warns(cell, block.Y).Select(line => (line, at)));
                 laying.Set(piece, block.X, block.Y, block.Z, block.Id, block.Data);
                 if (block.Id == Blocks.DoublePlant) laying.Set(piece, block.X, block.Y + 1, block.Z, block.Id, PlantPalette.DoublePlantUpper);
                 covered.Add(cell);

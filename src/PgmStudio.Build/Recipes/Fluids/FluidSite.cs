@@ -23,7 +23,7 @@ public sealed class FluidSite
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
-    private readonly (Func<Column, int?, string?> Bars, Func<Column, int?, string?> Warns) lines;
+    private readonly (Func<Column, int?, string?> Bars, Func<Column, int?, IReadOnlyList<string>> Warns) lines;
     private readonly List<(Column Cell, string Line)> warned = [];
 
     private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
@@ -87,7 +87,7 @@ public sealed class FluidSite
             if (kept && !Pours(map, top, level)) dry.Add((map, barring!));
             else
             {
-                if (lines.Warns(map, null) is { } said) warned.Add((map, said));
+                warned.AddRange(lines.Warns(map, null).Select(line => (map, line)));
                 columns.Add(new FluidColumn(at, top, level, kept ? null : Math.Max(0, level - depth)));
             }
         }

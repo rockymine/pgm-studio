@@ -85,9 +85,9 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<FoundCause>? Causes { get; init; }
 
-    /// <summary>What tells its rule from another: the id, or the name where it has none.</summary>
+    /// <summary>What tells its rule from another: the id, or the name where it has none or is a line of the map.</summary>
     [JsonIgnore]
-    public string Key => Rule ?? Name;
+    public string Key => Rule is null or DressingRules.PlacementLine ? Name : Rule;
 
     /// <summary>The verdict in one word, "report" where there is none.</summary>
     [JsonIgnore]

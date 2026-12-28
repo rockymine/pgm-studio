@@ -116,6 +116,18 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task Two_lines_that_only_complain_of_one_thing_both_speak()
+    {
+        static string Complaining(string line) => line.TrimEnd('}') + ",\"verdict\":\"complaint\"}";
+        var wide = OffPath.Replace("\"elm\"", "\"oak\"");
+        var map = With(Tree("oak", 6, 8), Complaining(wide), Complaining(wide.Replace("wide of", "clear of")));
+        string[] both = ["clear of the path", "wide of the path"];
+
+        await Assert.That(Built(map).Dressing.Declines.Select(finding => finding.Name).Where(both.Contains).Distinct().Order()).IsEquivalentTo(both);
+        await Assert.That(Judged(map).Where(one => !one.Met).Select(one => one.Criterion.Name).Where(both.Contains).Distinct().Order()).IsEquivalentTo(both);
+    }
+
+    [Test]
     public async Task An_object_that_stands_into_another_is_named_and_a_line_with_the_rules_id_lets_it_be()
     {
         const string cart = """{"kind":"recipe","label":"object","parts":[{"name":"body","blocks":[[4,0,0,5,0],[0,1,0,5,0],[1,1,0,5,0],[2,1,0,5,0],[3,1,0,5,0],[4,1,0,5,0]]}]}""";
@@ -170,6 +182,7 @@ public sealed class MapPlacementLineTests
     [Arguments("""{"id":"mine","for":["tree"],"parts":["root"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].parts")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9},{"kind":"height","from":2}],"share":0.5}""", "dressing.placement[0].share")]
     [Arguments("""{"id":"mine","for":["tree"],"parts":["crown"],"masks":[{"kind":"height","to":9}],"verdict":"maybe"}""", "dressing.placement[0].verdict")]
+    [Arguments("""{"id":"prop back from road","for":["tree"],"verdict":"complaint"}""", "dressing.placement[0].verdict")]
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"other pieces","not":true}]}""", "dressing.placement[0].masks")]
     [Arguments("""{"id":"mine","for":["flora"],"parts":["whole"],"masks":[{"kind":"height","to":9}]}""", "dressing.placement[0].parts")]
     public async Task A_line_that_states_what_no_field_takes_is_refused_by_name(string line, string field)

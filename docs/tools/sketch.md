@@ -242,7 +242,7 @@ without masks lets the boulder stand. A boulder on a stated height is not asked.
 kind, a use, the id of a prop or of a thing drawn in layers, or the name of a style. A studio id takes the place of that
 row, a line without masks exempts (`piece held` and `piece meets by face` among them, for what floats on purpose), and a new id adds a rule whose refusal is `DR-PLACE`. Goal ground, kept-clear ground, door approaches and what
 the match is played on cannot be replaced. `verdict` is `decline` or `complaint`, `decline` if absent: a line that only
-complains lets the thing stand and says what failed. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
+complains lets the thing stand and says what failed. A line without masks states no `verdict`. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
 sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a prop's
@@ -2822,7 +2822,8 @@ on the top, because the top is exactly the storey the author was saying they did
 
 **A thing stands on ground that is still there.** The row *prop over ground* asks the record, column by column under the
 foot, whether the highest block of the drawn ground is still there. A cave or a shaft that took it leaves no ground, the
-thing's own digging aside, and water laid in the place keeps the column. A thing with a stated height is not asked.
+thing's own digging aside, and water laid in the place keeps the column. A thing with a height stated `at` a course is
+not asked; one stated `over` the ground is.
 
 **In the Decoration phase a prop takes the layer being drawn on, and the inspector moves it.** A placement
 records the active layer, the one lit in the sidebar's layer list (`DressingDoc.add`); a prop that already
