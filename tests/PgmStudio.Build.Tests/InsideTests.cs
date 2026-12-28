@@ -136,8 +136,8 @@ public sealed class InsideTests
         await Assert.That(remarks.Count(remark => remark is { Name: "tree keeps its crown", Severity: Severity.Complaint })).IsEqualTo(complaints);
     }
 
-    private static (Piece Piece, BuildStep Step) Reaching(WorldProvenance record, PieceId prop, int inside, string? part = null) =>
-        (new Piece(prop, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield)), Commit.Step(record, BuildOperations.Place, prop,
+    private static (Piece Piece, BuildStep Step) Reaching(WorldProvenance record, PieceId piece, int inside, string? part = null) =>
+        (new Piece(piece, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield)), Commit.Step(record, BuildOperations.Place, piece,
             [(part, [.. Enumerable.Range(0, 10).Select(at => new LaidBlock(at < inside ? 6 + at : -at, Floor + 2, 0, Blocks.Leaves, 0))])]));
 
     [Test]

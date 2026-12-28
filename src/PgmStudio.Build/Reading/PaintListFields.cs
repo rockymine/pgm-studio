@@ -13,7 +13,7 @@ internal static class PaintListFields
     public static IReadOnlyList<FieldRow<IReadOnlyList<PaintRuleJson>>> Rows(string document) =>
     [
         RefusedRule(document, "paint[].material", "material", "a terrain material", rule => rule.Material is null ? "none" : null),
-        new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(document, "paint[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal, new OwnId(),
+        new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(document, "paint[].id", "id", SketchRules.PieceIdTwice, Severity.Refusal, new OwnId(),
             paint => paint.Select((rule, at) => new FieldPlace<string?>($"paint[{at}].id", rule.Id, "a paint rule")),
             MustState: true, Ids: paint => [.. paint.Select(rule => rule.Id)]),
     ];

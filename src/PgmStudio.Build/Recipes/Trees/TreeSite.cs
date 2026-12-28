@@ -14,7 +14,7 @@ public static class TreeSite
     /// <summary>A tree on the lowest ground under its foot.</summary>
     public static SiteReading Read(BuildSite site, Piece piece)
     {
-        var tree = new TreeSettings(((TreeProp)piece.Settings!).Style, ((TreeProp)piece.Settings!).Seed);
+        var tree = new TreeSettings(((TreePiece)piece.Settings!).Style, ((TreePiece)piece.Settings!).Seed);
         return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
     }
 }

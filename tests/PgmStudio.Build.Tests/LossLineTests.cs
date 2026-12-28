@@ -9,13 +9,13 @@ namespace PgmStudio.Build.Tests;
 /// <summary>A rule on a thing's lost blocks, written as a placement line and read back.</summary>
 public sealed class LossLineTests
 {
-    public static IEnumerable<string> Rows() => LossCriteria.OfProps.Select(row => row.Name);
+    public static IEnumerable<string> Rows() => LossCriteria.OfPieces.Select(row => row.Name);
 
     [Test]
     [MethodDataSource(nameof(Rows))]
     public async Task A_line_written_from_a_loss_rule_reads_back_as_it(string name)
     {
-        var row = LossCriteria.OfProps.Single(each => each.Name == name);
+        var row = LossCriteria.OfPieces.Single(each => each.Name == name);
         var line = PlacementRules.LossLineOf(row);
 
         var read = line.For.SelectMany(kind => PlacementRules.LossesOf(line, kind)
@@ -37,7 +37,7 @@ public sealed class LossLineTests
     [Arguments("cloud in open air", 2)]
     public async Task A_line_makes_a_criterion_for_each_mask_and_part(string name, int criteria)
     {
-        var line = PlacementRules.LossLineOf(LossCriteria.OfProps.Single(each => each.Name == name));
+        var line = PlacementRules.LossLineOf(LossCriteria.OfPieces.Single(each => each.Name == name));
 
         await Assert.That(PlacementRules.LossesOf(line, line.For[0]).Count).IsEqualTo(criteria);
     }

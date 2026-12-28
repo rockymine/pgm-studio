@@ -43,7 +43,7 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task Every_prop_that_stands_at_one_point_is_built_by_its_recipe()
+    public async Task Every_piece_that_stands_at_one_point_is_built_by_its_recipe()
     {
         var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
         await Assert.That(points.Count).IsEqualTo(8);
@@ -101,7 +101,7 @@ public sealed class PieceListTests
     {
         var unread = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces
             .Select(piece => (piece, Recipe: RecipeCatalogue.Of(piece.Id.Kind)))
-            .Where(read => read.piece.Settings is not PlacedProp && read.Recipe.Build is { } build && !build.From.IsInstanceOfType(read.piece.Settings) && read.Recipe.Reads is null);
+            .Where(read => read.piece.Settings is not PlacedPiece && read.Recipe.Build is { } build && !build.From.IsInstanceOfType(read.piece.Settings) && read.Recipe.Reads is null);
         await Assert.That(unread.Select(read => read.piece.Id.Kind)).IsEquivalentTo(Array.Empty<string>());
     }
 
@@ -157,8 +157,8 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_statement_an_operation_builds_is_read_from_a_document()
     {
-        var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
+        var stated = StatedRecipes.Kinds.Select((label, index) => new BlocksPiece { Kind = label, X = 100, Z = 200 + 10 * index, Recipe = new BlocksRecipe() });
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Pieces = [.. Pieces, .. stated] }, Ground).Pieces;
         var flooded = PieceReader.Read(Flooded(HalfTurn), Options(HalfTurn), Ground).Pieces;
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Concat(flooded).Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
@@ -172,8 +172,8 @@ public sealed class PieceListTests
     [Arguments(false, 1)]
     public async Task A_recipe_that_does_not_mirror_is_placed_once(bool? mirrors, int copies)
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [new RecipeProp { X = 100, Z = 30, Mirrors = mirrors }] }, Ground).Pieces;
-        await Assert.That(pieces.Count(piece => piece.Settings is RecipeProp)).IsEqualTo(copies);
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Pieces = [new BlocksPiece { X = 100, Z = 30, Mirrors = mirrors }] }, Ground).Pieces;
+        await Assert.That(pieces.Count(piece => piece.Settings is BlocksPiece)).IsEqualTo(copies);
     }
 
     [Test]
@@ -209,7 +209,7 @@ public sealed class PieceListTests
         {
             var pieces = row.Pieces(row.Words.Contains(PieceKinds.ZoneWater) ? flooded : map).ToList();
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
-            if (row.Field == "things")
+            if (row.Field == "pieces")
             {
                 await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Object, "hulk", 0));
                 continue;
@@ -282,7 +282,7 @@ public sealed class PieceListTests
     [Test]
     public async Task A_map_without_ground_keeps_a_build_height()
     {
-        var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StackWater = null, Props = [], Carves = [] }, BuildGround.Of([]));
+        var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StackWater = null, Pieces = [], Carves = [] }, BuildGround.Of([]));
         await Assert.That(map.Pieces.Select(piece => piece.Id)).Contains(GroundPieces.Rest);
         await Assert.That(WorldBuilder.BuildOn(map).Standing.MeasuredCeiling).IsEqualTo(BuildCeiling.OverGround);
     }
@@ -326,7 +326,7 @@ public sealed class PieceListTests
             Symmetry = fold,
             Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = 9, CenterZ = 9, Radius = 2 }] } }],
         }.ToJson()),
-        Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
+        Pieces, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
     private static readonly Enclosure Hall = new("hall", LayoutText.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
         new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
@@ -353,12 +353,12 @@ public sealed class PieceListTests
     private static BuildGround Solved(IReadOnlyList<DrawnPiece> drawn, params GroundMove[] moves) => new(Solid, drawn, GroundPieces.Split(Solid, moves, drawn),
         Raised: [], Enclosures: [Hall, Hall], PieceImages: new Dictionary<(string Layer, int X, int Z), int>());
 
-    private static readonly PlacedProp[] Props =
+    private static readonly PlacedPiece[] Pieces =
     [
-        new CloudProp { X = 100, Z = 10 }, new RecipeProp { X = 100, Z = 30 },
-        new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
-        new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] },
-        new FluidProp { Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[100, 100], [110, 100]], Radius = 3 } },
+        new CloudPiece { X = 100, Z = 10 }, new BlocksPiece { X = 100, Z = 30 },
+        new TreePiece { X = 100, Z = 40 }, new BoulderPiece { X = 100, Z = 50 }, new ChestPiece { X = 100, Z = 60 },
+        new HousePiece { Wings = [new AuthoredWing([[100, 70], [108, 78]])] },
+        new FluidPiece { Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[100, 100], [110, 100]], Radius = 3 } },
     ];
 
     private static MapIntent Flooded(Fold fold) => Board(fold) with { Build = Board(fold).Build! with { Water = true } };

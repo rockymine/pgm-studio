@@ -49,7 +49,7 @@ public partial class Design
         new("--canvas-role-spawn", "Spawn"), new("--canvas-role-buffer", "Buffer"),
         new("--canvas-objective-spawn", "Spawn marker"), new("--canvas-objective-wool", "Wool marker"),
         new("--canvas-objective-destroyable", "Monument"), new("--canvas-objective-core", "Core"),
-        new("--canvas-building-fill", "Building"), new("--canvas-prop-flora-fill", "Flora"),
+        new("--canvas-building-fill", "Building"), new("--canvas-piece-flora-fill", "Flora"),
     ];
 
     private static readonly Token[] TextSizes =

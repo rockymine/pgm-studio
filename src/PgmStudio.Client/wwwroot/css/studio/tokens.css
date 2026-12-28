@@ -140,7 +140,7 @@
   /* Side-view build-height line (2D canvas — resolved via getComputedStyle) */
   --canvas-sideview-line: rgba(250, 110, 50, 0.9);   /* orange */
 
-  /* What a change did, drawn over the board: the shapes and props it added, took away, reshaped or moved,
+  /* What a change did, drawn over the board: the shapes and pieces it added, took away, reshaped or moved,
      and the columns whose ground, surface block or structure the build moved with them. */
   --canvas-diff-added:     #22c55e;   /* green-500 */
   --canvas-diff-removed:   #ef4444;   /* red-500 */
@@ -179,19 +179,19 @@
   --canvas-building-fill:   #b08050;
   --canvas-building-stroke: #7d5732;
 
-  /* Dressing props — one colour family per kind. */
-  --canvas-prop-path-fill:      #8d8378;
-  --canvas-prop-path-stroke:    #6f6459;
-  --canvas-prop-fluid-fill:     #4a86c4;
-  --canvas-prop-fluid-stroke:   #2f5f92;
-  --canvas-prop-flora-fill:     #5aa64a;
-  --canvas-prop-flora-stroke:   #3f7f33;
-  --canvas-prop-tree-fill:      #2f7d46;
-  --canvas-prop-tree-stroke:    #1f5a31;
-  --canvas-prop-boulder-fill:   #8a8f96;
-  --canvas-prop-boulder-stroke: #5f656d;
-  --canvas-prop-chest-fill:     #a0722f;
-  --canvas-prop-chest-stroke:   #5c3d14;
+  /* Dressing pieces — one colour family per kind. */
+  --canvas-piece-path-fill:      #8d8378;
+  --canvas-piece-path-stroke:    #6f6459;
+  --canvas-piece-fluid-fill:     #4a86c4;
+  --canvas-piece-fluid-stroke:   #2f5f92;
+  --canvas-piece-flora-fill:     #5aa64a;
+  --canvas-piece-flora-stroke:   #3f7f33;
+  --canvas-piece-tree-fill:      #2f7d46;
+  --canvas-piece-tree-stroke:    #1f5a31;
+  --canvas-piece-boulder-fill:   #8a8f96;
+  --canvas-piece-boulder-stroke: #5f656d;
+  --canvas-piece-chest-fill:     #a0722f;
+  --canvas-piece-chest-stroke:   #5c3d14;
 
   /* Plan seams: a bright core over a dark casing, so a seam reads on any piece fill. */
   --canvas-seam-land:        #4ade80;

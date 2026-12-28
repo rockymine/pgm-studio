@@ -74,7 +74,7 @@ for (const surface of SURFACES) {
   const coverage = (before.painted / (before.bufferW * before.bufferH)) * 100;
   checks.add(`${surface.name}: the surface is painted, not blank`, coverage > surface.floor,
     `${coverage.toFixed(1)}% of pixels (floor ${surface.floor}%)`);
-  checks.add(`${surface.name}: it draws more than one thing`, before.colors > 3, `${before.colors} distinct colours`);
+  checks.add(`${surface.name}: it draws more than one piece`, before.colors > 3, `${before.colors} distinct colours`);
 
   // The buffer must be the CSS box times the pixel ratio — the whole of why painted text and hairlines
   // are sharp. Headless runs at 1, so this catches a buffer that was never sized at all.

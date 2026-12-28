@@ -33,13 +33,13 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
         Get("/map/{slug}/render/eye");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/eye"));
         Description(b => b.Png().Refuses(400, 404, 422, 503).AlsoText().Reads(
-            new QueryWord("look", "A thing to see, as `x,z` — a boulder, a spawn, a wall, a house, looking past whatever hangs over it and is no goal. Alone, the eye "
+            new QueryWord("look", "A piece to see, as `x,z` — a boulder, a spawn, a wall, a house, looking past whatever hangs over it and is no goal. Alone, the eye "
                 + "finds a place on ground within about ten blocks that sees its middle, both flanks and its top "
                 + "with nothing in the way, and hovers over it where no ground does; with `from`, the eye stands "
                 + "at `from` and faces it. As `x0,y0,z0,x1,y1,z1`, the far corner one past the last block, a box to hold in the "
                 + "frame; as `x,y,z`, a block whose whole piece is that box."),
             new QueryWord("from", "Where the eye stands, as `x,z`: a player's eye height over the ground there, under whatever hangs in the air and is no goal. "
-                + "Facing a `look` from a column with no ground, the eye hovers level with the thing's middle."),
+                + "Facing a `look` from a column with no ground, the eye hovers level with the piece's middle."),
             new QueryWord("eye", "Exactly where the eye stands, as `x,y,z`, facing `yaw` and `pitch` — the camera "
                 + "any other aim resolved to, which `render/eye/pick` answers as `query`, drawn again. Takes neither "
                 + "`look` nor `from`."),
@@ -48,7 +48,7 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
                 + "south (+z), 90 west, 180 north, −90 east, from −180 to 180. Absent is 0. With a box or a block as `look`, the side it is "
                 + "seen from, and absent takes a corner that sees it. Ignored with `look` as `x,z`."),
             new QueryWord("pitch", "Degrees below the horizon, negative looking up; 90 looks straight down. Absent "
-                + "is 10 with `from` or `eye` alone; with `look` and `from`, absent tips the eye to the thing's "
+                + "is 10 with `from` or `eye` alone; with `look` and `from`, absent tips the eye to the piece's "
                 + "middle, and with a box or a block, absent is 38 or steeper where something is in the way. "
                 + "Ignored with `look` alone as `x,z`."),
             new QueryWord("fov", "Horizontal field of view, 30 to 110 degrees. Absent is 70, and 50 with a box or a block as `look`.", Min: 30, Max: 110),

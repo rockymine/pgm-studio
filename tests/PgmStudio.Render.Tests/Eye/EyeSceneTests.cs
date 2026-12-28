@@ -212,7 +212,7 @@ public sealed class EyeSceneTests
     }
 
     [Test]
-    public async Task A_camera_asked_to_frame_a_thing_stands_on_ground_and_sees_it()
+    public async Task A_camera_asked_to_frame_a_piece_stands_on_ground_and_sees_it()
     {
         var world = FloorWorld();
         for (var x = 23; x <= 25; x++)
@@ -244,7 +244,7 @@ public sealed class EyeSceneTests
     }
 
     [Test]
-    public async Task A_thing_no_ground_can_see_is_framed_from_the_air_over_it()
+    public async Task A_piece_no_ground_can_see_is_framed_from_the_air_over_it()
     {
         var scene = EyeScene.Of(Pit(deep: 8), Sprites());
 
@@ -257,7 +257,7 @@ public sealed class EyeSceneTests
     }
 
     [Test]
-    public async Task A_thing_walled_in_higher_than_the_eye_rises_cannot_be_framed()
+    public async Task A_piece_walled_in_higher_than_the_eye_rises_cannot_be_framed()
     {
         await Assert.That(EyeScene.Of(Pit(deep: 80), Sprites()).Frame(24, 24)).IsNull();
     }
@@ -326,7 +326,7 @@ public sealed class EyeSceneTests
     }
 
     [Test]
-    public async Task An_eye_facing_a_thing_from_over_the_void_hovers_level_with_its_middle()
+    public async Task An_eye_facing_a_piece_from_over_the_void_hovers_level_with_its_middle()
     {
         var world = FloorWorld();
         for (var x = 23; x <= 25; x++)

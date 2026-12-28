@@ -23,7 +23,7 @@ public sealed class UnreadFieldTests
            {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
            {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "mapTheme":"meadow",
-         "dressing":{"props":[{"kind":"tree","x":3,"z":4}]},
+         "dressing":{"pieces":[{"kind":"tree","x":3,"z":4}]},
          "layers":[{"id":"L1","name":"base","base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],

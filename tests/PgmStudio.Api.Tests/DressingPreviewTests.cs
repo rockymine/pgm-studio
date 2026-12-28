@@ -16,7 +16,7 @@ using PgmStudio.Tests;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// The dressing stage's preview half: what a prop looks like, asserted by what it <em>placed</em>
+/// The dressing stage's preview half: what a piece looks like, asserted by what it <em>placed</em>
 /// rather than by the bytes it drew. <see cref="PgmStudio.Export.Tests.DressingScopeTests"/> is the sibling
 /// for what an author placed, what the pass must leave bare, and how the map is mirrored.
 /// </summary>
@@ -86,20 +86,20 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task A_prop_is_re_centred_on_the_sample_so_a_card_shows_it_wherever_it_was_placed()
+    public async Task A_piece_is_re_centred_on_the_sample_so_a_card_shows_it_wherever_it_was_placed()
     {
         // A tree placed at (900, -400) on a real map must still be the thing in the middle of its own card.
-        TreeProp Oak(int x, int z) => new() { X = x, Z = z, Seed = 5, Style = new TreeStyle { Species = "oak" } };
+        TreePiece Oak(int x, int z) => new() { X = x, Z = z, Seed = 5, Style = new TreeStyle { Species = "oak" } };
 
         await Assert.That(Blocked(Oak(900, -400))).IsEqualTo(Blocked(Oak(0, 0)));
     }
 
     [Test]
-    public async Task A_prop_resting_on_a_named_layer_is_still_drawn_on_the_sample()
+    public async Task A_piece_resting_on_a_named_layer_is_still_drawn_on_the_sample()
     {
-        // Every prop placed on the canvas names the storey it rests on; the sample patch has one ground and no
+        // Every piece placed on the canvas names the storey it rests on; the sample patch has one ground and no
         // storeys, so the preview of a placed tree must not strand it on a layer the patch lacks.
-        TreeProp Oak(string? layer) => new() { X = 4, Z = 23, Seed = 5, Layer = layer, Style = new TreeStyle { Species = "oak" } };
+        TreePiece Oak(string? layer) => new() { X = 4, Z = 23, Seed = 5, Layer = layer, Style = new TreeStyle { Species = "oak" } };
 
         await Assert.That(Blocked(Oak("ground"))).IsEqualTo(Blocked(Oak(null)));
     }
@@ -107,15 +107,15 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task A_picture_is_taken_over_what_stands_so_a_boulder_is_boxed_lower_than_a_tree()
     {
-        var boulder = DressingPreview.Standing(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, SampleTheme.Stone.Paint);
-        var tree = DressingPreview.Standing(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, SampleTheme.Stone.Paint);
+        var boulder = DressingPreview.Standing(new BoulderPiece { Seed = 3, Style = new BoulderStyle { Size = 3 } }, SampleTheme.Stone.Paint);
+        var tree = DressingPreview.Standing(new TreePiece { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, SampleTheme.Stone.Paint);
 
         await Assert.That(tree.Box.Height).IsGreaterThan(boulder.Box.Height);
     }
 
-    private static string Blocked(PlacedProp prop)
+    private static string Blocked(PlacedPiece piece)
     {
-        var (world, box) = DressingPreview.Standing(prop, SampleTheme.Stone.Paint);
+        var (world, box) = DressingPreview.Standing(piece, SampleTheme.Stone.Paint);
         return string.Join(',', box.Blocks().Select(at => world.GetBlock(at.X, at.Y, at.Z)));
     }
 
@@ -135,7 +135,7 @@ public sealed class DressingPreviewTests
     {
         // The cards are the real algorithm at card size, so a picker can never promise a look the export does
         // not produce — which is only true if every option actually draws something.
-        var forms = DressingPreview.BoulderFormCards(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, PictureSprites.Flat);
+        var forms = DressingPreview.BoulderFormCards(new BoulderPiece { Seed = 3, Style = new BoulderStyle { Size = 3 } }, PictureSprites.Flat);
         var species = DressingPreview.SpeciesCards(PictureSprites.Flat);
 
         await Assert.That(forms.Select(card => card.Key)).IsEquivalentTo(PgmStudio.Vocabulary.BoulderForms.All);
@@ -169,13 +169,13 @@ public sealed class DressingPreviewTests
             new StringContent(Board, Encoding.UTF8, "application/json"));
 
     [Test]
-    public async Task A_prop_the_pass_cannot_seat_is_a_decline_among_the_warnings()
+    public async Task A_piece_the_pass_cannot_seat_is_a_decline_among_the_warnings()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
         var board = Board.Replace("\"paint\":[", """
-            "dressing":{"styles":{"rock":{"kind":"boulder","form":"round","size":4}},
-              "props":[{"kind":"boulder","id":"off","x":90,"z":90,"style":"rock"}]},
+            "dressing":{"recipes":{"rock":{"kind":"boulder","form":"round","size":4}},
+              "pieces":[{"kind":"boulder","id":"off","x":90,"z":90,"recipe":"rock"}]},
             "paint":[
             """, StringComparison.Ordinal);
 
@@ -189,7 +189,7 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task Format_text_answers_one_row_for_each_thing_and_the_tally()
+    public async Task Format_text_answers_one_row_for_each_piece_and_the_tally()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
@@ -239,9 +239,9 @@ public sealed class DressingPreviewTests
         await Assert.That(RuleAt(boulders, -1, -1)).IsNull().Because("a boulder may stand on the road");
 
         var trees = await PlacedAsync(client, slug, "?for=tree");
-        await Assert.That(RuleAt(trees, -1, -1)).IsEqualTo("prop back from road");
-        var road = trees.GetProperty("lines").EnumerateArray().Single(line => line.GetProperty("rule").GetString() == "prop back from road");
-        await Assert.That(road.GetProperty("lines").EnumerateArray().Select(line => line.GetProperty("id").GetString()!)).Contains("prop back from road");
+        await Assert.That(RuleAt(trees, -1, -1)).IsEqualTo("piece back from road");
+        var road = trees.GetProperty("lines").EnumerateArray().Single(line => line.GetProperty("rule").GetString() == "piece back from road");
+        await Assert.That(road.GetProperty("lines").EnumerateArray().Select(line => line.GetProperty("id").GetString()!)).Contains("piece back from road");
     }
 
     [Test]
@@ -268,7 +268,7 @@ public sealed class DressingPreviewTests
             """, Encoding.UTF8, "application/json"));
         await Assert.That(intent.IsSuccessStatusCode).IsTrue().Because(await intent.Content.ReadAsStringAsync());
 
-        await Assert.That(RuleAt(await PlacedAsync(client, slug, "?for=boulder"), 36, 30)).IsEqualTo("prop off goal marker");
+        await Assert.That(RuleAt(await PlacedAsync(client, slug, "?for=boulder"), 36, 30)).IsEqualTo("piece off goal marker");
     }
 
     [Test]

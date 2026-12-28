@@ -1,6 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>What a thing on a board is: the one closed set every stamp id, play piece, prop and ground maker names its kind from.</summary>
+/// <summary>What a thing on a board is: the one closed set every stamp id, play piece, piece and ground maker names its kind from.</summary>
 public static class PieceKinds
 {
     /// <summary>A team's spawn room.</summary>
@@ -137,12 +137,12 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, BuildArea, WaterLane, IronCube, ControlPoint, Wall, Chest, Observer, SpawnPoint, WoolSpawn];
 
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
-    public static readonly string[] Props = [Fluid, Tree, Boulder, House, Chest, Cloud, Object];
+    public static readonly string[] Placed = [Fluid, Tree, Boulder, House, Chest, Cloud, Object];
 
-    /// <summary>The props whose document states one point they stand at.</summary>
+    /// <summary>The pieces whose document states one point they stand at.</summary>
     public static readonly string[] AtAPoint = [Tree, Boulder, Chest, Cloud, Object];
 
-    /// <summary>The props a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
+    /// <summary>The pieces a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
     public static readonly string[] PlacedOnGround = [Path, Tree, Boulder, House, Object];
 
     /// <summary>The <see cref="PlacedOnGround"/> kinds that rise from the ground, without paths.</summary>
@@ -163,4 +163,31 @@ public static class PieceKinds
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Path, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
          Paint, Soil, Biome, ScoreBox, Start];
+
+    /// <summary>The columns without any block, which a paint rule looks for beside the ground.</summary>
+    public const string Void = "void";
+
+    /// <summary>The places a mask reads across the ground.</summary>
+    public static readonly string[] Places = [.. PlayRegions.All, BuildStages.GamePieces];
+
+    /// <summary>The kinds a paint rule paints block for block, one by its id or every one by the kind.</summary>
+    public static readonly string[] PaintedByParts = [.. StandingOnGround, Cloud];
+
+    /// <summary>The kinds a paint rule may look for: ground, what lies with it, placed pieces.</summary>
+    public static readonly string[] Painted = [.. OfTheGround, Fluid, Path, Enclosure, Void, .. PaintedByParts];
+
+    /// <summary>Every word: the kinds, the uses and the places.</summary>
+    public static readonly string[] Words = [.. All.Union(Places).Append(StatedRecipes.Bridge).Append(Void)];
+
+    /// <summary>A placement line's word for every piece but the piece itself and the ground.</summary>
+    public const string OtherPieces = "other pieces";
+
+    /// <summary>A placement line's word for every block of the piece.</summary>
+    public const string Whole = "whole";
+
+    /// <summary>Whether <paramref name="word"/> is one of the lists' words.</summary>
+    public static bool Listed(string word) => Array.IndexOf(Words, word) >= 0;
+
+    /// <summary>Whether a place a paint rule may read stands before the ground is painted.</summary>
+    public static bool PaintedPlace(string word) => word != PlayRegions.DrawnObject && Array.IndexOf(PlayRegions.All, word) >= 0;
 }

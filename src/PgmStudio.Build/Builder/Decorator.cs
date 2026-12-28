@@ -13,26 +13,26 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Builder;
 
-/// <summary>Places props in a world that already stands, without a map round them.</summary>
+/// <summary>Places pieces in a world that already stands, without a map round them.</summary>
 public static class Decorator
 {
-    /// <summary>A site of <paramref name="props"/> on ground that already stands, with what they read stated.</summary>
+    /// <summary>A site of <paramref name="pieces"/> on ground that already stands, with what they read stated.</summary>
     /// <param name="world">The world.</param>
     /// <param name="surfaceTop">The first air above each column.</param>
-    /// <param name="props">What is placed, in order.</param>
+    /// <param name="pieces">What is placed, in order.</param>
     /// <param name="symmetry">How the map is mirrored, or null.</param>
     /// <param name="record">The record of what stands, which paint rules need.</param>
     /// <param name="rules">The paint rules, none where null.</param>
-    /// <param name="stackWater">The water laid ahead of every prop.</param>
+    /// <param name="stackWater">The water laid ahead of every piece.</param>
     /// <param name="surfaceByLayer">Each layer's surface tops.</param>
     /// <param name="regions">The columns of each region word.</param>
     /// <param name="lines">The placement lines.</param>
-    public static BuildSite Site(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props,
+    public static BuildSite Site(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedPiece> pieces,
         Fold? symmetry = null, WorldProvenance? record = null, IReadOnlyList<PaintRule>? rules = null, StackedWater? stackWater = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? surfaceByLayer = null,
         IReadOnlyDictionary<string, Columns>? regions = null, IReadOnlyList<PlacementRuleJson>? lines = null)
     {
-        var options = new BuildOptions(RoomShells.BuiltIn, MapPaint.Plain with { Rules = rules ?? [] }, [], props, [],
+        var options = new BuildOptions(RoomShells.BuiltIn, MapPaint.Plain with { Rules = rules ?? [] }, [], pieces, [],
             stackWater, null, ChestLoadouts.Seeded, Lines: lines);
         var map = PieceReader.Read(new MapIntent { Symmetry = symmetry ?? Fold.None }, options, BuildGround.Of([]));
         var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), surfaceTop, surfaceByLayer ?? new Dictionary<string, IReadOnlyDictionary<Column, int>>(),
@@ -40,7 +40,7 @@ public static class Decorator
         return new BuildSite(map, world, terrain.Record, new Standing(map.Intent, terrain.Record)) { Terrain = terrain, StatedRegions = regions };
     }
 
-    /// <summary>Lays the paint rules, places every prop of <paramref name="site"/> and says what landed.</summary>
+    /// <summary>Lays the paint rules, places every piece of <paramref name="site"/> and says what landed.</summary>
     public static DressingPlacement Decorate(BuildSite site)
     {
         BuildLoop.Run(site, BuildStages.Fluids);

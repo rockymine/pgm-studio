@@ -21,7 +21,7 @@ namespace PgmStudio.Api.Services;
 
 /// <summary>Puts the seed folder into a library: patterns, themes, houses and their paints, boulders, trees, loadouts and biomes.</summary>
 public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
-                               PropStyleStore props, LoadoutStore loadouts, SeedKeyStore keys)
+                               RecipeStore pieces, LoadoutStore loadouts, SeedKeyStore keys)
 {
     /// <summary>What one run did.</summary>
     public readonly record struct Tally(
@@ -61,8 +61,8 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         await leaving.RetireAsync(forms.Claims, id => houses.DeleteStyleAsync(id, ct));
         await leaving.RetireAsync(paints.Claims, id => houses.DeletePaintAsync(id, ct));
         await leaving.RetireAsync(themes.Claims, id => styles.DeleteThemeAsync(id, ct));
-        await leaving.RetireAsync(recipes.Trees, id => props.DeleteTreeAsync(id, ct));
-        await leaving.RetireAsync(recipes.Boulders, id => props.DeleteBoulderAsync(id, ct));
+        await leaving.RetireAsync(recipes.Trees, id => pieces.DeleteTreeAsync(id, ct));
+        await leaving.RetireAsync(recipes.Boulders, id => pieces.DeleteBoulderAsync(id, ct));
         await leaving.RetireAsync(biomes, id => styles.DeleteBiomeAsync(id, ct));
         await leaving.RetireAsync(chests.Claims, id => loadouts.DeleteAsync(id, ct));
         await leaving.RetireAsync(patterns.Claims, id => styles.DeleteStyleAsync(id, ct));
@@ -241,7 +241,7 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         return (added, updated, claims);
     }
 
-    // ── the prop recipes ──────────────────────────────────────────────────────────────────────────────
+    // ── the piece recipes ──────────────────────────────────────────────────────────────────────────────
     private sealed record Recipes(int Added, int Updated, Claims<TreeStyleRow> Trees, Claims<BoulderStyleRow> Boulders);
 
     /// <summary>The recipes a click puts down: a template tree per species at its natural height, the folder's
@@ -256,7 +256,7 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         string TemplateKey(TreeSpecies species) => $"template {species.Name}";
         string CutKey(BlockPlace foot) => $"{cut.World} {foot.X} {foot.Y} {foot.Z}";
 
-        var trees = await props.ListTreesAsync(ct);
+        var trees = await pieces.ListTreesAsync(ct);
         var treeClaims = new Claims<TreeStyleRow>(keys, trees,
             PlantPalette.Species.Select(TemplateKey).Concat(cut.Trees.Select(tree => CutKey(tree.Foot))),
             row => row.Id, row => row.SeedKey);
@@ -274,23 +274,23 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
                 if (held.Name == seeded.Name && held.Form == seeded.Form && held.Species == seeded.Species
                     && held.Height.Equals(seeded.Height) && held.Body == seeded.Body
                     && held.CutBuilder == seeded.CutBuilder) return;
-                await props.UpdateTreeAsync(held.Id, seeded, ct);
+                await pieces.UpdateTreeAsync(held.Id, seeded, ct);
                 treeNames.Carry(held.Id, held.Name, seeded.Name);
                 updated++;
                 return;
             }
-            treeNames.Carry(await props.CreateTreeAsync(seeded, ct), null, seeded.Name);
+            treeNames.Carry(await pieces.CreateTreeAsync(seeded, ct), null, seeded.Name);
             added++;
         }
 
         foreach (var species in PlantPalette.Species)
             await SeedTreeAsync(TemplateKey(species),
-                PropStyleLibrary.RowOf(new TreeStyleSaveRequest(species.Name, TreeForms.Template, species.Name, species.Height)),
+                RecipeLibrary.RowOf(new TreeStyleSaveRequest(species.Name, TreeForms.Template, species.Name, species.Height)),
                 row => row.Form == TreeForms.Template && Named(row.Name, species.Name));
 
         foreach (var tree in cut.Trees)
         {
-            var seeded = PropStyleLibrary.RowOf(cut.World, tree);
+            var seeded = RecipeLibrary.RowOf(cut.World, tree);
             seeded.CutAt = DateTime.UtcNow;
             await SeedTreeAsync(CutKey(tree.Foot), seeded,
                 row => row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
@@ -298,26 +298,26 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
                     && (x, y, z) == tree.Foot);
         }
 
-        var boulders = await props.ListBouldersAsync(ct);
+        var boulders = await pieces.ListBouldersAsync(ct);
         var boulderClaims = new Claims<BoulderStyleRow>(
             keys, boulders, SeedFolder.Boulders.Select(boulder => boulder.Name), row => row.Id, row => row.SeedKey);
         var boulderNames = new Taken(boulders.Select(row => (row.Id, row.Name)));
         foreach (var (name, boulder) in SeedFolder.Boulders)
         {
             var held = await boulderClaims.ClaimAsync(name, [row => Named(row.Name, name)], ct);
-            var seeded = PropStyleLibrary.RowOf(boulderNames.For(name, held?.Id), boulder);
+            var seeded = RecipeLibrary.RowOf(boulderNames.For(name, held?.Id), boulder);
             seeded.SeedKey = name;
             if (held is not null)
             {
                 if (held.Name == seeded.Name && held.Form == seeded.Form && held.Size.Equals(seeded.Size)
                     && held.Width.Equals(seeded.Width) && held.Height.Equals(seeded.Height)
                     && held.Rough.Equals(seeded.Rough) && held.Rock == seeded.Rock) continue;
-                await props.UpdateBoulderAsync(held.Id, seeded, ct);
+                await pieces.UpdateBoulderAsync(held.Id, seeded, ct);
                 boulderNames.Carry(held.Id, held.Name, seeded.Name);
                 updated++;
                 continue;
             }
-            boulderNames.Carry(await props.CreateBoulderAsync(seeded, ct), null, seeded.Name);
+            boulderNames.Carry(await pieces.CreateBoulderAsync(seeded, ct), null, seeded.Name);
             added++;
         }
         return new Recipes(added, updated, treeClaims, boulderClaims);

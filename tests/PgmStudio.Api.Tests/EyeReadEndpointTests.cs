@@ -152,7 +152,7 @@ public sealed class EyeReadEndpointTests
     }
 
     [Test]
-    public async Task A_box_or_a_piece_is_framed_as_the_thing_to_see()
+    public async Task A_box_or_a_piece_is_framed_as_the_piece_to_see()
     {
         using var client = TexturedFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);

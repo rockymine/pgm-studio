@@ -68,7 +68,7 @@ public sealed class BuildRecordTests
     });
 
     [Test]
-    public async Task Every_thing_a_fixture_board_places_is_listed_and_every_listed_piece_owns_blocks()
+    public async Task Every_piece_a_fixture_board_places_is_listed_and_every_listed_piece_owns_blocks()
     {
         foreach (var (name, _, record) in Built.Value)
         {
@@ -92,7 +92,7 @@ public sealed class BuildRecordTests
     }
 
     [Test]
-    public async Task Every_thing_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
+    public async Task Every_piece_placed_on_the_ground_of_a_fixture_board_measures_no_height_difference()
     {
         var standing = new Dictionary<PieceId, int>();
         foreach (var (name, _, record) in Built.Value)
@@ -252,7 +252,7 @@ public sealed class BuildRecordTests
     }
 
     private static string OnField(string shapes, string layer) => $$$"""
-        {"things":[{"id":"kiln","kind":"object"}],"layers":[
+        {"pieces":[{"id":"kiln","kind":"object"}],"layers":[
           {"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":9}{{{shapes}}}],
            "groups":[{"id":"land","mirrors":false,"shapeIds":["field"]}]}},
@@ -265,7 +265,7 @@ public sealed class BuildRecordTests
     public async Task A_shape_that_lowers_its_layer_leaves_the_courses_another_layer_holds()
     {
         const string Dock = """,{"id":"dock","type":"rectangle","operation":"add","min_x":-6,"min_z":-6,"max_x":10,"max_z":10,"height_mode":"level","height":3}""";
-        var record = WorldBuilder.Build(OnField(Dock, "\"base_y\":0,\"thing\":\"kiln\""), new MapIntent()).Provenance;
+        var record = WorldBuilder.Build(OnField(Dock, "\"base_y\":0,\"piece\":\"kiln\""), new MapIntent()).Provenance;
 
         await Assert.That(record.BlockAt(-4, 5, -4)).IsNull();
         for (var y = 4; y < 12; y++)
@@ -273,7 +273,7 @@ public sealed class BuildRecordTests
     }
 
     [Test]
-    [Arguments("\"base_y\":0,\"seat\":\"ground\",\"thing\":\"kiln\"", PieceKinds.Object, "kiln")]
+    [Arguments("\"base_y\":0,\"seat\":\"ground\",\"piece\":\"kiln\"", PieceKinds.Object, "kiln")]
     [Arguments("\"base_y\":20,\"seat\":\"ground\"", PieceKinds.Shape, "base")]
     public async Task Ground_cut_for_a_seated_layer_is_cut_by_what_is_seated(string layer, string kind, string unit)
     {

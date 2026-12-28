@@ -33,7 +33,7 @@ public static class PlantPalette
     /// <summary>Whether a block on top of a column was <em>stamped</em> there — a room floor, an approach wall,
     /// a monument, an objective — rather than left by the painter. The painter only ever writes terrain
     /// materials, so anything else standing on a surface belongs to something the map is played through, and
-    /// neither a path's paving nor a prop's footing may take it.
+    /// neither a path's paving nor a piece's footing may take it.
     ///
     /// <para>Stated once, here, because two passes ask it: the dressing pass, to decide what it may repaint or
     /// stand on, and the scope resolver, to decide which columns are off limits entirely. Two lists would drift

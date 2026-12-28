@@ -264,37 +264,37 @@
   display: flex; flex-direction: column; gap: var(--space-1);
   padding-bottom: var(--space-2); border-bottom: 1px solid var(--border);
 }
-.prop-card--in-use { border-color: var(--accent); cursor: default; }
+.piece-card--in-use { border-color: var(--accent); cursor: default; }
 /* The empty "In use" card: the pick's place held, so a tree with none reads as unpicked rather than as missing. */
-.prop-card--empty { display: grid; place-items: center; min-height: 6rem; border-style: dashed; color: var(--text-muted); font-size: var(--font-sm); cursor: default; }
+.piece-card--empty { display: grid; place-items: center; min-height: 6rem; border-style: dashed; color: var(--text-muted); font-size: var(--font-sm); cursor: default; }
 .dressing-head-says { margin: 0; }
 .dressing-head-says kbd {
   font: inherit; font-size: 0.92em; padding: 0 4px; border-radius: 3px;
   border: 1px solid var(--border); background: var(--bg-deep);
 }
 
-/* ── a prop picker's drawn options ─────────────────────────────────────────────────
+/* ── a piece picker's drawn options ─────────────────────────────────────────────────
    Every option is a picture the pass itself produced, so the card is mostly art with a small label under it.
    A grid rather than a select, because what separates a worn path from stepping stones is what they look
    like — a dropdown of six words says nothing an author can act on. */
 /* One stack of a chest: its item, its count, its enchantments, and a way to take it out. */
 .chest-item { display: grid; grid-template-columns: minmax(0, 2fr) 4.5rem minmax(0, 2fr) auto; gap: var(--space-1); align-items: center; margin-bottom: var(--space-1); }
 
-.prop-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin-bottom: var(--space-2); }
-.prop-cards--tall { grid-template-columns: repeat(3, 1fr); }
-.prop-card {
+.piece-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin-bottom: var(--space-2); }
+.piece-cards--tall { grid-template-columns: repeat(3, 1fr); }
+.piece-card {
   display: flex; flex-direction: column; align-items: stretch; gap: 2px;
   padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--bg-subtle); cursor: pointer; overflow: hidden;
 }
-.prop-card:hover { border-color: var(--accent); }
-.prop-card--active { border-color: var(--accent); background: var(--accent-subtle); }
-.prop-card-art { display: block; line-height: 0; overflow: hidden; }
-.prop-card-art svg, .prop-card-art img { width: 100%; height: auto; display: block; }
-.prop-card-label { font-size: var(--font-xs); color: var(--text-muted); text-align: center; }
-.prop-card--active .prop-card-label { color: var(--accent); }
+.piece-card:hover { border-color: var(--accent); }
+.piece-card--active { border-color: var(--accent); background: var(--accent-subtle); }
+.piece-card-art { display: block; line-height: 0; overflow: hidden; }
+.piece-card-art svg, .piece-card-art img { width: 100%; height: auto; display: block; }
+.piece-card-label { font-size: var(--font-xs); color: var(--text-muted); text-align: center; }
+.piece-card--active .piece-card-label { color: var(--accent); }
 /* The rest of a long card grid, folded under one button. */
-.prop-cards-more { width: 100%; margin-bottom: var(--space-2); }
+.piece-cards-more { width: 100%; margin-bottom: var(--space-2); }
 /* A seed and the button that rolls a new one, held on one line at every width. */
 /* A seed takes the row: its number fills it and Reroll stands beside it at the number's height. */
 .seed-field { display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: stretch; }

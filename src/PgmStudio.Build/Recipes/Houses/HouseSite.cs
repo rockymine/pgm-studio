@@ -9,7 +9,7 @@ using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using static PgmStudio.Build.Place.PropAnswers;
+using static PgmStudio.Build.Place.PieceAnswers;
 
 namespace PgmStudio.Build.Recipes.Houses;
 
@@ -27,7 +27,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     /// <summary>The site of a copy, or null for a statement that makes no building.</summary>
     public static HouseSite? Of(BuildSite site, Piece piece)
     {
-        var house = (HouseProp)piece.Settings!;
+        var house = (HousePiece)piece.Settings!;
         if (house.Plan() is not { } authored) return null;
         var stated = AsStated(house, authored);
         var plan = authored.CarriedBy(stated.Middle.Inverse().Then(piece.Placement.Frame));
@@ -38,8 +38,8 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         return new HouseSite(piece, stated with { FloorY = lowest - 1 }, plan, ground, highest - lowest);
     }
 
-    /// <summary>The house as its prop states it, with its door, before any floor.</summary>
-    internal static StatedHouse AsStated(HouseProp house, BuildingPlan authored) =>
+    /// <summary>The house as its piece states it, with its door, before any floor.</summary>
+    internal static StatedHouse AsStated(HousePiece house, BuildingPlan authored) =>
         new(authored, 0, house.Style, house.Paint, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
 
     /// <summary>The course of its floor, the lowest ground under its walls.</summary>
@@ -50,7 +50,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         [.. Plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, Stated.Style).Cells()).Distinct()];
 
     /// <summary>What <paramref name="criterion"/> says of the ground under its walls, or null where it holds.</summary>
-    public Finding? Fails(Criterion criterion) => Fails(criterion, Plan, Stated.Style, ((HouseProp)Piece.Settings!).Id, Ground);
+    public Finding? Fails(Criterion criterion) => Fails(criterion, Plan, Stated.Style, ((HousePiece)Piece.Settings!).Id, Ground);
 
     /// <summary>The same of a house as <paramref name="name"/> calls it, on any plan.</summary>
     public static Finding? Fails(Criterion criterion, BuildingPlan plan, HouseStyle style, string name, IReadOnlyDictionary<Column, int> ground) => StatedCheck.Declines(criterion,
@@ -65,7 +65,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     }
 
     /// <summary>An answer about the building.</summary>
-    public Finding Said(string rule, string what) => Declined(rule, ((HouseProp)Piece.Settings!).Id, Word, what);
+    public Finding Said(string rule, string what) => Declined(rule, ((HousePiece)Piece.Settings!).Id, Word, what);
 
     private IEnumerable<BlockPlace> OverFloor(BlockPlace top) =>
         Enumerable.Range(FloorY + 1, Math.Max(0, Math.Min(top.Y, VoxelWorld.MaxHeight - 1) - FloorY)).Select(y => top with { Y = y });

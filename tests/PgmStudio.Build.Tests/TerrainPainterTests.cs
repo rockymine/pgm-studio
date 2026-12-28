@@ -681,7 +681,7 @@ public sealed class TerrainPainterTests
         for (var x = 0; x < 7; x++)
         for (var z = 0; z < 7; z++)
             columns.Add(new ColumnSegment(x, z, 1, 5, "ground"));
-        columns.Add(new ColumnSegment(3, 3, 5, 6, "thing"));
+        columns.Add(new ColumnSegment(3, 3, 5, 6, "piece"));
         var terrain = TerrainBuilder.Build(columns);
         var meadow = SampleTheme.Stone with
         {
@@ -690,7 +690,7 @@ public sealed class TerrainPainterTests
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? meadow.Paint : ThemePaint.Of(new SolidMaterial(made))),
-                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "piece" });
 
         await Assert.That(terrain.World.GetBlock(3, 5, 3).Id).IsEqualTo(made);
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(under);
@@ -851,7 +851,7 @@ public sealed class TerrainPainterTests
     }
 
     /// <summary>
-    /// <b>A thing is painted over its own span.</b> A column that starts at a prop layer's own floor is
+    /// <b>A thing is painted over its own span.</b> A column that starts at a piece layer's own floor is
     /// the thing and nothing beneath it, so its bands run from that floor: no bedrock course, and no fill
     /// reaching down through whatever it stands over.
     /// </summary>
@@ -861,10 +861,10 @@ public sealed class TerrainPainterTests
         var ground = Interior(9, SampleTheme.Stone);
         await Assert.That((ground[0].From, ground[0].Rule)).IsEqualTo((0, "bedrock"));
 
-        var prop = Interior(30, SampleTheme.Stone, floor: 24);
-        await Assert.That(prop.Any(band => band.Rule == "bedrock")).IsFalse();
-        await Assert.That(prop.Min(band => band.From)).IsEqualTo(24);
-        await Assert.That(prop.Max(band => band.To)).IsEqualTo(30);
+        var piece = Interior(30, SampleTheme.Stone, floor: 24);
+        await Assert.That(piece.Any(band => band.Rule == "bedrock")).IsFalse();
+        await Assert.That(piece.Min(band => band.From)).IsEqualTo(24);
+        await Assert.That(piece.Max(band => band.To)).IsEqualTo(30);
     }
 
     [Test]

@@ -19,7 +19,7 @@ namespace PgmStudio.Build.Reading;
 /// What the dressing pass needs from a map rather than from a world: what the author placed, how the map is
 /// mirrored, and which cells nothing may be placed on.
 ///
-/// <para>Unlike <see cref="TerrainThemeScope"/>, there is no scope to resolve here — a prop is not a recipe
+/// <para>Unlike <see cref="TerrainThemeScope"/>, there is no scope to resolve here — a piece is not a recipe
 /// applied to a footprint, it is a thing standing at a position, so reading it is reading a list. The work
 /// that remains is the mask: everything the map is played through has to come back bare.</para>
 /// </summary>
@@ -27,11 +27,11 @@ public static class DressingScope
 {
     /// <summary>Everything the author placed. An empty list is what a map that never opened the phase carries,
     /// and it makes the pass a no-op.</summary>
-    public static IReadOnlyList<PlacedProp> PropsOf(string layoutJson) => DocOf(layoutJson).Props;
+    public static IReadOnlyList<PlacedPiece> PiecesOf(string layoutJson) => DocOf(layoutJson).Pieces;
 
     /// <summary>The whole dressing document a layout carries — the placements and the recipes they name.
     /// Where the <c>dressing</c> key sits inside a layout is stated here and nowhere else, so a caller that
-    /// wants the registry as well as the props does not learn the shape a second time.</summary>
+    /// wants the registry as well as the pieces does not learn the shape a second time.</summary>
     public static DressingDoc DocOf(string layoutJson)
     {
         var dressing = SketchLayout.Parse(layoutJson)?.Dressing;
@@ -48,10 +48,10 @@ public static class DressingScope
         return new StackedWater(water, Math.Max(0, floor));
     }
 
-    /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>
+    /// <summary>The map's symmetry, as the dressing pass reads it: the fold every piece is turned through.</summary>
     public static Fold SymmetryOf(string layoutJson) => SketchLayout.Parse(layoutJson).Fold();
 
-    /// <summary>Whether a step stamps a built piece, whose blocks no prop writes over.</summary>
+    /// <summary>Whether a step stamps a built piece, whose blocks no piece writes over.</summary>
     public static bool Stamps(BuildStep step) => step.Stage == BuildStages.GamePieces || step.Piece.Kind == PieceKinds.Spawner;
 
     /// <summary>The columns of each <see cref="PlayRegions"/> word on a map.</summary>
@@ -149,12 +149,12 @@ public static class DressingScope
     }
 
     /// <summary>How many blocks from a goal's marker a tree, boulder or building stands at least.</summary>
-    public const int GoalStandoff = PropCriteria.GoalMarkerLeast;
+    public const int GoalStandoff = PlacedCriteria.GoalMarkerLeast;
 
-    /// <summary>How many blocks ahead of a spawn room's door stay clear of props.</summary>
+    /// <summary>How many blocks ahead of a spawn room's door stay clear of pieces.</summary>
     public const int SpawnApproach = 20;
 
-    /// <summary>How many blocks ahead of a wool room's door stay clear of props.</summary>
+    /// <summary>How many blocks ahead of a wool room's door stay clear of pieces.</summary>
     public const int WoolApproach = RoomFloor.AheadReach;
 
     /// <summary>The <see cref="PlayRegions.DoorApproach"/> of a built map, read from the doors in its record.</summary>
@@ -187,10 +187,10 @@ public static class DressingScope
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        return [.. PropsOf(layoutJson).Where(prop => PlacedProp.PieceOf(prop) == PieceKinds.Tree)
+        return [.. PiecesOf(layoutJson).Where(piece => PlacedPiece.PieceOf(piece) == PieceKinds.Tree)
             .Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(BuiltOf(tree))))
-            .SelectMany(at => PropPieces.Copies(at.Tree, symmetry).Select(copy => (copy.Placement.Frame.Origin.X, copy.Placement.Frame.Origin.Z, at.Radius)))];
+            .SelectMany(at => PlacedPieces.Copies(at.Tree, symmetry).Select(copy => (copy.Placement.Frame.Origin.X, copy.Placement.Frame.Origin.Z, at.Radius)))];
     }
 
-    internal static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, ((TreeProp)tree).Seed));
+    internal static Stamp BuiltOf(PlacedPiece tree) => tree is BlocksPiece stated ? StatedRecipe.Build(stated.Recipe) : TreeRecipe.Build(new(((TreePiece)tree).Style, ((TreePiece)tree).Seed));
 }

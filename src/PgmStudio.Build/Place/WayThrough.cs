@@ -63,14 +63,14 @@ public sealed class WayThrough
         return new WayThrough(board, routes);
     }
 
-    /// <summary>Puts a prop on the board and answers null, or a finding where it closes or lengthens a way.</summary>
-    /// <param name="propId">What the finding names.</param>
-    /// <param name="footprint">Every cell the prop occupies, across the whole orbit.</param>
-    public Finding? Admit(string propId, IReadOnlyCollection<Column> footprint)
+    /// <summary>Puts a piece on the board and answers null, or a finding where it closes or lengthens a way.</summary>
+    /// <param name="pieceId">What the finding names.</param>
+    /// <param name="footprint">Every cell the piece occupies, across the whole orbit.</param>
+    public Finding? Admit(string pieceId, IReadOnlyCollection<Column> footprint)
     {
         var covered = new HashSet<Column>(footprint);
 
-        // A prop off every current route changes no route: the shortest way it does not touch is still there,
+        // A piece off every current route changes no route: the shortest way it does not touch is still there,
         // at the price it already cost. So the walk is only re-run for the routes it actually stands on.
         var crossed = routes.Where(route => route.Cells.Overlaps(covered)).ToList();
         if (crossed.Count == 0)
@@ -85,9 +85,9 @@ public sealed class WayThrough
         {
             var way = $"between ({route.From.X}, {route.From.Z}) and ({route.To.X}, {route.To.Z})";
             if (Walk.Between(route.From, route.To, left) is not { } again)
-                return Closes(propId, $"closes the only way {way}");
+                return Closes(pieceId, $"closes the only way {way}");
             if (again.Cost.Distance - route.Bare is var longer and > PastCriteria.LongerMost)
-                return Closes(propId, $"makes the way {way} {longer} blocks longer, more than {PastCriteria.LongerMost} blocks");
+                return Closes(pieceId, $"makes the way {way} {longer} blocks longer, more than {PastCriteria.LongerMost} blocks");
             walked.Add((route, again));
         }
 
@@ -96,6 +96,6 @@ public sealed class WayThrough
         return null;
     }
 
-    private static Finding Closes(string propId, string how) =>
-        new(PastCriteria.WayStaysOpen.Alias!, $"building '{propId}' {how}", PastCriteria.WayStaysOpen.Verdict, Subjects: [propId]);
+    private static Finding Closes(string pieceId, string how) =>
+        new(PastCriteria.WayStaysOpen.Alias!, $"building '{pieceId}' {how}", PastCriteria.WayStaysOpen.Verdict, Subjects: [pieceId]);
 }

@@ -88,10 +88,10 @@ public sealed class BuildSite
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
 
-    /// <summary>What the props placed so far.</summary>
+    /// <summary>What the pieces placed so far.</summary>
     public PlacedSoFar Placed => placed ??= new PlacedSoFar(this);
 
-    /// <summary>The columns of each <see cref="PlayRegions"/> word, as they are when the first prop asks.</summary>
+    /// <summary>The columns of each <see cref="PlayRegions"/> word, as they are when the first piece asks.</summary>
     public IReadOnlyDictionary<string, Columns> Regions => regions.Value;
 
     /// <summary>Regions stated in place of the map's own, by word, or null.</summary>
@@ -100,17 +100,17 @@ public sealed class BuildSite
     /// <summary>The map's placement lines.</summary>
     public IReadOnlyList<PlacementRuleJson>? Lines => Map.Options.Lines;
 
-    /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>
-    public IReadOnlyDictionary<Column, int> GroundFor(PlacedProp prop) =>
-        prop.Layer is { Length: > 0 } layer
+    /// <summary>The surface a piece rests on: its layer's, or the whole board's where it names none.</summary>
+    public IReadOnlyDictionary<Column, int> GroundFor(PlacedPiece placement) =>
+        placement.Layer is { Length: > 0 } layer
             ? Terrain.SurfaceByLayer.GetValueOrDefault(layer) ?? Empty
             : Terrain.Ground;
 
     private static readonly IReadOnlyDictionary<Column, int> Empty = new Dictionary<Column, int>();
 
-    /// <summary>Whether a prop names a layer without ground.</summary>
-    public bool Strands(PlacedProp prop) =>
-        prop.Layer is { Length: > 0 } layer && !Terrain.SurfaceByLayer.ContainsKey(layer);
+    /// <summary>Whether a piece names a layer without ground.</summary>
+    public bool Strands(PlacedPiece placement) =>
+        placement.Layer is { Length: > 0 } layer && !Terrain.SurfaceByLayer.ContainsKey(layer);
 
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => DressingScope.WaypointsOf(Map.Intent) is { Count: > 1 } points ? WayThrough.Of(Terrain.Ground, points) : null;
@@ -165,7 +165,7 @@ public sealed class BuildSite
         PiecePlaces.Of(Log, Enclosures, Map.Options.StackWater, id, parts);
 
     /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included.</summary>
-    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp && piece.Id.Unit == id);
+    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HousePiece && piece.Id.Unit == id);
 
     /// <summary>A house's blocks, by <see cref="PiecePlaces.OwnedBy"/>.</summary>
     public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts) => PiecePlaces.OwnedBy(Log, house, parts);

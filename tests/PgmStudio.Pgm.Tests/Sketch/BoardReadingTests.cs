@@ -140,7 +140,7 @@ public sealed class BoardReadingTests
     }
 
     [Test]
-    public async Task A_thing_in_the_air_is_ground_only_where_a_player_walks_onto_it()
+    public async Task A_piece_in_the_air_is_ground_only_where_a_player_walks_onto_it()
     {
         static ColumnSegment Span(int x, int floor, int top, string layer) => new(x, 0, floor, top, layer);
         ColumnSegment[] columns =

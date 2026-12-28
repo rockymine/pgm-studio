@@ -315,7 +315,7 @@ public sealed class ClientTextTests
         foreach (var text in Of(Channel.Failure))
         {
             if (System.Text.RegularExpressions.Regex.IsMatch(text.Words, @"^Couldn't \w+ (?:a copy of )?(this|that)\b"))
-                wrong.Add($"{text.Where}: '{text.Words}' — a failure names 'the' thing");
+                wrong.Add($"{text.Where}: '{text.Words}' — a failure names 'the' piece");
             if (text.Words.StartsWith("Couldn't load ", StringComparison.Ordinal)
                 && !text.Words.EndsWith(". Reload the page to try again.", StringComparison.Ordinal))
                 wrong.Add($"{text.Where}: '{text.Words}' — a failed load ends 'Reload the page to try again.'");
@@ -338,7 +338,7 @@ public sealed class ClientTextTests
         }
         foreach (var text in Of(Channel.Tooltip).Where(text => text.Owner is "icon trash-2" or "icon trash" or "InspectorDelete"))
             if (!text.Words.StartsWith("Delete this ", StringComparison.Ordinal))
-                wrong.Add($"{text.Where}: '{text.Words}' — a delete names its thing: 'Delete this …'");
+                wrong.Add($"{text.Where}: '{text.Words}' — a delete names its piece: 'Delete this …'");
         foreach (var text in Of(Channel.Note))
             if (System.Text.RegularExpressions.Regex.IsMatch(text.Words, @"(?i)\b(automatically|works it out|left empty)\b"))
                 wrong.Add($"{text.Where}: '{text.Words}' — what empty means is 'Auto: …'");

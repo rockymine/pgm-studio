@@ -72,7 +72,7 @@ public sealed class GeometryTests
     [Arguments("public static int Least(Column one) => 0", true)]
     [Arguments("public int RoofAt(Column cell) => 0", false)]
     [Arguments("public int Between(Column one, Column other) => 0", true)]
-    public async Task A_member_that_asks_its_own_object_about_one_thing_is_no_twin_of_Geom(string member, bool twin)
+    public async Task A_member_that_asks_its_own_object_about_one_piece_is_no_twin_of_Geom(string member, bool twin)
     {
         using var fixture = Fixture.Of(
             ("src/PgmStudio.Geom/Atoms/Column.cs", "namespace PgmStudio.Geom;\npublic readonly record struct Column(int X, int Z)\n{\n"

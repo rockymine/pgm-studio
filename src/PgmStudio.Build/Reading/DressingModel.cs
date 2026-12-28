@@ -22,7 +22,7 @@ public enum BoulderForm
     Cairn,
 }
 
-/// <summary>The four cumulus puffs a <see cref="CloudProp"/> takes. Each is a list of lobes, not a code path —
+/// <summary>The four cumulus puffs a <see cref="CloudPiece"/> takes. Each is a list of lobes, not a code path —
 /// see <see cref="CloudShapes"/>.</summary>
 public enum CloudForm
 {
@@ -37,12 +37,12 @@ public enum CloudForm
 }
 
 /// <summary>
-/// A prop's recipe, named once and referenced by every placement that wears it.
+/// A piece's recipe, named once and referenced by every placement that wears it.
 ///
 /// <para><b>What is placed is a position; what it is made of is a recipe.</b> A board carries 618 trees over
 /// 75 distinct recipes and 247 boulders over a handful, so a knob per placement is the same answer written out
 /// hundreds of times — and one an author cannot change without editing hundreds of placements. A placement
-/// therefore names a key into <see cref="DressingDoc.Styles"/>, the way a shape names a key into the layout's
+/// therefore names a key into <see cref="DressingDoc.Recipes"/>, the way a shape names a key into the layout's
 /// theme registry, and the registry is what a library row is pulled into.</para>
 ///
 /// <para><b>The registry is the document's, not the library's.</b> The world export reads a stored document and
@@ -54,11 +54,11 @@ public enum CloudForm
 [JsonDerivedType(typeof(TreeStyle), "tree")]
 [JsonDerivedType(typeof(BoulderStyle), "boulder")]
 [JsonDerivedType(typeof(HouseStyleRef), "house")]
-[JsonDerivedType(typeof(RecipeStyle), StatedRecipes.Kind)]
-public abstract record PropStyle;
+[JsonDerivedType(typeof(BlocksRecipe), StatedRecipes.Kind)]
+public abstract record PieceRecipe;
 
 /// <summary>One tree, as a recipe: a vanilla species at a height.</summary>
-public sealed record TreeStyle : PropStyle
+public sealed record TreeStyle : PieceRecipe
 {
     /// <summary>A row in <see cref="PlantPalette.Species"/>, or null for the first of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -77,7 +77,7 @@ public sealed record TreeStyle : PropStyle
 
 /// <summary>One boulder, as a recipe: a glacial erratic's form, its reach, its width and height against the form's
 /// own, what it is cut from and whether moss takes its sky-lit faces.</summary>
-public sealed record BoulderStyle : PropStyle
+public sealed record BoulderStyle : PieceRecipe
 {
     public BoulderForm Form { get; init; } = BoulderForm.Round;
 
@@ -134,7 +134,7 @@ public sealed record BoulderStyle : PropStyle
 }
 
 /// <summary>The form of a building, as a registry entry.</summary>
-public sealed record HouseStyleRef : PropStyle
+public sealed record HouseStyleRef : PieceRecipe
 {
     public HouseStyle Shell { get; init; } = new();
 }

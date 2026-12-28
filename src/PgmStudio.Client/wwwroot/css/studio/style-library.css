@@ -10,7 +10,7 @@
 
 /* One --control-height per control, for the same reason the material rows state it: the select, the number,
    the swatch and the remove button each land on a different intrinsic height, and four heights on one line
-   is what made the row read as four things rather than one. */
+   is what made the row read as four pieces rather than one. */
 .lib-bind { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .lib-bind > * { height: var(--control-height); }
 .lib-bind .field-input { flex: 1 1 auto; min-width: 0; }

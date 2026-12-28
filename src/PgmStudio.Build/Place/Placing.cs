@@ -17,7 +17,7 @@ public sealed record Question(string Name, Func<Placing, bool> Holds);
 public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
 {
     private readonly List<Finding> declined = [];
-    private IReadOnlyList<PropSite>? seats;
+    private IReadOnlyList<PieceSite>? seats;
     private IReadOnlyList<HouseSite>? buildings;
 
     /// <summary>Where they are asked.</summary>
@@ -29,8 +29,8 @@ public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOn
     /// <summary>What the thing states.</summary>
     public object? Settings => copies[0].Settings;
 
-    /// <summary>The images of a prop, seated.</summary>
-    public IReadOnlyList<PropSite> Seats => seats ??= [.. ready.Select(piece => new PropSite((PlacedProp)Settings!, piece))];
+    /// <summary>The images of a piece, seated.</summary>
+    public IReadOnlyList<PieceSite> Seats => seats ??= [.. ready.Select(piece => new PieceSite((PlacedPiece)Settings!, piece))];
 
     /// <summary>The images of a building, seated.</summary>
     public IReadOnlyList<HouseSite> Buildings => buildings ??= [.. copies.Select(piece => HouseSite.Of(site, piece)!)];
@@ -48,7 +48,7 @@ public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOn
     /// <summary>Whether every question of <paramref name="recipe"/> holds, telling the answers.</summary>
     public bool Passes(Recipe recipe)
     {
-        if (Settings is not PlacedProp || recipe.Asks is null) return true;
+        if (Settings is not PlacedPiece || recipe.Asks is null) return true;
         var passed = recipe.Asks.All(question => question.Holds(this));
         if (passed || recipe.SaysOfTheRefused) site.Placed.Answers.AddRange(Remarks);
         site.Placed.Answers.AddRange(declined);

@@ -41,7 +41,7 @@ public sealed record WorldView(string Id, string Name, int LookX, int LookZ,
 /// the buildings and boulders the dressing placed.
 ///
 /// <para>Spawns and objectives are shown for every team, because each is a different team's first sight of
-/// the board. A prop is shown at its first orbit image only: the others are the same thing turned.</para>
+/// the board. A piece is shown at its first orbit image only: the others are the same thing turned.</para>
 ///
 /// <para><b>A building is framed here, not by the eye.</b> The eye finds its own place for a small thing, but
 /// what it reads as a thing's ground and top is the columns around it, and inside a building those are its

@@ -159,7 +159,7 @@ public sealed class AccessTests
                 .Because($"sketch/{view} answered {await seen.Content.ReadAsStringAsync()}");
         }
 
-        using var write = await stranger.PostAsJsonAsync($"/api/map/{slug}/sketch/props",
+        using var write = await stranger.PostAsJsonAsync($"/api/map/{slug}/sketch/pieces",
             new { kind = "tree", id = "t", x = 4, z = 4, seed = 1 });
         await AssertRefusedAsync(write, HttpStatusCode.Forbidden, "RQ8");
 

@@ -59,7 +59,7 @@ public static class SketchLayoutCheck
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground) =>
         Check(SketchLayout.Stated(layoutJson), reading);
 
-    /// <summary>The fault of a board with no palettes, terraform or props, or null.</summary>
+    /// <summary>The fault of a board with no palettes, terraform or pieces, or null.</summary>
     public static Finding? Unfinished(SketchLayout? layout)
     {
         if (layout is null) return null;

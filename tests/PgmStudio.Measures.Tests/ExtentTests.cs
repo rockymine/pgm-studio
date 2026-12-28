@@ -9,7 +9,7 @@ public sealed class ExtentTests
     private static readonly PieceId Chest = new("chest", "red", 0);
 
     [Test]
-    public async Task A_thing_reaches_from_its_lowest_to_its_highest_block_and_nothing_owns_no_box()
+    public async Task A_piece_reaches_from_its_lowest_to_its_highest_block_and_nothing_owns_no_box()
     {
         var record = SpaceFixtures.Record();
         record.LayRect(2, 3, 4, 5, 10, 12, Chest);

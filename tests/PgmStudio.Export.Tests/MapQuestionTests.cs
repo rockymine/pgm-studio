@@ -14,10 +14,10 @@ namespace PgmStudio.Export.Tests;
 public sealed class MapQuestionTests
 {
     private const string Dressing = """
-        {"styles":{"oak":{"kind":"tree","species":"oak","height":8},"cottage":{"kind":"house","shell":{}},"pebble":{"kind":"boulder","size":2}},
-         "props":[{"kind":"tree","id":"oaktree","style":"oak","x":-20,"z":-25},{"kind":"tree","id":"second","style":"oak","x":-10,"z":-12},
-                  {"kind":"boulder","id":"stone","x":-24,"z":-12,"style":"pebble"},
-                  {"kind":"house","id":"hut","style":"cottage","wings":[{"corners":[[-4,-38],[4,-30]]}]}]}
+        {"recipes":{"oak":{"kind":"tree","species":"oak","height":8},"cottage":{"kind":"house","shell":{}},"pebble":{"kind":"boulder","size":2}},
+         "pieces":[{"kind":"tree","id":"oaktree","recipe":"oak","x":-20,"z":-25},{"kind":"tree","id":"second","recipe":"oak","x":-10,"z":-12},
+                  {"kind":"boulder","id":"stone","x":-24,"z":-12,"recipe":"pebble"},
+                  {"kind":"house","id":"hut","recipe":"cottage","wings":[{"corners":[[-4,-38],[4,-30]]}]}]}
         """;
 
     private const string Way = """

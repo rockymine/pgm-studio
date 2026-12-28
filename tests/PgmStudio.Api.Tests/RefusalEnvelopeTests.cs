@@ -50,8 +50,8 @@ public sealed class RefusalEnvelopeTests
     [Arguments("DELETE", "room-styles/wool", "wool")]
     [Arguments("GET", "biome", "biome")]
     [Arguments("DELETE", "biome", "biome")]
-    [Arguments("PATCH", "props/nope", "nope")]
-    [Arguments("DELETE", "props/nope", "nope")]
+    [Arguments("PATCH", "pieces/nope", "nope")]
+    [Arguments("DELETE", "pieces/nope", "nope")]
     public async Task A_missing_part_of_a_sketch_answers_the_envelope(string verb, string part, string named)
     {
         using var client = await SketchBoard.FreshAsync();

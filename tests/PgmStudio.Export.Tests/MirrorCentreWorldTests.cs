@@ -140,11 +140,11 @@ public sealed class MirrorCentreWorldTests
 
     /// <summary>An object holding a door with its hinge right, a vine on one side, a lever, a trapdoor, a rail and a bed's head.</summary>
     private const string Furniture = """
-        { "id": "furniture", "kind": "recipe", "x": 30, "z": 26, "style": "furniture" }
+        { "id": "furniture", "kind": "object", "x": 30, "z": 26, "recipe": "furniture" }
         """;
 
     private const string FurnitureStyle = """
-        { "kind": "recipe", "label": "object", "parts": [{ "name": "body", "blocks": [
+        { "kind": "blocks", "parts": [{ "name": "body", "blocks": [
             [-4, 0, 0, 1, 0], [-4, 1, 0, 64, 1], [-4, 2, 0, 64, 9],
             [-2, 0, 0, 1, 0], [-2, 1, 0, 1, 0], [-1, 1, 0, 106, 2],
             [0, 0, 0, 96, 6], [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }] }
@@ -188,8 +188,8 @@ public sealed class MirrorCentreWorldTests
                 layout.MapTheme = "hay";
                 layout.Paint = [.. new[] { PumpkinShore, QuartzRoad }.Select(rule => JsonSerializer.Deserialize<PaintRuleJson>(rule, SketchLayout.Json)!)];
                 var dressing = JsonNode.Parse(layout.Dressing!.Value.GetRawText())!;
-                foreach (var prop in new[] { Furniture, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
-                dressing["styles"]!["furniture"] = JsonNode.Parse(FurnitureStyle);
+                foreach (var placed in new[] { Furniture, PumpkinPond }) dressing["pieces"]!.AsArray().Add(JsonNode.Parse(placed));
+                dressing["recipes"]!["furniture"] = JsonNode.Parse(FurnitureStyle);
                 layout.Dressing = JsonSerializer.SerializeToElement(dressing);
             });
 
@@ -208,7 +208,7 @@ public sealed class MirrorCentreWorldTests
         layout.RoomStyles = new SketchRoomStyles { Wool = JsonSerializer.SerializeToElement(JsonNode.Parse($"{{\"style\":{HouseStyleJson.Serialize(house)},\"paint\":{paint}}}")) };
         layout.Dressing = JsonSerializer.SerializeToElement(JsonNode.Parse(DressingJson.Serialize(new DressingDoc
         {
-            Props = [new HouseProp { Id = "hut", Seed = 5, Style = house, Paint = JsonSerializer.Deserialize<List<PaintRuleJson>>(paint)!, Wings = [wing] }],
+            Pieces = [new HousePiece { Id = "hut", Seed = 5, Style = house, Paint = JsonSerializer.Deserialize<List<PaintRuleJson>>(paint)!, Wings = [wing] }],
         })));
         furnish?.Invoke(layout);
         var built = WorldBuilder.Build(layout.ToJson(), board.Intent());

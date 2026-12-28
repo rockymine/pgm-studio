@@ -18,7 +18,7 @@ namespace PgmStudio.Build.Tests;
 /// <summary>A building reads its site before a block changes there, and its recipe builds the same house wherever it stands.</summary>
 public sealed class HouseSiteTests
 {
-    private static readonly HouseProp Hut = new() { Id = "hut", Wings = [new AuthoredWing([[10, 10], [16, 14]])] };
+    private static readonly HousePiece Hut = new() { Id = "hut", Wings = [new AuthoredWing([[10, 10], [16, 14]])] };
 
     private static readonly Piece Copy = new(new PieceId(PieceKinds.House, "hut", 0), new Placement(new Frame((13, 12)), Height.OnGround), Settings: Hut);
 
@@ -38,7 +38,7 @@ public sealed class HouseSiteTests
     {
         var ground = Ground(x => x < 14 ? 8 : 10);
         var world = Filled(ground);
-        var site = HouseSite.Of(new PropGround(ground, [Hut]).Site(new VoxelWorld()), Copy)!;
+        var site = HouseSite.Of(new PieceGround(ground, [Hut]).Site(new VoxelWorld()), Copy)!;
         var dig = site.Digs(world);
 
         await Assert.That((site.FloorY, site.Rise)).IsEqualTo((7, 2));
@@ -51,7 +51,7 @@ public sealed class HouseSiteTests
     public async Task A_site_dug_deeper_than_a_building_settles_is_a_complaint_at_its_deepest_column()
     {
         var ground = Ground(x => x < 16 ? 8 : 12);
-        var dig = HouseSite.Of(new PropGround(ground, [Hut]).Site(new VoxelWorld()), Copy)!.Fails(SlopeCriteria.HouseNotDugDeep)!;
+        var dig = HouseSite.Of(new PieceGround(ground, [Hut]).Site(new VoxelWorld()), Copy)!.Fails(SlopeCriteria.HouseNotDugDeep)!;
 
         await Assert.That((dig.Rule, dig.Severity)).IsEqualTo((DressingRules.SiteDug, (Severity?)Severity.Complaint));
         await Assert.That(dig.Message).Contains("rises 4 blocks to (16, 10)");
@@ -67,9 +67,9 @@ public sealed class HouseSiteTests
         if (top is { } course) ground[(12, 12)] = course;
         var world = Filled(ground);
 
-        var placed = PropGround.Decorate(world, new PropGround(ground, [Hut]), new WorldProvenance());
+        var placed = PieceGround.Decorate(world, new PieceGround(ground, [Hut]), new WorldProvenance());
 
-        await Assert.That((placed.Houses, placed.Declines.Single().Name)).IsEqualTo((0, PropCriteria.PropOverGround.Name));
+        await Assert.That((placed.Houses, placed.Declines.Single().Name)).IsEqualTo((0, PlacedCriteria.PieceOverGround.Name));
         await Assert.That(placed.Declines.Single().Message).Contains("(12, 12)");
         await Assert.That(world.GetBlock(11, 7, 12).Id).IsEqualTo(Blocks.Dirt);
     }
@@ -82,12 +82,12 @@ public sealed class HouseSiteTests
         var ground = Ground(_ => 8);
         var record = new WorldProvenance();
         record.Lay([(column, 12)], 7, 7, new PieceId(PieceKinds.Fluid, "pond", 0));
-        var byWater = PropGround.Decorate(Filled(ground), new PropGround(ground, [Hut]), record);
+        var byWater = PieceGround.Decorate(Filled(ground), new PieceGround(ground, [Hut]), record);
         var lane = new Dictionary<string, Columns> { [PlayRegions.DoorApproach] = Columns.Of([new Column(column - 1, 12)]) };
-        var byLane = PropGround.Decorate(Filled(ground), new PropGround(ground, [Hut]) { Regions = lane }, new WorldProvenance());
+        var byLane = PieceGround.Decorate(Filled(ground), new PieceGround(ground, [Hut]) { Regions = lane }, new WorldProvenance());
 
-        await Assert.That(byWater.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropOffFluid.Name] : Array.Empty<string>());
-        await Assert.That(byLane.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropOffDoorApproach.Name] : Array.Empty<string>());
+        await Assert.That(byWater.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PlacedCriteria.PieceOffFluid.Name] : Array.Empty<string>());
+        await Assert.That(byLane.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PlacedCriteria.PieceOffDoorApproach.Name] : Array.Empty<string>());
     }
 
     [Test]
@@ -101,9 +101,9 @@ public sealed class HouseSiteTests
         record.List(new Piece(room, new Placement(new Frame((column, 12)), Height.OnGround), Use: PieceKinds.Spawn));
         record.Lay([(column, 12)], 8, 11, room);
 
-        var placed = PropGround.Decorate(Filled(ground), new PropGround(ground, [Hut]), record);
+        var placed = PieceGround.Decorate(Filled(ground), new PieceGround(ground, [Hut]), record);
 
-        await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropBackFromHouse.Name] : Array.Empty<string>());
+        await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PlacedCriteria.PieceBackFromHouse.Name] : Array.Empty<string>());
     }
 
     [Test]
@@ -111,9 +111,9 @@ public sealed class HouseSiteTests
     {
         var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, cell => cell.X < 0 ? 6 : cell.X < 14 ? 8 : 10);
         var (world, record) = (Filled(ground), new WorldProvenance());
-        var context = new PropGround(ground, [Hut], new Fold(FoldMode.Rot180));
+        var context = new PieceGround(ground, [Hut], new Fold(FoldMode.Rot180));
 
-        var placed = PropGround.Decorate(world, context, record);
+        var placed = PieceGround.Decorate(world, context, record);
 
         await Assert.That(placed.Houses).IsEqualTo(2);
         var dug = new[] { 0, 1 }.SelectMany(copy => HouseSite.Of(context.Site(new VoxelWorld()), record.Listed(Copy.Id.At(copy))! with { Settings = Hut })!.Digs(Filled(ground)).Removed).ToList();
@@ -130,7 +130,7 @@ public sealed class HouseSiteTests
     public async Task A_house_its_image_overlaps_is_stamped_whole_on_both_sides()
     {
         var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, _ => 6);
-        IReadOnlyList<StatedPiece> Stamps(Fold fold) => PropGround.Decorate(Filled(ground), new PropGround(ground, [Hut], fold), new WorldProvenance()).WholeStamps;
+        IReadOnlyList<StatedPiece> Stamps(Fold fold) => PieceGround.Decorate(Filled(ground), new PieceGround(ground, [Hut], fold), new WorldProvenance()).WholeStamps;
 
         var alone = Stamps(Fold.None).Single().Blocks.Count;
         var mirrored = Stamps(new Fold(FoldMode.MirrorX, 13, 12));

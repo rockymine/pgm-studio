@@ -5,7 +5,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export;
 
 /// <summary>
-/// The dressing pass's decline report as a sidecar beside the region files — every whole prop the pass
+/// The dressing pass's decline report as a sidecar beside the region files — every whole piece the pass
 /// declined to place, as the finding that says why. Written only when something was dropped: absence means
 /// everything authored stood, so a reader never has to tell an empty report from a world built before the
 /// report existed. The provenance sidecar answers what <em>landed</em>; this one answers what did not, which

@@ -82,7 +82,7 @@ public sealed class TeamTerritoryTests
     /// <summary>On an island both teams enter, a thing's layer wears the team of the image that drew it, whichever
     /// spawn is nearer.</summary>
     [Test]
-    public async Task A_thing_on_shared_ground_wears_the_team_of_its_image()
+    public async Task A_piece_on_shared_ground_wears_the_team_of_its_image()
     {
         var images = new Dictionary<(string, int, int), int> { [("tower", 2, 2)] = 1, [("tower", 7, 7)] = 0 };
         var dmg = TeamTerritory.DamageAt(TwoIslands(), SharedIsland(), new HashSet<string> { "tower" }, images);
@@ -128,7 +128,7 @@ public sealed class TeamTerritoryTests
     /// <summary>A thing cell no mirroring group drew takes the image of the spawn nearest it, and a neutral island
     /// is ground of no single team too.</summary>
     [Test]
-    public async Task An_undrawn_thing_cell_takes_the_nearest_spawns_team_and_a_neutral_island_counts()
+    public async Task An_undrawn_piece_cell_takes_the_nearest_spawns_team_and_a_neutral_island_counts()
     {
         var intent = TwoTeams(
         [
@@ -144,7 +144,7 @@ public sealed class TeamTerritoryTests
 
     /// <summary>An island one team owns tints a thing standing on it in that team's colour, whichever image drew it.</summary>
     [Test]
-    public async Task A_thing_on_one_teams_island_wears_that_team()
+    public async Task A_piece_on_one_teams_island_wears_that_team()
     {
         var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new PieceId("spawn", "0", 0) }]);
         var images = new Dictionary<(string, int, int), int> { [("tower", 2, 2)] = 1 };

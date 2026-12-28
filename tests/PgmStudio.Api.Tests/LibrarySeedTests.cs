@@ -48,15 +48,15 @@ public sealed class LibrarySeedTests
         await Assert.That((await styles.ListThemesAsync()).Select(row => (row.Name, JsonSerializer.Serialize(ThemeLibrary.ThemeOf(row)))))
             .IsEquivalentTo(SeedFolder.Themes.Select(entry => (entry.Name, JsonSerializer.Serialize(entry.Theme))));
 
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
-        var trees = await props.ListTreesAsync();
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
+        var trees = await pieces.ListTreesAsync();
         foreach (var tree in SeedFolder.Trees.Trees)
         {
             var row = trees.SingleOrDefault(row => row.CutX == tree.Foot.X && row.CutY == tree.Foot.Y && row.CutZ == tree.Foot.Z);
             await Assert.That(row?.Name).IsEqualTo(tree.Name);
             await Assert.That(row!.Body).IsEqualTo(JsonSerializer.Serialize(tree.Body));
         }
-        await Assert.That((await props.ListBouldersAsync()).Select(row => row.Name))
+        await Assert.That((await pieces.ListBouldersAsync()).Select(row => row.Name))
             .IsEquivalentTo(SeedFolder.Boulders.Select(boulder => boulder.Name));
 
         var loadouts = await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync();
@@ -117,17 +117,17 @@ public sealed class LibrarySeedTests
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
         var seed = Seed(scope);
         await seed.SeedAsync();
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
-        var row = (await props.ListBouldersAsync())[0];
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
+        var row = (await pieces.ListBouldersAsync())[0];
         var (rough, width, height) = (row.Rough, row.Width, row.Height);
         if (field == "rough") row.Rough = 0.45;
         if (field == "width") row.Width = 0.55;
         if (field == "height") row.Height = 2.2;
-        await props.UpdateBoulderAsync(row.Id, row);
+        await pieces.UpdateBoulderAsync(row.Id, row);
 
         await Assert.That((await seed.SeedAsync()).RecipesUpdated).IsEqualTo(1);
 
-        var held = (await props.GetBoulderAsync(row.Id))!;
+        var held = (await pieces.GetBoulderAsync(row.Id))!;
         await Assert.That((held.Rough, held.Width, held.Height)).IsEqualTo((rough, width, height));
     }
 
@@ -142,7 +142,7 @@ public sealed class LibrarySeedTests
         await Seed(scope).SeedAsync();
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
         var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
 
         List<string?>[] kinds =
         [
@@ -151,8 +151,8 @@ public sealed class LibrarySeedTests
             [.. (await styles.ListBiomesAsync()).Select(row => row.SeedKey)],
             [.. (await houses.ListStylesAsync()).Select(row => row.SeedKey)],
             [.. (await houses.ListPaintsAsync()).Select(row => row.SeedKey)],
-            [.. (await props.ListTreesAsync()).Select(row => row.SeedKey)],
-            [.. (await props.ListBouldersAsync()).Select(row => row.SeedKey)],
+            [.. (await pieces.ListTreesAsync()).Select(row => row.SeedKey)],
+            [.. (await pieces.ListBouldersAsync()).Select(row => row.SeedKey)],
             [.. (await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync()).Select(row => row.SeedKey)],
         ];
         foreach (var seedKeys in kinds)
@@ -169,16 +169,16 @@ public sealed class LibrarySeedTests
         using var _ = ApiTestFactory.Shared.CreateClient();
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
         const string Gone = """{"kind":"noise","seed":91,"scale":2,"octaves":1,"stops":[{"kind":"solid","id":1,"data":0},{"kind":"solid","id":4,"data":0}],"rise":0}""";
 
         var loose = await styles.CreateStyleAsync(new StyleRow { Name = "gone", SeedKey = "gone", Kind = "noise", Params = Gone });
-        var boulder = await props.CreateBoulderAsync(new BoulderStyleRow { Name = "retired-rock", SeedKey = "retired-rock" });
+        var boulder = await pieces.CreateBoulderAsync(new BoulderStyleRow { Name = "retired-rock", SeedKey = "retired-rock" });
 
         var tally = await Seed(scope).SeedAsync();
 
         await Assert.That(await styles.GetStyleAsync(loose)).IsNull();
-        await Assert.That(await props.GetBoulderAsync(boulder)).IsNull();
+        await Assert.That(await pieces.GetBoulderAsync(boulder)).IsNull();
         await Assert.That(tally.Retired).IsEqualTo(2);
     }
 
@@ -238,7 +238,7 @@ public sealed class LibrarySeedTests
         await Seed(scope).SeedAsync();
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
         var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
 
         List<string> names =
         [
@@ -247,8 +247,8 @@ public sealed class LibrarySeedTests
             .. (await styles.ListBiomesAsync()).Select(row => row.Name),
             .. (await houses.ListStylesAsync()).Select(row => row.Name),
             .. (await houses.ListPaintsAsync()).Select(row => row.Name),
-            .. (await props.ListTreesAsync()).Select(row => row.Name),
-            .. (await props.ListBouldersAsync()).Select(row => row.Name),
+            .. (await pieces.ListTreesAsync()).Select(row => row.Name),
+            .. (await pieces.ListBouldersAsync()).Select(row => row.Name),
         ];
         await Assert.That(names.Where(name => !LibraryNaming.Valid(name))).IsEmpty();
     }
@@ -261,13 +261,13 @@ public sealed class LibrarySeedTests
         await ApiTestFactory.ResetSchemaAsync();
         using var _ = ApiTestFactory.Shared.CreateClient();
         using var scope = ApiTestFactory.Shared.Services.CreateScope();
-        var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
+        var pieces = scope.ServiceProvider.GetRequiredService<RecipeStore>();
         var name = SeedFolder.Trees.Trees[0].Name;
-        var mine = await props.CreateTreeAsync(new TreeStyleRow { Name = name });
+        var mine = await pieces.CreateTreeAsync(new TreeStyleRow { Name = name });
 
         await Seed(scope).SeedAsync();
 
-        var trees = await props.ListTreesAsync();
+        var trees = await pieces.ListTreesAsync();
         await Assert.That(trees.Single(row => row.Id == mine).Name).IsEqualTo(name);
         await Assert.That(trees.Select(row => row.Name)).Contains($"{name}-2");
     }

@@ -98,7 +98,7 @@
               @if (Subject != PaintSubject.House)
               {
               <Field Label="Only those of">
-                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="@(Subject == PaintSubject.Theme ? ThingWords.Void : "A shape's id")" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
+                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="@(Subject == PaintSubject.Theme ? PieceKinds.Void : "A shape's id")" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
               </Field>
               <Field Label="Side" Half>
                 <Select Options="@(Subject == PaintSubject.Theme ? GroundSides : SideOptions)" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />

@@ -55,8 +55,8 @@ public static class LaidColumns
         return ground;
     }
 
-    /// <summary>Every solid run of a built world, split for a walk into ground, prop volume, water columns and lifts.</summary>
-    public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
+    /// <summary>Every solid run of a built world, split for a walk into ground, piece volume, water columns and lifts.</summary>
+    public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Pieces,
         HashSet<Column> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain,
                 IReadOnlySet<BlockPlace>? passed = null)
@@ -67,7 +67,7 @@ public static class LaidColumns
         var laid = terrain.GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.Select(segment => (segment.YFloor, segment.YTop)).ToList());
         var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
-        var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
+        var pieces = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         var water = new HashSet<Column>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
         var over = HeightDifference.Floating(provenance, blocks: 1);
@@ -80,31 +80,31 @@ public static class LaidColumns
             var runs = held.Where(run => !Blocks.Is(run.BlockId, BlockTag.Passed)).ToList();
             if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
             if (over.TryGetValue((x, z), out var raised))
-                foreach (var span in raised.Runs()) runs = OutOfTheSky(runs, span, x, z, props);
+                foreach (var span in raised.Runs()) runs = OutOfTheSky(runs, span, x, z, pieces);
             if (runs.Count == 0) continue;
             if (Water.Holds(runs[0].BlockId, runs[0].BlockData)) water.Add((x, z));
             if (topOnGround(x, z) is not { Piece.Kind: PieceKinds.Tree or PieceKinds.Boulder })
             {
-                foreach (var run in runs) (Lava.Holds(run.BlockId, run.BlockData) ? props : ground).Add((x, z, run.YBottom, run.YTopCourse));
+                foreach (var run in runs) (Lava.Holds(run.BlockId, run.BlockData) ? pieces : ground).Add((x, z, run.YBottom, run.YTopCourse));
                 continue;
             }
             var spans = laid.GetValueOrDefault((x, z)) ?? [];
             foreach (var run in runs)
             {
-                if (Lava.Holds(run.BlockId, run.BlockData)) { props.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
-                // Walk the run bottom up, cutting it wherever it passes between the terrain and the prop.
+                if (Lava.Holds(run.BlockId, run.BlockData)) { pieces.Add((x, z, run.YBottom, run.YTopCourse)); continue; }
+                // Walk the run bottom up, cutting it wherever it passes between the terrain and the piece.
                 var start = run.YBottom;
                 var inTerrain = Laid(spans, start);
                 for (var y = run.YBottom + 1; y <= run.YTopCourse + 1; y++)
                 {
                     var here = y <= run.YTopCourse && Laid(spans, y);
                     if (y <= run.YTopCourse && here == inTerrain) continue;
-                    (inTerrain ? ground : props).Add((x, z, start, y - 1));
+                    (inTerrain ? ground : pieces).Add((x, z, start, y - 1));
                     (start, inTerrain) = (y, here);
                 }
             }
         }
-        return (ground, props, water, lifts);
+        return (ground, pieces, water, lifts);
 
         static WalkLift? Lift(ColumnRun run) =>
             Blocks.Is(run.BlockId, BlockTag.Climbable) ? WalkLift.Climbed(run.YBottom, run.YTopCourse)
@@ -129,14 +129,14 @@ public static class LaidColumns
         }
 
         static List<ColumnRun> OutOfTheSky(List<ColumnRun> runs, (int Floor, int TopCourse) over, int x, int z,
-                                           List<(int X, int Z, int YFloor, int YTopCourse)> props)
+                                           List<(int X, int Z, int YFloor, int YTopCourse)> pieces)
         {
             var kept = new List<ColumnRun>(runs.Count);
             foreach (var run in runs)
             {
                 if (run.YBottom > over.TopCourse || run.YTopCourse < over.Floor) { kept.Add(run); continue; }
                 if (run.YTopCourse > over.TopCourse) kept.Add(run with { YBottom = over.TopCourse + 1 });
-                props.Add((x, z, Math.Max(run.YBottom, over.Floor), Math.Min(run.YTopCourse, over.TopCourse)));
+                pieces.Add((x, z, Math.Max(run.YBottom, over.Floor), Math.Min(run.YTopCourse, over.TopCourse)));
                 if (run.YBottom < over.Floor) kept.Add(run with { YTopCourse = over.Floor - 1 });
             }
             return kept;

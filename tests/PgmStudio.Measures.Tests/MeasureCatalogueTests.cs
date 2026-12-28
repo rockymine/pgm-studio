@@ -30,7 +30,7 @@ public sealed class MeasureCatalogueTests
         await Assert.That(MeasureCatalogue.All.Where(row => (row.Unit == MeasureUnit.Count) != (row.Counts is not null)).Select(row => $"{row.Asked}")).IsEmpty();
 
     [Test]
-    public async Task No_way_is_named_after_a_thing_a_team_or_a_place()
+    public async Task No_way_is_named_after_a_piece_a_team_or_a_place()
     {
         string[] pieces = [.. PieceKinds.All, .. PieceParts.All, .. PlayRegions.All, .. BoardRegions.All, .. MeasuredPlaces.All, .. LayoutRoles.All, "team", .. Enum.GetValues<Whose>().Select(whose => whose.Spoken())];
         await Assert.That(Enum.GetValues<MeasureWay>().Select(way => way.Spoken())

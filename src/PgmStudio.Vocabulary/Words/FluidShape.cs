@@ -3,7 +3,7 @@ namespace PgmStudio.Vocabulary;
 /// <summary>What a body of water or lava is drawn as, which is what its own points mean. A <see cref="Channel"/>
 /// strokes them as a centerline and takes its width from a radius; a <see cref="Pool"/> closes them into a
 /// ring and fills it. The bowl is the same law either way — deepest away from the shore, one block at it —
-/// and only the distance it is measured along differs, which is the argument for one prop rather than two. A
+/// and only the distance it is measured along differs, which is the argument for one piece rather than two. A
 /// <see cref="Basin"/> cuts no bowl at all: the ground it floods is the bed.</summary>
 public enum FluidShape
 {

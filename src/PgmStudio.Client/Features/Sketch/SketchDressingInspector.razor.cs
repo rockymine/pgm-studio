@@ -10,17 +10,17 @@ using PgmStudio.Client.Features.Library;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>The settings of the picked prop, or of the next one the tool in hand places.</summary>
+/// <summary>The settings of the picked piece, or of the next one the tool in hand places.</summary>
 public partial class SketchDressingInspector
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }
     /// <summary>The tool the toolbar has armed (<c>dress:tree</c>, …), which is whose starting knobs are shown
     /// when nothing is selected.</summary>
     [Parameter] public string? ActiveTool { get; set; }
-    /// <summary>The dressing state pushed by the bridge (<c>OnDressing</c>) — props, the selection, and the
-    /// selected prop itself.</summary>
+    /// <summary>The dressing state pushed by the bridge (<c>OnDressing</c>) — pieces, the selection, and the
+    /// selected piece itself.</summary>
     [Parameter] public string? StateJson { get; set; }
-    /// <summary>The board's layers, as the sidebar's layer list lists them — the storeys a selected prop may be
+    /// <summary>The board's layers, as the sidebar's layer list lists them — the storeys a selected piece may be
     /// moved to.</summary>
     [Parameter] public IReadOnlyList<SketchLayerRow> Layers { get; set; } = [];
 
@@ -28,34 +28,34 @@ public partial class SketchDressingInspector
     [Inject] public IJSRuntime JS { get; set; } = default!;
     [Inject] public NavigationManager Nav { get; set; } = default!;
 
-    private JsonObject? prop;                 // what is being edited: the selection, else the tool's settings
+    private JsonObject? piece;                 // what is being edited: the selection, else the tool's settings
     private bool editingSelection;
-    private int propCount;
+    private int pieceCount;
     private int pickedWing;                   // which wing of a picked building the wing settings are for
     private string kind = "";
 
-    private RefusalDto? refusal;              // why the gate would not take this prop, in its own findings
+    private RefusalDto? refusal;              // why the gate would not take this piece, in its own findings
     private List<Problem> refused = [];       // those findings as the list shows them
     private string? note;                     // what the last canvas operation did, or would not do
     /// <summary>The document's recipe registry, so a preview of one placement can resolve the key it names —
-    /// a prop on its own has no document behind it.</summary>
-    private JsonObject? styleRegistry;
+    /// a piece on its own has no document behind it.</summary>
+    private JsonObject? recipeRegistry;
     private JsonObject? paintRegistry;
     private string previewedFor = "";
     private bool previewing;
     /// <summary>The fields a slider has moved and not yet pushed; its release pushes them as one patch.</summary>
     private readonly HashSet<string> drafted = [];
-    private IReadOnlyList<PropOptionDto> boulderForms = [];
-    private IReadOnlyList<PropOptionDto> species = [];
+    private IReadOnlyList<PieceOptionDto> boulderForms = [];
+    private IReadOnlyList<PieceOptionDto> species = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
-    // The library's styles, so a prop's paving, bank or rock can be filled from one the same way a theme's
+    // The library's styles, so a piece's paving, bank or rock can be filled from one the same way a theme's
     // can. Loaded beside the blocks, since the surfaces that offer one offer the other.
     private IReadOnlyList<StyleDto> styles = [];
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
     protected override async Task OnParametersSetAsync()
     {
-        var draft = drafted.Count > 0 ? prop : null;
+        var draft = drafted.Count > 0 ? piece : null;
         ReadState();
         await LoadOptions();
         if (draft is not null) KeepDraft(draft);
@@ -63,37 +63,37 @@ public partial class SketchDressingInspector
     }
 
     /// <summary>Carry a slider's unreleased value over a state push, so the thumb and the readout do not jump
-    /// back mid-drag. A push for another prop drops it.</summary>
+    /// back mid-drag. A push for another piece drops it.</summary>
     private void KeepDraft(JsonObject draft)
     {
-        if (prop is null || prop["id"]?.ToString() != draft["id"]?.ToString()) { drafted.Clear(); return; }
-        foreach (var field in drafted) prop[field] = draft[field]?.DeepClone();
+        if (piece is null || piece["id"]?.ToString() != draft["id"]?.ToString()) { drafted.Clear(); return; }
+        foreach (var field in drafted) piece[field] = draft[field]?.DeepClone();
     }
 
     // The bridge pushes one document; which half of it is being edited depends on whether anything is selected.
     private void ReadState()
     {
-        prop = null;
+        piece = null;
         editingSelection = false;
         kind = DressingTools.KindOf(ActiveTool) ?? "";
-        propCount = 0;
+        pieceCount = 0;
         pickedWing = 0;
         note = null;
-        (styleRegistry, paintRegistry) = (null, null);
+        (recipeRegistry, paintRegistry) = (null, null);
 
         if (string.IsNullOrWhiteSpace(StateJson)) return;
         JsonNode? root;
         try { root = JsonNode.Parse(StateJson); } catch (JsonException) { return; }
         if (root is not JsonObject state) return;
 
-        propCount = (state["props"] as JsonArray)?.Count ?? 0;
-        (styleRegistry, paintRegistry) = (state["styles"] as JsonObject, state["paints"] as JsonObject);
+        pieceCount = (state["pieces"] as JsonArray)?.Count ?? 0;
+        (recipeRegistry, paintRegistry) = (state["recipes"] as JsonObject, state["paints"] as JsonObject);
         pickedWing = state["wing"]?.GetValue<int>() ?? 0;
         note = state["note"]?.GetValue<string>();
         if (state["selected"] is JsonObject selected)
         {
-            prop = (JsonObject)selected.DeepClone();
-            kind = PropKindNames.PieceOf(prop["kind"]?.GetValue<string>() ?? "", WornRecipe?[RecipeFields.Label]?.GetValue<string>());
+            piece = (JsonObject)selected.DeepClone();
+            kind = PieceKindNames.PieceOf(piece["kind"]?.GetValue<string>() ?? "");
             editingSelection = true;
         }
     }
@@ -103,8 +103,8 @@ public partial class SketchDressingInspector
     private async Task LoadToolSettings()
     {
         if (Handle is null || string.IsNullOrEmpty(kind)) return;
-        var json = await Handle.InvokeAsync<string>("getPropSettings", kind);
-        try { prop = JsonNode.Parse(json) as JsonObject; } catch (JsonException) { prop = null; }
+        var json = await Handle.InvokeAsync<string>("getPieceSettings", kind);
+        try { piece = JsonNode.Parse(json) as JsonObject; } catch (JsonException) { piece = null; }
     }
 
     private async Task LoadOptions()
@@ -113,7 +113,7 @@ public partial class SketchDressingInspector
         // with something the painter has no colour for.
         if (blocks.Count == 0 && kind is PieceKinds.Boulder) blocks = await Library.BlocksAsync();
         if (styles.Count == 0 && kind is PieceKinds.Boulder) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
-        if (!editingSelection && prop is null) await LoadToolSettings();
+        if (!editingSelection && piece is null) await LoadToolSettings();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
         if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<HouseStyleSummary>(LibraryKinds.Houses);
         if (kind == PieceKinds.House && housePaints.Count == 0) housePaints = await Library.ListAsync<PaintSummary>(LibraryKinds.HousePaints);
@@ -126,20 +126,20 @@ public partial class SketchDressingInspector
         var recipe = new JsonObject { ["kind"] = PieceKinds.House, ["shell"] = JsonNode.Parse(shell.Style) };
         if (await Handle.InvokeAsync<string?>("pullRecipe", shell.Name, recipe.ToJsonString()) is not { } key) return;
         if (housePaints.FirstOrDefault(paint => paint.Name == shell.Name) is { } own) await PickPaint(own);
-        await Set(PropFields.Style, JsonValue.Create(key));
+        await Set(PieceFields.Recipe, JsonValue.Create(key));
     }
 
     private async Task PickPaint(PaintSummary? paint)
     {
         if (Handle is null) return;
         var key = paint is null ? null : await Handle.InvokeAsync<string?>("pullPaint", paint.Name, paint.Paint);
-        if (paint is null || key is not null) await Set(PropFields.Paint, key is null ? null : JsonValue.Create(key));
+        if (paint is null || key is not null) await Set(PieceFields.Paint, key is null ? null : JsonValue.Create(key));
     }
 
-    private string? paintName => Text(PropFields.Paint, string.Empty) is { Length: > 0 } key ? key : null;
+    private string? paintName => Text(PieceFields.Paint, string.Empty) is { Length: > 0 } key ? key : null;
 
-    /// <summary>Which shell the building names. Read off the prop, so a reopened map shows the card in use.</summary>
-    private string? shellName => Text(PropFields.Style, string.Empty) is { Length: > 0 } key ? key : null;
+    /// <summary>Which shell the building names. Read off the piece, so a reopened map shows the card in use.</summary>
+    private string? shellName => Text(PieceFields.Recipe, string.Empty) is { Length: > 0 } key ? key : null;
 
     /// <summary>Whether the placement's registry key came from the card carrying this name. A key is the row's
     /// name or that name numbered, so both readings are matched; two rows sharing a name both answer yes,
@@ -172,10 +172,10 @@ public partial class SketchDressingInspector
             ? HandBuiltTrees : HandBuiltTrees.Take(HandBuiltShown);
 
     /// <summary>The registry key the placement names, or empty for the built-in recipe.</summary>
-    private string StyleKey => prop?[PropFields.Style] is JsonValue key && key.TryGetValue<string>(out var text) ? text : "";
+    private string RecipeKey => piece?[PieceFields.Recipe] is JsonValue key && key.TryGetValue<string>(out var text) ? text : "";
 
     /// <summary>The recipe the placement names, read out of the document's registry.</summary>
-    private JsonObject? WornRecipe => StyleKey.Length > 0 ? styleRegistry?[StyleKey] as JsonObject : null;
+    private JsonObject? WornRecipe => RecipeKey.Length > 0 ? recipeRegistry?[RecipeKey] as JsonObject : null;
 
     private bool IsGeneratedTree => WornRecipe?["kind"]?.GetValue<string>() is not StatedRecipes.Kind;
 
@@ -188,8 +188,8 @@ public partial class SketchDressingInspector
     /// for a hand-built one.</summary>
     private TreeStyleSummary? WornTree => IsGeneratedTree
         ? GeneratedTrees.FirstOrDefault(tree => tree.Species == TreeSpecies)
-        : HandBuiltTrees.FirstOrDefault(tree => tree.Name == StyleKey)
-          ?? HandBuiltTrees.Where(tree => Wears(StyleKey, tree.Name)).MaxBy(tree => tree.Name.Length);
+        : HandBuiltTrees.FirstOrDefault(tree => tree.Name == RecipeKey)
+          ?? HandBuiltTrees.Where(tree => Wears(RecipeKey, tree.Name)).MaxBy(tree => tree.Name.Length);
 
     private async Task PickTree(TreeStyleSummary tree)
     {
@@ -197,7 +197,7 @@ public partial class SketchDressingInspector
         heightDraft = null;
         if (await Library.DocumentAsync(LibraryKinds.Trees, tree.Id) is not { } json) return;
         if (await Handle.InvokeAsync<string?>("pullRecipe", tree.Name, json) is not { } key) return;
-        await Set(PropFields.Style, JsonValue.Create(key));
+        await Set(PieceFields.Recipe, JsonValue.Create(key));
     }
 
     private async Task SetTreeHeight(double height)
@@ -209,7 +209,7 @@ public partial class SketchDressingInspector
             ["kind"] = PieceKinds.Tree, [TreeFields.Species] = TreeSpecies, [TreeFields.Height] = height,
         };
         if (await Handle.InvokeAsync<string?>("pullRecipe", TreeSpecies, recipe.ToJsonString()) is not { } key) return;
-        await Set(PropFields.Style, JsonValue.Create(key));
+        await Set(PieceFields.Recipe, JsonValue.Create(key));
     }
 
     // ── boulders ───────────────────────────────────────────────────────────────
@@ -242,7 +242,7 @@ public partial class SketchDressingInspector
         var name = boulderForms.FirstOrDefault(option => option.Key == recipe[BoulderFields.Form]?.GetValue<string>())?.Label.ToLowerInvariant()
                    ?? BoulderName;
         if (await Handle.InvokeAsync<string?>("pullRecipe", name, recipe.ToJsonString()) is not { } key) return;
-        await Set(PropFields.Style, JsonValue.Create(key));
+        await Set(PieceFields.Recipe, JsonValue.Create(key));
     }
 
     private Task SetBoulderSize(double size) => SetBoulder(recipe => recipe[BoulderFields.Size] = size);
@@ -297,13 +297,13 @@ public partial class SketchDressingInspector
     }
 
     private bool Undrawn => !editingSelection
-        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Fluid && prop?["outline"] is null);
+        && (kind == PieceKinds.House && piece?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Fluid && piece?["outline"] is null);
 
     private async Task RefreshPreview()
     {
-        if (prop is null || kind is PieceKinds.Paint or PieceKinds.Flora || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
-        var dressing = new JsonObject { ["props"] = new JsonArray(prop.DeepClone()) };
-        if (styleRegistry is not null) dressing["styles"] = styleRegistry.DeepClone();
+        if (piece is null || kind is PieceKinds.Paint or PieceKinds.Flora || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
+        var dressing = new JsonObject { ["pieces"] = new JsonArray(piece.DeepClone()) };
+        if (recipeRegistry is not null) dressing["recipes"] = recipeRegistry.DeepClone();
         if (paintRegistry is not null) dressing["paints"] = paintRegistry.DeepClone();
         var json = new JsonObject { ["dressing"] = dressing }.ToJsonString();
         if (json == previewedFor) return;
@@ -329,35 +329,35 @@ public partial class SketchDressingInspector
     }
 
     // ── editing ────────────────────────────────────────────────────────────────
-    /// <summary>Write one field and push it. A selected prop is patched in place; with nothing selected the
-    /// same edit lands on the tool's starting values, so the next prop placed already carries it.</summary>
+    /// <summary>Write one field and push it. A selected piece is patched in place; with nothing selected the
+    /// same edit lands on the tool's starting values, so the next piece placed already carries it.</summary>
     private async Task Set(string field, JsonNode? value)
     {
         if (Handle is null) return;
-        if (prop is not null) prop[field] = value;
+        if (piece is not null) piece[field] = value;
         else if (editingSelection || kind.Length == 0) return;
         await Push(new JsonObject { [field] = value?.DeepClone() });
     }
 
-    private JsonObject? RoughHolder => prop?[PropFields.Outline] as JsonObject ?? prop;
+    private JsonObject? RoughHolder => piece?[PieceFields.Outline] as JsonObject ?? piece;
 
-    private StatedRough? Rough => RoughHolder?[PropFields.Rough]?.Deserialize<StatedRough>();
+    private StatedRough? Rough => RoughHolder?[PieceFields.Rough]?.Deserialize<StatedRough>();
 
     private Task SetRough(StatedRough? rough)
     {
         var stated = rough is null ? null : JsonSerializer.SerializeToNode(rough);
-        if (RoughHolder is not { } holder || holder == prop) return Set(PropFields.Rough, stated);
+        if (RoughHolder is not { } holder || holder == piece) return Set(PieceFields.Rough, stated);
         var outline = (JsonObject)holder.DeepClone();
-        outline.SetOrRemove(PropFields.Rough, stated);
-        return Set(PropFields.Outline, outline);
+        outline.SetOrRemove(PieceFields.Rough, stated);
+        return Set(PieceFields.Outline, outline);
     }
 
     /// <summary>Hand a patch to the canvas — the selection's, or the tool's starting values — and redraw.</summary>
     private async Task Push(JsonObject patch)
     {
         if (Handle is null) return;
-        if (editingSelection) await Handle.InvokeVoidAsync("updateProp", patch.ToJsonString());
-        else await Handle.InvokeVoidAsync("setPropSettings", kind, patch.ToJsonString());
+        if (editingSelection) await Handle.InvokeVoidAsync("updatePiece", patch.ToJsonString());
+        else await Handle.InvokeVoidAsync("setPieceSettings", kind, patch.ToJsonString());
         await RefreshPreview();
     }
 
@@ -365,43 +365,43 @@ public partial class SketchDressingInspector
     /// <see cref="Commit"/>, since every push re-renders the whole tool.</summary>
     private Task Draft(string field, JsonNode? value)
     {
-        if (prop is null) return Task.CompletedTask;
-        prop[field] = value;
+        if (piece is null) return Task.CompletedTask;
+        piece[field] = value;
         drafted.Add(field);
         return RefreshPreview();
     }
 
-    private double LineRadius => (prop?[PropFields.Outline]?[PropFields.Radius] ?? prop?[PropFields.Radius])?.GetValue<double>() ?? 3;
+    private double LineRadius => (piece?[PieceFields.Outline]?[PieceFields.Radius] ?? piece?[PieceFields.Radius])?.GetValue<double>() ?? 3;
 
     private Task DraftLineRadius(double radius)
     {
-        if (prop?[PropFields.Outline] is not JsonObject line) return Draft(PropFields.Radius, JsonValue.Create(radius));
-        line[PropFields.Radius] = radius;
-        drafted.Add(PropFields.Outline);
+        if (piece?[PieceFields.Outline] is not JsonObject line) return Draft(PieceFields.Radius, JsonValue.Create(radius));
+        line[PieceFields.Radius] = radius;
+        drafted.Add(PieceFields.Outline);
         return RefreshPreview();
     }
 
     /// <summary>Push what a slider moved, once, when it is let go.</summary>
     private async Task Commit(double released)
     {
-        if (prop is null || drafted.Count == 0) return;
+        if (piece is null || drafted.Count == 0) return;
         var patch = new JsonObject();
-        foreach (var field in drafted) patch[field] = prop[field]?.DeepClone();
+        foreach (var field in drafted) patch[field] = piece[field]?.DeepClone();
         drafted.Clear();
         await Push(patch);
     }
 
-    private Task Delete() => Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("deleteProp").AsTask();
+    private Task Delete() => Handle is null ? Task.CompletedTask : Handle.InvokeVoidAsync("deletePiece").AsTask();
 
     // ── a chest's stacks ─────────────────────────────────────────────────────────
-    private JsonArray ChestItems() => prop?[PropFields.Items] as JsonArray ?? [];
+    private JsonArray ChestItems() => piece?[PieceFields.Items] as JsonArray ?? [];
 
-    private int? Course() => prop?[PropFields.Height]?["at"]?.GetValue<int>();
+    private int? Course() => piece?[PieceFields.Height]?["at"]?.GetValue<int>();
 
-    private Task SetCourse(int course) => Set(PropFields.Height, new JsonObject { ["at"] = course });
+    private Task SetCourse(int course) => Set(PieceFields.Height, new JsonObject { ["at"] = course });
 
     /// <summary>Write the stacks back whole: the list is small, and one patch of it is the edit the canvas takes.</summary>
-    private Task WriteChestItems(JsonArray items) => Set(PropFields.Items, items);
+    private Task WriteChestItems(JsonArray items) => Set(PieceFields.Items, items);
 
     private Task AddChestItem()
     {
@@ -453,17 +453,17 @@ public partial class SketchDressingInspector
 
     // ── reading ────────────────────────────────────────────────────────────────
     private double Num(string field, double fallback = 0)
-        => prop?[field] is { } node && double.TryParse(node.ToString(), out var value) ? value : fallback;
+        => piece?[field] is { } node && double.TryParse(node.ToString(), out var value) ? value : fallback;
 
     private string Text(string field, string fallback = "")
-        => prop?[field]?.GetValue<string>() ?? fallback;
+        => piece?[field]?.GetValue<string>() ?? fallback;
 
-    private PropKindNames.Names Info => PropKindNames.Of(kind);
+    private PieceKindNames.Names Info => PieceKindNames.Of(kind);
 
     /// <summary>What a house picked from the library becomes, said wherever one is picked.</summary>
     internal const string HouseCopyNote = "Picking one copies it here, and later edits in the library do not change it.";
 
-    /// <summary>What a change does: to the picked prop and the next one placed, or, with one in hand, how the
+    /// <summary>What a change does: to the picked piece and the next one placed, or, with one in hand, how the
     /// next is placed.</summary>
     private string HeadLine => editingSelection
         ? $"Changes apply to this {Info.One.ToLowerInvariant()} and carry to the next one placed."
@@ -484,7 +484,6 @@ public static class TreeFields
 /// <summary>A stated recipe's fields, as the registry states them.</summary>
 public static class RecipeFields
 {
-    public const string Label = "label";
     public const string Parts = "parts";
     public const string Blocks = "blocks";
 }
@@ -500,8 +499,8 @@ public static class BoulderFields
     public const string Rock = "rock";
 }
 
-/// <summary>A prop's own fields (see <see cref="PieceKinds"/> for why these are constants).</summary>
-public static class PropFields
+/// <summary>A piece's own fields (see <see cref="PieceKinds"/> for why these are constants).</summary>
+public static class PieceFields
 {
     public const string Radius = "radius";
     public const string Outline = "outline";
@@ -513,13 +512,13 @@ public static class PropFields
     /// <summary>Which wall a building's door is cut through — <c>null</c> lets it pick a long side.</summary>
     public const string Front = "front";
     /// <summary>The recipe a placement names.</summary>
-    public const string Style = "style";
+    public const string Recipe = "recipe";
     /// <summary>The house paint a house names.</summary>
     public const string Paint = "paint";
     public const string Depth = "depth";
     /// <summary>How the edge of an outline wanders.</summary>
     public const string Rough = "rough";
-    /// <summary>How far a point prop is turned, in degrees clockwise.</summary>
+    /// <summary>How far a point piece is turned, in degrees clockwise.</summary>
     public const string Turn = "turn";
     /// <summary>A chest's stacks.</summary>
     public const string Items = "items";
@@ -535,11 +534,11 @@ public static class PropFields
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
     public const string Rock = "rock";
     public const string Seed = "seed";
-    /// <summary>The storey a prop rests on, by layer id — absent on a flat board, which resolves the top
+    /// <summary>The storey a piece rests on, by layer id — absent on a flat board, which resolves the top
     /// surface.</summary>
     public const string Layer = "layer";
 
-    /// <summary>The values a fresh prop starts at, for the reads that need a fallback.</summary>
+    /// <summary>The values a fresh piece starts at, for the reads that need a fallback.</summary>
     public const string RoundForm = "round";
     public const string OakSpecies = "oak";
 }
@@ -564,8 +563,8 @@ public static class DressingTools
     public const string Boulder = "dress:boulder";
     public const string Chest = "dress:chest";
 
-    /// <summary>Tool id and the prop kind it places, in dock order. Its glyph and name are the kind's own
-    /// (<see cref="PropKindNames"/>), so the dock and the Placed list cannot name one kind two ways.</summary>
+    /// <summary>Tool id and the piece kind it places, in dock order. Its glyph and name are the kind's own
+    /// (<see cref="PieceKindNames"/>), so the dock and the Placed list cannot name one kind two ways.</summary>
     public static readonly (string Tool, string Kind)[] All =
     [
         (Paint, PieceKinds.Paint),
@@ -577,6 +576,6 @@ public static class DressingTools
         (Chest, PieceKinds.Chest),
     ];
 
-    /// <summary>The kind of prop a tool places, or null when the tool places none.</summary>
+    /// <summary>The kind of piece a tool places, or null when the tool places none.</summary>
     public static string? KindOf(string? tool) => All.FirstOrDefault(entry => entry.Tool == tool).Kind;
 }

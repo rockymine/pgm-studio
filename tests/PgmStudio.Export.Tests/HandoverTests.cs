@@ -30,7 +30,7 @@ public sealed class HandoverTests
            {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
            {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
            {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
-         "dressing":{"props":[{"kind":"tree","id":"fir-1","x":10,"z":4,"seed":3}]}}
+         "dressing":{"pieces":[{"kind":"tree","id":"fir-1","x":10,"z":4,"seed":3}]}}
         """;
 
     private const string Intent = """
@@ -94,23 +94,23 @@ public sealed class HandoverTests
     [Test]
     [Arguments("lane", "\"outline\":{\"type\":\"polyline\",\"vertices\":[[0,0],[9,0]],\"radius\":3}")]
     [Arguments("fern", "\"outline\":{\"type\":\"polygon\",\"vertices\":[[0,0],[9,0],[9,9]]}")]
-    public async Task A_prop_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn)
+    public async Task A_piece_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn)
     {
-        var before = Edited(Layout, root => root["dressing"]!["props"]!.AsArray()
+        var before = Edited(Layout, root => root["dressing"]!["pieces"]!.AsArray()
             .Add(JsonNode.Parse($$"""{"kind":"fluid","id":"{{id}}","seed":1,{{drawn}}}""")));
         IReadOnlyList<DocumentEdit> Handed(Action<JsonNode> edit)
         {
-            var after = Edited(before, root => edit(root["dressing"]!["props"]![1]!));
+            var after = Edited(before, root => edit(root["dressing"]!["pieces"]![1]!));
             return Handover.Of(DocumentDiff.Between(DocumentNames.Layout, before, after),
                 $$$"""{"bend":{"{{{id}}}":{"wander":3}},"editShapes":{"{{{id}}}":[{"remove":1}]}}""", (before, Intent), (after, Intent), applied: false);
         }
 
-        var redrawn = Handed(prop => prop["outline"]!["vertices"]![1]![0] = 12);
-        var reseeded = Handed(prop => prop["seed"] = 2);
+        var redrawn = Handed(piece => piece["outline"]!["vertices"]![1]![0] = 12);
+        var reseeded = Handed(piece => piece["seed"] = 2);
 
         await Assert.That(redrawn.Where(edit => edit.Op == DocumentEdit.Remove).Select(edit => edit.Path)).IsEquivalentTo([$"bend.{id}", $"editShapes.{id}"]);
-        await Assert.That(redrawn.Any(edit => edit.Path.StartsWith($"dressing.props[{id}].outline.vertices", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(reseeded.Single().Path).IsEqualTo($"dressing.props[{id}].seed");
+        await Assert.That(redrawn.Any(edit => edit.Path.StartsWith($"dressing.pieces[{id}].outline.vertices", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(reseeded.Single().Path).IsEqualTo($"dressing.pieces[{id}].seed");
     }
 
     [Test]
@@ -153,18 +153,18 @@ public sealed class HandoverTests
     }
 
     [Test]
-    public async Task A_prop_moved_by_hand_is_the_same_move_in_the_refinements_dressing()
+    public async Task A_piece_moved_by_hand_is_the_same_move_in_the_refinements_dressing()
     {
         var handed = HandedOver(Edited(Layout, root =>
         {
-            var fir = root["dressing"]!["props"]![0]!;
+            var fir = root["dressing"]!["pieces"]![0]!;
             fir["x"] = 14;
             fir["z"] = 1;
         }));
 
         var edit = handed.Single();
         await Assert.That((edit.Document, edit.Path, edit.Op))
-            .IsEqualTo((DocumentNames.Refinement, "dressing.props[fir-1]", DocumentEdit.Move));
+            .IsEqualTo((DocumentNames.Refinement, "dressing.pieces[fir-1]", DocumentEdit.Move));
         await Assert.That(edit.Value.GetProperty("x").GetDouble()).IsEqualTo(14d);
     }
 

@@ -47,7 +47,7 @@ public sealed record Refinement
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
     /// <summary>The pieces the board's layers draw, replacing those the layout held.</summary>
-    [JsonPropertyName("things")] public List<SketchPiece>? DrawnPieces { get; init; }
+    [JsonPropertyName("pieces")] public List<SketchPiece>? DrawnPieces { get; init; }
 
     /// <summary>The modifier stack, as <c>SketchLayout.modifiers</c> takes it; it replaces what the layout held.</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; init; }
@@ -64,7 +64,7 @@ public sealed record Refinement
     /// <summary>The two room styles the map binds.</summary>
     [JsonPropertyName("roomStyles")] public SketchRoomStyles? RoomStyles { get; init; }
 
-    /// <summary>The decoration document: the recipes and every placed prop.</summary>
+    /// <summary>The decoration document: the recipes and every placed piece.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
 
     /// <summary>The paint rules, as <c>SketchLayout.paint</c> takes them, a later one over an earlier one.</summary>
@@ -237,9 +237,9 @@ public sealed record Refinement
     private static void Paint(JsonObject refinement, JsonArray layers, JsonObject? ground, List<Finding> findings)
     {
         var byHeight = Strings(refinement["themeByHeight"]);
-        var propsByHeight = refinement["shapePropsByHeight"] as JsonObject;
+        var piecesByHeight = refinement["shapePropsByHeight"] as JsonObject;
         var byId = Strings(refinement["themeById"]);
-        var propsById = refinement["shapePropsById"] as JsonObject;
+        var piecesById = refinement["shapePropsById"] as JsonObject;
 
         if (ground?["layout"]?["shapes"] is JsonArray compiled)
             foreach (var shape in compiled.OfType<JsonObject>())
@@ -247,7 +247,7 @@ public sealed record Refinement
                 if (shape["role"] is not null) continue;
                 if (Height(shape) is not { } height) continue;
                 if (byHeight.TryGetValue(height, out var theme)) shape["theme"] = theme;
-                if (propsByHeight?[height] is JsonObject fields) Merge(shape, fields);
+                if (piecesByHeight?[height] is JsonObject fields) Merge(shape, fields);
             }
 
         var shapes = layers.OfType<JsonObject>()
@@ -257,7 +257,7 @@ public sealed record Refinement
         foreach (var (id, theme) in byId)
             if (shapes.TryGetValue(id, out var shape)) shape["theme"] = theme;
             else findings.AddRange(NamesNothing("themeById", id, shapes.Keys));
-        foreach (var (id, fields) in propsById ?? [])
+        foreach (var (id, fields) in piecesById ?? [])
             if (!shapes.TryGetValue(id, out var shape)) findings.AddRange(NamesNothing("shapePropsById", id, shapes.Keys));
             else if (fields is JsonObject stated) Merge(shape, stated);
     }
@@ -281,7 +281,7 @@ public sealed record Refinement
                 ["name"] = entry["name"]?.DeepClone() ?? id,
                 ["base_y"] = entry["base_y"]?.DeepClone() ?? 0,
             };
-            foreach (var key in (string[])["thing", "seat"])
+            foreach (var key in (string[])["piece", "seat"])
                 if (entry[key] is { } value) layer[key] = value.DeepClone();
             layer["layout"] = new JsonObject
             {
@@ -320,7 +320,7 @@ public sealed record Refinement
     private static void Finish(JsonObject refinement, JsonObject layout)
     {
         if (refinement["modifiers"] is JsonArray modifiers) layout["modifiers"] = modifiers.DeepClone();
-        if (refinement["things"] is JsonArray pieces) layout["things"] = pieces.DeepClone();
+        if (refinement["pieces"] is JsonArray pieces) layout["pieces"] = pieces.DeepClone();
         if (refinement["themes"] is JsonObject themes)
         {
             layout["themes"] = themes.DeepClone();
@@ -338,7 +338,7 @@ public sealed record Refinement
         if (refinement["outlines"] is not JsonObject outlines) return;
         var shapes = (layout["layers"] as JsonArray ?? []).OfType<JsonObject>()
             .SelectMany(layer => layer["layout"]?["shapes"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-        var props = (layout["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var placements = (layout["dressing"]?["pieces"] as JsonArray ?? []).OfType<JsonObject>().ToList();
 
         foreach (var (id, stated) in outlines)
         {
@@ -365,12 +365,12 @@ public sealed record Refinement
                 shape["vertices"] = Points(ring);
                 reached++;
             }
-            foreach (var prop in props.Where(prop => prop["id"].Word() == id))
+            foreach (var placed in placements.Where(placed => placed["id"].Word() == id))
             {
-                if (prop["kind"].Word() is var kind && kind is not PieceKinds.Fluid)
-                { unread.Add($"a {kind} prop"); continue; }
-                if (prop["outline"] is JsonObject line && line["type"].Word() == OutlineKinds.Polyline) line["vertices"] = Points(ring);
-                else prop["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
+                if (placed["kind"].Word() is var kind && kind is not PieceKinds.Fluid)
+                { unread.Add($"a {kind} piece"); continue; }
+                if (placed["outline"] is JsonObject line && line["type"].Word() == OutlineKinds.Polyline) line["vertices"] = Points(ring);
+                else placed["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
                 reached++;
             }
 
@@ -386,7 +386,7 @@ public sealed record Refinement
                     Severity.Complaint, Field: field, Subjects: [id]));
             else if (reached == 0)
                 findings.AddRange(NamesNothing("outlines", id,
-                    shapes.Concat(props).Select(piece => piece["id"].Word()).OfType<string>().Distinct()));
+                    shapes.Concat(placements).Select(piece => piece["id"].Word()).OfType<string>().Distinct()));
         }
 
         static JsonArray Points(double[][] ring) => new([.. ring.Select(point =>
@@ -614,7 +614,7 @@ public sealed record AddedLayer(
     [property: JsonPropertyName("name")] string? Name = null,
     [property: JsonPropertyName("base_y")] double BaseY = 0,
     [property: JsonPropertyName("below")] bool? Below = null,
-    [property: JsonPropertyName("thing")] string? Piece = null,
+    [property: JsonPropertyName("piece")] string? Piece = null,
     [property: JsonPropertyName("seat")] string? Seat = null,
     [property: JsonPropertyName("shapes")] List<SketchShape>? Shapes = null,
     [property: JsonPropertyName("groups")] List<SketchGroup>? Groups = null);

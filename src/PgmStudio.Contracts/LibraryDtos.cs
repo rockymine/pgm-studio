@@ -219,7 +219,7 @@ public sealed record MaterialKindDto(
 /// <param name="StyleJson">The stamper's own JSON for the style, as text.</param>
 public sealed record StyleJsonDto(string StyleJson);
 
-/// <summary>One picture of a draft, for a kind whose card is the whole preview — a prop recipe has no building
+/// <summary>One picture of a draft, for a kind whose card is the whole preview — a piece recipe has no building
 /// to cut four ways, so what it answers is the section a browse row carries.</summary>
 /// <param name="Card">The SVG a browse row and the editor's stage both draw.</param>
 public sealed record StyleCardDto(string Card);

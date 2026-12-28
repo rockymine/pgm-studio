@@ -2,15 +2,15 @@
 @using PgmStudio.Contracts
 
 <Field Label="House paint" Note="@SketchDressingInspector.HouseCopyNote">
-  <div class="prop-cards">
-    <button class="prop-card @(OnOak ? "prop-card--active" : null)" @onclick="() => OnPick.InvokeAsync(null)">
-      <span class="prop-card-label">Plain oak</span>
+  <div class="piece-cards">
+    <button class="piece-card @(OnOak ? "piece-card--active" : null)" @onclick="() => OnPick.InvokeAsync(null)">
+      <span class="piece-card-label">Plain oak</span>
     </button>
     @foreach (var paint in Paints)
     {
-      <button class="prop-card @(Worn(paint) ? "prop-card--active" : null)" @key="paint.Id" @onclick="() => OnPick.InvokeAsync(paint)">
-        <span class="prop-card-art">@((MarkupString)paint.Preview)</span>
-        <span class="prop-card-label">@paint.Name</span>
+      <button class="piece-card @(Worn(paint) ? "piece-card--active" : null)" @key="paint.Id" @onclick="() => OnPick.InvokeAsync(paint)">
+        <span class="piece-card-art">@((MarkupString)paint.Preview)</span>
+        <span class="piece-card-label">@paint.Name</span>
       </button>
     }
   </div>

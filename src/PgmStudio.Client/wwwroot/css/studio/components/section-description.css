@@ -9,7 +9,7 @@
 .section-desc--separated { margin-top: var(--space-3); }
 
 /* The Dressing inspector's two sentences: what the last canvas operation did, and why the gate will not take
-   the prop as it stands. Both are `.section-desc` first, so they read as panel body text and only the ground
+   the piece as it stands. Both are `.section-desc` first, so they read as panel body text and only the ground
    under them says which kind of sentence it is. */
 .dressing-note,
 .dressing-refusal {

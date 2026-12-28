@@ -18,7 +18,7 @@ public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface,
 
 /// <summary>One claim found within reach of a walked line, at the first cell it was met.</summary>
 /// <param name="Kind">The kind of its piece, such as <c>house</c>.</param>
-/// <param name="Unit">Which authored thing this is an image of.</param>
+/// <param name="Unit">Which authored piece this is an image of.</param>
 /// <param name="Image">Which orbit image this is, 0 for the authored unit itself.</param>
 /// <param name="X">Where it was met.</param>
 /// <param name="Z">Where it was met.</param>
@@ -87,7 +87,7 @@ public sealed record PathReadDto(
 /// <param name="Word"><c>climb</c>, <c>drop</c>, <c>fall</c>, or <c>wall</c> on a stated wall.</param>
 public sealed record WalkStepDto(int X, int Z, int Difference, string Word);
 
-/// <summary>One thing standing within a stated distance of a route: the provenance record's own claim, the
+/// <summary>One piece standing within a stated distance of a route: the provenance record's own claim, the
 /// first cell it was met at, and how far that cell is from the nearest cell the route passes through.</summary>
 /// <param name="Kind">What stands there — a tree, a boulder, a house, a fluid, a spawn, a goal, wool or
 /// an iron cube.</param>
@@ -285,8 +285,8 @@ public sealed record MapReportPictureDto(string Name, string Route, string? Png,
 /// <param name="Walked">Ground cells whose greatest difference is walked.</param>
 /// <param name="ClimbOne">Cells that take one placed block.</param>
 /// <param name="ClimbMore">Cells that take two or more.</param>
-/// <param name="Placed">Props the decoration placed.</param>
-/// <param name="Declined">Props the document names and the world lacks.</param>
+/// <param name="Placed">Pieces the decoration placed.</param>
+/// <param name="Declined">Pieces the document names and the world lacks.</param>
 /// <param name="GreatestDifference">The greatest difference on a fewest-blocks walk to a goal.</param>
 /// <param name="GreatestRoute">The route with it, as the report names it.</param>
 /// <param name="Says">The lines the text report opens on.</param>

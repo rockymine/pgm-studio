@@ -27,7 +27,7 @@ public static class SectionText
     public const char Spawn = 'S';
     public const char GoalMarker = '!';
     public const char Wool = 'W';
-    public const char Prop = 'o';
+    public const char Piece = 'o';
 
     /// <summary>How many blocks behind the cut a projection looks at most.</summary>
     public const int MaxDepth = 16;
@@ -36,7 +36,7 @@ public static class SectionText
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
         (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Object, "object"),
-        (Spawn, "spawn"), (GoalMarker, "monument/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
+        (Spawn, "spawn"), (GoalMarker, "monument/core/sky marker"), (Wool, "wool"), (Piece, "piece"),
     ];
 
     /// <summary>The cut as characters, one every <paramref name="every"/> blocks across; <paramref name="groundLayer"/> is the layer read as terrain.</summary>
@@ -80,7 +80,7 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            if ((provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is not { } owner) return Prop;
+            if ((provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is not { } owner) return Piece;
             var whole = provenance.WholePieceOf(owner);
             return provenance.WordOf(whole) switch
             {
@@ -88,7 +88,7 @@ public static class SectionText
                 PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker => GoalMarker,
                 PieceKinds.WoolRoom => Wool,
                 PieceKinds.Object => Object,
-                _ => whole.Built ? House : Prop,
+                _ => whole.Built ? House : Piece,
             };
         }
 

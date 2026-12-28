@@ -27,9 +27,9 @@ public sealed record Other(string Word, Whose? Whose = null, IReadOnlyList<Subje
     /// <summary>Any piece of one of <paramref name="kinds"/>.</summary>
     public static Other AnyOf(IEnumerable<string> kinds) => AnyOf([.. kinds.Select(kind => Subject.Each(kind))]);
 
-    /// <summary>What <paramref name="word"/> names: a word of <see cref="ThingWords"/>, else an id or a recipe.</summary>
+    /// <summary>What <paramref name="word"/> names: a word of <see cref="PieceKinds"/>, else an id or a recipe.</summary>
     public static Other Called(string word) =>
-        ThingWords.Listed(word) ? new(word) : new(word, Several: [new Subject(SubjectKind.Piece, Called: word)]);
+        PieceKinds.Listed(word) ? new(word) : new(word, Several: [new Subject(SubjectKind.Piece, Called: word)]);
 
     /// <summary>Each piece meant, the word alone where it is one.</summary>
     public IReadOnlyList<Subject> Subjects => Several ?? [Subject.Each(Word)];

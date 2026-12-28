@@ -51,9 +51,9 @@ public class PiersInFluidTests
     [Arguments(PieceKinds.House)]
     public async Task Any_other_recipe_is_declined_in_a_fluid(string label)
     {
-        var (_, _, placed) = Built(Fluid.Water, Bridge() with { Style = Bridge().Style with { Label = label } });
+        var (_, _, placed) = Built(Fluid.Water, Bridge() with { Kind = label });
 
-        await Assert.That(placed.Declines.Single().Message).Contains("prop off fluid");
+        await Assert.That(placed.Declines.Single().Message).Contains("piece off fluid");
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class PiersInFluidTests
     {
         async Task<int> Lowest(string label)
         {
-            var (world, _, placed) = Built(fluid, Bridge() with { Style = Bridge().Style with { Label = label } });
+            var (world, _, placed) = Built(fluid, Bridge() with { Kind = label });
             await Assert.That(placed.Declines).IsEmpty();
             return Enumerable.Range(1, Side).First(y => world.GetBlock(Middle, y, Piers[0]).Id == Blocks.Cobblestone);
         }
@@ -79,7 +79,7 @@ public class PiersInFluidTests
         var deck = Bridge() with
         {
             Height = stated ? new Height.Absolute(DeckCourse) : null,
-            Style = new RecipeStyle { Parts = [new StatedPart("deck", [.. Enumerable.Range(-7, 15).Select(z => new[] { 0, 0, z, Blocks.Planks, 0 })])] },
+            Recipe = new BlocksRecipe { Parts = [new StatedPart("deck", [.. Enumerable.Range(-7, 15).Select(z => new[] { 0, 0, z, Blocks.Planks, 0 })])] },
         };
 
         var (world, _, placed) = Built(Fluid.Water, deck);
@@ -88,10 +88,10 @@ public class PiersInFluidTests
         await Assert.That(Enumerable.Range(1, Side).Where(y => world.GetBlock(Middle, y, Middle).Id == Blocks.Planks)).IsEquivalentTo([course]);
     }
 
-    private static RecipeProp Bridge() => new()
+    private static BlocksPiece Bridge() => new()
     {
         Id = "bridge", X = Middle, Z = Middle,
-        Style = new RecipeStyle
+        Recipe = new BlocksRecipe
         {
             Parts =
             [
@@ -106,19 +106,19 @@ public class PiersInFluidTests
 
     private static PaintRule Road(string id, int from, int to) => PaintedRoads.Road(id, [[Middle, from], [Middle, to]], radius: 1);
 
-    private static (VoxelWorld World, WorldProvenance Record, DressingPlacement Placed) Built(Fluid fluid, params PlacedProp[] props) => Built(fluid, [], props);
+    private static (VoxelWorld World, WorldProvenance Record, DressingPlacement Placed) Built(Fluid fluid, params PlacedPiece[] pieces) => Built(fluid, [], pieces);
 
-    private static (VoxelWorld World, WorldProvenance Record, DressingPlacement Placed) Built(Fluid fluid, IReadOnlyList<PaintRule> roads, params PlacedProp[] props)
+    private static (VoxelWorld World, WorldProvenance Record, DressingPlacement Placed) Built(Fluid fluid, IReadOnlyList<PaintRule> roads, params PlacedPiece[] pieces)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         foreach (var at in ColumnRect.FromSize(0, 0, Side, Side).Box(0, GroundTop).Blocks()) world.SetBlock(at.X, at.Y, at.Z, Blocks.Stone);
         record.LayRect(0, 0, Side - 1, Side - 1, 0, GroundTop, new PieceId(PieceKinds.Shape, "ground", 0));
-        var channel = new FluidProp
+        var channel = new FluidPiece
         {
             Id = "channel", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, Middle], [Side - 5, Middle]], Radius = 4 }, Depth = 3, Fluid = fluid,
         };
-        var context = new PropGround(Surface(), [channel, .. props], new Fold(FoldMode.None, 0, 0));
-        return (world, record, PropGround.Decorate(world, context, record, roads));
+        var context = new PieceGround(Surface(), [channel, .. pieces], new Fold(FoldMode.None, 0, 0));
+        return (world, record, PieceGround.Decorate(world, context, record, roads));
     }
 
     private static List<string> RoadsShort(VoxelWorld world, WorldProvenance record) =>

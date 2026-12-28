@@ -14,7 +14,7 @@ public static class HouseOperations
     /// <summary>Counts a building and its copies, and lays the paint of a house.</summary>
     public static void Noted(BuildSite site, IReadOnlyList<Piece> copies, IReadOnlyList<ReadyPiece> ready)
     {
-        if (copies[0].Settings is not HouseProp house)
+        if (copies[0].Settings is not HousePiece house)
         {
             PaintOwn(site, ready);
             return;
@@ -22,7 +22,7 @@ public static class HouseOperations
         var placed = site.Placed;
         foreach (var (piece, built) in copies.Zip(ready))
         {
-            placed.Stamps.Add(new StatedPiece(piece.Id, Stated(new PropSite(house, built))));
+            placed.Stamps.Add(new StatedPiece(piece.Id, Stated(new PieceSite(house, built))));
             placed.Raise(piece, listed: false);
         }
         placed.Count(PieceKinds.House, copies.Count);
@@ -36,6 +36,6 @@ public static class HouseOperations
                 PiecePaint.Restate(site, built.Piece.Id, PiecePaint.LayOwn(site.World, site.Log, site.Around, built.Piece, stated));
     }
 
-    private static IReadOnlyList<LaidBlock> Stated(PropSite copy) =>
+    private static IReadOnlyList<LaidBlock> Stated(PieceSite copy) =>
         [.. copy.Wanted.Select(at => at.Block).GroupBy(block => (block.X, block.Y, block.Z)).Select(same => same.Last()).Where(block => block.Id != Blocks.Air)];
 }

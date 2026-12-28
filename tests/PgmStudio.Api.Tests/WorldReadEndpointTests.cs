@@ -529,7 +529,7 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
-    public async Task The_walk_answers_its_profile_and_leaves_beside_empty_on_a_board_with_no_props()
+    public async Task The_walk_answers_its_profile_and_leaves_beside_empty_on_a_board_with_no_pieces()
     {
         // z=-25 never crosses the 20×20 plateau (x and z both -10..10), so the whole route is flat: places
         // match cells one for one and no step is anything but a walk.

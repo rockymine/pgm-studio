@@ -51,7 +51,7 @@ public sealed class TreePartsTests
     public async Task The_trunk_of_a_copied_tree_is_its_wood_under_the_leaves_and_the_wood_stacked_on_its_foot()
     {
         const int log = Blocks.Log, leaf = Blocks.Leaves;
-        var stated = RecipeStyle.TreeOf(
+        var stated = BlocksRecipe.TreeOf(
             [
                 [0, 0, 0, log, 0], [0, 1, 0, log, 0], [0, 2, 0, log, 0], [0, 3, 0, log, 0], [0, 4, 0, leaf, 0], [0, 5, 0, log, 0],
                 [1, 1, 0, log, 0], [1, 2, 0, leaf, 0], [1, 3, 0, log, 0],

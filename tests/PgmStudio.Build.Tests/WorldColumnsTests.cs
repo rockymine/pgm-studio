@@ -287,17 +287,17 @@ public sealed class WorldColumnsTests
         ColumnSegment[] terrain = [new(0, 0, 1, 5, "ground")];
 
         var (walled, _, _, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
-        var (ground, props, _, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain,
+        var (ground, pieces, _, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain,
             new HashSet<BlockPlace> { (0, 5, 0), (0, 6, 0) });
 
         await Assert.That(walled.Any(run => run.YFloor <= 6 && run.YTopCourse >= 6)).IsTrue()
             .Because("unpassed, a pane is a wall");
         await Assert.That(ground.Select(run => (run.YFloor, run.YTopCourse)).OrderBy(run => run.YFloor))
             .IsEquivalentTo(new[] { (0, 0), (1, 4), (7, 7), (8, 9) });
-        await Assert.That(props).IsEmpty();
+        await Assert.That(pieces).IsEmpty();
     }
 
-    /// <summary>Lava is not stood in: its run goes with the props, so neither its top nor the bed under it is
+    /// <summary>Lava is not stood in: its run goes with the pieces, so neither its top nor the bed under it is
     /// a place, where water's run stays ground a player swims.</summary>
     [Test]
     public async Task A_walk_stands_on_water_and_never_in_lava()
@@ -311,11 +311,11 @@ public sealed class WorldColumnsTests
         }
         ColumnSegment[] terrain = [new(0, 0, 1, 6, "ground"), new(1, 0, 1, 6, "ground")];
 
-        var (ground, props, water, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
+        var (ground, pieces, water, _) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
 
         await Assert.That(ground.Any(run => run.X == 0 && run.YTopCourse == 7)).IsTrue();
         await Assert.That(ground.Any(run => run.X == 1 && run.YTopCourse == 7)).IsFalse();
-        await Assert.That(props.Any(run => run.X == 1 && run.YFloor == 6 && run.YTopCourse == 7)).IsTrue();
+        await Assert.That(pieces.Any(run => run.X == 1 && run.YFloor == 6 && run.YTopCourse == 7)).IsTrue();
         await Assert.That(water).IsEquivalentTo(new Column[] { (0, 0) }).Because("water is swum, and lava is not water");
     }
 
@@ -343,10 +343,10 @@ public sealed class WorldColumnsTests
         ColumnSegment[] terrain =
             [new(0, 0, 1, 11, "ground"), new(2, 0, 1, 11, "ground"), new(3, 0, 1, 11, "ground")];
 
-        var (ground, props, _, _) = LaidColumns.ForWalk(world, provenance, terrain);
+        var (ground, pieces, _, _) = LaidColumns.ForWalk(world, provenance, terrain);
 
-        // Every solid block is in exactly one of the two, and the tree's are the props.
-        await Assert.That(props.OrderBy(span => span.X).ThenBy(span => span.YFloor))
+        // Every solid block is in exactly one of the two, and the tree's are the pieces.
+        await Assert.That(pieces.OrderBy(span => span.X).ThenBy(span => span.YFloor))
             .IsEquivalentTo(new[] { (0, 0, 11, 16), (0, 0, 17, 18), (1, 0, 16, 18) });
         await Assert.That(ground.Where(span => span.X == 0).Select(span => (span.YFloor, span.YTopCourse)))
             .IsEquivalentTo(new[] { (0, 0), (1, 10) });
@@ -368,12 +368,12 @@ public sealed class WorldColumnsTests
         }
         ColumnSegment[] terrain = [.. Enumerable.Range(0, tops.Length).Select(x => new ColumnSegment(x, 0, 1, 6, "ground"))];
 
-        var (ground, props, _, lifts) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
+        var (ground, pieces, _, lifts) = LaidColumns.ForWalk(world, new WorldProvenance(), terrain);
 
         for (var x = 0; x < 3; x++)
             await Assert.That(ground.Where(run => run.X == x).Max(run => run.YTopCourse)).IsEqualTo(5).Because($"column {x}");
         await Assert.That(ground.Where(run => run.X == 3).Max(run => run.YTopCourse)).IsEqualTo(6);
-        await Assert.That(props).IsEmpty();
+        await Assert.That(pieces).IsEmpty();
         await Assert.That(lifts).IsEquivalentTo(new[] { (0, 0, WalkLift.Climbed(6, 6)) }).Because("the ladder is climbed");
     }
 
@@ -391,7 +391,7 @@ public sealed class WorldColumnsTests
 
     /// <summary>A slab on a sketch layer, a lamp on a layer of its own over it, and a post no layer laid.</summary>
     [Test]
-    public async Task The_ground_is_what_a_layer_laid_that_is_no_thing()
+    public async Task The_ground_is_what_a_layer_laid_that_is_no_piece()
     {
         var world = new VoxelWorld();
         for (var y = 0; y < 3; y++) world.SetBlock(0, y, 0, Blocks.Stone);

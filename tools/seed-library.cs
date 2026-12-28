@@ -31,9 +31,9 @@ if (state.Pending.Count > 0)
 
 await using var db = new PgmDb(PgmDataOptions.ForConnectionString(connection));
 var styles = new ThemeStore(db);
-var props = new PropStyleStore(db);
+var pieces = new RecipeStore(db);
 
-var seed = new LibrarySeed(styles, new HouseStore(db), props, new LoadoutStore(db), new SeedKeyStore(db));
+var seed = new LibrarySeed(styles, new HouseStore(db), pieces, new LoadoutStore(db), new SeedKeyStore(db));
 var tally = await seed.SeedAsync();
 
 Console.WriteLine($"\npatterns   {tally.PatternsAdded} added, {tally.PatternsUpdated} updated");

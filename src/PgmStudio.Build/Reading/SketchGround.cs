@@ -91,17 +91,17 @@ public static class SketchGround
 
     /// <summary>The columns holding only a thing in the air that no player walks onto.</summary>
     /// <param name="columns">Every span of the board.</param>
-    /// <param name="thingLayers">The layers that draw a slice of a thing.</param>
-    public static IReadOnlySet<Column> Overhead(IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
+    /// <param name="pieceLayers">The layers that draw a slice of a thing.</param>
+    public static IReadOnlySet<Column> Overhead(IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> pieceLayers)
     {
         var hung = columns.Select(segment => (Column)(segment.X, segment.Z)).ToHashSet();
-        hung.ExceptWith(columns.Where(segment => !thingLayers.Contains(segment.Layer) || segment.YFloor <= 0).Select(segment => (Column)(segment.X, segment.Z)));
+        hung.ExceptWith(columns.Where(segment => !pieceLayers.Contains(segment.Layer) || segment.YFloor <= 0).Select(segment => (Column)(segment.X, segment.Z)));
         if (hung.Count == 0) return hung;
 
         var solid = columns.Where(segment => segment.LastY >= segment.YFloor).ToList();
         var loose = Distance.Unheld(ColumnRect.Around(columns.Select(segment => (Column)(segment.X, segment.Z))),
             solid.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.LastY))).SelectMany(group => group.Blocks).ToHashSet();
-        var rooted = solid.Where(segment => !thingLayers.Contains(segment.Layer) || !loose.Contains((segment.X, segment.LastY, segment.Z))).ToList();
+        var rooted = solid.Where(segment => !pieceLayers.Contains(segment.Layer) || !loose.Contains((segment.X, segment.LastY, segment.Z))).ToList();
         hung.ExceptWith(rooted.Select(segment => (Column)(segment.X, segment.Z)));
         if (hung.Count == 0) return hung;
 

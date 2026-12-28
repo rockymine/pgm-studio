@@ -13,7 +13,7 @@ namespace PgmStudio.Api.Tests;
 /// can be complete and still describe a different wire — a closed set listed as words and written as numbers,
 /// a field a record computes and the generator never lists.</para>
 ///
-/// <para>The board states one of everything that crosses as a closed set: every prop kind, a recipe of each
+/// <para>The board states one of everything that crosses as a closed set: every piece kind, a recipe of each
 /// kind, both room shells, a theme and a biome. Every GET route that a map's slug reaches, or that takes no
 /// address at all, is called on it, and every answer that is a JSON object or list is held to its
 /// schema.</para>
@@ -43,15 +43,15 @@ public sealed class WireJsonTests
           "roomStyles":{"wool":{"style":{},"paint":[]},"spawn":{"style":{}}},
           "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":13},
                     "outline":{"type":"polyline","vertices":[[-20,-20],[-10,-20]],"radius":1.5}}],
-          "dressing":{"props":[
+          "dressing":{"pieces":[
             {"id":"beck","kind":"fluid","shape":"channel","fluid":"water",
              "outline":{"type":"polyline","vertices":[[-25,10],[25,12]],"radius":2,"rough":{"cell":5,"share":0.4,"seed":2}},"depth":1},
-            {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft","paint":"clay",
+            {"id":"bothy","kind":"house","seed":3,"front":"east","recipe":"croft","paint":"clay",
              "wings":[{"corners":[[10,-25],[17,-19]],"spec":{"storeysHigh":1,"form":"gable","ridge":"alongX"}}]},
             {"id":"chest","kind":"chest","seed":4,"x":0,"z":0,"turn":0},
-            {"id":"tree-1","kind":"tree","seed":5,"x":20,"z":20,"style":"oak"},
-            {"id":"stone-1","kind":"boulder","seed":6,"x":-20,"z":20,"style":"stone"}],
-           "styles":{"oak":{"kind":"tree"},"stone":{"kind":"boulder","form":"round"},
+            {"id":"tree-1","kind":"tree","seed":5,"x":20,"z":20,"recipe":"oak"},
+            {"id":"stone-1","kind":"boulder","seed":6,"x":-20,"z":20,"recipe":"stone"}],
+           "recipes":{"oak":{"kind":"tree"},"stone":{"kind":"boulder","form":"round"},
                      "croft":{"kind":"house","shell":{}}},"paints":{"clay":[{"id":"wall","material":{"kind":"solid","id":159},"masks":[{"kind":"blocks","parts":["wall"]}]}]}}},
          "intent":{"meta":{"name":"Wire","authors":[],"contributors":[]}},
          "name":"Wire"}
@@ -88,7 +88,7 @@ public sealed class WireJsonTests
 
         await Assert.That(answered).IsGreaterThan(60).Because("a board that answers nothing proves nothing");
         await Assert.That(untrue.Count).IsLessThanOrEqualTo(StillUntrue)
-            .Because($"{untrue.Count} thing(s) answered are not what the schema says:{Environment.NewLine}  "
+            .Because($"{untrue.Count} piece(s) answered are not what the schema says:{Environment.NewLine}  "
                      + string.Join($"{Environment.NewLine}  ", untrue.Take(80)));
     }
 }

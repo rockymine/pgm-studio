@@ -167,7 +167,7 @@ public sealed partial class MapReportTests
         var lines = (await resp.Content.ReadAsStringAsync()).Split('\n');
         await Assert.That(lines[0]).IsEqualTo($"REPORT  {slug}  change 1");
         await Assert.That(lines[2]).StartsWith("  ground   ");
-        await Assert.That(lines[3]).StartsWith("  props    ");
+        await Assert.That(lines[3]).StartsWith("  pieces    ");
         await Assert.That(lines[4]).Matches(@"^  routes   greatest difference \d+ on the walk placing the fewest blocks, route ");
         await Assert.That(lines).Contains("== slopes   (slopes?format=text)");
     }

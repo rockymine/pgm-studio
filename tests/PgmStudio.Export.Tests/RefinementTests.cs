@@ -90,15 +90,15 @@ public sealed class RefinementTests
         var refined = Apply("""
             {"addLayers":[
               {"id":"deck","base_y":30,"shapes":[],"groups":[]},
-              {"id":"cellar","base_y":0,"below":true,"thing":"vault","shapes":[],"groups":[]}],
-             "things":[{"id":"vault","kind":"object"}]}
+              {"id":"cellar","base_y":0,"below":true,"piece":"vault","shapes":[],"groups":[]}],
+             "pieces":[{"id":"vault","kind":"object"}]}
             """);
         var twice = Apply("""{"addLayers":[{"id":"ground","base_y":10,"shapes":[],"groups":[]}]}""");
 
         await Assert.That(Layers(refined).Select(layer => layer!["id"]!.GetValue<string>()))
             .IsEquivalentTo(["cellar", "ground", "deck"]);
-        await Assert.That(Layers(refined)[0]!["thing"]!.GetValue<string>()).IsEqualTo("vault");
-        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["things"]![0]!["id"]!.GetValue<string>()).IsEqualTo("vault");
+        await Assert.That(Layers(refined)[0]!["piece"]!.GetValue<string>()).IsEqualTo("vault");
+        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["pieces"]![0]!["id"]!.GetValue<string>()).IsEqualTo("vault");
         await Assert.That(twice.Findings.Single().Rule).IsEqualTo(SourceRules.LayerStatedTwice);
         await Assert.That(twice.Findings.Refuses).IsTrue();
         await Assert.That(twice.LayoutJson).IsEqualTo(Layout).Because("a refused source changes nothing");
@@ -288,15 +288,15 @@ public sealed class RefinementTests
     [Test]
     [Arguments("""{"type":"polygon","vertices":[[0,0],[40,0],[40,40],[0,40]]}""", "pool")]
     [Arguments("""{"type":"polyline","vertices":[[0,0],[40,0]],"radius":3}""", "channel")]
-    public async Task A_bend_reaches_the_outline_of_a_prop(string drawn, string shape)
+    public async Task A_bend_reaches_the_outline_of_a_piece(string drawn, string shape)
     {
         var refined = Apply("""
-            {"dressing":{"props":[{"kind":"fluid","id":"mere","shape":"SHAPE","seed":1,"outline":DRAWN}]},
+            {"dressing":{"pieces":[{"kind":"fluid","id":"mere","shape":"SHAPE","seed":1,"outline":DRAWN}]},
              "bend":{"mere":{"wander":1.5,"step":5,"seed":3}}}
             """.Replace("SHAPE", shape).Replace("DRAWN", drawn));
 
         await Assert.That(refined.Findings.Count).IsEqualTo(0);
-        var outline = JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["outline"]!;
+        var outline = JsonNode.Parse(refined.LayoutJson)!["dressing"]!["pieces"]![0]!["outline"]!;
         await Assert.That(outline["vertices"]!.AsArray().Count).IsGreaterThan(4);
         if (shape == "pool") await Assert.That(outline["controls"]!.AsObject().Count).IsGreaterThan(0);
     }
@@ -317,10 +317,10 @@ public sealed class RefinementTests
     }
 
     [Test]
-    public async Task An_outline_is_written_as_the_points_of_every_shape_and_prop_carrying_its_id()
+    public async Task An_outline_is_written_as_the_points_of_every_shape_and_piece_carrying_its_id()
     {
         var refined = Apply("""
-            {"dressing":{"props":[{"kind":"fluid","id":"mere","shape":"pool","seed":1},
+            {"dressing":{"pieces":[{"kind":"fluid","id":"mere","shape":"pool","seed":1},
                 {"kind":"fluid","id":"beck","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"ends":"round"}}]},
              "outlines":{"crag-20":{"at":[50,10],"radius":8,"radiusZ":6,"points":20,"wobble":0.1},
                          "mere":{"at":[10,30],"radius":4,"radiusZ":3,"points":12},
@@ -332,15 +332,15 @@ public sealed class RefinementTests
         await Assert.That(crag["type"]!.GetValue<string>()).IsEqualTo("polygon");
         await Assert.That(crag["vertices"]!.AsArray().Count).IsEqualTo(20);
         var layout = JsonNode.Parse(refined.LayoutJson)!;
-        await Assert.That(layout["dressing"]!["props"]![0]!["outline"]!["vertices"]!.AsArray().Count).IsEqualTo(12);
-        var beck = layout["dressing"]!["props"]![1]!["outline"]!;
+        await Assert.That(layout["dressing"]!["pieces"]![0]!["outline"]!["vertices"]!.AsArray().Count).IsEqualTo(12);
+        var beck = layout["dressing"]!["pieces"]![1]!["outline"]!;
         await Assert.That(beck["vertices"]!.AsArray().Count).IsEqualTo(8);
         await Assert.That($"{beck["type"]} {beck["radius"]} {beck["ends"]}").IsEqualTo("polyline 2 round").Because("a channel stays the line it was");
     }
 
     [Test]
     [Arguments("""{"paint":[{"id":"lane","material":{"kind":"solid","id":13},LINE}],EDIT}""")]
-    [Arguments("""{"dressing":{"props":[{"id":"lane","kind":"fluid","seed":1,LINE}]},EDIT}""")]
+    [Arguments("""{"dressing":{"pieces":[{"id":"lane","kind":"fluid","seed":1,LINE}]},EDIT}""")]
     public async Task A_point_edit_reaches_a_line_by_its_id_as_it_reaches_a_shape(string stated)
     {
         var refined = Apply(stated
@@ -349,7 +349,7 @@ public sealed class RefinementTests
 
         await Assert.That(refined.Findings.Count).IsEqualTo(0);
         var layout = JsonNode.Parse(refined.LayoutJson)!;
-        var points = (layout["paint"]?[0] ?? layout["dressing"]!["props"]![0])!["outline"]!["vertices"]!.AsArray()
+        var points = (layout["paint"]?[0] ?? layout["dressing"]!["pieces"]![0])!["outline"]!["vertices"]!.AsArray()
             .Select(point => $"{point![0]},{point[1]}").ToList();
         await Assert.That(points).IsEquivalentTo(new[] { "0,0", "10,0", "20,8" });
     }

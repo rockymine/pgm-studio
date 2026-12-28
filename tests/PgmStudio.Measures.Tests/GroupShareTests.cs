@@ -57,7 +57,7 @@ public sealed class GroupShareTests
     }
 
     [Test]
-    public async Task Plants_are_looked_through_water_and_other_built_things_are_left_out_and_snow_only_where_asked()
+    public async Task Plants_are_looked_through_water_and_other_built_pieces_are_left_out_and_snow_only_where_asked()
     {
         var space = With(Rock, [(0, 0)], 10, 12, world =>
         {

@@ -83,8 +83,8 @@ public static class SeedFolder
             })]);
     });
 
-    private static PropStyle Style(string json)
-        => JsonSerializer.Deserialize<PropStyle>(json, DressingJson.Options)
+    private static PieceRecipe Style(string json)
+        => JsonSerializer.Deserialize<PieceRecipe>(json, DressingJson.Options)
            ?? throw new InvalidDataException("a seeded recipe is null");
 
     /// <summary>A document whose members are entries, in the order it states them.</summary>

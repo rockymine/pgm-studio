@@ -16,7 +16,7 @@ public sealed class PlacementRulesTests
     [Test]
     public async Task Every_distance_row_written_as_lines_and_read_back_is_the_same_row()
     {
-        var rows = PropCriteria.All.Where(PlacementRules.Holds).ToList();
+        var rows = PlacedCriteria.All.Where(PlacementRules.Holds).ToList();
 
         await Assert.That(rows.Count).IsEqualTo(15);
         foreach (var row in rows) await Assert.That(Said(PlacementRules.CriterionOf(PlacementRules.LinesOf(row)))).IsEqualTo(Said(row));

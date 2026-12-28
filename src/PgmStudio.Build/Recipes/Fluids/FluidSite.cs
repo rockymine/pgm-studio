@@ -16,17 +16,17 @@ namespace PgmStudio.Build.Recipes.Fluids;
 /// <summary>What the ground decides of one copy of a fluid: which columns it takes and how high it stands.</summary>
 public sealed class FluidSite
 {
-    private static readonly FluidProp Plain = new();
+    private static readonly FluidPiece Plain = new();
 
     private readonly BuildSite site;
-    private readonly FluidProp fluid;
+    private readonly FluidPiece fluid;
     private readonly Frame carry;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
     private readonly (Func<Column, int?, string?> Bars, Func<Column, int?, IReadOnlyList<string>> Warns) lines;
     private readonly List<(Column Cell, string Line)> warned = [];
 
-    private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
+    private FluidSite(BuildSite site, Piece piece, FluidPiece fluid)
     {
         (this.site, this.fluid) = (site, fluid);
         carry = fluid.ToFrame().Inverse().Then(piece.Placement.Frame);
@@ -36,7 +36,7 @@ public sealed class FluidSite
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
-    public static FluidSettings? Of(BuildSite site, Piece piece, FluidProp fluid)
+    public static FluidSettings? Of(BuildSite site, Piece piece, FluidPiece fluid)
     {
         var here = new FluidSite(site, piece, fluid);
         var (columns, dry) = here.Water();
@@ -62,7 +62,7 @@ public sealed class FluidSite
 
     private const double PoolShallows = 3;
 
-    private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
+    private static IReadOnlyDictionary<Column, int> Drawn(FluidPiece fluid) => fluid switch
     {
         { Outline: not { } } => new Dictionary<Column, int>(),
         { Shape: FluidShape.Basin, Outline: { } area } => FluidBed.BasinCells(area).ToDictionary(at => at, _ => 0),
@@ -163,5 +163,5 @@ public sealed class FluidSite
 
     /// <summary>The columns and level of a fluid, or nothing where it finds no ground.</summary>
     public static SiteReading? Read(BuildSite site, Piece piece) =>
-        (piece.Settings is StackedWater water ? Of(site, piece, water) : Of(site, piece, (FluidProp)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;
+        (piece.Settings is StackedWater water ? Of(site, piece, water) : Of(site, piece, (FluidPiece)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;
 }

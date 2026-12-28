@@ -15,7 +15,7 @@ public sealed class WaterPaintWorldTests
            {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "modifiers":[{"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-10, "center_z":0,"radius":9}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASKS]}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
+         "dressing":{"pieces":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;
@@ -122,7 +122,7 @@ public sealed class WaterPaintWorldTests
          "paint":[{"id":"dry","material":{"kind":"solid","id":12}},
                   {"id":"first","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"run","side":"above"}]},
                   {"id":"second","material":{"kind":"solid","id":82},"masks":[{"kind":"blocks","of":"run","side":"above"}]}],
-         "dressing":{"props":[{"kind":"fluid","id":"run","outline":{"type":"polyline","vertices":[[-20,0],[20,0]],"radius":3},"depth":3}]},
+         "dressing":{"pieces":[{"kind":"fluid","id":"run","outline":{"type":"polyline","vertices":[[-20,0],[20,0]],"radius":3},"depth":3}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;

@@ -6,7 +6,7 @@ namespace PgmStudio.Api.Services;
 
 /// <summary>Every library's cards, newest first, each list under the route it is answered at.</summary>
 public sealed class LibraryCardSource(ThemeStore styles, HouseStore houses,
-    PropStyleLibrary props, BlockTextureStore textures)
+    RecipeLibrary pieces, BlockTextureStore textures)
 {
     public async Task<IReadOnlyList<(string List, IReadOnlyList<LibraryCard> Cards)>> AllAsync(CancellationToken ct)
     {
@@ -19,8 +19,8 @@ public sealed class LibraryCardSource(ThemeStore styles, HouseStore houses,
             ("biome-patterns", [.. (await styles.ListBiomesAsync(null, ct)).Select(row => BiomeLibraryMapping.CardOf(row.Params, sprites))]),
             ("house-styles", [.. forms.Select(row => HouseLibrary.CardOf(row, sprites))]),
             ("house-paints", [.. (await houses.ListPaintsAsync(ct)).Select(row => HouseLibrary.CardOf(row, forms, sprites))]),
-            ("tree-styles", [.. (await props.ListTreesAsync(sprites, ct)).Select(entry => entry.Card)]),
-            ("boulder-styles", [.. (await props.ListBouldersAsync(sprites, ct)).Select(entry => entry.Card)]),
+            ("tree-styles", [.. (await pieces.ListTreesAsync(sprites, ct)).Select(entry => entry.Card)]),
+            ("boulder-styles", [.. (await pieces.ListBouldersAsync(sprites, ct)).Select(entry => entry.Card)]),
         ];
     }
 }

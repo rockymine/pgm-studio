@@ -24,7 +24,7 @@ internal static class PaintedRoads
             { Outlined = true, Label = label, Areas = [new PaintedArea(ground, line)] };
     }
 
-    /// <summary>Lays the rules and places the props on ground the record holds from its first course.</summary>
-    public static DressingPlacement Decorate(VoxelWorld world, PropGround context, IReadOnlyList<PaintRule> rules, WorldProvenance? record = null) =>
-        PropGround.Decorate(world, context, (record ?? new WorldProvenance()).Grounded(context.SurfaceTop), rules);
+    /// <summary>Lays the rules and places the pieces on ground the record holds from its first course.</summary>
+    public static DressingPlacement Decorate(VoxelWorld world, PieceGround context, IReadOnlyList<PaintRule> rules, WorldProvenance? record = null) =>
+        PieceGround.Decorate(world, context, (record ?? new WorldProvenance()).Grounded(context.SurfaceTop), rules);
 }

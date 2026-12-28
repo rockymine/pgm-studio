@@ -20,13 +20,13 @@ public static class PiecePaint
     /// <returns>Whether a block was taken away, which changes what stands round it.</returns>
     public static bool Lay(BuildSite site, PaintRule rule, PaintTarget target)
     {
-        var copies = site.Map.Pieces.Where(piece => piece.Settings is PlacedProp && PiecePlaces.IsNamed(piece.Id, target.Id)).ToList();
+        var copies = site.Map.Pieces.Where(piece => piece.Settings is PlacedPiece && PiecePlaces.IsNamed(piece.Id, target.Id)).ToList();
         var (painted, placed, took) = (0, false, false);
         foreach (var copy in copies)
         {
             StatedHouse? house = null;
             Frame carry;
-            if (copy.Settings is HouseProp stated)
+            if (copy.Settings is HousePiece stated)
             {
                 if (site.Log.Listed(copy.Id) is not { Placement.Height: Height.Absolute floor }) continue;
                 house = HouseSite.AsStated(stated, stated.Plan()!) with { FloorY = floor.Y };
@@ -47,7 +47,7 @@ public static class PiecePaint
         }
         if (painted == 0)
             site.Answers.Add(new Finding(SketchRules.DrawsNothing,
-                $"paint rule '{rule.Id}' paints nothing: " + (ThingWords.Listed(target.Id) ? $"no {target.Id} " + (placed ? "has a block it can lay" : "was placed")
+                $"paint rule '{rule.Id}' paints nothing: " + (PieceKinds.Listed(target.Id) ? $"no {target.Id} " + (placed ? "has a block it can lay" : "was placed")
                     : $"{Noun(copies)} '{target.Id}' " + (placed ? "has no block it can lay" : "was not placed")),
                 Severity.Complaint, Subjects: [rule.Id]));
         return took;

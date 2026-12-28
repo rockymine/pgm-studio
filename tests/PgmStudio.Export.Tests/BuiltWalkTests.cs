@@ -31,7 +31,7 @@ public sealed class BuiltWalkTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
          "groups":[]} }],
-         "dressing":{"styles":{},"props":[
+         "dressing":{"recipes":{},"pieces":[
           {"kind":"fluid","id":"moat","fluid":"lava","outline":{"type":"polyline","vertices":[[0,-30],[0,30]],"radius":3},"depth":2}]}}
         """;
 
@@ -44,7 +44,7 @@ public sealed class BuiltWalkTests
           {"id":"dig","type":"rectangle","operation":"subtract","min_x":26,"min_z":-6,"max_x":40,"max_z":6},
           {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"height":4}],
          "groups":[{"id":"g","name":"Plate","mirrors":false,"shapeIds":["a","dig","floor"]}]} }],
-         "dressing":{"styles":{},"props":[
+         "dressing":{"recipes":{},"pieces":[
           {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"polygon","vertices":[[-10,-10],[10,-10],[10,10],[-10,10]]},"shallows":3,"depth":2},
           {"kind":"fluid","id":"wash","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[20,-10],[46,-10],[46,10],[20,10]]}}]}}
         """;

@@ -12,7 +12,7 @@ using Dict = Dictionary<string, object?>;
 /// the map the intent stated, and is there anyone to contest what it puts up for winning.
 ///
 /// <para>The case that motivated them is a board with <b>nothing on it</b>. Every other gate here quantifies
-/// over a collection — a goal in void, a prop in a clearance, spawn and wool points reaching each other — and
+/// over a collection — a goal in void, a piece in a clearance, spawn and wool points reaching each other — and
 /// each is vacuously satisfied by an empty list, so two authoring-trial boards exported a ten-line
 /// <c>map.xml</c> and every stage answered 200.</para>
 ///

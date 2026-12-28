@@ -49,7 +49,7 @@ public sealed class ChecksTests
     [Test]
     public async Task Every_tree_a_build_lays_keeps_every_tree_limit_on_the_finished_map()
     {
-        var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"props\":["
+        var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1] + ",\"dressing\":{\"pieces\":["
             + string.Join(",", Enumerable.Range(0, 10).SelectMany(i => Enumerable.Range(0, 10).Select(j =>
                 $"{{\"kind\":\"tree\",\"id\":\"t{i}-{j}\",\"x\":{-30 + 3 * i},\"z\":{-30 + 3 * j},\"seed\":{i * 10 + j}}}")))
             + "]}}";
@@ -72,7 +72,7 @@ public sealed class ChecksTests
     public async Task A_snowy_dressed_build_lays_snow_and_meets_the_snow_criterion()
     {
         var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1]
-            + ",\"paint\":[{\"id\":\"snow\",\"material\":{\"kind\":\"solid\",\"id\":78,\"data\":2},\"masks\":[{\"kind\":\"blocks\",\"blocks\":[\"air\"]},{\"kind\":\"blocks\",\"of\":\"ground\",\"side\":\"below\"}]}],\"dressing\":{\"props\":["
+            + ",\"paint\":[{\"id\":\"snow\",\"material\":{\"kind\":\"solid\",\"id\":78,\"data\":2},\"masks\":[{\"kind\":\"blocks\",\"blocks\":[\"air\"]},{\"kind\":\"blocks\",\"of\":\"ground\",\"side\":\"below\"}]}],\"dressing\":{\"pieces\":["
             + string.Join(",", Enumerable.Range(0, 6).Select(i => $"{{\"kind\":\"tree\",\"id\":\"t{i}\",\"x\":{-25 + 9 * i},\"z\":5,\"seed\":{i}}}"))
             + "]}}";
         var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));

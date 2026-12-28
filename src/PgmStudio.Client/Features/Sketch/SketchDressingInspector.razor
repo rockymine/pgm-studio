@@ -1,17 +1,17 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-@* The Decoration phase's inspector: the knobs of the prop under the cursor, and a picture of what they make.
-   With nothing selected the same form edits the active tool's starting values, so the next prop placed is
+@* The Decoration phase's inspector: the knobs of the piece under the cursor, and a picture of what they make.
+   With nothing selected the same form edits the active tool's starting values, so the next piece placed is
    already aimed. Every picker is drawn by the pass itself, never by an icon. *@
 
 @* Wide: the tree and boulder pickers are grids of rendered cards, which read at three to a row only at this
    width. *@
 <Inspector>
-  <Section Description="@(prop is null ? "Pick a tool in the dock and place something. Click a placed prop to change it." : null)">
-    @if (prop is null)
+  <Section Description="@(piece is null ? "Pick a tool in the dock and place something. Click a placed piece to change it." : null)">
+    @if (piece is null)
     {
-      <Readout>This map holds @propCount prop@(propCount == 1 ? "" : "s").</Readout>
+      <Readout>This map holds @pieceCount piece@(pieceCount == 1 ? "" : "s").</Readout>
     }
     else
     {
@@ -32,7 +32,7 @@
         <Readout Class="dressing-note">@note</Readout>
       }
 
-      @* ── why this prop is not one the pass would take ─────────────────────────────────────────── *@
+      @* ── why this piece is not one the pass would take ─────────────────────────────────────────── *@
       @if (refusal is { Findings.Count: > 0 })
       {
         <ProblemList Problems="refused" Bare OpenFirst />
@@ -42,7 +42,7 @@
         <p class="field-error dressing-refusal">@refusal.Message</p>
       }
 
-      @* No picture of the prop: every kind is picked from cards that are pictures of the thing itself, and the
+      @* No picture of the piece: every kind is picked from cards that are pictures of the thing itself, and the
          card in use is what the inspector shows. *@
 
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
@@ -50,35 +50,35 @@
       {
         <Field Label="Fluid">
           <ChildContent><div class="chip-row">
-            <Chip Active="Text(PropFields.Fluid, PropFields.WaterFluid) == PropFields.WaterFluid"
-                  OnClick="() => Set(PropFields.Fluid, JsonValue.Create(PropFields.WaterFluid))">Water</Chip>
-            <Chip Active="Text(PropFields.Fluid, PropFields.WaterFluid) == PropFields.LavaFluid"
-                  OnClick="() => Set(PropFields.Fluid, JsonValue.Create(PropFields.LavaFluid))">Lava</Chip>
+            <Chip Active="Text(PieceFields.Fluid, PieceFields.WaterFluid) == PieceFields.WaterFluid"
+                  OnClick="() => Set(PieceFields.Fluid, JsonValue.Create(PieceFields.WaterFluid))">Water</Chip>
+            <Chip Active="Text(PieceFields.Fluid, PieceFields.WaterFluid) == PieceFields.LavaFluid"
+                  OnClick="() => Set(PieceFields.Fluid, JsonValue.Create(PieceFields.LavaFluid))">Lava</Chip>
           </div></ChildContent>
         </Field>
-        @if (Text(PropFields.Shape, PropFields.Channel) == PropFields.Channel)
+        @if (Text(PieceFields.Shape, PieceFields.Channel) == PieceFields.Channel)
         {
           <Field Label="Width" Unit="blocks"><LabelEnd><strong>@($"{LineRadius * 2:0}")</strong></LabelEnd>
             <ChildContent><RangeField Min="2" Max="24" Step="2" Value="@(LineRadius * 2)"
                    ValueChanged="value => DraftLineRadius(Math.Max(1, value / 2))" OnCommit="Commit" /></ChildContent></Field>
         }
-        else if (Text(PropFields.Shape) == PropFields.Pool)
+        else if (Text(PieceFields.Shape) == PieceFields.Pool)
         {
-          <Field Label="Shallows" Unit="blocks"><LabelEnd><strong>@($"{Num(PropFields.Shallows, 3):0}")</strong></LabelEnd>
-            <ChildContent><RangeField Min="0" Max="24" Value="@Num(PropFields.Shallows, 3)"
-                   ValueChanged="value => Draft(PropFields.Shallows, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
+          <Field Label="Shallows" Unit="blocks"><LabelEnd><strong>@($"{Num(PieceFields.Shallows, 3):0}")</strong></LabelEnd>
+            <ChildContent><RangeField Min="0" Max="24" Value="@Num(PieceFields.Shallows, 3)"
+                   ValueChanged="value => Draft(PieceFields.Shallows, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
         }
         <Field Label="Depth" Unit="blocks">
-          <LabelEnd><strong>@($"{Num(PropFields.Depth, 2):0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="1" Max="8" Value="@((int)Num(PropFields.Depth, 2))"
-                 ValueChanged="value => Draft(PropFields.Depth, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
+          <LabelEnd><strong>@($"{Num(PieceFields.Depth, 2):0}")</strong></LabelEnd>
+          <ChildContent><RangeField Min="1" Max="8" Value="@((int)Num(PieceFields.Depth, 2))"
+                 ValueChanged="value => Draft(PieceFields.Depth, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
         <RoughFields Value="Rough" ValueChanged="SetRough" />
       }
       else if (kind == PieceKinds.Chest)
       {
         <Field Label="Stands">
           <ChildContent><div class="chip-row">
-            <Chip Active="Course() is null" OnClick="() => Set(PropFields.Height, null)">On the ground</Chip>
+            <Chip Active="Course() is null" OnClick="() => Set(PieceFields.Height, null)">On the ground</Chip>
             <Chip Active="Course() is not null" OnClick="() => SetCourse(Course() ?? 64)">At a height</Chip>
           </div>
             @if (Course() is { } course)
@@ -115,21 +115,21 @@
         @* The tree this one is, first and on its own, so the pick reads without a separate picture and without
            scrolling to find its card in the grids below. *@
         <div class="section-header section-header--ruled"><h2 class="section-title">In use</h2></div>
-        <div class="prop-cards prop-cards--tall">
+        <div class="piece-cards piece-cards--tall">
           @if (WornTree is { } worn) { @TreeCard(worn, inUse: true) }
-          else { <span class="prop-card prop-card--empty">No tree picked</span> }
+          else { <span class="piece-card piece-card--empty">No tree picked</span> }
         </div>
         <div class="section-header section-header--ruled"><h2 class="section-title">Generated</h2></div>
-        <div class="prop-cards prop-cards--tall">
+        <div class="piece-cards piece-cards--tall">
           @foreach (var tree in GeneratedTrees) { @TreeCard(tree) }
         </div>
         <div class="section-header section-header--ruled"><h2 class="section-title">Hand-built</h2></div>
-        <div class="prop-cards prop-cards--tall">
+        <div class="piece-cards piece-cards--tall">
           @foreach (var tree in ShownHandBuilt) { @TreeCard(tree) }
         </div>
         @if (HandBuiltTrees.Count > HandBuiltShown)
         {
-          <button class="btn btn--ghost prop-cards-more" @onclick="() => showAllHandBuilt = !showAllHandBuilt">
+          <button class="btn btn--ghost piece-cards-more" @onclick="() => showAllHandBuilt = !showAllHandBuilt">
             @(showAllHandBuilt ? "Show fewer" : $"Show {HandBuiltTrees.Count - HandBuiltShown} more")
           </button>
         }
@@ -146,13 +146,13 @@
       }
       else if (kind == PieceKinds.Boulder)
       {
-        <div class="prop-cards">
+        <div class="piece-cards">
           @foreach (var option in boulderForms)
           {
-            <button class="prop-card @(BoulderForm == option.Key ? "prop-card--active" : null)"
+            <button class="piece-card @(BoulderForm == option.Key ? "piece-card--active" : null)"
                     data-name="@option.Label" @onclick="() => SetBoulder(recipe => recipe[BoulderFields.Form] = option.Key)">
-              <span class="prop-card-art">@((MarkupString)option.Svg)</span>
-              <span class="prop-card-label">@option.Label</span>
+              <span class="piece-card-art">@((MarkupString)option.Svg)</span>
+              <span class="piece-card-label">@option.Label</span>
             </button>
           }
         </div>
@@ -176,13 +176,13 @@
       else if (kind == PieceKinds.House)
       {
         <Field Label="House" Note="@HouseCopyNote">
-          <div class="prop-cards">
+          <div class="piece-cards">
             @foreach (var shell in shells)
             {
-              <button class="prop-card @(Wears(shellName, shell.Name) ? "prop-card--active" : null)"
+              <button class="piece-card @(Wears(shellName, shell.Name) ? "piece-card--active" : null)"
                       @key="shell.Id" @onclick="() => PickShell(shell)">
-                <span class="prop-card-art">@((MarkupString)shell.Preview)</span>
-                <span class="prop-card-label">@shell.Name</span>
+                <span class="piece-card-art">@((MarkupString)shell.Preview)</span>
+                <span class="piece-card-label">@shell.Name</span>
               </button>
             }
           </div>
@@ -193,7 +193,7 @@
         </Field>
         <SketchHousePaints Paints="housePaints" OnOak="@(paintName is null)" Worn="paint => Wears(paintName, paint.Name)" OnPick="PickPaint" />
 
-        @if (editingSelection && prop?["wings"] is System.Text.Json.Nodes.JsonArray wings)
+        @if (editingSelection && piece?["wings"] is System.Text.Json.Nodes.JsonArray wings)
         {
           <SketchHouseWings Wings="wings" Picked="pickedWing" OnPick="PickWing" OnDelete="DeleteWing" OnSpec="SetWingSpec" />
         }
@@ -201,13 +201,13 @@
         <div class="section-header section-header--ruled"><h2 class="section-title">Door</h2></div>
 
         <div class="chip-row">
-          <Chip Active="@(Text(PropFields.Front, string.Empty).Length == 0)" OnClick="() => Set(PropFields.Front, null)">
+          <Chip Active="@(Text(PieceFields.Front, string.Empty).Length == 0)" OnClick="() => Set(PieceFields.Front, null)">
             A long side
           </Chip>
           @foreach (var edge in Sides)
           {
-            <Chip Active="@(Text(PropFields.Front, string.Empty) == edge.Key)" @key="edge.Key"
-                  OnClick="() => Set(PropFields.Front, JsonValue.Create(edge.Key))">@edge.Label</Chip>
+            <Chip Active="@(Text(PieceFields.Front, string.Empty) == edge.Key)" @key="edge.Key"
+                  OnClick="() => Set(PieceFields.Front, JsonValue.Create(edge.Key))">@edge.Label</Chip>
           }
         </div>
       }
@@ -218,8 +218,8 @@
           <ChildContent><div class="chip-row">
             @foreach (var turn in Turns)
             {
-              <Chip Active="(int)Num(PropFields.Turn) == turn" @key="turn"
-                    OnClick="() => Set(PropFields.Turn, turn == 0 ? null : JsonValue.Create(turn))">@($"{turn}°")</Chip>
+              <Chip Active="(int)Num(PieceFields.Turn) == turn" @key="turn"
+                    OnClick="() => Set(PieceFields.Turn, turn == 0 ? null : JsonValue.Create(turn))">@($"{turn}°")</Chip>
             }
           </div></ChildContent>
         </Field>
@@ -231,7 +231,7 @@
         <div class="section-header section-header--ruled"><h2 class="section-title">Position</h2></div>
       }
       @* The storey it rests on, offered from the canvas strip's own rows. A storey with no ground under the
-         prop is not filtered out here: the dressing pass is the judge, and declines it DR-LAYER. *@
+         piece is not filtered out here: the dressing pass is the judge, and declines it DR-LAYER. *@
       @if (editingSelection && Layers.Count > 1)
       {
         <Field Label="Layer">
@@ -239,9 +239,9 @@
             <div class="chip-row">
               @foreach (var layer in Layers)
               {
-                <Chip Active="@(Text(PropFields.Layer) == layer.Id)" @key="layer.Id"
+                <Chip Active="@(Text(PieceFields.Layer) == layer.Id)" @key="layer.Id"
                       Title="@($"Place it at world y {layer.BaseY}")"
-                      OnClick="() => Set(PropFields.Layer, JsonValue.Create(layer.Id))">@layer.Name</Chip>
+                      OnClick="() => Set(PieceFields.Layer, JsonValue.Create(layer.Id))">@layer.Name</Chip>
               }
             </div>
           </ChildContent>
@@ -249,11 +249,11 @@
       }
       @if (SeedMatters)
       {
-        <SeedField Value="@((int)Num(PropFields.Seed))" ValueChanged="seed => Set(PropFields.Seed, JsonValue.Create(seed))" />
+        <SeedField Value="@((int)Num(PieceFields.Seed))" ValueChanged="seed => Set(PieceFields.Seed, JsonValue.Create(seed))" />
       }
     }
   </Section>
-  @if (prop is not null && editingSelection)
+  @if (piece is not null && editingSelection)
   {
     <InspectorDelete Title="@($"Delete this {Info.One.ToLowerInvariant()}")" OnClick="Delete" />
   }
@@ -261,14 +261,14 @@
 </Inspector>
 
 @code {
-    /// <summary>A tree's card in the picker, marked where the prop wears it; the <paramref name="inUse"/> copy at
+    /// <summary>A tree's card in the picker, marked where the piece wears it; the <paramref name="inUse"/> copy at
     /// the picker's head shows the tree rather than marking a pick, so the grid holds the one mark.</summary>
     private RenderFragment TreeCard(TreeStyleSummary tree, bool inUse = false) => __builder =>
     {
-        <button class="prop-card @(inUse ? "prop-card--in-use" : tree == WornTree ? "prop-card--active" : null)"
+        <button class="piece-card @(inUse ? "piece-card--in-use" : tree == WornTree ? "piece-card--active" : null)"
                 data-name="@tree.Name" @key="@(inUse ? $"in-use-{tree.Id}" : tree.Id.ToString())" @onclick="() => PickTree(tree)">
-          <span class="prop-card-art">@((MarkupString)tree.Preview)</span>
-          <span class="prop-card-label">@tree.Name</span>
+          <span class="piece-card-art">@((MarkupString)tree.Preview)</span>
+          <span class="piece-card-label">@tree.Name</span>
         </button>
     };
 }

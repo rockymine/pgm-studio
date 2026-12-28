@@ -1,10 +1,10 @@
 /**
  * The Dressing phase on the sketch tool — the pass that places what stands on the terrain.
  *
- *   1. API round-trip — a sketch layout carrying placed props (a path, an area, a tree, a boulder) survives
+ *   1. API round-trip — a sketch layout carrying placed pieces (a path, an area, a tree, a boulder) survives
  *      PUT → GET through the real sketch endpoint, each read back as the kind it was written as.
  *   2. Pickers — the option cards are drawn by the pass itself and differ in shape.
- *   3. UI — the phase renders its placing tools, and dragging on the canvas actually places a prop.
+ *   3. UI — the phase renders its placing tools, and dragging on the canvas actually places a piece.
  */
 
 import { until, openBrowser, newPage, clearFaults, Checks, readSeed, api, BASE, TMP_DIR, worldAimer, deepestPoints }
@@ -16,19 +16,19 @@ const checks = new Checks("dressing");
 const OUT = TMP_DIR;
 await mkdir(OUT, { recursive: true });
 
-// ── 1. placed props round-trip ────────────────────────────────────────────────────────────────────────
+// ── 1. placed pieces round-trip ────────────────────────────────────────────────────────────────────────
 checks.section("placed dressing survives PUT → GET");
 
 const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const dressed = structuredClone(layout);
 dressed.dressing = {
-  styles: {
+  recipes: {
     "birch-22": { kind: "tree", species: "birch", height: 22 },
     "cairn-4": { kind: "boulder", form: "cairn", size: 4 },
   },
-  props: [
-    { kind: "tree", id: "t1", x: 10, z: 12, style: "birch-22", seed: 9 },
-    { kind: "boulder", id: "b1", x: -8, z: 4, style: "cairn-4", seed: 11 },
+  pieces: [
+    { kind: "tree", id: "t1", x: 10, z: 12, recipe: "birch-22", seed: 9 },
+    { kind: "boulder", id: "b1", x: -8, z: 4, recipe: "cairn-4", seed: 11 },
   ],
 };
 dressed.paint = [{ id: "p1", label: "path", outline: { type: "polyline", vertices: [[0, 0], [24, 6], [40, 24]], radius: 3 },
@@ -36,14 +36,14 @@ dressed.paint = [{ id: "p1", label: "path", outline: { type: "polyline", vertice
 await api(`/map/${seed.sketchSlug}/sketch`, { method: "PUT", body: dressed });
 
 const back = await api(`/map/${seed.sketchSlug}/sketch`);
-const props = back.dressing?.props ?? [];
-checks.add("every prop persisted", props.length === 2, `${props.length} props`);
-checks.add("each kept its kind", props.map(p => p.kind).join(",") === "tree,boulder",
-  props.map(p => p.kind).join(","));
+const pieces = back.dressing?.pieces ?? [];
+checks.add("every piece persisted", pieces.length === 2, `${pieces.length} pieces`);
+checks.add("each kept its kind", pieces.map(p => p.kind).join(",") === "tree,boulder",
+  pieces.map(p => p.kind).join(","));
 checks.add("a path kept its line, width and label",
   back.paint?.[0]?.outline?.vertices?.length === 3 && back.paint[0].outline.radius === 3 && back.paint[0].label === "path",
   JSON.stringify(back.paint ?? null));
-checks.add("a marker kept its cell", props[0]?.x === 10 && props[0]?.z === 12, JSON.stringify(props[0] ?? null));
+checks.add("a marker kept its cell", pieces[0]?.x === 10 && pieces[0]?.z === 12, JSON.stringify(pieces[0] ?? null));
 
 // ── 2. the pickers are drawn ──────────────────────────────────────────────────────────────────────────
 checks.section("every option is drawn by the pass");
@@ -63,7 +63,7 @@ checks.add("the species differ in shape, not just in wood",
   `${new Set(species.map(s => s.svg)).size} of ${species.length} differ`);
 
 // ── 3. the phase places on the canvas ─────────────────────────────────────────────────────────────────
-checks.section("the sketch Dressing phase places things");
+checks.section("the sketch Dressing phase places pieces");
 
 // The placing tools this spec drives, named once: the dock check asserts they are offered and the drive
 // clicks them, so a renamed tool fails both together rather than passing one and timing out in the other.
@@ -95,7 +95,7 @@ try {
   checks.add("the phase offers the placing tools this spec drives",
     placing.length > 0 && Object.values(DRIVEN).every(name => placing.includes(name)),
     placing.join(" | "));
-  // The draw tools are Draw's: dressing places props, it does not author geometry.
+  // The draw tools are Draw's: dressing places pieces, it does not author geometry.
   checks.add("and none of the shape tools", !tools.some(t => /^(Rectangle|Polygon|Lasso)/.test(t ?? "")),
     tools.join(" | "));
 
@@ -115,8 +115,8 @@ try {
     && spots.every(spot => spot.x > box.x && spot.x < box.x + box.width && spot.y > box.y && spot.y < box.y + box.height),
     `${spots.length} found`);
   const placeAt = spot => page.mouse.click(spot.x, spot.y);
-  // A placement's row, not the heading over its kind: a row names what the prop is, then what sets it apart.
-  // Rows sit under a heading per kind, each kind in the order its props were placed.
+  // A placement's row, not the heading over its kind: a row names what the piece is, then what sets it apart.
+  // Rows sit under a heading per kind, each kind in the order its pieces were placed.
   const placedRows = kind => page.locator(`.workspace-sidebar .geo-row${kind ? `[data-kind="${kind}"]` : ":not(.geo-row--group)"} .geo-label`).allInnerTexts();
   const what = label => label.split(" · ")[0];
   const before = await placedRows();
@@ -128,30 +128,30 @@ try {
   // the Placed list is what says one landed.
   const panel = () => page.evaluate(() => document.body.innerText);
   // The library's trees load with the first tree the phase shows, and a cold studio draws every card first.
-  await page.waitForSelector('.prop-card[data-name="oak"]', { timeout: 30000 }).catch(() => {});
+  await page.waitForSelector('.piece-card[data-name="oak"]', { timeout: 30000 }).catch(() => {});
   checks.add("a click places a tree, and the phase asks which one",
-    (await placedRows()).length === before.length + 1 && await page.locator('.prop-card[data-name="oak"]').count() > 0,
+    (await placedRows()).length === before.length + 1 && await page.locator('.piece-card[data-name="oak"]').count() > 0,
     `${before.length} → ${(await placedRows()).length} placed · ${(await panel()).match(/GENERATED/)?.[0] ?? "(no tree list)"}`);
   await shot("dressing-tree.png");
 
   // Which tree a placement is, is the recipe it names, so what the phase carries is the card it marks
   // active. Cards are addressed by their title attribute, which is the row's name exactly: `oak` as text
   // also matches `dark oak`.
-  await page.locator('.prop-card[data-name="spruce"]').click();
+  await page.locator('.piece-card[data-name="spruce"]').click();
   await page.waitForTimeout(2500);
   checks.add("picking a recipe marks it, and only it",
-    await page.locator('.prop-card--active[data-name="spruce"]').count() === 1
-    && await page.locator(".prop-card--active").count() === 1);
+    await page.locator('.piece-card--active[data-name="spruce"]').count() === 1
+    && await page.locator(".piece-card--active").count() === 1);
   // A generated tree is tuned where it stands: its height is a slider on the placement, not a library row.
   checks.add("a generated tree offers its height, and its seed",
     /height\s*\(blocks\)/i.test(await panel()) && /seed/i.test(await panel()),
     (await panel()).match(/height\s*\(blocks\)|seed/gi)?.join(",") ?? "(neither)");
   await shot("dressing-tree-spruce.png");
-  await page.locator('.prop-card[data-name="oak"]').click();
+  await page.locator('.piece-card[data-name="oak"]').click();
   await page.waitForTimeout(2000);
   checks.add("and picking another moves the mark rather than adding one",
-    await page.locator('.prop-card--active[data-name="oak"]').count() === 1
-    && await page.locator(".prop-card--active").count() === 1);
+    await page.locator('.piece-card--active[data-name="oak"]').count() === 1
+    && await page.locator(".piece-card--active").count() === 1);
 
   // Arming the tool again lets go of the tree just placed, so the recipe picked next is the next tree's and
   // the oak already down stays an oak.
@@ -161,7 +161,7 @@ try {
     /in hand/.test(await panel()), (await panel()).match(/selected|in hand/)?.[0] ?? "(no badge)");
   checks.add("and says that Shift keeps placing", /Hold\s+Shift\s+to place several/.test(await panel()),
     (await panel()).match(/next click[^.]*\.[^.]*\./)?.[0] ?? "(no hint)");
-  await page.locator('.prop-card[data-name="spruce"]').click();
+  await page.locator('.piece-card[data-name="spruce"]').click();
   await page.waitForTimeout(1500);
   await placeAt(spots[1]);
   await page.waitForTimeout(1500);
@@ -266,7 +266,7 @@ try {
   checks.add("a click places a chest, and its inspector lists the stack added to it",
     await page.locator(".chest-item").count() === 1, `${await page.locator(".chest-item").count()} stack row(s)`);
   const chests = await until(
-    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.props ?? []).filter(prop => prop.kind === "chest"),
+    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.pieces ?? []).filter(piece => piece.kind === "chest"),
     found => found[0]?.items?.length === 1);
   checks.add("and the stored board carries the chest with its stack",
     chests.length === 1 && chests[0].items?.length === 1, JSON.stringify(chests.map(chest => chest.items)));

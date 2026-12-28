@@ -107,7 +107,7 @@ test("typing in a field silences every chord but the ones that asked to survive 
   clear();
 });
 
-test("what counts as a field is the thing that takes typing", () => {
+test("what counts as a field is the piece that takes typing", () => {
   assert.equal(inTextField({ tagName: "INPUT" }), true);
   assert.equal(inTextField({ tagName: "TEXTAREA" }), true);
   assert.equal(inTextField({ tagName: "SELECT" }), true);

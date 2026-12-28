@@ -18,7 +18,7 @@ public static class PaintRuleReader
     public static IReadOnlyList<PaintRule> Of(SketchLayout? layout, IReadOnlyDictionary<string, MaskArea>? places = null)
     {
         var rules = new List<PaintRule>();
-        var things = layout is null ? [] : PaintRuleFields.Things(layout);
+        var pieces = layout is null ? [] : PaintRuleFields.Pieces(layout);
         var halls = layout is null ? [] : PaintRuleFields.Halls(layout);
         var late = false;
         var sketch = new Lazy<SketchImages>(() => new SketchImages(layout));
@@ -26,8 +26,8 @@ public static class PaintRuleReader
         foreach (var rule in layout?.Paint ?? [])
         {
             if (rule.Off) continue;
-            var grows = PaintRuleFields.Grows(rule, things, halls);
-            late |= !grows && (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || things.ContainsKey(named)));
+            var grows = PaintRuleFields.Grows(rule, pieces, halls);
+            late |= !grows && (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || pieces.ContainsKey(named)));
             if (rule.Material is null && rule.Biome is null) continue;
             TerrainMaterial? material;
             BiomeField? biome;
@@ -37,7 +37,7 @@ public static class PaintRuleReader
                 biome = rule.Biome is { } stated ? TerrainThemeJson.DeserializeBiome(stated.GetRawText()) : null;
             }
             catch (System.Text.Json.JsonException) { continue; }
-            var target = PaintRuleFields.TargetOf(rule, things, halls);
+            var target = PaintRuleFields.TargetOf(rule, pieces, halls);
             if (material is null && target is not null) continue;
             List<Mask> masks = [.. MaskReader.MasksOf(rule.Masks, rule.Id)];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
@@ -46,7 +46,7 @@ public static class PaintRuleReader
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
                 PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
-                Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, things, halls),
+                Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, pieces, halls),
                 Label = material is not null && !grows && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }

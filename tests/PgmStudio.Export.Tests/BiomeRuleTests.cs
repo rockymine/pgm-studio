@@ -96,8 +96,8 @@ public sealed class BiomeRuleTests
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                 {"id":"land","type":"rectangle","operation":"add","min_x":4,"min_z":4,"max_x":24,"max_z":24,"floor":0,"height":8}],
                 "groups":[{"id":"half","mirrors":true,"shapeIds":["land"]}]}}],
-             "dressing":{"styles":{"oak-9":{"kind":"tree","species":"oak","height":9}},
-                         "props":[{"kind":"tree","id":"oak","x":22,"z":12,"style":"oak-9","seed":4}]},
+             "dressing":{"recipes":{"oak-9":{"kind":"tree","species":"oak","height":9}},
+                         "pieces":[{"kind":"tree","id":"oak","x":22,"z":12,"recipe":"oak-9","seed":4}]},
              "paint":[{"id":"forest","biome":{"kind":"solid","id":4},
                        "outline":{"type":"rectangle","min_x":12,"min_z":0,"max_x":40,"max_z":28}}]}
             """;
@@ -122,7 +122,7 @@ public sealed class BiomeRuleTests
     public async Task A_rule_on_a_house_says_it_takes_no_biome()
     {
         var findings = SketchLayoutCheck.Check("""
-            {"dressing":{"props":[{"id":"hut","kind":"house"}]},
+            {"dressing":{"pieces":[{"id":"hut","kind":"house"}]},
              "paint":[{"id":"roof","material":{"kind":"solid","id":1},"biome":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"hut"}]}]}
             """);
 

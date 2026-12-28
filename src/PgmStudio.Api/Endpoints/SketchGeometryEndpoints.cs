@@ -84,7 +84,7 @@ public sealed class SketchLayerOfIdEndpoint(MapRepository repo, MapArtifactStore
 }
 
 /// <summary>PUT /api/map/{slug}/sketch/layers/{layerId} — state one layer of the stack: the height its ground
-/// starts at, whether it is terrain or a thing, and how its floors meet the ground. Creates the layer at
+/// starts at, whether it is ground or a drawn piece, and how its floors meet the ground. Creates the layer at
 /// the end of the stack where the id names none.
 ///
 /// <para>Stating <c>layout</c> replaces the layer's shapes and groups outright; leaving it out keeps them,
@@ -402,14 +402,14 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, piece or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 
     internal static int Count(GeometryEdit edit, string shapeId) =>
         edit.Layout is not { } drawn ? 0
             : LayoutText.Shape(drawn, shapeId)?.Vertices?.Length
-              ?? SketchGeometryEdit.PropPoints(drawn, shapeId)?.Count ?? 0;
+              ?? SketchGeometryEdit.PiecePoints(drawn, shapeId)?.Count ?? 0;
 }
 
 /// <summary>POST /api/map/{slug}/sketch/shapes/{shapeId}/vertices — add one point to one outline, after the
@@ -446,7 +446,7 @@ public sealed class SketchVertexAddEndpoint(MapRepository repo, MapArtifactStore
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, piece or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 }
@@ -478,12 +478,12 @@ public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactSt
             }, needsBody: false);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, piece or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 }
 
-/// <summary>Bends the outline or the line of a shape, paint rule, prop or modifier between its drawn points.</summary>
+/// <summary>Bends the outline or the line of a shape, paint rule, piece or modifier between its drawn points.</summary>
 [Operation(Area.Sketch, "Bend an outline or a line")]
 public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BentDto>
@@ -510,7 +510,7 @@ public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, piece or modifier", ct, id); return; }
         if (held > 0)
             Complaints.Add(HttpContext, [new Finding(SketchRules.BendHeldBack,
                 $"'{id}' has {held} cut {(held == 1 ? "point" : "points")} with no room on the side the bend "

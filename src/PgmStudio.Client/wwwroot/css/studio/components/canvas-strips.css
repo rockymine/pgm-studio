@@ -3,7 +3,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* A strip's label is a word in the muted colour, in the case it is written in: the strips read as chrome beside
-   the board, and capitals made each label louder than the thing it labels. */
+   the board, and capitals made each label louder than the piece it labels. */
 .canvas-theme-strip-label, .canvas-step-strip-label {
   display: flex; align-items: center; flex: 0 0 auto; padding: 0 6px;
   font-size: var(--font-sm); color: var(--text-muted); white-space: nowrap;

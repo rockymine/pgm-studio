@@ -15,7 +15,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The views a built board suggests. What is held is what makes a suggestion worth drawing: every team's spawn
-/// and objective is shown and a prop once for its orbit, the view from a spawn is the spawn as the map states it
+/// and objective is shown and a piece once for its orbit, the view from a spawn is the spawn as the map states it
 /// — its point at a player's eye, its yaw, and level, and the view of the whole board stands off its long
 /// side, above its highest ground, facing its middle.
 /// </summary>
@@ -54,7 +54,7 @@ public sealed class WorldViewsTests
     }
 
     [Test]
-    public async Task Every_team_s_spawn_and_objective_is_suggested_and_a_prop_once_for_its_orbit()
+    public async Task Every_team_s_spawn_and_objective_is_suggested_and_a_piece_once_for_its_orbit()
     {
         var intent = new MapIntent
         {

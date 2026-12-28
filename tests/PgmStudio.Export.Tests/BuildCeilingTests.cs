@@ -38,11 +38,11 @@ public sealed class BuildCeilingTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1},{"id":"b","type":"rectangle","operation":"add","min_x":28,"min_z":-40,"max_x":40,"max_z":-28,"height":31}],"groups":[]} }]}
         """;
 
-    // The flat plate with a thing flying eighty blocks over the red wool room — a prop layer, which is
+    // The flat plate with a thing flying eighty blocks over the red wool room — a piece layer, which is
     // what a balloon or a ship is drawn as. It stands on nothing and a player meets it nowhere.
     private const string Flown =
         """
-        {"things":[{"id":"balloon","kind":"object"}],"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} }, { "id": "sky", "base_y": 80, "thing": "balloon", "layout":{"shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":-15,"min_z":5,"max_x":-5,"max_z":15,"height":4}],"groups":[]} }]}
+        {"pieces":[{"id":"balloon","kind":"object"}],"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]} }, { "id": "sky", "base_y": 80, "piece": "balloon", "layout":{"shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":-15,"min_z":5,"max_x":-5,"max_z":15,"height":4}],"groups":[]} }]}
         """;
 
     private static MapIntent Intent() => new()
@@ -109,15 +109,15 @@ public sealed class BuildCeilingTests
 
     /// <summary><b>A thing does not decide it.</b> A balloon, a ship, a sculpture drawn out of layers is
     /// scenery the author hung in the air, and a cap that tracked it would follow whatever altitude was felt
-    /// like. The prop here flies eighty blocks over the red room, so the cage's columns and its own are the
+    /// like. The piece here flies eighty blocks over the red room, so the cage's columns and its own are the
     /// same ones — which is the case that has to be got right, because one column carries both and the read
     /// wants the roof under the balloon rather than the balloon.
     ///
-    /// <para>Both rooms name the layer they stand on, which is what puts the cage under the prop instead of
-    /// on it: a room naming none takes the board's top surface, and on this fixture that is the prop.</para>
+    /// <para>Both rooms name the layer they stand on, which is what puts the cage under the piece instead of
+    /// on it: a room naming none takes the board's top surface, and on this fixture that is the piece.</para>
     /// </summary>
     [Test]
-    public async Task A_thing_flying_over_a_building_does_not_raise_the_ceiling()
+    public async Task A_piece_flying_over_a_building_does_not_raise_the_ceiling()
     {
         var onGround = Intent() with
         {

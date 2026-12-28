@@ -209,12 +209,12 @@ public sealed record WalkGround(
     /// so this is the ground as the world's own geometry states it.</summary>
     /// <param name="columns">Every solid span, as <c>(x, z, floor, top)</c>. A cell may appear more than
     /// once, and a cell whose spans offer nowhere to stand contributes no place.</param>
-    /// <param name="props">Every span a prop stamped, in the same shape: solid over the ground it stands in,
+    /// <param name="pieces">Every span a piece stamped, in the same shape: solid over the ground it stands in,
     /// and never a place of its own (<see cref="Walk.Standing"/>).</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
     public static WalkGround OfSpans(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
-        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> pieces,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
     {
         var stacks = new Dictionary<Column, List<(int Floor, int TopCourse)>>();
@@ -223,17 +223,17 @@ public sealed record WalkGround(
             if (!stacks.TryGetValue((x, z), out var spans)) stacks[(x, z)] = spans = [];
             spans.Add((floor, top));
         }
-        var propStacks = new Dictionary<Column, List<(int Floor, int TopCourse)>>();
-        foreach (var (x, z, floor, top) in props)
+        var pieceStacks = new Dictionary<Column, List<(int Floor, int TopCourse)>>();
+        foreach (var (x, z, floor, top) in pieces)
         {
-            if (!propStacks.TryGetValue((x, z), out var spans)) propStacks[(x, z)] = spans = [];
+            if (!pieceStacks.TryGetValue((x, z), out var spans)) pieceStacks[(x, z)] = spans = [];
             spans.Add((floor, top));
         }
 
         var ground = new HashSet<WalkPlace>();
         var clear = new Dictionary<WalkPlace, int>();
         foreach (var (cell, spans) in stacks)
-            foreach (var (top, room) in Walk.Standing(spans, propStacks.GetValueOrDefault(cell) ?? []))
+            foreach (var (top, room) in Walk.Standing(spans, pieceStacks.GetValueOrDefault(cell) ?? []))
             {
                 var place = new WalkPlace(cell.X, cell.Z, top);
                 ground.Add(place);
@@ -246,27 +246,27 @@ public sealed record WalkGround(
             ByCell(lifts))
         {
             Jumps = true,
-            Solid = stacks.Keys.Union(propStacks.Keys).ToDictionary(cell => cell, cell =>
-                (stacks.GetValueOrDefault(cell) ?? []).Concat(propStacks.GetValueOrDefault(cell) ?? []).ToArray()),
+            Solid = stacks.Keys.Union(pieceStacks.Keys).ToDictionary(cell => cell, cell =>
+                (stacks.GetValueOrDefault(cell) ?? []).Concat(pieceStacks.GetValueOrDefault(cell) ?? []).ToArray()),
         };
     }
 
     /// <summary>The ground of a board the studio built, with the void a player may build across.</summary>
     /// <param name="columns">Every solid span a player may stand on.</param>
-    /// <param name="props">Every span a prop stamped, solid and never a place to stand.</param>
+    /// <param name="pieces">Every span a piece stamped, solid and never a place to stand.</param>
     /// <param name="granted">Every column a player may build across.</param>
     /// <param name="water">Cells a player swims, or null on a board with none.</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
     /// <param name="ceiling">The build ceiling, or null without one.</param>
     public static WalkGround OfBuilt(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
-        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
+        IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> pieces,
         IEnumerable<Column> granted,
         IReadOnlySet<Column>? water = null,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null,
         int? ceiling = null)
     {
-        var solid = OfSpans(columns, props, lifts);
+        var solid = OfSpans(columns, pieces, lifts);
         var floor = new Dictionary<Column, int>();
         foreach (var place in solid.Ground)
             if (!floor.TryGetValue(place.Cell, out var lowest) || place.Y < lowest) floor[place.Cell] = place.Y;
@@ -459,17 +459,17 @@ public static class Walk
     /// <para>The one definition of where a player stands, so a world the studio built and the same world
     /// scanned back cannot disagree about it. Answers lowest first.</para>
     ///
-    /// <para><b>A prop's volume is out of the walk.</b> A tree's trunk and crown and a boulder are solid —
+    /// <para><b>A piece's volume is out of the walk.</b> A tree's trunk and crown and a boulder are solid —
     /// they take a place's headroom and roof it like any block — but their tops are never a place to stand, so
     /// a crown hanging over the void leaves the column void and a crown over a field leaves the field.</para>
     /// </summary>
     /// <param name="spans">The column's solid runs, as <c>(floor, top course)</c>, in any order.</param>
-    /// <param name="props">The column's runs a prop stamped, as <c>(floor, top course)</c>: solid, and never
+    /// <param name="pieces">The column's runs a piece stamped, as <c>(floor, top course)</c>: solid, and never
     /// stood on.</param>
     public static IEnumerable<(int Top, int Clear)> Standing(
-        IReadOnlyCollection<(int Floor, int TopCourse)> spans, IReadOnlyCollection<(int Floor, int TopCourse)> props)
+        IReadOnlyCollection<(int Floor, int TopCourse)> spans, IReadOnlyCollection<(int Floor, int TopCourse)> pieces)
     {
-        var solid = spans.Concat(props).ToList();
+        var solid = spans.Concat(pieces).ToList();
         foreach (var (_, top) in spans.OrderBy(span => span.TopCourse))
         {
             var stand = top + 1;

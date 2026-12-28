@@ -56,7 +56,7 @@ public sealed class DressingScopeTests
     }
 
     [Test]
-    public async Task A_seal_is_a_goal_props_keep_off_and_none_a_house_keeps_off()
+    public async Task A_seal_is_a_goal_pieces_keep_off_and_none_a_house_keeps_off()
     {
         DestroyableIntent Goal(int at, bool seal) => new() { Owner = "red", Name = $"Monument {at}", Anchor = new Pt(at, 8, at), Seal = seal };
         var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }], Destroyables = [Goal(-20, seal: true), Goal(40, seal: false)] };
@@ -75,25 +75,25 @@ public sealed class DressingScopeTests
     public async Task An_undressed_sketch_places_nothing()
     {
         // The map that never opened the phase exports exactly as it did before the stage existed.
-        await Assert.That(DressingScope.PropsOf(Layout(""))).IsEmpty();
+        await Assert.That(DressingScope.PiecesOf(Layout(""))).IsEmpty();
     }
 
     [Test]
-    public async Task Every_kind_of_prop_is_read_back_as_the_kind_it_was_written_as()
+    public async Task Every_kind_of_piece_is_read_back_as_the_kind_it_was_written_as()
     {
-        var props = DressingScope.PropsOf(Layout("""
-            ,"dressing":{"styles":{"birch":{"kind":"tree","species":"birch","height":22},"cairn":{"kind":"boulder","form":"cairn","size":4}},"props":[
-              {"kind":"tree","id":"t","x":10,"z":12,"style":"birch","seed":9},
-              {"kind":"boulder","id":"b","x":-8,"z":4,"style":"cairn","seed":11}]}
+        var pieces = DressingScope.PiecesOf(Layout("""
+            ,"dressing":{"recipes":{"birch":{"kind":"tree","species":"birch","height":22},"cairn":{"kind":"boulder","form":"cairn","size":4}},"pieces":[
+              {"kind":"tree","id":"t","x":10,"z":12,"recipe":"birch","seed":9},
+              {"kind":"boulder","id":"b","x":-8,"z":4,"recipe":"cairn","seed":11}]}
             """));
 
-        await Assert.That(props.Count).IsEqualTo(2);
-        await Assert.That(((TreeProp)props[0]).Style.Species).IsEqualTo("birch");
-        await Assert.That(((BoulderProp)props[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
+        await Assert.That(pieces.Count).IsEqualTo(2);
+        await Assert.That(((TreePiece)pieces[0]).Style.Species).IsEqualTo("birch");
+        await Assert.That(((BoulderPiece)pieces[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
     }
 
     [Test]
-    public async Task The_maps_symmetry_is_what_the_pass_fans_props_through()
+    public async Task The_maps_symmetry_is_what_the_pass_fans_pieces_through()
     {
         var symmetry = DressingScope.SymmetryOf(Layout(""));
         await Assert.That(symmetry.Mode).IsEqualTo(FoldMode.Rot180);
@@ -147,7 +147,7 @@ public sealed class DressingScopeTests
 
     // ── OB19: a tree, a boulder or a building inside a goal's clearance ───────────────────────────────
     // A single-block destroyable at (20,20): its clearance rect is [16,16]-[24,24] (the
-    // footprint grown by 4 blocks = 4), and the prop keep-out reaches further — every cell nearer than
+    // footprint grown by 4 blocks = 4), and the piece keep-out reaches further — every cell nearer than
     // GoalStandoff = 10 to the marker, so [11,11]-[29,29]. Every test below is read against that one goal.
     private static MapIntent GoalAt20 => new()
     {
@@ -270,8 +270,8 @@ public sealed class DressingScopeTests
     public async Task Every_tree_reports_its_anchor_and_a_positive_measured_radius()
     {
         var points = DressingScope.TreeFootprints(Layout(
-            ",\"dressing\":{\"styles\":{\"oak\":{\"kind\":\"tree\",\"species\":\"oak\",\"height\":16}},"
-            + "\"props\":[{\"kind\":\"tree\",\"id\":\"t1\",\"seed\":1,\"x\":30,\"z\":30,\"style\":\"oak\"}]}"));
+            ",\"dressing\":{\"recipes\":{\"oak\":{\"kind\":\"tree\",\"species\":\"oak\",\"height\":16}},"
+            + "\"pieces\":[{\"kind\":\"tree\",\"id\":\"t1\",\"seed\":1,\"x\":30,\"z\":30,\"style\":\"oak\"}]}"));
 
         // The fixture's setup carries rot_180, so one authored tree fans to two images — the same order the
         // dressing pass itself stamps them in.
@@ -280,7 +280,7 @@ public sealed class DressingScopeTests
 
         await Assert.That(here.Radius).IsGreaterThan(0);
         // Both images of the same authored tree carry the same measured radius — the crown is a property of
-        // the prop, not of where a particular image happens to land.
+        // the piece, not of where a particular image happens to land.
         await Assert.That(points.Select(point => point.Radius).Distinct()).Count().IsEqualTo(1);
     }
 

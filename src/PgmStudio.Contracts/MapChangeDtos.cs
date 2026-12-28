@@ -54,7 +54,7 @@ public sealed record MapDiffDto(
 /// <param name="Ground">Columns whose ground rose, fell, came or went.</param>
 /// <param name="Surface">Columns whose ground held its height and whose top block is another.</param>
 /// <param name="Structure">Columns whose ground and top block held and where something else changed — a
-/// building, a prop, a room, a thing, a course under the surface.</param>
+/// building, a piece, a room, a thing, a course under the surface.</param>
 public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto Surface, ColumnChangesDto Structure);
 
 /// <summary>The columns of one kind of change.</summary>
@@ -65,7 +65,7 @@ public sealed record WorldChangesDto(ColumnChangesDto Ground, ColumnChangesDto S
 public sealed record ColumnChangesDto(int Columns, IReadOnlyList<CellRunDto> Runs, IReadOnlyList<StepColumnsDto> Steps);
 
 /// <summary>A step of the build record and the changed columns it laid.</summary>
-/// <param name="Step">The step as the build record names it, with the thing and part that laid it where one did.</param>
+/// <param name="Step">The step as the build record names it, with the piece and part that laid it where one did.</param>
 /// <param name="Columns">How many changed columns it laid.</param>
 public sealed record StepColumnsDto(string Step, int Columns);
 

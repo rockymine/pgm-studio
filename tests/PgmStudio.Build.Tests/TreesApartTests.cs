@@ -30,17 +30,17 @@ public sealed class TreesApartTests
         return (world, top);
     }
 
-    private static PropGround Context(
-        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
-        => new(top, props, Fold.None);
+    private static PieceGround Context(
+        Dictionary<Column, int> top, IReadOnlyList<PlacedPiece> pieces)
+        => new(top, pieces, Fold.None);
 
-    private static TreeProp Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
+    private static TreePiece Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
 
     /// <summary>A copied tree of one column: three logs and a leaf on top.</summary>
-    private static RecipeProp Stick(string id, int x, int z) => new()
+    private static BlocksPiece Stick(string id, int x, int z) => new()
     {
         Id = id, X = x, Z = z,
-        Style = RecipeStyle.TreeOf([[0, 0, 0, Blocks.Log, 0], [0, 1, 0, Blocks.Log, 0], [0, 2, 0, Blocks.Log, 0], [0, 3, 0, Blocks.Leaves, 0]]),
+        Kind = PieceKinds.Tree, Recipe = BlocksRecipe.TreeOf([[0, 0, 0, Blocks.Log, 0], [0, 1, 0, Blocks.Log, 0], [0, 2, 0, Blocks.Log, 0], [0, 3, 0, Blocks.Leaves, 0]]),
     };
 
     /// <summary>Every pair of trees whose blocks coincide or touch by a face, read straight off the outlines.</summary>
@@ -66,12 +66,12 @@ public sealed class TreesApartTests
     public async Task No_two_trees_of_a_dense_grove_share_or_touch_a_block()
     {
         var (world, top) = Meadow();
-        var grove = new List<PlacedProp>();
+        var grove = new List<PlacedPiece>();
         for (var z = 10; z < 70; z += 3)
         for (var x = 10; x < 70; x += 3)
-            grove.Add(new TreeProp { Id = $"t{x}-{z}", X = x, Z = z, Seed = (uint)(x * 31 + z) });
+            grove.Add(new TreePiece { Id = $"t{x}-{z}", X = x, Z = z, Seed = (uint)(x * 31 + z) });
 
-        var placed = PropGround.Decorate(world, Context(top, grove));
+        var placed = PieceGround.Decorate(world, Context(top, grove));
 
         await Assert.That(placed.Trees).IsGreaterThan(10);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(placed.Trees);
@@ -82,7 +82,7 @@ public sealed class TreesApartTests
     public async Task Two_trees_meeting_only_at_a_corner_both_stand()
     {
         var (world, top) = Meadow();
-        var placed = PropGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 41)]));
+        var placed = PieceGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 41)]));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.Declines).IsEmpty();
@@ -92,7 +92,7 @@ public sealed class TreesApartTests
     public async Task A_tree_beside_another_by_a_face_is_declined_and_names_it()
     {
         var (world, top) = Meadow();
-        var placed = PropGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 40)]));
+        var placed = PieceGround.Decorate(world, Context(top, [Stick("first", 40, 40), Stick("second", 41, 40)]));
 
         await Assert.That(placed.Trees).IsEqualTo(1);
         var decline = placed.Declines.Single(finding => finding.SubjectIds.Contains("second"));
@@ -106,13 +106,13 @@ public sealed class TreesApartTests
     public async Task A_tree_under_another_s_crown_without_touching_it_stands()
     {
         var (world, top) = Meadow();
-        var tall = new RecipeProp
+        var tall = new BlocksPiece
         {
             Id = "tall", X = 40, Z = 40,
-            Style = RecipeStyle.TreeOf([.. Enumerable.Range(0, 8).Select(y => new[] { 0, y, 0, Blocks.Log, 0 }),
+            Kind = PieceKinds.Tree, Recipe = BlocksRecipe.TreeOf([.. Enumerable.Range(0, 8).Select(y => new[] { 0, y, 0, Blocks.Log, 0 }),
                 [1, 8, 0, Blocks.Leaves, 0], [2, 8, 0, Blocks.Leaves, 0], [0, 8, 0, Blocks.Leaves, 0]]),
         };
-        var placed = PropGround.Decorate(world, Context(top, [tall, Stick("under", 42, 40)]));
+        var placed = PieceGround.Decorate(world, Context(top, [tall, Stick("under", 42, 40)]));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
     }
@@ -124,7 +124,7 @@ public sealed class TreesApartTests
         var (world, top) = Meadow();
         var symmetry = new Fold(FoldMode.MirrorX, 40.5, 40.5);
         await Assert.That(symmetry.ImageCell(40, 20, 1)).IsEqualTo((40, 20));
-        var placed = PropGround.Decorate(world, new PropGround(top, [Oak("axis", 40, 20)], symmetry));
+        var placed = PieceGround.Decorate(world, new PieceGround(top, [Oak("axis", 40, 20)], symmetry));
 
         await Assert.That(placed.Trees).IsEqualTo(2);
         await Assert.That(placed.TreeOutlines.Count).IsEqualTo(1);

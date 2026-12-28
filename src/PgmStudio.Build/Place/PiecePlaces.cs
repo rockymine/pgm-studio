@@ -51,7 +51,7 @@ public static class PiecePlaces
             foreach (var (cell, courses) in named.SelectMany(hall => (parts ?? Enclosure.PaintedParts).SelectMany(hall.CoursesOf)))
                 Add(cell, courses.Intersect(RuledGround.HallGroundAt(log, cell)));
         if (named.Count > 0 && parts is not null) return places;
-        var listed = ThingWords.Listed(id);
+        var listed = PieceKinds.Listed(id);
         foreach (var step in log.Steps.Where(step => listed ? log.Is(step.Piece, id) : step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
             foreach (var part in (step.Piece.Kind == PieceKinds.Path ? step.Coloured : step.Laid.Concat(step.Removed)).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
@@ -74,7 +74,7 @@ public static class PiecePlaces
 
     /// <summary>Whether <paramref name="named"/> is the id of a placed piece, or its kind.</summary>
     public static bool IsNamed(PieceId piece, string named) =>
-        Array.IndexOf(ThingWords.Placed, piece.Kind) >= 0 && (ThingWords.Listed(named) ? piece.Kind : piece.Unit) == named;
+        Array.IndexOf(PieceKinds.PaintedByParts, piece.Kind) >= 0 && (PieceKinds.Listed(named) ? piece.Kind : piece.Unit) == named;
 
     /// <summary>The blocks a placed piece owns, of the parts named or of all of them.</summary>
     public static IReadOnlyDictionary<Column, CourseSet> OwnedBy(WorldProvenance log, PieceId piece, IReadOnlyList<string>? parts)

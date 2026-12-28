@@ -31,7 +31,7 @@ public sealed class SketchLayout
     [JsonPropertyName("layers")] public List<SketchLayer>? Layers { get; set; }
 
     /// <summary>Every piece drawn from layers, by id; an enclosure is derived and never stated here.</summary>
-    [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("pieces"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchPiece>? DrawnPieces { get; set; }
 
     /// <summary>The kind stated for the piece <paramref name="id"/>, an object where the statement names none that exists.</summary>
@@ -60,7 +60,7 @@ public sealed class SketchLayout
     /// between teams. Snapshots, like the themes. Absent stamps the bedrock boxes.</summary>
     [JsonPropertyName("roomStyles")] public SketchRoomStyles? RoomStyles { get; set; }
 
-    /// <summary>The placed props and their recipes, a <see cref="DressingDoc"/> as raw JSON; absent dresses nothing.</summary>
+    /// <summary>The placed pieces and their recipes, a <see cref="DressingDoc"/> as raw JSON; absent dresses nothing.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; set; }
 
     /// <summary>The biome field of the map, plains where absent.</summary>
@@ -103,7 +103,7 @@ public sealed class SketchLayout
         catch (JsonException) { return null; }
     }
 
-    /// <summary>The layout keys holding a map's finish: themes and their sources, room shells, props, biome, paint and chest loadouts.</summary>
+    /// <summary>The layout keys holding a map's finish: themes and their sources, room shells, pieces, biome, paint and chest loadouts.</summary>
     public static readonly string[] FinishKeys =
         ["themes", "themeSources", "mapTheme", "roomStyles", "dressing", "biome", "biomeSource", "paint", "loadouts"];
 
@@ -189,7 +189,7 @@ public sealed class SketchLayer
     [JsonPropertyName("base_y")] public double BaseY { get; set; }
 
     /// <summary>The piece this layer draws a slice of, by its id; absent, the layer is ground.</summary>
-    [JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("piece"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Piece { get; set; }
 
     /// <summary><c>ground</c> takes every layer of its piece down onto the ground; absent, floors are absolute heights.</summary>
@@ -228,7 +228,7 @@ public sealed class SketchPiece
     /// <summary>What its layers, its provenance and its stages name it by.</summary>
     [JsonPropertyName("id")]   public string? Id { get; set; }
 
-    /// <summary>A structure, a prop or an object.</summary>
+    /// <summary>A structure, a piece or an object.</summary>
     [JsonPropertyName("kind"), WordSet(typeof(PieceKinds))]
     public string? Kind { get; set; }
 
@@ -349,7 +349,7 @@ public sealed class SketchShape : StatedOutline
     /// <summary>Whether it replaces the shapes under it.</summary>
     [JsonPropertyName("override"), JsonPropertyOrder(-2)]  public bool Override { get; set; }
 
-    /// <summary>Whether every prop stays off the columns it covers; one that lands there is <c>DR-KEEP</c>.</summary>
+    /// <summary>Whether every piece stays off the columns it covers; one that lands there is <c>DR-KEEP</c>.</summary>
     [JsonPropertyName("keepClear"), JsonPropertyOrder(-2)] public bool KeepClear { get; set; }
 
     // A path is the one shape not stored as its own outline: Vertices are an OPEN centerline and Radius its

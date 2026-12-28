@@ -16,7 +16,7 @@ public sealed class PieceIdTests
     public async Task A_stamp_id_names_its_kind_from_the_one_set_or_is_unset()
     {
         await Assert.That(() => new PieceId("ironcube", "0", 0)).Throws<ArgumentException>();
-        await Assert.That(() => new PieceId(PieceKinds.Wall, "0", 0) with { Kind = "thing" }).Throws<ArgumentException>();
+        await Assert.That(() => new PieceId(PieceKinds.Wall, "0", 0) with { Kind = "piece" }).Throws<ArgumentException>();
         await Assert.That(() => System.Text.Json.JsonSerializer.Deserialize<PieceId>("""{"kind":"wool","unit":"0","image":0}""",
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))).Throws<ArgumentException>();
         await Assert.That(default(PieceId).Kind).IsNull();
@@ -81,9 +81,9 @@ public sealed class PieceIdTests
     }
 
     [Test]
-    public async Task A_prop_claim_is_not_a_structure_claim()
+    public async Task A_piece_claim_is_not_a_structure_claim()
     {
-        // The distinction the Prop layer exists for: a reader asking for buildings must not be handed a tree,
+        // The distinction the Piece layer exists for: a reader asking for buildings must not be handed a tree,
         // however the tree's blocks happen to read.
         var provenance = new WorldProvenance();
         provenance.Lay(0, 0, 0, 5, new PieceId("tree", "t1", 0));

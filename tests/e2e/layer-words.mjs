@@ -1,7 +1,7 @@
 /**
  * A board saved from the Sketch tool keeps what its layers state and the editor does not draw.
  *
- * A layer's `thing` and `seat` are stated through the API — which made thing it draws a slice of, and
+ * A layer's `piece` and `seat` are stated through the API — which made thing it draws a slice of, and
  * whether its floors are sat onto the ground — and the canvas has no control for any of them. The tool holds
  * them as they were read and writes them back with the layer, so an author drawing one shape in the browser
  * cannot turn a seated ruin back into a floating one.
@@ -18,7 +18,7 @@ const checks = new Checks("layer words");
 
 const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const ruin = {
-  id: "ruin", name: "Ruin", base_y: 40, thing: "ruin", seat: "ground",
+  id: "ruin", name: "Ruin", base_y: 40, piece: "ruin", seat: "ground",
   layout: {
     shapes: [
       { id: "ruin-wall", type: "rectangle", operation: "add", min_x: 0, max_x: 4, min_z: 0, max_z: 1,
@@ -61,7 +61,7 @@ checks.section("a browser save writes a made layer's words back");
 checks.add("the drawing was saved", saved > 0, `${saved}`);
 const stored = (await api(`/map/${draft.slug}/sketch`)).layers.find((layer) => layer.id === "ruin");
 checks.add("the made layer is still there", !!stored);
-checks.add("it is still a slice of the ruin", stored?.thing === "ruin", `${stored?.thing}`);
+checks.add("it is still a slice of the ruin", stored?.piece === "ruin", `${stored?.piece}`);
 checks.add("and still seated on the ground", stored?.seat === "ground", `${stored?.seat}`);
 
 checks.section("a browser save keeps the groups nobody edited as they were stated");

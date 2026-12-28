@@ -168,7 +168,7 @@ public sealed class RoughLineTests
     [Arguments(""" "shape":"pool","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":40,"max_z":9,"rough":{"cell":4,"share":CELL}} """)]
     public async Task A_fluid_whose_shore_comes_loose_is_a_complaint_and_still_builds(string fluid)
     {
-        IReadOnlyList<Finding> Heard(string share) => PropOutlineFields.Complaints("{\"dressing\":{\"props\":[{\"kind\":\"fluid\",\"id\":\"beck\"," + fluid.Replace("CELL", share) + "}]}}");
+        IReadOnlyList<Finding> Heard(string share) => PieceOutlineFields.Complaints("{\"dressing\":{\"pieces\":[{\"kind\":\"fluid\",\"id\":\"beck\"," + fluid.Replace("CELL", share) + "}]}}");
 
         await Assert.That(Heard("0.4").Single().Rule).IsEqualTo(SketchRules.RoughEdgeLoose);
         await Assert.That(Heard("0.2")).IsEmpty();

@@ -46,7 +46,7 @@ public sealed class AskedMasks
     {
         var lines = asked.Where(entry => (entry.Line.Verdict == PlacementRules.Complaint) == complaints);
         var slope = TerrainProfile.LedgeSlope((dx, dz) => ground.TryGetValue(column.Shifted(dx, dz), out var beside) ? beside - 1 : over - 1);
-        var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Thing: (from, to, PgmStudio.Measures.Space.LookedDownTo(raised, from))).At(over - 1);
+        var position = new MaskPosition(column, around.SampleOf(column.X, column.Z), over - 1, Slope: slope, Around: around, Piece: (from, to, PgmStudio.Measures.Space.LookedDownTo(raised, from))).At(over - 1);
         foreach (var (line, masks) in lines)
             for (var index = 0; index < masks.Length; index++)
                 if (!masks[index].Read.Holds(in position)) { yield return (line, index); break; }
@@ -63,7 +63,7 @@ public sealed class AskedMasks
         foreach (var line in lines.Where(line => line.Parts is not null))
         {
             var masks = MaskReader.MasksOf(line.Masks, line.Id).Select(mask => mask.Read(around)).ToList();
-            var places = blocks.Where(at => line.Parts!.Any(part => part == ThingWords.Whole || StampParts.Within(at.Part, StampParts.Of(piece.Kind, part)))).Select(at => at.Block).ToList();
+            var places = blocks.Where(at => line.Parts!.Any(part => part == PieceKinds.Whole || StampParts.Within(at.Part, StampParts.Of(piece.Kind, part)))).Select(at => at.Block).ToList();
             var passing = places.Count(at => Mask.AllHold(masks, new MaskPosition((at.X, at.Z), around.SampleOf(at.X, at.Z), ground.GetValueOrDefault((at.X, at.Z)) - 1, Around: around).At(at.Y)));
             var least = line.Share ?? 1;
             if (places.Count == 0 || passing >= least * places.Count) continue;

@@ -64,7 +64,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         if (grass is { } laid && Math.Max(laid.Width, laid.Depth) > PreviewSketch.Widest)
         {
             await Refusals.WriteAsync(HttpContext, 422, "stand too far apart for one preview", [new Finding(SketchRules.BoardTooLarge,
-                $"the props stand too far apart for one preview: {laid.Width} by {laid.Depth} blocks of ground, over {PreviewSketch.Widest}")], ct);
+                $"the pieces stand too far apart for one preview: {laid.Width} by {laid.Depth} blocks of ground, over {PreviewSketch.Widest}")], ct);
             return;
         }
         if (MapExport.TooLarge(layoutJson) is { } oversized)
@@ -78,12 +78,12 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         if (built is null) return;
 
         var record = built.Provenance;
-        var props = record.Steps.Select(step => record.WholePieceOf(step.Piece))
-            .Where(id => PieceKinds.Props.Contains(id.Kind)).Distinct().Where(id => record.BoxOf(id) is not null).ToList();
-        var things = PreviewSketch.StatesLayers(posted)
+        var placed = record.Steps.Select(step => record.WholePieceOf(step.Piece))
+            .Where(id => PieceKinds.Placed.Contains(id.Kind)).Distinct().Where(id => record.BoxOf(id) is not null).ToList();
+        var pieces = PreviewSketch.StatesLayers(posted)
             ? record.Steps.Select(step => record.WholePieceOf(step.Piece)).Distinct().ToList()
-            : props;
-        var blocks = things.SelectMany(id => record.WholeOf(id)).GroupBy(column => column.Key)
+            : placed;
+        var blocks = pieces.SelectMany(id => record.WholeOf(id)).GroupBy(column => column.Key)
             .ToDictionary(column => column.Key, column => column.Select(at => at.Value).Aggregate((one, two) => one.Union(two)));
         if (blocks.Count == 0)
         {
@@ -106,7 +106,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, TextOf(built, props, whole, complaints), ct);
+            await TextAnswer.WriteAsync(HttpContext, TextOf(built, pieces, whole, complaints), ct);
             return;
         }
 
@@ -186,13 +186,13 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
 
     private static string Footnote(IReadOnlyList<Finding> complaints) => string.Join('\n', complaints.Select(one => one.Message));
 
-    private static string TextOf(BuiltWorld built, IReadOnlyList<PieceId> props, BlockCuboid whole,
+    private static string TextOf(BuiltWorld built, IReadOnlyList<PieceId> pieces, BlockCuboid whole,
         IReadOnlyList<Finding> complaints)
     {
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"stands {whole.Width} wide, {whole.Height} high, {whole.Depth} deep\n\n");
         text.Append("piece   size wide x high x deep   lowest   highest   blocks\n");
-        foreach (var id in props)
+        foreach (var id in pieces)
         {
             if (built.Provenance.BoxOf(id) is not { } box) continue;
             var blocks = built.Provenance.WholeOf(id).Sum(column => column.Value.Courses().Count());

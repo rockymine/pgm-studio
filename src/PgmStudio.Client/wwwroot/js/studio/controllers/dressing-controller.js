@@ -8,24 +8,24 @@
  * there is no separate way to finish and no way to get stuck mid-draw. A **tree** and a **boulder** are
  * markers: one click drops one, because a tree is a decision about a spot and a spot is a click.
  *
- * New props take the tool's current settings as a copy. That is what lets an author place ten oaks without
+ * New pieces take the tool's current settings as a copy. That is what lets an author place ten oaks without
  * configuring ten oaks, while still bending any one of them afterwards — the settings are a starting point,
  * not a binding.
  *
- * A placement ends the tool: the prop is selected and `onPlaced` asks the host for select mode, the same way
- * a finished draw tool hands the canvas back. The prop an author just put down is the one they want to move,
+ * A placement ends the tool: the piece is selected and `onPlaced` asks the host for select mode, the same way
+ * a finished draw tool hands the canvas back. The piece an author just put down is the one they want to move,
  * nudge or tune, and a still-armed tool turns that first click into a second tree.
  *
- * A **selected** prop wears screen-space handles, the same square grips a selected sketch polygon wears: one
- * per traced point on a route or an area, one on the anchor of a marker. They are the whole reason a prop can
+ * A **selected** piece wears screen-space handles, the same square grips a selected sketch polygon wears: one
+ * per traced point on a route or an area, one on the anchor of a marker. They are the whole reason a piece can
  * be reshaped rather than only re-traced — a path that runs two blocks wide of a bridge is a point to drag,
- * not a route to draw again — and they are what says a prop is grabbable at all. Kept as SVG in the overlay
+ * not a route to draw again — and they are what says a piece is grabbable at all. Kept as SVG in the overlay
  * above the painted surface, where a fixed pixel size and a cursor are worth having.
  */
 
-import { paintDressingPreview, paintMarkerGhost, paintPropHover } from "../render/dressing-render.js";
-import { buildingsOverlap, defaultProp, drawnPoints, isMarker, isRect, isRoute, outlineRing, pieceOf, propAnchor, propReach, rectFootprint,
-         rectsJoinUp, onLayer, translateProp, wingCorners, wingRects, withCorners, withDrawnPoints } from "../dressing/dressing-doc.js";
+import { paintDressingPreview, paintMarkerGhost, paintPieceHover } from "../render/dressing-render.js";
+import { buildingsOverlap, defaultPiece, drawnPoints, isMarker, isRect, isRoute, outlineRing, pieceAnchor, pieceReach, rectFootprint,
+         rectsJoinUp, onLayer, translatePiece, wingCorners, wingRects, withCorners, withDrawnPoints } from "../dressing/dressing-doc.js";
 import { MIN_FOOTPRINT_SPAN, wallNear, wingOffWall } from "../shared/building.js";
 import { douglasPeucker, simplifyRing } from "../geometry/simplify.js";
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
@@ -52,7 +52,7 @@ const WALL_REACH = 10;
 // reach the sketch's own outlines and the modifiers' offer theirs at.
 const EDGE_REACH = 10;
 
-// How near a prop's anchor a click counts as picking it, in blocks — a marker is small, so its own reach is
+// How near a piece's anchor a click counts as picking it, in blocks — a marker is small, so its own reach is
 // too tight a target at a low zoom.
 const PICK_SLACK = 2;
 
@@ -68,27 +68,27 @@ export class DressingController {
   #tool = null;
   #trace = null;          // the in-progress drag: { kind, points }
   #cursor = null;         // where a marker would drop
-  #drag = null;           // moving an already-placed prop
+  #drag = null;           // moving an already-placed piece
   #pointDrag = null;      // reshaping one: { id, idx } or { id, wing, grip, from } — idx -1 is a marker's own anchor, and a
                           // building's wing is resized by a `grip` of its box from `from`, the rect it stood at
   #selectedId = null;
-  #hoveredId = null;      // the prop whose row the Placed list has the pointer on
+  #hoveredId = null;      // the piece whose row the Placed list has the pointer on
   #selectedWing = 0;      // which wing of a picked building its settings are edited for
   #wall = null;           // the free wall of the picked building the pointer is near, where a press adds a wing
   #wallGhost = null;
   #selectedPoint = -1;    // the picked route's or area's picked point, which the delete key takes out
   #edge = -1;             // the edge of the picked route or area the pointer is near, where a press adds a point
   #edgeGhost = null;
-  #settings = {};         // per-kind starting values for the next prop placed
+  #settings = {};         // per-kind starting values for the next piece placed
   #onTerrain;             // (bx, bz) → is this cell on the rasterized terrain a marker can seat on?
   #editable;              // () → may this page change the placements at all?
 
   /**
-   * @param doc          DressingDoc — the placed props (mutated through its own methods)
-   * @param handlesLayer SVGGElement — screen-space handle layer for the selected prop's points
+   * @param doc          DressingDoc — the placed pieces (mutated through its own methods)
+   * @param handlesLayer SVGGElement — screen-space handle layer for the selected piece's points
    * @param getViewport  () => { scale, panX, panY }
    * @param callbacks    { onChanged, onSelected, onPreviewChanged, onPlaced, onTerrain, isEditable }
-   *                     `isEditable` answers false on a page the caller may not write: a prop is still picked,
+   *                     `isEditable` answers false on a page the caller may not write: a piece is still picked,
    *                     and nothing is placed, dragged or given a grip.
    */
   constructor(doc, handlesLayer, getViewport, callbacks = {}) {
@@ -98,7 +98,7 @@ export class DressingController {
     this.#callbacks = callbacks;
     this.#onTerrain = callbacks.onTerrain ?? (() => true);
     this.#editable = callbacks.isEditable ?? (() => true);
-    for (const kind of ["paint", "fluid", "flora", "house", "tree", "boulder", "chest"]) this.#settings[kind] = defaultProp(kind, seedFor(kind));
+    for (const kind of ["paint", "fluid", "flora", "house", "tree", "boulder", "chest"]) this.#settings[kind] = defaultPiece(kind, seedFor(kind));
   }
 
   setDoc(doc) { this.#doc = doc; this.#selectedId = null; this.refreshHandles(); }
@@ -109,11 +109,11 @@ export class DressingController {
   /** Which wing of the picked building is picked, counted from 0. */
   get selectedWing() { return this.#selectedWing; }
 
-  /** The starting values the next prop of a kind takes. The inspector edits these when nothing is selected. */
+  /** The starting values the next piece of a kind takes. The inspector edits these when nothing is selected. */
   settingsFor(kind) { return this.#settings[kind]; }
   setSettings(kind, patch) { this.#settings[kind] = { ...this.#settings[kind], ...patch }; }
 
-  /** Pick a prop, and its first wing where it is a building. */
+  /** Pick a piece, and its first wing where it is a building. */
   select(id, wing = 0) {
     const live = this.#doc.byId(id) ? id : null;
     if (live !== this.#selectedId) this.#selectedPoint = -1;
@@ -127,8 +127,8 @@ export class DressingController {
 
   /** Pick one wing of the picked building, whose settings the inspector edits. */
   selectWing(wing) {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    if (!prop || !isRect(prop) || wing < 0 || wing >= (prop.wings?.length ?? 0)) return;
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    if (!piece || !isRect(piece) || wing < 0 || wing >= (piece.wings?.length ?? 0)) return;
     this.#selectedWing = wing;
     this.#callbacks.onSelected?.(this.#selectedId);
   }
@@ -139,12 +139,12 @@ export class DressingController {
   /** Take the picked point out of the picked route or area while it keeps enough to stay one. Returns true if
    *  it went. */
   deleteSelectedPoint() {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    const kept = prop ? withoutPoint(drawnPoints(prop), this.#selectedPoint, !isRoute(prop)) : null;
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    const kept = piece ? withoutPoint(drawnPoints(piece), this.#selectedPoint, !isRoute(piece)) : null;
     if (!kept) return false;
     const gone = this.#selectedPoint;
     this.#selectedPoint = -1;
-    this.#doc.update(prop.id, withDrawnPoints(prop, kept, at => at >= gone ? at + 1 : at));
+    this.#doc.update(piece.id, withDrawnPoints(piece, kept, at => at >= gone ? at + 1 : at));
     this.refreshHandles();
     this.#callbacks.onPreviewChanged?.();
     this.#callbacks.onChanged?.();
@@ -154,13 +154,13 @@ export class DressingController {
   /** Put a point at the middle of edge `edge` of the picked route or area and take hold of it, so the press that
    *  adds it is the drag that places it. Returns true if it went in. */
   insertPoint(edge) {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    const inserted = withMidpoint(drawnPoints(prop), edge, !isRoute(prop));
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    const inserted = withMidpoint(drawnPoints(piece), edge, !isRoute(piece));
     if (!inserted) return false;
-    this.#doc.update(prop.id, withDrawnPoints(prop, inserted.points,
+    this.#doc.update(piece.id, withDrawnPoints(piece, inserted.points,
       at => at === inserted.index ? -1 : at > inserted.index ? at - 1 : at));
     this.#selectedPoint = inserted.index;
-    this.#pointDrag = { id: prop.id, idx: inserted.index, moved: true };
+    this.#pointDrag = { id: piece.id, idx: inserted.index, moved: true };
     this.refreshHandles();
     this.#callbacks.onPreviewChanged?.();
     return true;
@@ -182,14 +182,14 @@ export class DressingController {
    * @returns {{ done: string, wings: number } | { refused: string }}
    */
   addWing() {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    if (!prop || !isRect(prop) || !this.#wall || !this.#editable()) return { refused: "Point at a wall of the building." };
-    const others = this.#doc.props.filter(other => other.id !== prop.id && isRect(other) && onLayer(other, prop.layer))
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    if (!piece || !isRect(piece) || !this.#wall || !this.#editable()) return { refused: "Point at a wall of the building." };
+    const others = this.#doc.placements.filter(other => other.id !== piece.id && isRect(other) && onLayer(other, piece.layer))
       .flatMap(other => wingRects(other));
-    const rect = wingOffWall([...wingRects(prop), ...others], this.#wall);
+    const rect = wingOffWall([...wingRects(piece), ...others], this.#wall);
     if (!rect) return { refused: "There is no room for a wing off that wall." };
-    const wings = [...(prop.wings ?? []), { corners: [[rect.minX, rect.minZ], [rect.maxX, rect.maxZ]] }];
-    this.#doc.update(prop.id, { wings });
+    const wings = [...(piece.wings ?? []), { corners: [[rect.minX, rect.minZ], [rect.maxX, rect.maxZ]] }];
+    this.#doc.update(piece.id, { wings });
     this.#wall = null;
     this.#selectedWing = wings.length - 1;
     this.#callbacks.onSelected?.(this.#selectedId);
@@ -204,13 +204,13 @@ export class DressingController {
    * @returns {{ done: string, wings: number } | { refused: string }}
    */
   deleteWing(wing) {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    if (!prop || !isRect(prop) || !this.#editable()) return { refused: "Select a building." };
-    const wings = prop.wings ?? [];
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    if (!piece || !isRect(piece) || !this.#editable()) return { refused: "Select a building." };
+    const wings = piece.wings ?? [];
     if (wings.length < 2) return { refused: "A building keeps at least one wing." };
     const rest = wings.filter((_, at) => at !== wing);
     if (!rectsJoinUp(wingRects({ wings: rest }))) return { refused: "The other wings would no longer meet." };
-    this.#doc.update(prop.id, { wings: rest });
+    this.#doc.update(piece.id, { wings: rest });
     this.#selectedWing = Math.min(this.#selectedWing, rest.length - 1);
     this.#callbacks.onSelected?.(this.#selectedId);
     this.refreshHandles();
@@ -219,24 +219,24 @@ export class DressingController {
 
   /** Change what one wing of the picked building states about itself — its storeys, roof, ridge and joint. */
   updateWing(wing, spec) {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    if (!prop || !isRect(prop) || !prop.wings?.[wing]) return null;
-    const wings = prop.wings.map((each, at) => at === wing ? { ...each, spec } : each);
-    const updated = this.#doc.update(prop.id, { wings });
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    if (!piece || !isRect(piece) || !piece.wings?.[wing]) return null;
+    const wings = piece.wings.map((each, at) => at === wing ? { ...each, spec } : each);
+    const updated = this.#doc.update(piece.id, { wings });
     this.#callbacks.onChanged?.();
     return updated;
   }
 
-  /** Change the selected prop's knobs, and remember them as the starting point for the next one of its kind —
+  /** Change the selected piece's knobs, and remember them as the starting point for the next one of its kind —
    *  an author who widens one path usually means the next one too. */
   updateSelected(patch) {
     if (!this.#selectedId) return null;
     const updated = this.#doc.update(this.#selectedId, patch);
     if (updated) {
-      // The storey is where this one prop rests, not a starting value: the next prop placed takes the storey
+      // The storey is where this one piece rests, not a starting value: the next piece placed takes the storey
       // being drawn on.
       const { layer, outline, shallows, ...carried } = patch ?? {};
-      this.setSettings(pieceOf(updated, this.#doc.styles), isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius, rough: outline.rough } : carried);
+      this.setSettings(updated.kind, isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius, rough: outline.rough } : carried);
       this.refreshHandles();      // a wider path or a re-traced area moves its own grips
       this.#callbacks.onChanged?.();
     }
@@ -258,7 +258,7 @@ export class DressingController {
     }
     if (activeTool !== "select" && activeTool !== null) return false;
 
-    // Select mode: pick the prop under the cursor, and the wing of it under the cursor, and start dragging it.
+    // Select mode: pick the piece under the cursor, and the wing of it under the cursor, and start dragging it.
     const hit = this.#hitTest(bx, bz);
     const wing = hit && isRect(hit)
       ? Math.max(0, wingRects(hit).findIndex(r => bx >= r.minX && bx <= r.maxX && bz >= r.minZ && bz <= r.maxZ)) : 0;
@@ -278,26 +278,26 @@ export class DressingController {
       return true;
     }
     if (this.#drag) {
-      const prop = this.#doc.byId(this.#drag.id);
-      if (!prop) { this.#drag = null; return false; }
+      const piece = this.#doc.byId(this.#drag.id);
+      if (!piece) { this.#drag = null; return false; }
       const dx = bx - this.#drag.fromX, dz = bz - this.#drag.fromZ;
       if (!this.#drag.moved && dx === 0 && dz === 0) return true;
       // A marker can only be dragged across the terrain: over the void the drag simply doesn't follow, so the
-      // prop stays on the last real cell it was over rather than being carried off the map.
-      if (isMarker(prop) && !this.#onTerrain(bx, bz)) return true;
-      const moved = translateProp(prop, dx, dz);
+      // piece stays on the last real cell it was over rather than being carried off the map.
+      if (isMarker(piece) && !this.#onTerrain(bx, bz)) return true;
+      const moved = translatePiece(piece, dx, dz);
       // A plan states its ground once, so a building is not carried over another: the drag stops against it
-      // the way a marker's stops at the void, leaving the prop on the last legal cell rather than landing it
+      // the way a marker's stops at the void, leaving the piece on the last legal cell rather than landing it
       // somewhere the stamp would refuse.
-      if (isRect(prop) && this.#wouldOverlap(moved)) return true;
+      if (isRect(piece) && this.#wouldOverlap(moved)) return true;
       this.#drag.moved = true;
       this.#drag.fromX = bx; this.#drag.fromZ = bz;
-      this.#doc.update(prop.id, moved);
+      this.#doc.update(piece.id, moved);
       this.refreshHandles();
       this.#callbacks.onPreviewChanged?.();
       return true;
     }
-    // A marker tool shows where its prop would land, so a click is aimed rather than guessed — and whether the
+    // A marker tool shows where its piece would land, so a click is aimed rather than guessed — and whether the
     // spot will take it, so the void reads as off-limits before the click that does nothing.
     const kind = DRESSING_TOOLS[activeTool];
     if (kind && isMarker(kind)) {
@@ -312,11 +312,11 @@ export class DressingController {
   /** Pointer move in world coordinates: show the insert marker on the free wall of the picked building the
    *  pointer is near, or hide it. */
   onPointerHover(wx, wz, activeTool) {
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
     const viewport = this.#getViewport();
-    this.#offerPoint(prop, wx, wz, activeTool, viewport);
-    const wall = prop && isRect(prop) && this.#editable() && (activeTool === "select" || !activeTool)
-      ? wallNear(wingRects(prop), wx, wz, WALL_REACH / (viewport.scale || 1)) : null;
+    this.#offerPoint(piece, wx, wz, activeTool, viewport);
+    const wall = piece && isRect(piece) && this.#editable() && (activeTool === "select" || !activeTool)
+      ? wallNear(wingRects(piece), wx, wz, WALL_REACH / (viewport.scale || 1)) : null;
     this.#wall = wall;
     if (!this.#handlesLayer) return;
     if (!wall) { if (this.#wallGhost) this.#wallGhost.style.display = "none"; return; }
@@ -331,11 +331,11 @@ export class DressingController {
   }
 
   // A picked route or area offers a point at the middle of the edge the pointer is near, as every outline does.
-  #offerPoint(prop, wx, wz, activeTool, viewport) {
-    const points = drawnPoints(prop);
+  #offerPoint(piece, wx, wz, activeTool, viewport) {
+    const points = drawnPoints(piece);
     const near = points && this.#editable()
       && (activeTool === "select" || !activeTool) && !this.#pointDrag
-      ? edgeNear(points, !isRoute(prop), toScreen(wx, wz, viewport), viewport, EDGE_REACH)
+      ? edgeNear(points, !isRoute(piece), toScreen(wx, wz, viewport), viewport, EDGE_REACH)
       : null;
     this.#edge = near ? near.edge : -1;
     if (!this.#handlesLayer) return;
@@ -373,7 +373,7 @@ export class DressingController {
   }
 
   // ── point handles ──────────────────────────────────────────────────────────
-  /** Take hold of point `idx` of a prop's {@link drawnPoints}, or of a marker's place with -1. */
+  /** Take hold of point `idx` of a piece's {@link drawnPoints}, or of a marker's place with -1. */
   beginPointDrag(id, idx) {
     if (!this.#doc.byId(id)) return false;
     this.#pointDrag = { id, idx, moved: false };
@@ -385,8 +385,8 @@ export class DressingController {
    * on it does.
    */
   beginWingDrag(id, wing, grip) {
-    const prop = this.#doc.byId(id);
-    const rect = prop && isRect(prop) ? wingRects(prop)[wing] : null;
+    const piece = this.#doc.byId(id);
+    const rect = piece && isRect(piece) ? wingRects(piece)[wing] : null;
     if (!rect) return false;
     const from = { min_x: rect.minX, min_z: rect.minZ, max_x: rect.maxX + 1, max_z: rect.maxZ + 1 };
     this.#pointDrag = { id, wing, grip, from, moved: false };
@@ -399,8 +399,8 @@ export class DressingController {
    */
   onHandleMove(wx, wz) {
     if (!this.#pointDrag) return false;
-    const prop = this.#doc.byId(this.#pointDrag.id);
-    if (!prop) { this.#pointDrag = null; return false; }
+    const piece = this.#doc.byId(this.#pointDrag.id);
+    if (!piece) { this.#pointDrag = null; return false; }
     const bx = Math.round(wx), bz = Math.round(wz);
     if (this.#pointDrag.grip) {
       // A wing's grip resizes that wing alone, by whole blocks, the opposite side held; its siblings stay put, and
@@ -408,17 +408,17 @@ export class DressingController {
       const at = this.#pointDrag.wing;
       const next = resizedRect(this.#pointDrag.from, this.#pointDrag.grip, wx, wz, MIN_FOOTPRINT_SPAN);
       const points = [[next.min_x, next.min_z], [next.max_x - 1, next.max_z - 1]];
-      this.#doc.update(prop.id, { wings: (prop.wings ?? []).map((wing, i) => i === at ? withCorners(wing, points) : wing) });
+      this.#doc.update(piece.id, { wings: (piece.wings ?? []).map((wing, i) => i === at ? withCorners(wing, points) : wing) });
     } else if (this.#pointDrag.idx < 0) {
       // A marker seats on the ground, so its grip stops at the terrain edge rather than carrying it off.
       if (!this.#onTerrain(bx, bz)) return true;
-      this.#doc.update(prop.id, { x: bx, z: bz });
+      this.#doc.update(piece.id, { x: bx, z: bz });
     } else {
-      // An area prop reshapes its own traced points, one at a time.
-      const points = (drawnPoints(prop) ?? []).map(([x, z]) => [x, z]);
+      // An area piece reshapes its own traced points, one at a time.
+      const points = (drawnPoints(piece) ?? []).map(([x, z]) => [x, z]);
       if (this.#pointDrag.idx >= points.length) { this.#pointDrag = null; return false; }
       points[this.#pointDrag.idx] = [bx, bz];
-      this.#doc.update(prop.id, withDrawnPoints(prop, points));
+      this.#doc.update(piece.id, withDrawnPoints(piece, points));
     }
     this.#pointDrag.moved = true;
     this.refreshHandles();
@@ -437,7 +437,7 @@ export class DressingController {
   }
 
   /**
-   * Redraw the selected prop's grips — one per traced point, or one on a marker's anchor. Call after a
+   * Redraw the selected piece's grips — one per traced point, or one on a marker's anchor. Call after a
    * selection, an edit, or any viewport change, since the handles are screen-space and the points are not.
    */
   refreshHandles() {
@@ -446,12 +446,12 @@ export class DressingController {
     while (layer.firstChild) layer.removeChild(layer.firstChild);
     this.#edgeGhost = null;
     this.#edge = -1;
-    const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    if (!prop || !this.#editable()) return;
+    const piece = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
+    if (!piece || !this.#editable()) return;
     // A building's picked wing wears the transform box every rectangle wears, so a joined L is reshaped a
     // rectangle at a time; a press inside another wing picks that one.
-    if (isRect(prop)) {
-      const rect = wingRects(prop)[this.#selectedWing];
+    if (isRect(piece)) {
+      const rect = wingRects(piece)[this.#selectedWing];
       if (!rect) return;
       const viewport = this.#getViewport();
       const a = toScreen(rect.minX, rect.minZ, viewport), b = toScreen(rect.maxX + 1, rect.maxZ + 1, viewport);
@@ -460,13 +460,13 @@ export class DressingController {
         onScale: (grip, e) => {
           if (e.button !== 0) return;
           e.stopPropagation();   // the press is the grip's, not a canvas pan or a re-pick
-          this.beginWingDrag(prop.id, this.#selectedWing, grip);
+          this.beginWingDrag(piece.id, this.#selectedWing, grip);
         },
       });
       return;
     }
-    const grips = isMarker(prop) ? [{ point: propAnchor(prop), idx: -1 }]
-      : (drawnPoints(prop) ?? []).map((point, i) => ({ point, idx: i }));
+    const grips = isMarker(piece) ? [{ point: pieceAnchor(piece), idx: -1 }]
+      : (drawnPoints(piece) ?? []).map((point, i) => ({ point, idx: i }));
     grips.forEach(({ point: [wx, wz], idx }) => {
       const sp = toScreen(wx, wz, this.#getViewport());
       const grip = svgEl("rect", {
@@ -477,14 +477,14 @@ export class DressingController {
       grip.addEventListener("mousedown", (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();   // the press is the grip's, not a canvas pan or a re-pick
-        this.beginPointDrag(prop.id, idx);
+        this.beginPointDrag(piece.id, idx);
       });
       grip.addEventListener("click", (e) => e.stopPropagation());
       layer.appendChild(grip);
     });
   }
 
-  /** Ring the prop whose list row is under the pointer, or none. A view, not a selection: nothing is picked. */
+  /** Ring the piece whose list row is under the pointer, or none. A view, not a selection: nothing is picked. */
   hover(id) {
     const live = id && this.#doc.byId(id) ? id : null;
     if (live === this.#hoveredId) return;
@@ -492,10 +492,10 @@ export class DressingController {
     this.#callbacks.onPreviewChanged?.();
   }
 
-  /** Draw the line or the marker in hand, and the ring round a prop hovered in the list. */
+  /** Draw the line or the marker in hand, and the ring round a piece hovered in the list. */
   paint(painter) {
     const hovered = this.#hoveredId ? this.#doc.byId(this.#hoveredId) : null;
-    if (hovered) paintPropHover(painter, hovered, this.#doc.styles);
+    if (hovered) paintPieceHover(painter, hovered, this.#doc.recipes);
     if (this.#trace) {
       const radius = this.#settings[this.#trace.kind]?.radius ?? 3;
       paintDressingPreview(painter, this.#trace.kind, this.#trace.points, radius);
@@ -503,7 +503,7 @@ export class DressingController {
     if (this.#cursor) {
       const settings = this.#settings[this.#cursor.kind];
       paintMarkerGhost(painter, this.#cursor.kind, this.#cursor.x, this.#cursor.z,
-                       propReach(settings, this.#doc.styles), this.#cursor.valid !== false);
+                       pieceReach(settings, this.#doc.recipes), this.#cursor.valid !== false);
     }
   }
 
@@ -533,7 +533,7 @@ export class DressingController {
 
     // A route is an open line and an area is a closed one, and they simplify differently: the ring simplifier
     // splits at the two farthest points and walks both ways round, which is right for an outline and would
-    // reorder a route. So the open-line props (a path, a fluid channel) keep their direction through the plain
+    // reorder a route. So the open-line pieces (a path, a fluid channel) keep their direction through the plain
     // open simplifier.
     const openLine = isRoute(kind);
     const simplified = openLine
@@ -551,17 +551,17 @@ export class DressingController {
     this.#callbacks.onPlaced?.();
   }
 
-  // Each prop gets its own seed, so two rocks placed with the same settings are still two different rocks.
+  // Each piece gets its own seed, so two rocks placed with the same settings are still two different rocks.
   // Derived from the count rather than rolled, so a document re-opened places nothing new.
   #nextSeed(kind) {
-    const same = this.#doc.props.filter(prop => pieceOf(prop, this.#doc.styles) === kind).length;
+    const same = this.#doc.placements.filter(piece => piece.kind === kind).length;
     return seedFor(kind) + same * 7;
   }
 
-  // The smallest prop under the cursor wins, so a tree standing inside a flora area is still clickable.
+  // The smallest piece under the cursor wins, so a tree standing inside a flora area is still clickable.
   /** Whether a building, moved to where it is now stated, would stand on another building's ground. */
   #wouldOverlap(moved) {
-    for (const other of this.#doc.props) {
+    for (const other of this.#doc.placements) {
       if (other.id === moved.id || !isRect(other)) continue;
       if (buildingsOverlap(moved, other)) return true;
     }
@@ -570,13 +570,13 @@ export class DressingController {
 
   #hitTest(bx, bz) {
     let best = null, bestReach = Infinity;
-    for (const prop of this.#doc.pieces) {
-      // A prop on another storey is drawn dimmed as context and is not picked, the way another layer's shapes
+    for (const piece of this.#doc.pieces) {
+      // A piece on another storey is drawn dimmed as context and is not picked, the way another layer's shapes
       // ghost — a click over a stacked board reaches the floor being drawn on.
-      if (!onLayer(prop, this.#doc.layer)) continue;
-      const [ax, az] = propAnchor(prop);
-      const reach = isMarker(prop) ? propReach(prop, this.#doc.styles) + PICK_SLACK : areaReach(prop);
-      if (distance(ax, az, bx, bz) <= reach && reach < bestReach) { best = prop; bestReach = reach; }
+      if (!onLayer(piece, this.#doc.layer)) continue;
+      const [ax, az] = pieceAnchor(piece);
+      const reach = isMarker(piece) ? pieceReach(piece, this.#doc.recipes) + PICK_SLACK : areaReach(piece);
+      if (distance(ax, az, bx, bz) <= reach && reach < bestReach) { best = piece; bestReach = reach; }
     }
     return best;
   }
@@ -585,12 +585,12 @@ export class DressingController {
 // A distinct starting seed per kind, so a map's first path and its first tree do not share a field.
 function seedFor(kind) { return { paint: 5, fluid: 11, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
 
-// How far an area prop reaches from its own middle — its bounding radius, which is what a click is measured
+// How far an area piece reaches from its own middle — its bounding radius, which is what a click is measured
 // against. Coarse on purpose: picking is about reaching the thing, not about its exact edge.
-function areaReach(prop) {
-  const points = isRect(prop) ? (prop.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
-    : isRoute(prop) ? (drawnPoints(prop) ?? []) : outlineRing(prop);
+function areaReach(piece) {
+  const points = isRect(piece) ? (piece.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
+    : isRoute(piece) ? (drawnPoints(piece) ?? []) : outlineRing(piece);
   if (!points.length) return 0;
-  const [ax, az] = propAnchor(prop);
-  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (isRoute(prop) ? prop.outline?.radius ?? 0 : 0);
+  const [ax, az] = pieceAnchor(piece);
+  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (isRoute(piece) ? piece.outline?.radius ?? 0 : 0);
 }

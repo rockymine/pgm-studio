@@ -187,7 +187,7 @@ public static class TerrainThemeScope
 
     private static bool KeepsOffTheEdge(TerrainTheme theme) =>
         PaintRuleReader.OfTheme(theme).Any(rule => rule.Masks.Any(mask => mask is BlockMask { Not: true, Side: MaskSides.Beside } beside
-            && (beside.Of == ThingWords.Void || beside.Blocks.Any(block => block.Id == Minecraft.Palette.Blocks.Air))));
+            && (beside.Of == PieceKinds.Void || beside.Blocks.Any(block => block.Id == Minecraft.Palette.Blocks.Air))));
 
     /// <summary>The ids of the rules that lay the ground of a map.</summary>
     internal static HashSet<string> RulesOf(SketchLayout layout) =>

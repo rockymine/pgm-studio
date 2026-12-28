@@ -168,7 +168,7 @@ public static class Writing
     public static readonly CheckRule SentenceCount = new("sentences", "A text stays within its surface's sentence budget.");
     public static readonly CheckRule Mark = new("mark", "A text uses plain words in place of dashes, arrows and other marks its surface forbids.");
     public static readonly CheckRule Hedge = new("hedge", "A text states the number where it would say usually, typically or enough.");
-    public static readonly CheckRule Contrast = new("contrast", "A text says what a thing is and does, and leaves out what it is not.");
+    public static readonly CheckRule Contrast = new("contrast", "A text says what a piece is and does, and leaves out what it is not.");
     public static readonly CheckRule History = new("history", "A text describes what is there now, and git keeps what changed.");
     public static readonly CheckRule RetiredWord = new("retired-word", "A text uses the glossary's term for a word the glossary has retired.");
     public static readonly CheckRule CodeName = new("code-name", "A text names no code, rule id, endpoint or file.");

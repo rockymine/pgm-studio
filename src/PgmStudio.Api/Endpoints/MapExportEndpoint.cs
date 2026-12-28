@@ -109,7 +109,7 @@ public sealed class MapExportEndpoint(
                 foreach (var mca in Directory.GetFiles(regionDir, "*.mca"))
                     AddFile(archive, mca, $"region/{Path.GetFileName(mca)}");
                 // Both sidecars travel: provenance says what landed, the decline report says what did not,
-                // in full — the rule, the cell and the prop for each. The response header answers the same
+                // in full — the rule, the cell and the piece for each. The response header answers the same
                 // question in one line for a caller that never unzips. The report is written only when
                 // something dropped, so its absence is the answer "everything stood".
                 foreach (var sidecar in new[] { "provenance.json", "dressing-report.json" })

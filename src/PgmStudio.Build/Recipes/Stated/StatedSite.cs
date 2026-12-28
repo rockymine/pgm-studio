@@ -15,9 +15,9 @@ public static class StatedSite
     /// <summary>A stated recipe at its course, or its height over the lowest ground or bed under its foot.</summary>
     public static SiteReading Read(BuildSite site, Piece piece)
     {
-        var stated = (RecipeProp)piece.Settings!;
-        var built = StatedRecipe.Build(stated.Style);
-        return stated.Course is { } course ? At(piece, course, stated.Style) with { Built = built }
-            : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
+        var stated = (BlocksPiece)piece.Settings!;
+        var built = StatedRecipe.Build(stated.Recipe);
+        return stated.Course is { } course ? At(piece, course, stated.Recipe) with { Built = built }
+            : OnFoot(site, piece, stated.Recipe, built, (stated.Height as Height.Area)?.Difference ?? 0);
     }
 }

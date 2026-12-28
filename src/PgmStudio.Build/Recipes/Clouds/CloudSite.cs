@@ -14,7 +14,7 @@ public static class CloudSite
     /// <summary>A cloud at the course it states.</summary>
     public static SiteReading Read(BuildSite site, Piece piece)
     {
-        var cloud = (CloudProp)piece.Settings!;
+        var cloud = (CloudPiece)piece.Settings!;
         return At(piece, cloud.Course ?? 0, new CloudSettings(cloud.Form, cloud.Reach, cloud.Seed));
     }
 }

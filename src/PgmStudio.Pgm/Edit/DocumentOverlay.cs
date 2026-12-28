@@ -10,7 +10,7 @@ namespace PgmStudio.Pgm;
 ///
 /// <para>An object key present on both sides merges recursively, so an overlay that names one new theme in
 /// a registry of three does not have to restate the other two. An array key present on both sides is
-/// <b>concatenated</b>, target's elements first — a spec adds a shape, a destroyable or a prop rather than
+/// <b>concatenated</b>, target's elements first — a spec adds a shape, a destroyable or a piece rather than
 /// replacing the whole list it is reaching into. Anything else — a scalar, a key the target does not have,
 /// a type mismatch (an object where the target held an array) — the overlay's value replaces the target's
 /// outright, including an explicit JSON <c>null</c>, which states "no value" rather than "no change".</para>

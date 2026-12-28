@@ -11,7 +11,7 @@ namespace PgmStudio.Build.Recipes.Stated;
 public static class StatedRecipe
 {
     /// <summary>Every part as it is stated, first to last.</summary>
-    public static Stamp Build(RecipeStyle recipe) => new([.. recipe.Parts.Select(part => Part(part.Name, Laid(part.Cells)))]);
+    public static Stamp Build(BlocksRecipe recipe) => new([.. recipe.Parts.Select(part => Part(part.Name, Laid(part.Cells)))]);
 
     /// <summary>The part a list of blocks is laid as, with the tile entities among them.</summary>
     public static StampPart Part(string name, IEnumerable<LaidBlock> blocks, IReadOnlyList<NbtCompound>? tiles = null) => new(name, [.. blocks], tiles);

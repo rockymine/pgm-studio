@@ -71,11 +71,11 @@ public sealed class DocumentOverlayTests
     public async Task A_key_the_target_never_had_is_added_verbatim()
     {
         var target = """{"shapes":[]}""";
-        var overlay = """{"dressing":{"props":[{"kind":"tree","x":4,"z":9}]}}""";
+        var overlay = """{"dressing":{"pieces":[{"kind":"tree","x":4,"z":9}]}}""";
 
         var merged = Parse(DocumentOverlay.Merge(target, overlay));
 
-        await Assert.That(merged.GetProperty("dressing").GetProperty("props").GetArrayLength()).IsEqualTo(1);
+        await Assert.That(merged.GetProperty("dressing").GetProperty("pieces").GetArrayLength()).IsEqualTo(1);
     }
 
     [Test]

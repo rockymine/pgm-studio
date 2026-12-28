@@ -31,19 +31,19 @@ function subdivide(from, to) {
 }
 
 /** The closed ring round a stroke, empty for a route of one point. */
-export function strokeRing(prop) {
-  let line = strokeCenterline(prop.points);
-  const radius = prop.radius ?? 2;
+export function strokeRing(piece) {
+  let line = strokeCenterline(piece.points);
+  const radius = piece.radius ?? 2;
   if (line.length < 2 || radius <= 0) return [];
-  const wanders = prop.rough?.share > 0;
+  const wanders = piece.rough?.share > 0;
   let count = line.length;
-  const width = at => prop.ends === "tapered" ? radius * taperedShare(at / (count - 1)) : radius;
+  const width = at => piece.ends === "tapered" ? radius * taperedShare(at / (count - 1)) : radius;
   const moved = (middle, edge, at) => {
     const alongX = edge[0] - middle[0], alongZ = edge[1] - middle[1], length = Math.hypot(alongX, alongZ);
     if (length <= 0) return edge;
     const place = reach => [middle[0] + alongX / length * reach, middle[1] + alongZ / length * reach];
     let found = 0;
-    for (let next = REACH_STEP; next <= width(at) / (1 + roughness(prop.rough, ...place(next))); next += REACH_STEP) found = next;
+    for (let next = REACH_STEP; next <= width(at) / (1 + roughness(piece.rough, ...place(next))); next += REACH_STEP) found = next;
     return place(found);
   };
   let ring = ribbon(line, wanders ? () => radius : width);
@@ -53,7 +53,7 @@ export function strokeRing(prop) {
     ring = middle.map((point, at) => moved(point, left[at], at)).concat(middle.map((point, at) => moved(point, right[at], at)).reverse());
     line = middle;
   }
-  if (prop.ends === "round") {
+  if (piece.ends === "round") {
     const capped = (centre, from, to, at) => wanders ? cap(centre, from, to).map(point => moved(centre, point, at)) : cap(centre, from, to);
     const endCap = capped(line[count - 1], ring[count - 1], ring[count], count - 1);
     const startCap = capped(line[0], ring[ring.length - 1], ring[0], 0);

@@ -9,7 +9,7 @@ const RECIPE = JSON.stringify({ shape: "gable" });
 
 async function boardWithTree() {
   const mounted = await mountSketchBridge();
-  mounted.handle.load({ dressing: { props: [{ kind: "tree", id: "d1", x: 1, z: 2 }] }, layers: [] });
+  mounted.handle.load({ dressing: { pieces: [{ kind: "tree", id: "d1", x: 1, z: 2 }] }, layers: [] });
   mounted.fired.length = 0;
   return mounted;
 }

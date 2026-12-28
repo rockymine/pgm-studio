@@ -44,7 +44,7 @@ public static class Question
         {
             var split = item.LastIndexOf(' ');
             var called = new Subject(SubjectKind.Piece, Called: item);
-            if (ThingWords.Listed(item) || others.Any(other => other.Word == item)) subjects.Add(Subject.Each(item));
+            if (PieceKinds.Listed(item) || others.Any(other => other.Word == item)) subjects.Add(Subject.Each(item));
             else if (split > 0 && others.Any(other => other.Part is { } part && $"{other.Word} {part}" == item)) subjects.Add(Subject.Each(item[..split], item[(split + 1)..]));
             else if (space.Pieces.Any(piece => called.Names(space.Record, piece))) subjects.Add(called);
             else { unnamed = item; return null; }

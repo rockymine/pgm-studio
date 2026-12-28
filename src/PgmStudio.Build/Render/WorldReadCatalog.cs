@@ -82,7 +82,7 @@ public static class WorldReadCatalog
         new("render/isometric", null,
             "The board from above at 2:1, every block a cube in the colour the 3-D preview gives it, the faces "
             + "falling away from the top. `corner` stands the camera at any of the four, and `box` frames the "
-            + "picture to one place. The read for whether a thing has the bulk it should — a ship with its masts "
+            + "picture to one place. The read for whether a piece has the bulk it should — a ship with its masts "
             + "up, a hill that rises — which every plan-shaped read answers as a patch.",
             "Whatever is roofed is out of sight: a room under a meadow draws as the meadow. `render/xray` is the "
             + "read that opens it."),
@@ -128,7 +128,7 @@ public static class WorldReadCatalog
             + "shortest (`travel`), the one placing fewest blocks (`reach`), or the least edge-hugging of "
             + "the routes within ten blocks of the shortest (`comfort`). It also says which storey it stood "
             + "on at every place, where it climbed, dropped or fell, and — with "
-            + "`?beside=N` — every distinct thing recorded within N cells of the route.",
+            + "`?beside=N` — every distinct piece recorded within N cells of the route.",
             "`from` and `to` are snapped to the nearest ground within 24 blocks, because a marker's stated "
             + "coordinates are a block in a room rather than a cell of terrain. A journey between two "
             + "markers deep inside walls is measured between the cells outside them."),
@@ -177,7 +177,7 @@ public static class WorldReadCatalog
 
         new("render/eye", null,
             "The board seen from a player's eye, drawn with the game's own block sprites: `look=x,z` names a "
-            + "thing and the eye finds a place on ground that sees it whole, `from=x,z` stands the eye there, "
+            + "piece and the eye finds a place on ground that sees it whole, `from=x,z` stands the eye there, "
             + "and both together face the one from the other; `look=x0,y0,z0,x1,y1,z1` holds a box in the frame, and "
             + "`look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names; `eye=x,y,z` with `yaw` and `pitch` stands it "
             + "exactly, which is how a picture is drawn again. The read for how a finish looks where a player "
@@ -214,12 +214,12 @@ public static class WorldReadCatalog
 
         new("report", null,
             "Everything a drive reads back about a stored map, off one build: the three numbers a board is wrong "
-            + "or right by — how much of its ground steps further than a player walks, how many of its props "
+            + "or right by — how much of its ground steps further than a player walks, how many of its pieces "
             + "were declined, and the greatest difference on any route from a spawn to a goal — then every reading in the "
             + "order a reader meets them, each beside the route that answers it alone: the findings, the plan's "
             + "grid and flow, what the build declined, pre-flight, coverage, the heightmap, the "
             + "slopes, reach, two sections, a transect each way through every spawn, goal, house, fluid, boulder "
-            + "and thing, a walk from every spawn to every goal, the theme census, where a tree, a boulder "
+            + "and piece, a walk from every spawn to every goal, the theme census, where a tree, a boulder "
             + "and a house may stand and the void scan. The pictures are named by the routes that draw them; "
             + "`?pictures=true` draws them too. `?format=text` answers the whole report as one document.",
             "It reads the map's latest change and the stored documents, not a layout being drawn: a posted read "

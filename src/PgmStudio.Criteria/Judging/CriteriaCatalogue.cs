@@ -12,15 +12,15 @@ public static class CriteriaCatalogue
         .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. SurfaceCriteria.All, .. SlopeCriteria.All, .. PlacementCriteria.All,
-        .. PropCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
+        .. PlacedCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
         .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All, .. PlayCriteria.All,
     ];
 
-    /// <summary>Every criterion, with <paramref name="rows"/> standing where the prop criteria stand.</summary>
+    /// <summary>Every criterion, with <paramref name="rows"/> standing where the piece criteria stand.</summary>
     public static IReadOnlyList<Criterion> With(IReadOnlyList<Criterion> rows) =>
-        [.. All.Where(criterion => !PropCriteria.All.Contains(criterion) || rows.Contains(criterion)), .. rows.Where(row => !PropCriteria.All.Contains(row))];
+        [.. All.Where(criterion => !PlacedCriteria.All.Contains(criterion) || rows.Contains(criterion)), .. rows.Where(row => !PlacedCriteria.All.Contains(row))];
 
     /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>
     public static IReadOnlyList<Judgement> Judge(Space space) => Judge(space, All);
@@ -29,13 +29,13 @@ public static class CriteriaCatalogue
     public static IReadOnlyList<Judgement> Judge(Space space, params IReadOnlyList<Criterion> criteria)
     {
         var asked = criteria.ToHashSet();
-        var own = asked.Contains(PropCriteria.PropOverGround) ? space.Layout?.Distances ?? [] : [];
-        var losses = asked.Contains(PropCriteria.PropOverGround) ? space.Layout?.Losses ?? [] : [];
+        var own = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Layout?.Distances ?? [] : [];
+        var losses = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Layout?.Losses ?? [] : [];
         return
         [
             .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement)))),
             .. own.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
-                Criteria.Judge.Ask(space, PropCriteria.OfLine(line.Name, line.Piece.Kind, line.Against, line.Least, line.Declines), line.Piece)))),
+                Criteria.Judge.Ask(space, PlacedCriteria.OfLine(line.Name, line.Piece.Kind, line.Against, line.Least, line.Declines), line.Piece)))),
             .. losses.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
                 Criteria.Judge.Ask(space, LossCriteria.OfLine(line.Name, line.Piece.Kind, line.Part, line.ToGround, line.Most, line.Declines))
                     .Where(judgement => judgement.Subject.Piece == line.Piece)))),
@@ -55,7 +55,7 @@ public static class CriteriaCatalogue
         judgement.Subject.Piece is { } piece && space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) == true;
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
-        judgements.GroupBy(judgement => judgement.Prop)
+        judgements.GroupBy(judgement => judgement.Piece)
             .SelectMany(images => images.Key is null ? images : images.OrderBy(judgement => judgement.Met).Take(1));
 
     /// <summary>What a criterion reads, itself or through its named relation, or null for a statement.</summary>

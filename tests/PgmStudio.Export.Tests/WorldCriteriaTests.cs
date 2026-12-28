@@ -176,18 +176,18 @@ public sealed class WorldCriteriaTests
     [Test]
     public async Task A_building_lacking_a_block_of_its_recipe_is_a_report_with_where()
     {
-        var finding = Of(Stamped((1, 9, 1)), LossCriteria.PropStandsWhole).Single();
+        var finding = Of(Stamped((1, 9, 1)), LossCriteria.PieceStandsWhole).Single();
 
         await Assert.That(finding.Severity).IsNull();
-        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h: 1 of its 2 blocks missing: 1 left as air, at most 0. 1 block round (1, 1). No cause found. No suggestion.");
+        await Assert.That(finding.Message).IsEqualTo("piece stands whole fails house:h: 1 of its 2 blocks missing: 1 left as air, at most 0. 1 block round (1, 1). No cause found. No suggestion.");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "house:h#0" });
     }
 
     [Test]
-    public async Task A_boulder_lacking_a_block_is_named_and_props_standing_whole_say_nothing()
+    public async Task A_boulder_lacking_a_block_is_named_and_pieces_standing_whole_say_nothing()
     {
-        await Assert.That(Of(Stamped(), LossCriteria.PropStandsWhole)).IsEmpty();
-        await Assert.That(Of(Stamped((9, 8, 9)), LossCriteria.PropStandsWhole).Single().SubjectIds).IsEquivalentTo(new[] { "boulder:r#0" });
+        await Assert.That(Of(Stamped(), LossCriteria.PieceStandsWhole)).IsEmpty();
+        await Assert.That(Of(Stamped((9, 8, 9)), LossCriteria.PieceStandsWhole).Single().SubjectIds).IsEquivalentTo(new[] { "boulder:r#0" });
     }
 
     [Test]
@@ -221,7 +221,7 @@ public sealed class WorldCriteriaTests
     }
 
     // A world where a second piece holds the upper of the two blocks a thing states.
-    private static BuiltWorld Object(PieceId thing, PieceId holder, int id = 4)
+    private static BuiltWorld Object(PieceId piece, PieceId holder, int id = 4)
     {
         var world = new VoxelWorld();
         LaidBlock[] stated = [new(1, 8, 1, 5, 0), new(1, 9, 1, 5, 0)];
@@ -229,7 +229,7 @@ public sealed class WorldCriteriaTests
         world.SetBlock(1, 9, 1, id);
         var record = new WorldProvenance();
         Commit.Write(world, record, BuildOperations.Place, holder, [(null, [new LaidBlock(1, 9, 1, id, 0)])]);
-        var dressing = new DressingPlacement(Stamped: [new StatedPiece(thing, stated, [PieceKinds.Observer])]);
+        var dressing = new DressingPlacement(Stamped: [new StatedPiece(piece, stated, [PieceKinds.Observer])]);
         return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), record, RoomShells.BuiltIn, Dressing: dressing);
     }
 }

@@ -7,9 +7,9 @@ import { recordingPainter } from "./_painter-stub.js";
 
 import { diffOverlay, paintDiff } from "../../src/PgmStudio.Client/wwwroot/js/studio/render/diff-render.js";
 
-const layout = (shapes, props = []) => ({
+const layout = (shapes, pieces = []) => ({
   layers: [{ id: "ground", layout: { shapes, groups: [] } }],
-  dressing: { props },
+  dressing: { pieces },
 });
 
 const square = { id: "s1", type: "rectangle", operation: "add", min_x: 0, min_z: 0, max_x: 10, max_z: 10, floor: 4 };
@@ -43,20 +43,20 @@ test("an outline that moved is reshaped and carries both; a field beside the out
 
 test("the same layout draws nothing", () => {
   const overlay = diffOverlay(layout([square], [tree]), layout([square], [tree]), null);
-  assert.deepEqual(overlay, { shapes: [], props: [], runs: [] });
+  assert.deepEqual(overlay, { shapes: [], pieces: [], runs: [] });
 });
 
-test("a prop that moved is drawn from where it stood to where it stands", () => {
-  const [moved] = diffOverlay(layout([], [tree]), layout([], [{ ...tree, x: 6, z: 8 }]), null).props;
+test("a piece that moved is drawn from where it stood to where it stands", () => {
+  const [moved] = diffOverlay(layout([], [tree]), layout([], [{ ...tree, x: 6, z: 8 }]), null).pieces;
 
   assert.equal(moved.state, "moved");
   assert.deepEqual(moved.from, [3, 4]);
   assert.deepEqual(moved.to, [6, 8]);
 });
 
-test("a prop drawn along a line stands at the middle of them", () => {
+test("a piece drawn along a line stands at the middle of them", () => {
   const road = { kind: "fluid", id: "r1", outline: { type: "polyline", vertices: [[0, 0], [2, 0], [10, 0]], radius: 2 } };
-  const [placed] = diffOverlay(layout([]), layout([], [road]), null).props;
+  const [placed] = diffOverlay(layout([]), layout([], [road]), null).pieces;
 
   assert.equal(placed.state, "placed");
   assert.deepEqual(placed.to, [4, 0]);

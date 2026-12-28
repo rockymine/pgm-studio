@@ -17,7 +17,7 @@ public static class RouteCrossing
 
         var rest = road.Except(taken);
         if (rest.IsEmpty) return false;
-        return rest.Components(PropLimits.RouteRunGap).Count > road.Components(PropLimits.RouteRunGap).Count;
+        return rest.Components(PieceLimits.RouteRunGap).Count > road.Components(PieceLimits.RouteRunGap).Count;
     }
 
     private static bool Meets(CourseSet paved, CourseSet built)

@@ -98,7 +98,7 @@ public sealed class PlacerTests
     }
 
     [Test]
-    public async Task A_thing_on_the_ground_stands_level_on_the_highest_ground_under_it()
+    public async Task A_piece_on_the_ground_stands_level_on_the_highest_ground_under_it()
     {
         var world = new VoxelWorld();
         var ground = new Dictionary<Column, int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
@@ -125,7 +125,7 @@ public sealed class PlacerTests
     [Test]
     [Arguments(0)]
     [Arguments(3)]
-    public async Task A_thing_placed_at_a_height_difference_measures_that_difference(int difference)
+    public async Task A_piece_placed_at_a_height_difference_measures_that_difference(int difference)
     {
         var ground = new Dictionary<Column, int> { [(10, 10)] = 5, [(11, 10)] = 7, [(10, 11)] = 6, [(11, 11)] = 5 };
         var record = new WorldProvenance().Grounded(ground);
@@ -181,7 +181,7 @@ public sealed class PlacerTests
     }
 
     [Test]
-    public async Task A_recipe_set_in_with_a_thing_of_its_own_is_claimed_for_that_thing()
+    public async Task A_recipe_set_in_with_a_piece_of_its_own_is_claimed_for_that_piece()
     {
         var record = new WorldProvenance();
         var inner = new PieceId(PieceKinds.WoolMonument, "spawn:0", 0);

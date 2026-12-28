@@ -64,7 +64,7 @@ internal static class Readings
     private static IEnumerable<PieceId> Losers(Space space, Subject map) =>
         space.Lost.Keys.Where(piece => map.Takes(space.Record, piece)).OrderBy(piece => $"{piece}", StringComparer.Ordinal);
 
-    internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
+    internal static IEnumerable<Reading>? PiecesShareLost(Space space, Subject map, Other? against, int broken) =>
         from piece in Losers(space, map)
         let subject = new Subject(piece, against?.Word)
         let lost = Losing(space, subject).Where(loss => !loss.By.Piece.OfTheGround).ToList()

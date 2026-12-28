@@ -10,7 +10,7 @@ using PgmStudio.Measures;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using static PgmStudio.Build.Place.PropAnswers;
+using static PgmStudio.Build.Place.PieceAnswers;
 
 namespace PgmStudio.Build.Place;
 
@@ -23,7 +23,7 @@ public static class Questions
     public static readonly Question Statement = new("the statement", StatementBuilds);
 
     /// <summary>Whether it keeps the distances and masks it is asked.</summary>
-    public static readonly Question KeptOff = new("distances and masks", asked => asked.Settings is HouseProp ? BuildingKeptOff(asked) : PropKeptOff(asked));
+    public static readonly Question KeptOff = new("distances and masks", asked => asked.Settings is HousePiece ? BuildingKeptOff(asked) : PieceKeptOff(asked));
 
     /// <summary>Whether the ground under a building rises too far for it.</summary>
     public static readonly Question LevelSite = new("level ground", LevelEnough);
@@ -39,7 +39,7 @@ public static class Questions
 
     private static bool StatementBuilds(Placing asked)
     {
-        var house = (HouseProp)asked.Settings!;
+        var house = (HousePiece)asked.Settings!;
         if (house.Plan() is not { } plan)
         {
             foreach (var refusal in house.Check().Refusals)
@@ -55,17 +55,17 @@ public static class Questions
         return true;
     }
 
-    private static bool PropKeptOff(Placing asked)
+    private static bool PieceKeptOff(Placing asked)
     {
-        var (site, seats, prop) = (asked.Site, asked.Seats, (PlacedProp)asked.Settings!);
+        var (site, seats, placed) = (asked.Site, asked.Seats, (PlacedPiece)asked.Settings!);
         if (seats.All(seat => seat.Wanted.Count == 0)) return false;
         var around = site.Around;
         var first = seats[0].Ready.Piece;
-        var aloft = prop is IPointPlacement { Course: not null };
-        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(prop));
-        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
+        var aloft = placed is IPointPlacement { Course: not null };
+        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(placed));
+        if (placed is BlocksPiece { Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
-        var ground = site.GroundFor(prop);
+        var ground = site.GroundFor(placed);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],
             seats.Select(seat => (seat.Ready.Piece, (IEnumerable<Column>)FootOf(seat), ground, seat.Wanted.Select(at => at.Block.Y))), asked.Remarks, aloft)
             ?? Counted(asked, counting, seats.Select(seat => (seat.Wanted, seat.Ready.Piece.Id)), ground));
@@ -77,7 +77,7 @@ public static class Questions
         var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: seats[0].Ground);
         var overBottom = seats.SelectMany(seat => seat.Plan.Cells).Distinct().Where(cell => seats[0].Ground.GetValueOrDefault(cell) > Placer.NoGround)
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
-        var built = seats.Zip(ready, (seat, piece) => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, piece))).ToList();
+        var built = seats.Zip(ready, (seat, piece) => (Seat: seat, Ready: new PieceSite((HousePiece)seat.Piece.Settings!, piece))).ToList();
         List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
         var house = seats[0].Piece;
         var counting = Counting(site, house, seats.Select(seat => seat.Piece));
@@ -138,7 +138,7 @@ public static class Questions
         var counting = PlacementRules.For(seats[0].Ready.Piece.Id.Kind, seats[0].Ready.Piece.Use, seats[0].Ready.Piece.Id.Unit, seats[0].Ready.Piece.Recipe, site.Lines);
         IReadOnlyList<Criterion> among =
         [
-            .. LossCriteria.OfProps.Where(row => !counting.Replaced.Contains(row.Name)),
+            .. LossCriteria.OfPieces.Where(row => !counting.Replaced.Contains(row.Name)),
             .. counting.Losses.Select(line => LossCriteria.OfLine(line.Name, line.Piece.Kind, line.Part, line.ToGround, line.Most, line.Declines)),
         ];
         return Decides(asked, Asking.Loses(site.Log, Asked(site, seats, site.Around, _ => whole), whole ? Kept(site, seats) : [], asked.Remarks, among));
@@ -150,8 +150,8 @@ public static class Questions
 
     private static bool KeepsTheWay(Placing asked)
     {
-        var (site, house, seats) = (asked.Site.Placed, (HouseProp)asked.Settings!, asked.Buildings);
-        foreach (var built in asked.Ready.Select(piece => Taken(new PropSite(house, piece))))
+        var (site, house, seats) = (asked.Site.Placed, (HousePiece)asked.Settings!, asked.Buildings);
+        foreach (var built in asked.Ready.Select(piece => Taken(new PieceSite(house, piece))))
             foreach (var (road, paving) in site.Roads)
                 if (RouteCrossing.Crosses(Paved(asked.Site.Log, road, paving), built)
                     && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, HouseSite.Word,
@@ -168,7 +168,7 @@ public static class Questions
         return cells.ToDictionary(cell => cell, cell => courses.GetValueOrDefault(cell));
     }
 
-    private static Dictionary<Column, CourseSet> Taken(PropSite seat) =>
+    private static Dictionary<Column, CourseSet> Taken(PieceSite seat) =>
         seat.Wanted.GroupBy(at => new Column(at.Block.X, at.Block.Z))
             .ToDictionary(column => column.Key, column => CourseSet.Span(column.Min(at => at.Block.Y), column.Max(at => at.Block.Y)));
 
@@ -178,7 +178,7 @@ public static class Questions
         return true;
     }
 
-    /// <summary>The regions without the ground of the rooms a prop stands for the house of.</summary>
+    /// <summary>The regions without the ground of the rooms a piece stands for the house of.</summary>
     public static Dictionary<string, Columns> BesideItsRooms(WorldProvenance record, Standing standing, IReadOnlyDictionary<string, Columns> regions, HashSet<PieceId> rooms)
     {
         var own = StatedRoom.All(new Space(record, Standing: standing)).Where(room => rooms.Contains(room.Piece)).Aggregate(Columns.Empty, (all, room) => all.Union(room.Columns));
@@ -186,18 +186,18 @@ public static class Questions
             region => region.Key is PlayRegions.SpawnGround or PlayRegions.WoolGround ? region.Value.Except(own) : region.Value);
     }
 
-    private static BuildStep OnFoot(BuildSite site, PropSite seat, HashSet<Column> foot) => Commit.Step(site.Log, BuildOperations.Place, seat.Ready.Piece.Id,
+    private static BuildStep OnFoot(BuildSite site, PieceSite seat, HashSet<Column> foot) => Commit.Step(site.Log, BuildOperations.Place, seat.Ready.Piece.Id,
     [
         (StampParts.Foot, [.. foot.Select(cell => new LaidBlock(cell.X, Math.Max(seat.Course, 0), cell.Z, Blocks.Dirt, 0))]),
         (null, [.. seat.Wanted.Select(at => at.Block).Where(block => block.Y != seat.Course || !foot.Contains((block.X, block.Z)))]),
     ]);
 
-    /// <summary>The columns a prop is asked by before it is laid.</summary>
-    public static IReadOnlyList<Column> FootOf(PropSite seat) =>
+    /// <summary>The columns a piece is asked by before it is laid.</summary>
+    public static IReadOnlyList<Column> FootOf(PieceSite seat) =>
         [.. Footed(seat).Where(at => at.Part == StampParts.Foot).Concat(seat.FootUnderWorld).Select(at => new Column(at.Block.X, at.Block.Z)).Distinct()];
 
-    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, MaskSurroundings around, Func<PartBlock, bool> always,
-        Func<PropSite, IEnumerable<PartBlock>>? besides = null) =>
+    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PieceSite> seats, MaskSurroundings around, Func<PartBlock, bool> always,
+        Func<PieceSite, IEnumerable<PartBlock>>? besides = null) =>
     [
         .. seats.GroupBy(seat => seat.Ready.Piece.Id).Select(own => (own.First().Ready.Piece, Commit.Step(site.Log, BuildOperations.Place, own.Key,
             [.. own.SelectMany(seat => seat.Lands(around) is var lands ? Footed(seat).Where(at => always(at) || lands.Contains((at.Block.X, at.Block.Y, at.Block.Z)))
@@ -205,14 +205,14 @@ public static class Questions
                 .GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]))),
     ];
 
-    private static IEnumerable<PartBlock> Footed(PropSite seat)
+    private static IEnumerable<PartBlock> Footed(PieceSite seat)
     {
-        if (seat.Prop is not RecipeProp || seat.Wanted.Count == 0) return seat.Wanted;
+        if (seat.Piece is not BlocksPiece || seat.Wanted.Count == 0) return seat.Wanted;
         var lowest = Subject.FootCourse(seat.Wanted.Select(at => at.Block.Y));
         return seat.Wanted.Select(at => at.Block.Y == lowest ? at with { Part = StampParts.Foot } : at);
     }
 
-    private static List<BuildStep> Kept(BuildSite site, IEnumerable<PropSite> seats) =>
+    private static List<BuildStep> Kept(BuildSite site, IEnumerable<PieceSite> seats) =>
         [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World)).Where(at => !(seat.Ready.Piece.Placement.Writes == Writes.Wade && at.Second.Is(BlockTag.Liquid))))
             .Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
             .GroupBy(block => site.Log.BlockAt(block.X, block.Y, block.Z)?.Piece ?? GroundPieces.Rest)

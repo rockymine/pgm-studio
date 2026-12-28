@@ -86,9 +86,9 @@ public sealed class BuilderCreditsTests
     {
         var styles = string.Join(",", Enumerable.Range(1, BuilderCredits.MaxResolved + 2).Select(n =>
             $$$"""
-            "t{{{n}}}":{"kind":"recipe","label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,0]]}],"builder":"builder{{{n}}}"}
+            "t{{{n}}}":{"kind":"blocks","parts":[{"name":"trunk","blocks":[[0,0,0,17,0]]}],"builder":"builder{{{n}}}"}
             """));
-        var layout = """{"dressing":{"props":[],"styles":{""" + styles + "}}}";
+        var layout = """{"dressing":{"pieces":[],"recipes":{""" + styles + "}}}";
         var named = BuilderCredits.Named(layout);
         await Assert.That(named.Count).IsEqualTo(BuilderCredits.MaxResolved);
         await Assert.That(named.Distinct().Count()).IsEqualTo(named.Count);
@@ -98,15 +98,15 @@ public sealed class BuilderCreditsTests
 
     /// <summary>One plate, with a stated recipe labelled <paramref name="label"/> standing on it that names
     /// <paramref name="builder"/>, or nobody.</summary>
-    private static string Board(string? builder, string label = PieceKinds.Tree) =>
+    private static string Board(string? builder, string kind = PieceKinds.Tree) =>
         """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
          "groups":[]} }],
-         "dressing":{"styles":{"cut":{"kind":"recipe","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,18,0]]}]
-        """ + $",\"label\":\"{label}\"" + (builder is null ? "" : $",\"builder\":\"{builder}\"") + """
-        }},"props":[{"kind":"recipe","id":"t","x":0,"z":14,"seed":3,"style":"cut"}]}}
-        """;
+         "dressing":{"recipes":{"cut":{"kind":"blocks","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,18,0]]}]
+        """ + (builder is null ? "" : $",\"builder\":\"{builder}\"") + """
+        }},"pieces":[{"kind":"__kind__","id":"t","x":0,"z":14,"seed":3,"recipe":"cut"}]}}
+        """.Replace("__kind__", kind, StringComparison.Ordinal);
 
     private static MapIntent Intent() => new()
     {
@@ -131,9 +131,9 @@ public sealed class BuilderCreditsTests
         await Assert.That(anonymous.Xml!).DoesNotContain("<contributors>");
     }
 
-    /// <summary>A recipe labelled object credits its builder for the objects rather than the trees.</summary>
+    /// <summary>A copied piece of the kind object credits its builder for the objects rather than the trees.</summary>
     [Test]
-    public async Task A_recipe_labelled_object_credits_its_builder_for_the_objects()
+    public async Task A_copied_object_credits_its_builder_for_the_objects()
     {
         var credited = MapExport.BuildAndWrite(Doc(), Board("rockymine", PieceKinds.Object), Intent());
         await Assert.That(credited.Refusal).IsNull().Because($"it answered {credited.Refusal?.Message}");

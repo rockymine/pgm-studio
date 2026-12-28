@@ -12,35 +12,35 @@ namespace PgmStudio.Api.Tests;
 /// is whether each word still has a <b>reader</b>: a set may name a kind nothing builds, and the board loses
 /// it in silence rather than refusing.
 ///
-/// <para>So this asks the readers directly. A prop kind must name a derived type and a shape kind must
+/// <para>So this asks the readers directly. A piece kind must name a derived type and a shape kind must
 /// rasterize. Adding a word to a set without teaching a reader is what the two below fail on.</para>
 /// </summary>
 public sealed class KindVocabularyTests
 {
-    /// <summary>Every prop kind names a subtype of <see cref="PlacedProp"/>, a stated recipe the kind of each label, and the hierarchy declares no
+    /// <summary>Every piece kind names a subtype of <see cref="PlacedPiece"/>, a bridge standing as an object, and the hierarchy declares no
     /// kind the set does not carry — the two are one list, so the refusal that names the known kinds
     /// and the picker that offers them cannot disagree.</summary>
     [Test]
-    public async Task Every_prop_kind_is_a_derived_type_and_every_derived_type_is_a_prop_kind()
+    public async Task Every_piece_kind_is_a_derived_type_and_every_derived_type_is_a_piece_kind()
     {
-        var declared = typeof(PlacedProp)
+        var declared = typeof(PlacedPiece)
             .GetCustomAttributes<JsonDerivedTypeAttribute>()
             .Select(derived => (string)derived.TypeDiscriminator!)
-            .SelectMany(kind => kind == StatedRecipes.Kind ? StatedRecipes.Labels.Select(StatedRecipes.KindOf) : [kind])
+            .Select(StatedRecipes.KindOf)
             .Distinct().ToList();
 
         await Assert.That(declared.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(PieceKinds.Props.Order(StringComparer.Ordinal));
+            .IsEquivalentTo(PieceKinds.Placed.Order(StringComparer.Ordinal));
     }
 
-    /// <summary>Every prop kind answers the two questions the pass asks of one — where it goes in the order,
+    /// <summary>Every piece kind answers the two questions the pass asks of one — where it goes in the order,
     /// and how far a tree stands off it — since both are read off a prototype of the kind's own type.</summary>
     [Test]
-    public async Task Every_prop_kind_has_a_prototype_the_pass_can_ask()
+    public async Task Every_piece_kind_has_a_prototype_the_pass_can_ask()
     {
-        foreach (var kind in PieceKinds.Props)
-            await Assert.That(ReaderTable.PlaceOfProp(kind)).IsNotNull()
-                .Because($"'{kind}' is a prop kind and the pass has no order for it");
+        foreach (var kind in PieceKinds.Placed)
+            await Assert.That(ReaderTable.PlaceOfPiece(kind)).IsNotNull()
+                .Because($"'{kind}' is a piece kind and the pass has no order for it");
     }
 
     /// <summary>Every shape kind draws ground. A kind the rasterizer's switch does not name falls through to

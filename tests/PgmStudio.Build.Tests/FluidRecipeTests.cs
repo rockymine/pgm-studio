@@ -45,7 +45,7 @@ public sealed class FluidRecipeTests
         await Assert.That(Courses(stamp, StampParts.Fluid)).IsEquivalentTo([5, 6]);
     }
 
-    private static (VoxelWorld World, WorldProvenance Log, DressingPlacement Placed) Laid(FluidProp fluid, FoldMode symmetry, Func<int, int, bool>? kept = null)
+    private static (VoxelWorld World, WorldProvenance Log, DressingPlacement Placed) Laid(FluidPiece fluid, FoldMode symmetry, Func<int, int, bool>? kept = null)
     {
         var (world, top) = (new VoxelWorld(), new Dictionary<Column, int>());
         for (var z = -20; z < 20; z++)
@@ -55,11 +55,11 @@ public sealed class FluidRecipeTests
                 top[(x, z)] = Top + 1;
             }
         var log = new WorldProvenance();
-        var placed = PropGround.Decorate(world, new PropGround(top, [fluid], new Fold(symmetry, 0, 0), Regions: kept is null ? null : new Dictionary<string, Columns> { [PlayRegions.KeptClear] = Columns.Of(top.Keys.Where(cell => kept(cell.X, cell.Z))) }), log);
+        var placed = PieceGround.Decorate(world, new PieceGround(top, [fluid], new Fold(symmetry, 0, 0), Regions: kept is null ? null : new Dictionary<string, Columns> { [PlayRegions.KeptClear] = Columns.Of(top.Keys.Where(cell => kept(cell.X, cell.Z))) }), log);
         return (world, log, placed);
     }
 
-    private static FluidProp Pool(int least, int most) => new()
+    private static FluidPiece Pool(int least, int most) => new()
     {
         Id = "pond", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[least, -6], [most, -6], [most, 6], [least, 6]] }, Shallows = 1, Depth = 3, Level = Top - 2,
         
@@ -76,7 +76,7 @@ public sealed class FluidRecipeTests
                     await Assert.That(world.GetBlock(x, y, z)).IsEqualTo(world.GetBlock(-1 - x, y, z)).Because($"({x}, {y}, {z}) and its mirror image");
     }
 
-    private static readonly FluidProp Crossing = new()
+    private static readonly FluidPiece Crossing = new()
     {
         Id = "river", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[-12, -8], [10, 8]], Radius = 2.5 }, Depth = 3, Level = Top - 2,
     };

@@ -93,9 +93,9 @@ public sealed class IntroducedTests
         var judged = CriteriaCatalogue.Judge(space, PieceCriteria.PieceHeld).Where(judgement => !judgement.Met).ToList();
 
         await Assert.That(judged.Single(judgement => judgement.Subject.Piece == high).Suggestions ?? [])
-            .DoesNotContain(edit => edit.Path == "dressing.props[high].height");
+            .DoesNotContain(edit => edit.Path == "dressing.pieces[high].height");
         await Assert.That(judged.Single(judgement => judgement.Subject.Piece == low).Suggestions!.Select(edit => edit.Path))
-            .Contains("dressing.props[low].height");
+            .Contains("dressing.pieces[low].height");
     }
 
     [Test]
@@ -111,7 +111,7 @@ public sealed class IntroducedTests
         var judgement = Held(space);
 
         await Assert.That(judgement.Says).Contains("2 blocks of air under it");
-        await Assert.That(judgement.Suggestions![0].Path).IsEqualTo("dressing.props[lamp].height");
+        await Assert.That(judgement.Suggestions![0].Path).IsEqualTo("dressing.pieces[lamp].height");
         await Assert.That(judgement.Suggestions[0].Value.GetRawText()).IsEqualTo("""{"at":10}""");
     }
 }

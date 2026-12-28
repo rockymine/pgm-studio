@@ -50,7 +50,7 @@ public sealed class PathWorldTests
         var map = Built("""
             {"paint":[WAY],"layers":[
               {"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":6}],"groups":[]}},
-              {"id":"gate","base_y":12,"thing":"gate","layout":{"shapes":[{"id":"lintel","type":"rectangle","operation":"add","min_x":-2,"min_z":-8,"max_x":2,"max_z":8,"height":2,"material":{"kind":"solid","id":98}}],"groups":[]}}]}
+              {"id":"gate","base_y":12,"piece":"gate","layout":{"shapes":[{"id":"lintel","type":"rectangle","operation":"add","min_x":-2,"min_z":-8,"max_x":2,"max_z":8,"height":2,"material":{"kind":"solid","id":98}}],"groups":[]}}]}
             """);
 
         await Assert.That(map.World.GetBlock(0, 13, 0).Id).IsEqualTo(98);
@@ -76,7 +76,7 @@ public sealed class PathWorldTests
     [Test]
     public async Task A_path_through_water_colours_its_bed_and_is_still_named_for_the_water_in_its_way()
     {
-        var map = Built(Flat.Replace("{\"paint\"", """{"dressing":{"props":[{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-3,"min_z":-8,"max_x":3,"max_z":8},"shallows":1,"depth":2,"level":6}]},"paint" """));
+        var map = Built(Flat.Replace("{\"paint\"", """{"dressing":{"pieces":[{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-3,"min_z":-8,"max_x":3,"max_z":8},"shallows":1,"depth":2,"level":6}]},"paint" """));
 
         await Assert.That(map.World.GetBlock(0, 5, 0).Id).IsEqualTo(Blocks.StationaryWater);
         await Assert.That(Cobble(map).Where(at => at.X == 0).Select(at => at.Y).Distinct()).IsEquivalentTo([4]);

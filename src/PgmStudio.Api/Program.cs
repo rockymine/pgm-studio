@@ -127,12 +127,12 @@ builder.Services.SwaggerDocument(o =>
     o.TagDescriptions = tags =>
     {
         tags[nameof(Area.Maps)] = "The map list and one map as a whole: its document, history, views, places and state.";
-        tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, props, themes and play pieces.";
+        tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, pieces, themes and play pieces.";
         tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and goals.";
         tags[nameof(Area.World)] = "Reading a built world back: pictures, columns, walks and the build record. docs/world-scan/read-backs.md.";
         tags[nameof(Area.Generator)] = "Composing boards and the plans they are drawn from.";
         tags[nameof(Area.Shapes)] = "The shape vocabulary a composed board is built from.";
-        tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, props and the terrain words.";
+        tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, pieces and the terrain words.";
         tags[nameof(Area.Notes)] = "Notes an author leaves on a map, and handing them to an agent.";
         tags[nameof(Area.Access)] = "Who may write: signing in, the whitelist and tokens. docs/access.md.";
         tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the criteria. docs/refusals.md.";
@@ -168,11 +168,11 @@ builder.Services.AddHostedService<PgmStudio.Api.Services.NotePictureSweep>();
 builder.Services.AddScoped<PgmStudio.Data.Compose.ComposedBoardStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.ThemeStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.HouseStore>();
-builder.Services.AddScoped<PgmStudio.Data.Theme.PropStyleStore>();
+builder.Services.AddScoped<PgmStudio.Data.Theme.RecipeStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.LoadoutStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.SeedKeyStore>();
 builder.Services.AddScoped<PgmStudio.Api.Services.LibrarySeed>();
-builder.Services.AddScoped<PgmStudio.Api.Services.PropStyleLibrary>();
+builder.Services.AddScoped<PgmStudio.Api.Services.RecipeLibrary>();
 builder.Services.AddScoped<PgmStudio.Api.Services.LibraryCardSource>();
 builder.Services.AddHostedService<PgmStudio.Api.Services.LibraryCardDrawing>();
 builder.Services.AddScoped<PgmStudio.Api.Services.LibraryNames>();

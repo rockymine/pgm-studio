@@ -28,7 +28,7 @@ public static class DocumentCheck
             .. MaterialCheck.Check(layout),
             .. SketchLayoutCheck.Judge(layout),
             .. TerrainThemeScope.HeldToNothing(documents),
-            .. PropOutlineFields.Complaints(layout),
+            .. PieceOutlineFields.Complaints(layout),
         ]);
     }
 }

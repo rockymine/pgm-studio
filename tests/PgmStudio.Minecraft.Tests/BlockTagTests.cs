@@ -18,7 +18,7 @@ public sealed class BlockTagTests
     }
 
     [Test]
-    public async Task Air_and_liquid_are_not_things_standing_on_the_ground()
+    public async Task Air_and_liquid_are_not_pieces_standing_on_the_ground()
     {
         foreach (var id in new[] { 0, 8, 9, 10, 11 })
         {

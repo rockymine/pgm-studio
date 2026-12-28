@@ -16,10 +16,10 @@ public static class ClearanceCriteria
     public static readonly IReadOnlyList<Criterion> All = [HouseOffGoal, HouseOffGoalMarker];
 
     private static Criterion OffGoal(string name, string asks, Subject subject) =>
-        Off(name, asks, subject, PlayRegions.Goal, nameof(PropCriteria.GoalLeast), PropCriteria.GoalLeast, ObjectiveRules.PropInClearance);
+        Off(name, asks, subject, PlayRegions.Goal, nameof(PlacedCriteria.GoalLeast), PlacedCriteria.GoalLeast, ObjectiveRules.PieceInClearance);
 
     private static Criterion OffGoalMarker(string name, string asks, Subject subject) =>
-        Off(name, asks, subject, PlayRegions.GoalMarker, nameof(PropCriteria.GoalMarkerLeast), PropCriteria.GoalMarkerLeast, ObjectiveRules.PropInClearance);
+        Off(name, asks, subject, PlayRegions.GoalMarker, nameof(PlacedCriteria.GoalMarkerLeast), PlacedCriteria.GoalMarkerLeast, ObjectiveRules.PieceInClearance);
 
     private static Criterion Off(string name, string asks, Subject subject, string against, string limit, int least, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, subject, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), null,

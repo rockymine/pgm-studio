@@ -46,7 +46,7 @@ public static class MapDocumentNames
 /// <summary>Which statement becomes which piece, one row a kind of statement, in build order.</summary>
 public static class ReaderTable
 {
-    private const string Props = "dressing.props";
+    private const string Pieces = "dressing.pieces";
 
     /// <summary>Every row, in the order its pieces are built.</summary>
     public static readonly IReadOnlyList<ReaderRow> Rows =
@@ -55,7 +55,7 @@ public static class ReaderTable
         Drawn("rooms", false, [PieceKinds.Room], map => Moved(map, PieceKinds.Room)),
         Drawn("modifiers", false, [PieceKinds.Modifier], map => Moved(map, PieceKinds.Modifier)),
         Drawn("layers", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
-        Drawn("things", false, PieceKinds.All, DrawnPieces),
+        Drawn("pieces", false, PieceKinds.All, DrawnPieces),
         Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundPieces.Rest])),
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
         Stated("wools", true, [PieceKinds.House], Wools),
@@ -84,14 +84,14 @@ public static class ReaderTable
         Drawn("themes", true, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
         Drawn("modifiers", true, [PieceKinds.Carve], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
-        Prop(PieceKinds.Fluid),
+        Piece(PieceKinds.Fluid),
         Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Fluids, rule => rule is { Grows: false, Late: false })),
-        Prop(PieceKinds.House),
-        Prop(PieceKinds.Boulder),
-        Prop(PieceKinds.Tree),
-        Prop(PieceKinds.Object),
-        Prop(PieceKinds.Chest),
-        Prop(PieceKinds.Cloud),
+        Piece(PieceKinds.House),
+        Piece(PieceKinds.Boulder),
+        Piece(PieceKinds.Tree),
+        Piece(PieceKinds.Object),
+        Piece(PieceKinds.Chest),
+        Piece(PieceKinds.Cloud),
         Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, BuildStages.Populate, rule => rule is { Grows: false, Late: true })),
         Drawn("paint", true, [PieceKinds.Flora], map => PaintRules(map, BuildStages.Populate, rule => rule.Grows)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
@@ -100,13 +100,13 @@ public static class ReaderTable
         Stated("build.areas", true, [PieceKinds.ZoneWater], ZoneWater),
     ];
 
-    /// <summary>When a kind of prop is placed among the others, low first, or null for a word no prop has.</summary>
-    public static int? PlaceOfProp(string kind) =>
-        Rows.Index().Where(row => row.Item.Field == Props && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
+    /// <summary>When a kind of piece is placed among the others, low first, or null for a word no piece has.</summary>
+    public static int? PlaceOfPiece(string kind) =>
+        Rows.Index().Where(row => row.Item.Field == Pieces && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
 
-    /// <summary>The record a prop of <paramref name="kind"/> is placed over: every step but those of the props placed after its kind.</summary>
-    public static WorldProvenance Before(WorldProvenance record, string kind) => PlaceOfProp(kind) is not { } place ? record
-        : record.Only(step => step.Stage != BuildStages.Populate || PlaceOfProp(step.Piece.Kind) is not { } other || other <= place);
+    /// <summary>The record a piece of <paramref name="kind"/> is placed over: every step but those of the pieces placed after its kind.</summary>
+    public static WorldProvenance Before(WorldProvenance record, string kind) => PlaceOfPiece(kind) is not { } place ? record
+        : record.Only(step => step.Stage != BuildStages.Populate || PlaceOfPiece(step.Piece.Kind) is not { } other || other <= place);
 
     private static ReaderRow Stated(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Intent, field, words, folded, pieces);
@@ -114,7 +114,7 @@ public static class ReaderTable
     private static ReaderRow Drawn(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Layout, field, words, folded, pieces);
 
-    private static ReaderRow Prop(string word) => Drawn(Props, true, [word], map => PropPieces.Of(map, word));
+    private static ReaderRow Piece(string word) => Drawn(Pieces, true, [word], map => PlacedPieces.Of(map, word));
 
     private static IEnumerable<Piece> Laid(ReadMap map, IEnumerable<PieceId> pieces) =>
         pieces.Select(piece => new Piece(piece, Everywhere, Settings: new GroundSettings(map.Ground.MovesOf(piece))));

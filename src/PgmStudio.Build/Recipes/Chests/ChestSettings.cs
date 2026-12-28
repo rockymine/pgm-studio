@@ -11,5 +11,5 @@ namespace PgmStudio.Build.Recipes.Chests;
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
 /// <param name="Lid">Whether the block over it is cleared.</param>
-/// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
+/// <param name="OnGround">Whether it stands on the ground, as a piece does.</param>
 public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
