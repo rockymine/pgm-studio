@@ -40,9 +40,6 @@ public static class HousePaintFields
     public static Findings Check(IReadOnlyList<PaintRuleJson>? paint)
     {
         if (paint is not { Count: > 0 }) return Findings.None;
-        List<Finding> missing = [.. paint.Index().Where(rule => rule.Item is null)
-            .Select(rule => new Finding(RequestRules.Unreadable, $"`paint[{rule.Index}]` is null, not a paint rule", Field: $"paint[{rule.Index}]"))];
-        if (missing.Count > 0) return missing;
         var findings = new List<Finding>(FieldCheck.Of(Left, paint));
         for (var at = 0; at < paint.Count; at++)
             if (paint[at].Material is { } material)
@@ -59,7 +56,7 @@ public static class HousePaintFields
     /// <summary>What a rule of a house paints, in words.</summary>
     public static string PaintsOf(PaintRuleJson rule)
     {
-        var masks = (rule.Masks ?? []).OfType<MaskJson>().ToList();
+        var masks = (rule.Masks ?? []).ToList();
         var parts = masks.Where(mask => !mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var left = masks.Where(mask => mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
         var said = parts.Count > 0 ? $"house: {string.Join(", ", parts)}" : "house";
@@ -81,7 +78,7 @@ public static class HousePaintFields
     {
         var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
         (rule.Outline, rule.Label, rule.PatchFloor) = (null, null, null);
-        foreach (var mask in (rule.Masks ?? []).OfType<MaskJson>())
+        foreach (var mask in (rule.Masks ?? []))
             (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
         rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];
         return rule;
@@ -90,7 +87,7 @@ public static class HousePaintFields
     private static FieldRow<IReadOnlyList<PaintRuleJson>> Refused(string field, string noun, string wanted, Func<MaskJson, string?> read) =>
         new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
             paint => paint.SelectMany((rule, at) => (rule.Masks ?? []).Select((mask, index) => new FieldPlace<string?>(
-                $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", mask is null ? null : read(mask), $"a mask of paint rule '{rule.Id}'"))));
+                $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", read(mask), $"a mask of paint rule '{rule.Id}'"))));
 
     private static FieldRow<IReadOnlyList<PaintRuleJson>> RefusedRule(string field, string noun, string wanted, Func<PaintRuleJson, string?> read) =>
         new FieldRow<IReadOnlyList<PaintRuleJson>, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),

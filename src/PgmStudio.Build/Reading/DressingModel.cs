@@ -62,6 +62,7 @@ public sealed record TreeStyle : PropStyle
 {
     /// <summary>A row in <see cref="PlantPalette.Species"/>, or null for the first of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [WordSet(typeof(TreeSpeciesNames))]
     public string? Species { get; init; }
 
     /// <summary>Its height in blocks, which scales the proportions of its species.</summary>

@@ -22,15 +22,15 @@ public sealed class ThemeStore(PgmDb db)
             .OrderByDescending(s => s.Id).ToListAsync(ct);
 
     public Task<StyleRow?> GetStyleAsync(long id, CancellationToken ct = default)
-        => db.Styles.FirstOrDefaultAsync(s => s.Id == id, ct);
+        => Stored.Row(db.Styles.FirstOrDefaultAsync(s => s.Id == id, ct), "library style");
 
     /// <summary>The styles behind a set of ids, in one read — what composing a theme's bindings needs.</summary>
-    public Task<List<StyleRow>> GetStylesAsync(IEnumerable<long> ids, CancellationToken ct = default)
+    public async Task<List<StyleRow>> GetStylesAsync(IEnumerable<long> ids, CancellationToken ct = default)
     {
         var wanted = ids.Distinct().ToArray();
-        return wanted.Length == 0
-            ? Task.FromResult(new List<StyleRow>())
-            : db.Styles.Where(s => wanted.Contains(s.Id)).ToListAsync(ct);
+        if (wanted.Length == 0) return [];
+        var rows = await db.Styles.Where(s => wanted.Contains(s.Id)).ToListAsync(ct);
+        return [.. rows.Select(row => Stored.Checked(row, "library style"))];
     }
 
     public Task<long> CreateStyleAsync(StyleRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
@@ -52,7 +52,7 @@ public sealed class ThemeStore(PgmDb db)
             .OrderByDescending(b => b.Id).ToListAsync(ct);
 
     public Task<BiomePatternRow?> GetBiomeAsync(long id, CancellationToken ct = default)
-        => db.BiomePatterns.FirstOrDefaultAsync(b => b.Id == id, ct);
+        => Stored.Row(db.BiomePatterns.FirstOrDefaultAsync(b => b.Id == id, ct), "biome pattern");
 
     public Task<long> CreateBiomeAsync(BiomePatternRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
 
@@ -103,7 +103,7 @@ public sealed class ThemeStore(PgmDb db)
         var rows = await (from b in buckets
                           from s in db.Styles.LeftJoin(s => s.Id == b.StyleId)
                           select new { b, s }).ToListAsync(ct);
-        return rows.Select(row => (row.b, (StyleRow?)row.s)).ToList();
+        return rows.Select(row => (row.b, row.s is null ? null : (StyleRow?)Stored.Checked(row.s, "library style"))).ToList();
     }
 
     /// <summary>Create a theme with its bucket bindings in one transaction, returning the new theme id.</summary>

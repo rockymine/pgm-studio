@@ -27,6 +27,9 @@ public sealed class WordSetAttribute(Type declaring, string set = Vocabulary.Wor
 
     /// <summary>The words the field takes.</summary>
     public IReadOnlyList<string> Words => Vocabulary.Words.Of(declaring, set);
+
+    /// <summary>Whether the reader takes a word in any case.</summary>
+    public bool AnyCase { get; init; }
 }
 
 /// <summary>Reads a word set off the class that declares it.</summary>

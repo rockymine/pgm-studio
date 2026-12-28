@@ -11,7 +11,8 @@ public sealed class HouseStore(PgmDb db)
     public Task<List<HouseStyleRow>> ListStylesAsync(CancellationToken ct = default) => db.HouseStyles.OrderByDescending(row => row.Id).ToListAsync(ct);
 
     /// <summary>One form, or null.</summary>
-    public Task<HouseStyleRow?> GetStyleAsync(long id, CancellationToken ct = default) => db.HouseStyles.FirstOrDefaultAsync(row => row.Id == id, ct);
+    public Task<HouseStyleRow?> GetStyleAsync(long id, CancellationToken ct = default) =>
+        Stored.Row(db.HouseStyles.FirstOrDefaultAsync(row => row.Id == id, ct), "house style");
 
     /// <summary>Stores a new form and answers its id.</summary>
     public Task<long> CreateStyleAsync(HouseStyleRow style, CancellationToken ct = default) => db.InsertMadeAsync(style, ct);
@@ -31,7 +32,8 @@ public sealed class HouseStore(PgmDb db)
     public Task<List<HousePaintRow>> ListPaintsAsync(CancellationToken ct = default) => db.HousePaints.OrderByDescending(row => row.Id).ToListAsync(ct);
 
     /// <summary>One paint, or null.</summary>
-    public Task<HousePaintRow?> GetPaintAsync(long id, CancellationToken ct = default) => db.HousePaints.FirstOrDefaultAsync(row => row.Id == id, ct);
+    public Task<HousePaintRow?> GetPaintAsync(long id, CancellationToken ct = default) =>
+        Stored.Row(db.HousePaints.FirstOrDefaultAsync(row => row.Id == id, ct), "house paint");
 
     /// <summary>Stores a new paint and answers its id.</summary>
     public Task<long> CreatePaintAsync(HousePaintRow paint, CancellationToken ct = default) => db.InsertMadeAsync(paint, ct);

@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using System.Net.Http.Json;
 using System.Text;
@@ -102,24 +103,22 @@ public sealed class MaterialCheckTests
         await Assert.That(finding.GetProperty("subjects")[0].GetString()).IsEqualTo("byre");
     }
 
-    /// <summary>Beams stated as null, where the style is bound. On a building's recipe the dressing reader
-    /// refuses it (<c>DR-DOC</c>); on a bound room style the export would otherwise fall back to the built-in
-    /// shell, so the gate refuses it as unreadable (<c>RQ1</c>). Both name the path, and the gate's finding
-    /// proposes the reach of 0 that says "no beams" as an edit.</summary>
+    /// <summary>Beams stated as null, where the style is bound: a building's recipe and a bound room style are
+    /// both refused as unreadable (<c>RQ1</c>) at the path.</summary>
     [Test]
     [Arguments("""
         {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "dressing":{"props":[{"kind":"house","id":"byre","wings":[{"corners":[[0,0],[6,6]]}],"style":"bothy"}],
                      "styles":{"bothy":{"kind":"house","shell":{"beams":null}}}}}
-        """, "DR-DOC", "shell.beams")]
+        """, "dressing.styles.bothy.shell.beams")]
     [Arguments("""
         {"layers":[{"base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
            "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}]}}],
          "roomStyles":{"wool":{"style":{"beams":null}}}}
-        """, "RQ1", "roomStyles.wool.style.beams")]
+        """, "roomStyles.wool.style.beams")]
     public async Task Beams_stated_as_null_are_refused_where_the_style_is_bound(
-        string layout, string rule, string field)
+        string layout, string field)
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -129,11 +128,9 @@ public sealed class MaterialCheckTests
         var text = await resp.Content.ReadAsStringAsync();
         await Assert.That((int)resp.StatusCode).IsEqualTo(400).Because(text);
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
-        await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo(rule);
+        await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo(RequestRules.Unreadable);
         await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo(field);
-        await Assert.That(finding.GetProperty("message").GetString()).EndsWith("is stated as null");
-        if (rule == "RQ1")
-            await Assert.That(finding.GetProperty("suggestions")[0].GetProperty("value").GetRawText()).IsEqualTo("0");
+        await Assert.That(finding.GetProperty("message").GetString()).Contains("is null");
     }
 
     /// <summary>A wool room raised on stilts over a plank plate — <c>HS10</c>, a complaint, since the house

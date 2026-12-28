@@ -321,6 +321,13 @@ app.Use(async (ctx, next) =>
             return;
         }
 
+        if (ex is PgmStudio.Vocabulary.StoredDocumentFault stored)
+        {
+            await PgmStudio.Api.Endpoints.Refusals.WriteAsync(ctx, 422, $"stored {stored.Document} is unreadable",
+                [new Finding(PgmStudio.Vocabulary.RequestRules.StoredUnreadable, stored.Message)], ctx.RequestAborted);
+            return;
+        }
+
         var document = ex is JsonException;
         if (!document)
             ctx.RequestServices.GetRequiredService<ILoggerFactory>()
@@ -348,6 +355,8 @@ app.UseAuthentication();
 app.Use(PgmStudio.Api.Access.Callers.HideAgentMapsAsync);
 app.UseAuthorization();
 app.Use(PgmStudio.Api.Access.Callers.StampWritesAsync);
+// A body that differs from the form of its route is refused here, so no reader behind it meets one.
+app.Use(PgmStudio.Api.Endpoints.StatedForm.RefuseAsync);
 app.Use(PgmStudio.Api.Services.BuildQueue.QueueAsync);
 
 // All API endpoints live under /api.

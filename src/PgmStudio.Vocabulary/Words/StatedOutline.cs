@@ -42,6 +42,7 @@ public class StatedOutline
     [JsonPropertyName("turn")] public double? Turn { get; set; }
 
     /// <summary>How a <c>polyline</c> stops: <c>square</c> where absent, <c>round</c>, or <c>tapered</c>, narrow at both ends.</summary>
+    [WordSet(typeof(LineEndWords))]
     [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Ends { get; set; }
 
     /// <summary>How the edge of a ground or paint <c>polyline</c> wanders; absent, it is even.</summary>

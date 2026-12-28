@@ -25,6 +25,7 @@ public sealed class PlacementRuleJson
     [JsonPropertyName("share"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Share { get; set; }
 
     /// <summary>Decline or complaint; absent, decline.</summary>
+    [WordSet(typeof(PlacementVerdicts))]
     [JsonPropertyName("verdict"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Verdict { get; set; }
 }
 
@@ -224,4 +225,11 @@ public static class PlacementRules
             Limits = [limit with { Low = said.Masks![0].Within!.Value + 1 }],
         };
     }
+}
+
+/// <summary>What a stated placement line does where it does not hold.</summary>
+public static class PlacementVerdicts
+{
+    /// <summary>Every verdict.</summary>
+    public static readonly string[] All = [Vocabulary.Verdicts.Decline, Vocabulary.Verdicts.Complaint];
 }

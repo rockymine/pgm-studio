@@ -10,6 +10,9 @@ public static class TeamPalette
         "dark aqua", "dark green", "dark red", "dark blue", "gray", "dark gray", "white", "black",
     ];
 
+    /// <summary>Every colour, and each with its words joined by an underscore.</summary>
+    public static readonly string[] Spellings = [.. Order.Concat(Order.Select(color => color.Replace(' ', '_'))).Distinct()];
+
     /// <summary>The first <paramref name="n"/> theme colours (clamped to the theme length).</summary>
     public static IReadOnlyList<string> Take(int n) => Order.Take(Math.Clamp(n, 0, Order.Count)).ToList();
 

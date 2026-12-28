@@ -7,12 +7,7 @@ namespace PgmStudio.Pgm;
 /// <summary>Which texts PGM can read as a duration, a number, a vector, a colour, a date or a version.</summary>
 public static partial class PgmText
 {
-    private static readonly HashSet<string> ChatColors =
-    [
-        "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray", "dark_gray", "blue",
-        "green", "aqua", "red", "light_purple", "yellow", "white", "magic", "bold", "strikethrough", "underline",
-        "italic", "reset",
-    ];
+    private static readonly HashSet<string> ChatColors = [.. ChatColorWords.All];
 
     private static readonly HashSet<string> Dyes = [.. WoolColors.All.Append("light_gray").Select(Simple)];
 

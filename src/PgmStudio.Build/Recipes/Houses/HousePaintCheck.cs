@@ -69,7 +69,7 @@ public static class HousePaintCheck
     private static Coat On(IReadOnlyList<PaintRuleJson> paint, string part, int course)
     {
         foreach (var (at, rule) in paint.Index().Reverse())
-            if (!rule.Off && rule.Material is { } material && (rule.Masks ?? []).OfType<MaskJson>().All(mask => Holds(mask, part, course)))
+            if (!rule.Off && rule.Material is { } material && (rule.Masks ?? []).All(mask => Holds(mask, part, course)))
                 if (AtCourse(TerrainThemeJson.DeserializeMaterial(material.GetRawText()), course) is { } laid) return new Coat(laid, $"paint[{at}].material");
         var oak = part is StampParts.Post or StampParts.Beam ? HouseOak.Post : HouseOak.Plank;
         return new Coat(new SolidMaterial(oak.Id, oak.Data), "paint");

@@ -24,6 +24,7 @@ public sealed class RoomGround
     [JsonPropertyName("height_authored")] public bool? HeightAuthored { get; set; }
 
     /// <summary>The sides whose ground the room is level with, as edge words.</summary>
+    [WordSet(typeof(EdgeWords))]
     [JsonPropertyName("doors")] public string[]? Doors { get; set; }
 
     /// <summary>The theme the room's ground paints with, by id into the layout's registry.</summary>
