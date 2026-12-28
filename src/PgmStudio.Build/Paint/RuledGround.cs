@@ -195,7 +195,7 @@ public sealed class RuledGround
     {
         var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
         var place = edge.Value(cell);
-        var (id, data) = rule.Material!.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, Math.Max(0, top - y), column.Team, place.Arc, y - floor,
+        var (id, data) = rule.Material!.Resolve(new MaterialContext(cell.X, y, cell.Z, true, Math.Max(0, top - y), column.Team, place.Arc, y - floor,
                 place.Turn, place.Run, place.Inset, SlopeAt(cell, top))
             { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });
         return new LaidBlock(cell.X, y, cell.Z, id, data);

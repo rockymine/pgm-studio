@@ -133,7 +133,7 @@ public sealed class MaterialVocabularyTests
     /// <summary>The same material under one fact's two extremes, everything else held still.</summary>
     private static (int Id, int Data) Resolve(TerrainMaterial material, CellFact fact, bool low)
     {
-        var ctx = new BucketContext(4, 9, 4, TerrainBucket.Surface, DepthFromTop: 2, TeamData: -1,
+        var ctx = new MaterialContext(4, 9, 4, true, DepthFromTop: 2, TeamData: -1,
             PerimeterArc: 3, HeightFromBottom: 2, PerimeterTurn: 0, PerimeterRun: 0, Inset: 3);
         ctx = fact switch
         {

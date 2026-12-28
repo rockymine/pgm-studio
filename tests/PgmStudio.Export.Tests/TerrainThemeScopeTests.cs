@@ -10,6 +10,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -22,18 +23,16 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class TerrainThemeScopeTests
 {
-    private static JsonElement Fill(int id) => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with { Fill = new SolidMaterial(id) }));
-    private static int FillId(ThemePaint theme) => LaidBy(theme, ThemeBuckets.Fill);
+    private static JsonElement Fill(int id) => (SampleTheme.Stone with { Fill = new SolidMaterial(id) }).Element;
+    private static int FillId(ThemePaint theme) => LaidBy(theme, "fill");
     private static int LaidBy(ThemePaint theme, string rule) =>
-        theme.Rules.Single(stated => stated.Id == rule).Material!.Resolve(new BucketContext(0, 0, 0, TerrainBucket.Fill, 0)).Id;
+        theme.Rules.Last(stated => stated.Id == rule).Material!.Resolve(new MaterialContext(0, 0, 0, false, 0)).Id;
 
     /// <summary>A theme whose top course is a distinctive solid — what a painted surface reads back as.</summary>
-    private static JsonElement Surfaced(int id) => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with
+    private static JsonElement Surfaced(int id) => (SampleTheme.Stone with
         {
-            Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(id), Depth = 1 },
-        }));
+            Surface = SampleTheme.Stone.Surface! with { Material = new SolidMaterial(id), Depth = 1 },
+        }).Element;
 
     private static SketchShape Rect(string id, double minX, double minZ, double maxX, double maxZ, string? theme) =>
         new() { Id = id, Type = "rectangle", Operation = "add", MinX = minX, MinZ = minZ, MaxX = maxX, MaxZ = maxZ, Theme = theme };
@@ -255,14 +254,14 @@ public sealed class TerrainThemeScopeTests
         var themes = new Dictionary<string, JsonElement>
         {
             ["map"] = Fill(100),
-            ["kerbed"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(TerrainTheme.Default with
+            ["kerbed"] = (SampleTheme.Stone with
             {
-                RimEdges = RimEdges.Void,
-                Rim = new BucketSetting(new SolidMaterial(7), Depth: 1),
+                RimAtVoid = true,
+                Rim = new Cap(new SolidMaterial(7), Depth: 1),
                 Wall = new SolidMaterial(8),
-                Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(9) },
+                Surface = SampleTheme.Stone.Surface! with { Material = new SolidMaterial(9) },
                 Fill = new SolidMaterial(9),
-            })),
+            }).Element,
         };
         var at = TerrainThemeScope.ThemeAt(Layout(themes, "map",
             Rect("stilt", 0, 0, 2, 2, "kerbed"),
@@ -287,14 +286,12 @@ public sealed class TerrainThemeScopeTests
     // ── SK23: a theme scoped to a shape it cannot show on ──────────────────────────────────────────
 
     /// <summary>A theme with a rim that paints, which is the default and the only case SK23 judges.</summary>
-    private static JsonElement Kerbed() => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with { Rim = new BucketSetting(new SolidMaterial(7), Depth: 1) }));
+    private static JsonElement Kerbed() => (SampleTheme.Stone with { Rim = new Cap(new SolidMaterial(7), Depth: 1) }).Element;
 
-    private static JsonElement Unkerbed() => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with
+    private static JsonElement Unkerbed() => (SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(7), Depth: 1, Enabled: false),
-        }));
+            Rim = null,
+        }).Element;
 
     [Test]
     public async Task A_theme_on_a_shape_with_no_interior_column_is_SK23()
@@ -362,44 +359,37 @@ public sealed class TerrainThemeScopeTests
     // ── paint laid over ground rather than being it ────────────────────────────────────────
 
     /// <summary>A theme with a distinctive block in every bucket, so which bucket answered is readable.</summary>
-    private static JsonElement Everywhere(int rim, int wall, int surface, int fill, bool edgesFromGround = false) =>
-        JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new TerrainTheme
+    private static JsonElement Everywhere(int rim, int wall, int surface, int fill) =>
+        (SampleTheme.Stone with
         {
-            Rim = new BucketSetting(new SolidMaterial(rim), Depth: 1),
+            Rim = new Cap(new SolidMaterial(rim), Depth: 1),
             Wall = new SolidMaterial(wall),
-            Surface = new BucketSetting(new SolidMaterial(surface), Depth: 1),
+            Surface = new Cap(new SolidMaterial(surface), Depth: 1),
             Fill = new SolidMaterial(fill),
-            EdgesFromGround = edgesFromGround,
-        }));
+        }).Element;
 
-    /// <summary><b>A stroke keeps its own top and leaves the landmass's edge alone.</b> A theme is a whole
-    /// column, which is right for a theme that <em>is</em> the ground and wrong for one laid over it: scoped
-    /// to a road marking or a worn patch it repaints the rim and runs its own material the whole height of the
-    /// exposed wall, which on `opus5-quatrefoil` put five courses of a stroke's dirt down the map's own face
-    /// at (44, 19) against two on the ground inside it.</summary>
     [Test]
-    public async Task A_theme_whose_edges_are_the_grounds_keeps_its_surface_and_takes_the_rest()
+    public async Task A_theme_whose_rules_all_ask_something_keeps_the_rest_of_its_ground()
     {
         var themes = new Dictionary<string, JsonElement>
         {
             ["moor"] = Everywhere(rim: 10, wall: 11, surface: 12, fill: 13),
-            ["stroke"] = Everywhere(rim: 20, wall: 21, surface: 22, fill: 23, edgesFromGround: true),
+            ["stroke"] = JsonSerializer.Deserialize<JsonElement>("""
+                {"paint": [{"id": "surface", "material": {"kind": "solid", "id": 22}, "masks": [{"kind": "depth", "to": 1}]}]}
+                """),
         };
         var at = TerrainThemeScope.ThemeAt(Layout(themes, "moor",
             Rect("ground", 0, 0, 20, 20, "moor"),
             Rect("brake", 4, 4, 8, 8, "stroke")));
 
         var paint = at("ground", 5, 5).Theme;
-        await Assert.That(LaidBy(paint, ThemeBuckets.Surface)).IsEqualTo(22).Because("the stroke's own top");
-        await Assert.That(LaidBy(paint, ThemeBuckets.Fill)).IsEqualTo(23).Because("and its own fill");
-        await Assert.That(LaidBy(paint, ThemeBuckets.Rim)).IsEqualTo(10).Because("the landmass's edge");
-        await Assert.That(LaidBy(paint, ThemeBuckets.Wall)).IsEqualTo(11).Because("and the landmass's face");
+        await Assert.That(paint.Rules.Select(rule => rule.Id)).IsEquivalentTo(new[] { "fill", "wall", "surface", "rim", "surface" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(LaidBy(paint, "surface")).IsEqualTo(22).Because("the stroke lies over its ground");
+        await Assert.That(LaidBy(paint, "wall")).IsEqualTo(11).Because("the face is the ground's");
     }
 
-    /// <summary>Unset, a theme is the whole column it always was — the word is opt-in, and a board that states
-    /// none paints exactly as it did.</summary>
     [Test]
-    public async Task A_theme_that_does_not_say_so_still_owns_its_whole_column()
+    public async Task A_theme_with_a_rule_that_holds_everywhere_hides_its_ground()
     {
         var themes = new Dictionary<string, JsonElement>
         {
@@ -412,18 +402,9 @@ public sealed class TerrainThemeScopeTests
 
         var paint = at("ground", 5, 5).Theme;
         foreach (var (bucket, id) in new[]
-                 { (ThemeBuckets.Rim, 20), (ThemeBuckets.Wall, 21),
-                   (ThemeBuckets.Surface, 22), (ThemeBuckets.Fill, 23) })
+                 { ("rim", 20), ("wall", 21),
+                   ("surface", 22), ("fill", 23) })
             await Assert.That(LaidBy(paint, bucket)).IsEqualTo(id);
-    }
-
-    /// <summary>The word survives the round trip, since a theme is stored as the record graph.</summary>
-    [Test]
-    public async Task The_word_round_trips_through_the_theme_json()
-    {
-        var read = TerrainThemeJson.Deserialize(
-            TerrainThemeJson.Serialize(TerrainTheme.Default with { EdgesFromGround = true }));
-        await Assert.That(read.EdgesFromGround).IsTrue();
     }
 
     // ── the orbit carries what a shape says, not only where it is ─────────────────────────────────

@@ -19,7 +19,7 @@ public static class BoulderRecipe
         {
             var depth = 0;
             while (solid.Contains(at with { Y = at.Y + depth + 1 })) depth++;
-            var (id, data) = boulder.Style.Rock.Resolve(new BucketContext(at.X, at.Y, at.Z, TerrainBucket.Surface, depth));
+            var (id, data) = boulder.Style.Rock.Resolve(new MaterialContext(at.X, at.Y, at.Z, true, depth));
             return new LaidBlock(at.X, at.Y, at.Z, id, data);
         }
         var lowest = body.Select(block => block.Y).DefaultIfEmpty().Min();

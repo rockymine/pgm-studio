@@ -328,11 +328,11 @@ public sealed class MapSourceTests
     {
         using var client = await FreshAsync();
 
-        var resp = await PutRefinedAsync(client, """{"themes":{"orchard":{"fill":{"material":{"kind":"solid","id":1}}}}}""");
+        var resp = await PutRefinedAsync(client, """{"themes":{"orchard":{"fill":{"kind":"solid","id":1}}}}""");
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That((await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0].GetProperty("field").GetString())
-            .IsEqualTo("refinement.themes.orchard.fill.kind");
+            .IsEqualTo("themes.orchard.paint");
         await Assert.That((await client.GetAsync("/api/map/weirgate/sketch")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 
@@ -342,14 +342,14 @@ public sealed class MapSourceTests
         using var client = await FreshAsync();
 
         var resp = await PutRefinedAsync(client, """
-            {"themes":{"orchard":{"rim":{"enabled":false,"dept":2}}},"biome":{"kind":"solid","id":35,"sede":1},
+            {"themes":{"orchard":{"paint":[{"id":"fill","dept":2,"material":{"kind":"solid","id":1}}]}},"biome":{"kind":"solid","id":35,"sede":1},
              "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":0,"radius":5}]}}]}
             """);
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
 
         var named = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings").EnumerateArray()
             .Where(warning => warning.GetProperty("rule").GetString() == "RQ3").Select(warning => warning.GetProperty("field").GetString()!);
-        await Assert.That(named).IsEquivalentTo(["themes.orchard.rim.dept", "biome.sede", "modifiers[0].depth"]);
+        await Assert.That(named).IsEquivalentTo(["themes.orchard.paint[0].dept", "biome.sede", "modifiers[0].depth"]);
         await Assert.That((await client.GetAsync("/api/map/weirgate/report")).StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 

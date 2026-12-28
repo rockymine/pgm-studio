@@ -2,20 +2,7 @@ using System.Reflection;
 
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// Names the closed set of words a wire field carries, so the published schema can say so.
-///
-/// <para>The sets in this project exist because three parties have to spell a <c>map.stage</c>, a
-/// <c>style.kind</c>, a theme bucket, a room part or a roof form identically, and they are
-/// <c>const string</c>s rather than C# enums because the party that writes one furthest down —
-/// <c>Minecraft</c> writing a <c>style.kind</c> — cannot see <c>Contracts</c> and the words are stored and
-/// exported as strings. A record's docstring could say which set a field takes and several do, but prose is
-/// not something a schema generator or a generated client can read: the field crosses as a bare
-/// <c>string</c>, so an agent learns the four stages by being refused one.</para>
-///
-/// <para>This is what makes the tie machine-legible. The attribute names the class the words are declared in
-/// and <see cref="Words.Of"/> reads them off it, so the set is still stated once, where it is stated now.</para>
-/// </summary>
+/// <summary>Names the class whose constants are the words a field takes.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
 public sealed class WordSetAttribute(Type declaring, string set = Vocabulary.Words.Every) : Attribute
 {

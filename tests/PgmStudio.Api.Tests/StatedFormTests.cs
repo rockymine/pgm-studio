@@ -73,6 +73,19 @@ public sealed class StatedFormTests
         await Assert.That(NamesThePlace(answer, probe.Path)).IsTrue().Because(answer);
     }
 
+    [Test]
+    public async Task A_theme_with_an_empty_rule_is_refused_at_the_door()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var probe = new Probe("PUT", "/api/themes/{id}", "/api/themes/1", "paint[0]", """{"name":"t","paint":[null]}""", "an empty rule");
+
+        var (status, answer) = await SendAsync(client, probe, Encoding.UTF8.GetBytes(probe.Body));
+
+        await Assert.That(status).IsEqualTo(HttpStatusCode.BadRequest).Because(answer);
+        await Assert.That(NamesThePlace(answer, probe.Path)).IsTrue().Because(answer);
+    }
+
     private static async Task<(HttpStatusCode, string)> SendAsync(HttpClient client, Probe probe, byte[] body)
     {
         using var request = new HttpRequestMessage(new HttpMethod(probe.Verb), probe.Url) { Content = new ByteArrayContent(body) };

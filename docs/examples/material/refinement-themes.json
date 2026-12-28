@@ -1,5 +1,6 @@
 {
-  "summary": "A refinement that copies themes from the library",
+  "summary": "A refinement that copies a theme and a pattern from the library",
   "shape": "Refinement",
-  "body": {"themes": {"heath": {"library": "dunes", "rimEdges": "boundary", "wall": {"library": "sandstone"}}}}
+  "body": {"themes": {"heath": {"library": "dunes"},
+                      "tor": {"paint": [{"id": "fill", "material": {"library": "sandstone"}}]}}}
 }

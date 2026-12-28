@@ -5,8 +5,14 @@ using PgmStudio.Contracts;
 
 namespace PgmStudio.Client.Components;
 
+/// <summary>One block that fills a slot.</summary>
+/// <param name="Id">The block id.</param>
+/// <param name="Data">Its variant.</param>
+/// <param name="Laid">Whether a log lies along the run it sits in.</param>
+public sealed record SlotBlock(int Id, int Data, bool Laid);
+
 /// <summary>What fills a slot: one block, a saved pattern, or nothing.</summary>
-public readonly record struct SlotFill(long StyleId, SlotBlockDto? Block)
+public readonly record struct SlotFill(long StyleId, SlotBlock? Block)
 {
     public static SlotFill None => new(0, null);
 
@@ -17,7 +23,7 @@ public readonly record struct SlotFill(long StyleId, SlotBlockDto? Block)
         if (material is null) return None;
         var kindWord = material["kind"]?.GetValue<string>();
         if (kindWord is "solid" or "laidLog" && material["id"] is { } id)
-            return new SlotFill(0, new SlotBlockDto(id.GetValue<int>(), material["data"]?.GetValue<int>() ?? 0, kindWord == "laidLog"));
+            return new SlotFill(0, new SlotBlock(id.GetValue<int>(), material["data"]?.GetValue<int>() ?? 0, kindWord == "laidLog"));
         var canonical = Canonical(material);
         foreach (var style in styles)
         {
@@ -88,7 +94,7 @@ public partial class SlotSelect
     [Parameter] public long Value { get; set; }
 
     /// <summary>The block filling the slot, or null where a pattern does or nothing does.</summary>
-    [Parameter] public SlotBlockDto? Block { get; set; }
+    [Parameter] public SlotBlock? Block { get; set; }
 
     [Parameter] public EventCallback<SlotFill> ValueChanged { get; set; }
 
@@ -106,7 +112,7 @@ public partial class SlotSelect
 
     private const string BlockKey = "block";
 
-    private static readonly SlotBlockDto Stone = new(BlockNames.IdOf("Stone"), 0, Laid: false);
+    private static readonly SlotBlock Stone = new(BlockNames.IdOf("Stone"), 0, Laid: false);
 
     private IReadOnlyList<SelectOption> Rows =>
     [
@@ -127,7 +133,7 @@ public partial class SlotSelect
 
     private Task PickBlock(PaintBlockDto picked)
         => ValueChanged.InvokeAsync(new SlotFill(0,
-            new SlotBlockDto(picked.Id, picked.Data, Lays(picked.Id) && (Block?.Laid ?? false))));
+            new SlotBlock(picked.Id, picked.Data, Lays(picked.Id) && (Block?.Laid ?? false))));
 
     private Task SetLaid(ChangeEventArgs change)
         => Block is { } block

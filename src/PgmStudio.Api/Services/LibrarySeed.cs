@@ -23,11 +23,10 @@ namespace PgmStudio.Api.Services;
 public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
                                PropStyleStore props, LoadoutStore loadouts, SeedKeyStore keys)
 {
-    /// <summary>What one run did, so a caller can say so rather than guessing from silence. <see cref="Retired"/>
-    /// rows were deleted and <see cref="Released"/> ones handed to the author still binding them.</summary>
+    /// <summary>What one run did.</summary>
     public readonly record struct Tally(
         int PatternsAdded, int PatternsUpdated, int HouseStylesAdded, int HouseStylesUpdated, int HousePaintsAdded, int HousePaintsUpdated,
-        int ThemesAdded, int ThemesUpdated, int RecipesAdded, int RecipesUpdated, int Retired = 0, int Released = 0,
+        int ThemesAdded, int ThemesUpdated, int RecipesAdded, int RecipesUpdated, int Retired = 0,
         int LoadoutsAdded = 0, int LoadoutsUpdated = 0)
     {
         public static Tally operator +(Tally first, Tally then) => new(
@@ -36,7 +35,7 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
             first.HousePaintsAdded + then.HousePaintsAdded, first.HousePaintsUpdated + then.HousePaintsUpdated,
             first.ThemesAdded + then.ThemesAdded, first.ThemesUpdated + then.ThemesUpdated,
             first.RecipesAdded + then.RecipesAdded, first.RecipesUpdated + then.RecipesUpdated,
-            first.Retired + then.Retired, first.Released + then.Released,
+            first.Retired + then.Retired,
             first.LoadoutsAdded + then.LoadoutsAdded, first.LoadoutsUpdated + then.LoadoutsUpdated);
     }
 
@@ -48,37 +47,31 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         return tally.Retired > 0 ? tally + await PassAsync(ct) : tally;
     }
 
-    /// <summary>One pass: the patterns first, since everything else binds them by id, and the retirements last,
-    /// what binds a part or a pattern before the part or pattern it binds — a row leaving is unbound only once
-    /// everything seeded binds what the folder now states.</summary>
     private async Task<Tally> PassAsync(CancellationToken ct)
     {
         var patterns = await SeedPatternsAsync(ct);
         var forms = await SeedHouseStylesAsync(ct);
         var paints = await SeedHousePaintsAsync(ct);
-        var themes = await SeedThemesAsync(patterns, ct);
+        var themes = await SeedThemesAsync(ct);
         var recipes = await SeedRecipesAsync(ct);
         var biomes = await SeedBiomesAsync(ct);
         var chests = await SeedLoadoutsAsync(ct);
 
         var leaving = new Retirement();
-        await leaving.RetireAsync(forms.Claims, Unbound, id => houses.DeleteStyleAsync(id, ct), ct);
-        await leaving.RetireAsync(paints.Claims, Unbound, id => houses.DeletePaintAsync(id, ct), ct);
-        await leaving.RetireAsync(themes.Claims, Unbound, id => styles.DeleteThemeAsync(id, ct), ct);
-        await leaving.RetireAsync(recipes.Trees, Unbound, id => props.DeleteTreeAsync(id, ct), ct);
-        await leaving.RetireAsync(recipes.Boulders, Unbound, id => props.DeleteBoulderAsync(id, ct), ct);
-        await leaving.RetireAsync(biomes, Unbound, id => styles.DeleteBiomeAsync(id, ct), ct);
-        await leaving.RetireAsync(chests.Claims, Unbound, id => loadouts.DeleteAsync(id, ct), ct);
-        await leaving.RetireAsync(patterns.Claims, async id => (await styles.ThemesUsingStyleAsync(id, ct)).Count == 0,
-            id => styles.DeleteStyleAsync(id, ct), ct);
+        await leaving.RetireAsync(forms.Claims, id => houses.DeleteStyleAsync(id, ct));
+        await leaving.RetireAsync(paints.Claims, id => houses.DeletePaintAsync(id, ct));
+        await leaving.RetireAsync(themes.Claims, id => styles.DeleteThemeAsync(id, ct));
+        await leaving.RetireAsync(recipes.Trees, id => props.DeleteTreeAsync(id, ct));
+        await leaving.RetireAsync(recipes.Boulders, id => props.DeleteBoulderAsync(id, ct));
+        await leaving.RetireAsync(biomes, id => styles.DeleteBiomeAsync(id, ct));
+        await leaving.RetireAsync(chests.Claims, id => loadouts.DeleteAsync(id, ct));
+        await leaving.RetireAsync(patterns.Claims, id => styles.DeleteStyleAsync(id, ct));
 
         return new Tally(
             patterns.Added, patterns.Updated, forms.Added, forms.Updated, paints.Added, paints.Updated,
-            themes.Added, themes.Updated, recipes.Added, recipes.Updated, leaving.Retired, leaving.Released,
+            themes.Added, themes.Updated, recipes.Added, recipes.Updated, leaving.Retired,
             chests.Added, chests.Updated);
     }
-
-    private static Task<bool> Unbound(long id) => Task.FromResult(true);
 
     /// <summary>One kind's rows as a pass meets them: the row each key names, and the rows it may still take for
     /// an entry no row carries — an author's, or one whose entry has left the folder.</summary>
@@ -117,90 +110,56 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         public IEnumerable<long> Leaving => rows
             .Where(row => keyOf(row) is { } key && !stated.Contains(key) && !claimed.Contains(idOf(row)))
             .Select(idOf);
-
-        public Task Release(long id, CancellationToken ct) => keys.SetAsync<TRow>(id, null, ct);
     }
 
     /// <summary>The rows a pass retires, counted.</summary>
     private sealed class Retirement
     {
-        public int Retired, Released;
+        public int Retired;
 
         public async Task RetireAsync<TRow>(
-            Claims<TRow> claims, Func<long, Task<bool>> unbound, Func<long, Task<int>> delete, CancellationToken ct)
-            where TRow : class
+            Claims<TRow> claims, Func<long, Task<int>> delete) where TRow : class
         {
             foreach (var id in claims.Leaving.ToList())
-                if (await unbound(id))
-                {
-                    await delete(id);
-                    Retired++;
-                }
-                else
-                {
-                    await claims.Release(id, ct);
-                    Released++;
-                }
+            {
+                await delete(id);
+                Retired++;
+            }
         }
     }
 
     // ── the patterns ──────────────────────────────────────────────────────────────────────────────────
-    /// <summary>The library's id for each seeded pattern, by the content it holds.</summary>
-    private sealed class Patterns(Claims<StyleRow> claims)
-    {
-        public Claims<StyleRow> Claims { get; } = claims;
-        public Dictionary<string, long> ByContent { get; } = new(StringComparer.Ordinal);
-        public Dictionary<long, TerrainMaterial> ById { get; } = [];
-        public int Added, Updated;
-
-        /// <summary>What a slot laying <paramref name="material"/> binds: its block, or the seeded pattern
-        /// holding it. A material that is neither is a fault in the folder, which the seed tests rule out.</summary>
-        public (long StyleId, SlotBlockDto? Block) Fill(TerrainMaterial material)
-            => Slots.AsBlock(material) is { } block
-                ? (0, block)
-                : ByContent.TryGetValue(TerrainThemeJson.Serialize(material), out var id)
-                    ? (id, null)
-                    : throw new InvalidDataException(
-                        $"the seed folder lays a pattern it does not name: {TerrainThemeJson.Serialize(material)}");
-    }
+    private sealed record Patterns(int Added, int Updated, Claims<StyleRow> Claims);
 
     private async Task<Patterns> SeedPatternsAsync(CancellationToken ct)
     {
+        int added = 0, updated = 0;
         var stored = await styles.ListStylesAsync(ct: ct);
         var contents = stored.ToDictionary(row => row.Id, row => ThemeLibrary.ContentOf(row.Params));
         var taken = new Taken(stored.Select(row => (row.Id, row.Name)));
-        var patterns = new Patterns(new Claims<StyleRow>(
-            keys, stored, SeedFolder.Patterns.Select(entry => entry.Name), row => row.Id, row => row.SeedKey));
+        var claims = new Claims<StyleRow>(
+            keys, stored, SeedFolder.Patterns.Select(entry => entry.Name), row => row.Id, row => row.SeedKey);
         foreach (var (seededName, material) in SeedFolder.Patterns)
         {
             var content = TerrainThemeJson.Serialize(material);
-            var kind = TerrainThemeParts.KindOf(material);
-            var held = await patterns.Claims.ClaimAsync(seededName,
+            var kind = Materials.KindOf(material);
+            var held = await claims.ClaimAsync(seededName,
                 [row => contents[row.Id] == content, row => Named(row.Name, seededName)], ct);
-            long id;
-            if (held is not null)
+            var name = taken.For(seededName, held?.Id);
+            if (held is null)
             {
-                id = held.Id;
-                var name = taken.For(seededName, id);
-                if (held.Name != name || held.Kind != kind || held.Params != content)
-                {
-                    await styles.UpdateStyleAsync(id, name, kind, content, ct);
-                    taken.Carry(id, held.Name, name);
-                    patterns.Updated++;
-                }
+                taken.Carry(await styles.CreateStyleAsync(
+                    new StyleRow { Name = name, SeedKey = seededName, Kind = kind, Params = content }, ct), null, name);
+                added++;
             }
-            else
+            else if (held.Name != name || held.Kind != kind || held.Params != content)
             {
-                var fresh = taken.For(seededName, null);
-                id = await styles.CreateStyleAsync(
-                    new StyleRow { Name = fresh, SeedKey = seededName, Kind = kind, Params = content }, ct);
-                taken.Carry(id, null, fresh);
-                patterns.Added++;
+                await styles.UpdateStyleAsync(held.Id, name, kind, content, ct);
+                taken.Carry(held.Id, held.Name, name);
+                updated++;
             }
-            patterns.ByContent[content] = id;
-            patterns.ById[id] = material;
         }
-        return patterns;
+        return new(added, updated, claims);
     }
 
     private static bool Named(string name, string seeded) => string.Equals(name, seeded, StringComparison.OrdinalIgnoreCase);
@@ -256,53 +215,28 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         return (added, updated, claims);
     }
 
-    // ── the finishes ──────────────────────────────────────────────────────────────────────────────────
-    /// <summary>Each seeded finish as a theme row filling each bucket with a block or a pattern. A theme composed
-    /// of nothing is a tab that opens on a sentence telling an author to start one, which is the hardest thing in
-    /// the library to start from nothing.</summary>
-    private async Task<(int Added, int Updated, Claims<ThemeRow> Claims)> SeedThemesAsync(
-        Patterns patterns, CancellationToken ct)
+    private async Task<(int Added, int Updated, Claims<ThemeRow> Claims)> SeedThemesAsync(CancellationToken ct)
     {
-        var stored = await styles.ListThemesAsync(ct);
-        var claims = new Claims<ThemeRow>(
-            keys, stored, SeedFolder.Themes.Select(theme => theme.Name), row => row.Id, row => row.SeedKey);
-        var names = new Taken(stored.Select(row => (row.Id, row.Name)));
-
         int added = 0, updated = 0;
-        foreach (var (seededName, theme) in SeedFolder.Themes)
+        var stored = await styles.ListThemesAsync(ct);
+        var claims = new Claims<ThemeRow>(keys, stored, SeedFolder.Themes.Select(theme => theme.Name), row => row.Id, row => row.SeedKey);
+        var names = new Taken(stored.Select(row => (row.Id, row.Name)));
+        foreach (var (name, theme) in SeedFolder.Themes)
         {
-            var decomposed = TerrainThemeParts.Decompose(theme);
-            var buckets = new List<ThemeBucketRow>();
-            foreach (var binding in decomposed.Buckets)
+            var held = await claims.ClaimAsync(name, [row => Named(row.Name, name)], ct);
+            var seeded = ThemeLibrary.RowOf(names.For(name, held?.Id), theme.Paint);
+            seeded.SeedKey = name;
+            if (held is null)
             {
-                var row = ThemeLibrary.BucketRowOf(binding);
-                if (binding.MaterialJson is { } json)
-                {
-                    var (styleId, block) = patterns.Fill(TerrainThemeJson.DeserializeMaterial(json));
-                    if (block is not null) (row.BlockId, row.BlockData, row.BlockLaid) = (block.Id, block.Data, block.Laid);
-                    else row.StyleId = styleId;
-                }
-                buckets.Add(row);
+                names.Carry(await styles.CreateThemeAsync(seeded, ct), null, seeded.Name);
+                added++;
             }
-
-            var held = await claims.ClaimAsync(seededName, [row => Named(row.Name, seededName)], ct);
-            var themeRow = new ThemeRow
+            else if ((held.Name, held.Rules) != (seeded.Name, seeded.Rules))
             {
-                Name = names.For(seededName, held?.Id),
-                SeedKey = seededName,
-                BedrockRelative = decomposed.BedrockRelative, BedrockValue = decomposed.BedrockValue,
-                RimEdges = ThemeLibrary.FromRimEdges(decomposed.RimEdges),
-                WallOnTerrainFaces = decomposed.WallOnTerrainFaces,
-            };
-            if (held is not null)
-            {
-                await styles.UpdateThemeAsync(held.Id, themeRow, buckets, ct);
-                names.Carry(held.Id, held.Name, themeRow.Name);
+                await styles.UpdateThemeAsync(held.Id, seeded, ct);
+                names.Carry(held.Id, held.Name, seeded.Name);
                 updated++;
-                continue;
             }
-            names.Carry(await styles.CreateThemeAsync(themeRow, buckets, ct), null, themeRow.Name);
-            added++;
         }
         return (added, updated, claims);
     }

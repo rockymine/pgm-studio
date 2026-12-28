@@ -33,8 +33,11 @@ public sealed class WireJsonTests
             "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                        "min_x":-30,"max_x":30,"min_z":-30,"max_z":30,"floor":8,"height":12}],
             "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
-          "themes":{"heath":{"surface":{"material":{"kind":"solid","id":2},"depth":1},
-                             "wall":{"kind":"solid","id":1},"fill":{"kind":"solid","id":1}}},
+          "themes":{"heath":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":1},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
           "mapTheme":"heath",
           "biome":{"kind":"solid","id":4},
           "roomStyles":{"wool":{"style":{},"paint":[]},"spawn":{"style":{}}},

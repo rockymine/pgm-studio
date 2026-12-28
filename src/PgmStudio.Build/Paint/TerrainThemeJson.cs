@@ -5,13 +5,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Paint;
 
-/// <summary>
-/// Serialization for a terrain-paint theme. The theme JSON <b>is</b>
-/// the record graph round-tripped: the depth/toggle knobs plus one material per bucket, each material tagged
-/// with its <c>kind</c> discriminator so a pattern — or a team tint nested inside one — serializes without loss.
-/// This closes the material model: it is the data a shape's theme or the map default carries, and the
-/// shape the theme editor reads and writes.
-/// </summary>
+/// <summary>Reads and writes themes, materials and biomes.</summary>
 public static class TerrainThemeJson
 {
     /// <summary>Canonical options: camelCase names, compact. The <c>kind</c> discriminator comes from the
@@ -29,54 +23,41 @@ public static class TerrainThemeJson
 
     public static string Serialize(TerrainTheme theme) => JsonSerializer.Serialize(theme, Options);
 
-    /// <summary>Reads a theme, carrying an older document forward.</summary>
+    /// <summary>Reads a theme.</summary>
     public static TerrainTheme Deserialize(string json) => Deserialize(json, out _);
 
     /// <summary>Reads a theme, and the fields of its document that went unread.</summary>
     public static TerrainTheme Deserialize(string json, out IReadOnlyList<string> unread)
     {
-        var node = Upgraded(json);
-        if (node is not JsonObject buckets) throw new DocumentFault("", "is not a theme");
-        foreach (var field in (string[])["wall", "fill"])
-            if (buckets[field] is JsonObject band && band["kind"] is null && band["material"] is not null)
-                throw new DocumentFault(field, "is a band with a `material`, and takes the material alone");
-        var theme = Materialized(Read<TerrainTheme>(node));
-        unread = DocumentShape.Unread(node, theme);
+        if (Parsed(json) is not JsonObject stated) throw new DocumentFault("", "is not a theme");
+        if (stated["paint"] is not JsonArray) throw new DocumentFault("paint", "is not a list of paint rules, which is what a theme is");
+        var theme = Read<TerrainTheme>(stated);
+        unread = [.. DocumentShape.Unread(stated, theme), .. theme.Paint.Index().SelectMany(rule => UnreadOf(rule.Item?.Material).Select(field => $"paint[{rule.Index}].material.{field}"))];
         return theme;
     }
 
-    private static TerrainTheme Materialized(TerrainTheme theme)
+    private static IReadOnlyList<string> UnreadOf(JsonElement? material)
     {
-        var plain = TerrainTheme.Default;
-        if (theme.Rim is { Enabled: false, Material: null } rim) theme = theme with { Rim = rim with { Material = plain.Rim.Material } };
-        if (theme.Surface is { Enabled: false, Material: null } surface)
-            theme = theme with { Surface = surface with { Material = plain.Surface.Material } };
-        if (theme is { WallEnabled: false, Wall: null }) theme = theme with { Wall = plain.Wall };
-        foreach (var (field, missing) in (ReadOnlySpan<(string, bool)>)
-                 [("rim", theme.Rim?.Material is null), ("surface", theme.Surface?.Material is null),
-                  ("wall", theme.Wall is null), ("fill", theme.Fill is null)])
-            if (missing)
-                throw new PgmStudio.Vocabulary.DocumentFault(field, "names no material");
-        return theme;
+        try
+        {
+            if (material is not { } json) return [];
+            DeserializeMaterial(json.GetRawText(), out var unread);
+            return unread;
+        }
+        catch (JsonException) { return []; }
     }
 
     private static JsonNode Upgraded(string json)
     {
-        // A document that is absent reads the same way to an author as one that is empty, and both are the
-        // "will not parse" case docs/refusals.md describes. JsonNode.Parse raises ArgumentNullException on a
-        // null string rather than a JsonException, which is the one type every caller's catch does not name,
-        // so the fault escaped the gate above as a stack trace instead of arriving as a finding.
-        if (string.IsNullOrWhiteSpace(json)) throw new JsonException("is empty");
-        var node = JsonNode.Parse(json) ?? throw new JsonException("is null");
-        // `closed` is a theme-level knob, so it is answered here rather than inside the material walk — a
-        // material that happened to carry the word would otherwise grow a rim mode that means nothing to it.
-        if (node is JsonObject root && root["closed"] is JsonValue closed && root["rimEdges"] is null)
-            root["rimEdges"] = closed.TryGetValue<bool>(out var wasClosed) && wasClosed ? "boundary" : "drop";
+        var node = Parsed(json);
         Upgrade(node);
         return node;
     }
 
-    /// <summary>Rewrites a stored theme onto the current model, in place, painting what it painted before.</summary>
+    private static JsonNode Parsed(string json) =>
+        string.IsNullOrWhiteSpace(json) ? throw new JsonException("is empty") : JsonNode.Parse(json) ?? throw new JsonException("is null");
+
+    /// <summary>Rewrites the materials of a document onto the current model, in place, laying what they laid before.</summary>
     public static void Upgrade(JsonNode? node, string path = "")
     {
         if (node is JsonArray array)

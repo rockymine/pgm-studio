@@ -24,9 +24,9 @@ checks.section("a themed sketch layout survives PUT → GET");
 const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const firstShapeId = layout?.layers?.[0]?.layout?.shapes?.find(s => !s.role)?.id;
 const themed = structuredClone(layout);
-const recipe = (surfaceId, fillId) => ({ bedrock: { relative: false, value: 1 },
-  surface: { material: { kind: "solid", id: surfaceId }, depth: 1, enabled: true },
-  fill: { kind: "solid", id: fillId } });
+const recipe = (surfaceId, fillId) => ({ paint: [
+  { id: "fill", material: { kind: "solid", id: fillId } },
+  { id: "surface", material: { kind: "solid", id: surfaceId }, masks: [{ kind: "depth", to: 1 }] }] });
 // Two, because the brush is only testable against a theme no shape already carries.
 themed.themes = { forest: recipe(2, 3), scar: recipe(1, 1) };   // grass — a green the overlay shows
 themed.mapTheme = "forest";

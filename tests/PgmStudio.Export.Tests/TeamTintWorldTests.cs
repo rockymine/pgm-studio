@@ -6,23 +6,24 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
 /// <summary>A board both teams spawn on, painted with the colour of a team.</summary>
 public sealed class TeamTintWorldTests
 {
-    private static TerrainTheme Tinted => TerrainTheme.Default with
+    private static SampleTheme Tinted => SampleTheme.Stone with
     {
-        Surface = new BucketSetting(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.Grass)), 1),
+        Surface = new Cap(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.Grass)), 1),
     };
 
-    private static string Board(TerrainTheme theme, params SketchShape[] shapes) => new SketchLayout
+    private static string Board(SampleTheme theme, params SketchShape[] shapes) => new SketchLayout
     {
         Layers = [SketchLayer.Ground([.. shapes], [])],
         Themes = new Dictionary<string, JsonElement>
         {
-            ["map"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(theme)),
+            ["map"] = theme.Element,
         },
         MapTheme = "map",
     }.ToJson();
@@ -59,7 +60,7 @@ public sealed class TeamTintWorldTests
     [Test]
     public async Task A_paint_rule_with_a_tint_colours_each_half_of_shared_ground_for_its_team()
     {
-        var layout = SketchLayout.Parse(Board(TerrainTheme.Default, Slab("a", -40, 40)));
+        var layout = SketchLayout.Parse(Board(SampleTheme.Stone, Slab("a", -40, 40)));
         layout!.Paint = [new PaintRuleJson
         {
             Id = "tint",

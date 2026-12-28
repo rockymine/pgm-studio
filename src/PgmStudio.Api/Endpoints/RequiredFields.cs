@@ -39,15 +39,5 @@ internal sealed class RequiredFields : IGlobalPreProcessor
     private static bool Required(PropertyInfo property) =>
         !property.PropertyType.IsValueType && DeclaredNullability.IsNonNullable(property);
 
-    /// <summary>
-    /// Null, and nothing else. A JSON body that omits a field binds it to null, so null <b>is</b> "not
-    /// supplied" and the two need no separating.
-    ///
-    /// <para>Empty is a different thing and belongs to the gates. A theme binding no buckets is a theme with
-    /// an empty list, not a theme missing one, and refusing it here would answer 400 where the request wants a
-    /// 404. The same for a blank string: a style
-    /// named <c>""</c> is a fault about the name's <i>value</i>, which is the kind of judgement the endpoint's
-    /// own gate makes with a rule id that says what is wrong with it.</para>
-    /// </summary>
     private static bool Absent(object? value) => value is null;
 }

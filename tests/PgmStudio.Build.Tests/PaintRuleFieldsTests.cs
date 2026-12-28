@@ -10,7 +10,7 @@ namespace PgmStudio.Build.Tests;
 public sealed class PaintRuleFieldsTests
 {
     private const string Layout = """
-        {"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
+        {"themes":{"meadow":{"paint":[{"id":"rim"},{"id":"surface"},{"id":"wall"},{"id":"fill"}]}},"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
          "dressing":{"props":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
          "things":[{"id":"arch","kind":"object"}],

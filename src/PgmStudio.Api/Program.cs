@@ -167,7 +167,6 @@ builder.Services.AddHttpClient(PgmStudio.Api.Services.AgentHandoff.ClientName, c
 builder.Services.AddHostedService<PgmStudio.Api.Services.NotePictureSweep>();
 builder.Services.AddScoped<PgmStudio.Data.Compose.ComposedBoardStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.ThemeStore>();
-builder.Services.AddScoped<PgmStudio.Api.Services.ThemeLibrary>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.HouseStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.PropStyleStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.LoadoutStore>();
@@ -410,10 +409,6 @@ PgmStudio.Api.Endpoints.UnroutedRequest.Map(app);
 // SPA fallback: anything not matched by an API route or a static file serves the Blazor host page.
 app.MapFallbackToFile("index.html", staticFileOptions);
 
-// The library's seed folder. Every row it states is the folder's and is rewritten to it here, keeping the id
-// everything binding it depends on, and a row whose entry has left is retired — deleted, or handed to the author
-// still binding it. A failure here is reported and never fatal: an empty library is a usable studio, and refusing
-// to serve over one would be worse than opening on it.
 await using (var seeding = app.Services.CreateAsyncScope())
 {
     try
@@ -421,11 +416,10 @@ await using (var seeding = app.Services.CreateAsyncScope())
         var tally = await seeding.ServiceProvider.GetRequiredService<PgmStudio.Api.Services.LibrarySeed>().SeedAsync();
         app.Logger.LogInformation(
             "library seeded: {Patterns} pattern(s), {Houses} house(s), {Paints} house paint(s), {Themes} theme(s), "
-            + "{Recipes} recipe(s) and {Loadouts} loadout(s) added; {Retired} row(s) retired and {Released} handed "
-            + "to their authors",
+            + "{Recipes} recipe(s) and {Loadouts} loadout(s) added; {Retired} row(s) deleted",
             tally.PatternsAdded, tally.HouseStylesAdded, tally.HousePaintsAdded, tally.ThemesAdded, tally.RecipesAdded,
             tally.LoadoutsAdded,
-            tally.Retired, tally.Released);
+            tally.Retired);
     }
     catch (Exception fault)
     {

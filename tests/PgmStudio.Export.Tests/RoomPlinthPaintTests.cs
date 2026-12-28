@@ -13,6 +13,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -34,12 +35,12 @@ public sealed class RoomPlinthPaintTests
 
     /// <summary>A board painted one distinctive material in every bucket, so a course is either finished or
     /// it is not and no bucket boundary can be mistaken for the defect.</summary>
-    private static TerrainTheme Crest()
+    private static SampleTheme Crest()
     {
         var quartz = new SolidMaterial(Quartz);
-        return TerrainTheme.Default with
+        return SampleTheme.Stone with
         {
-            Surface = new BucketSetting(quartz, Depth: 1), Rim = new BucketSetting(quartz, Depth: 1),
+            Surface = new Cap(quartz, Depth: 1), Rim = new Cap(quartz, Depth: 1),
             Fill = quartz, Wall = quartz,
         };
     }
@@ -85,7 +86,7 @@ public sealed class RoomPlinthPaintTests
         var record = new WorldProvenance();
         Level(world, record, tops);
 
-        TerrainPainter.Paint(world, record, tops, ThemePaint.Of(Crest()));
+        TerrainPainter.Paint(world, record, tops, Crest().Paint);
 
         // Half the footprint stood at the level already and was painted; the half the fill raised is stone.
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(50);
@@ -105,7 +106,7 @@ public sealed class RoomPlinthPaintTests
 
         var surface = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
-        TerrainPainter.Paint(world, record, surface, ThemePaint.Of(Crest()));
+        TerrainPainter.Paint(world, record, surface, Crest().Paint);
 
         await Assert.That(RawStoneIn(world, 15, 0, 0, 10, 10)).IsEqualTo(0);
         await Assert.That(world.GetBlock(2, 15, 5)).IsEqualTo((Quartz, 0));   // the levelled half
@@ -122,7 +123,7 @@ public sealed class RoomPlinthPaintTests
         var board = SpawnAndWoolAnchorTests.Rooms(spawnSurface: 12, woolSurface: 12);
         var (layout, intent) = (board.Layout(), board.Intent());
         var doc = JsonNode.Parse(layout.ToJson())!.AsObject();
-        doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(TerrainThemeJson.Serialize(Crest()))! };
+        doc["themes"] = new JsonObject { ["crest"] = JsonNode.Parse(Crest().Json)! };
         doc["mapTheme"] = "crest";
         // A step through the wool region, so the room's own footprint spans two heights.
         doc["layers"]![0]!["layout"]!["shapes"]!.AsArray().Add(JsonNode.Parse(

@@ -8,7 +8,11 @@ public sealed class WaterPaintWorldTests
 {
     private const string Layout =
         """
-        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+        {"mapTheme":"turf","themes":{"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "modifiers":[{"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-10, "center_z":0,"radius":9}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASKS]}],
          "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
@@ -74,7 +78,7 @@ public sealed class WaterPaintWorldTests
     public async Task No_grass_lies_under_water_and_the_ground_beside_it_is_left_as_painted(string rule)
     {
         var layout = Layout.Replace("""{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASKS]}""", rule)
-            .Replace("\"surface\":{", "\"fill\":{\"kind\":\"solid\",\"id\":3},\"surface\":{");
+            .Replace("""{"id":"fill","material":{"kind":"solid","id":1}}""", """{"id":"fill","material":{"kind":"solid","id":3}}""");
         var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
         var ground = built.Surface!;
         int Top(Column cell) => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id;
@@ -92,7 +96,7 @@ public sealed class WaterPaintWorldTests
     public async Task No_grass_lies_under_any_copy_of_a_water(FoldMode fold, string mode)
     {
         var layout = Layout.Replace("MASKS", """{"kind":"blocks","blocks":["glass"],"side":"above"}""")
-            .Replace("\"surface\":{", "\"fill\":{\"kind\":\"solid\",\"id\":3},\"surface\":{")
+            .Replace("""{"id":"fill","material":{"kind":"solid","id":1}}""", """{"id":"fill","material":{"kind":"solid","id":3}}""")
             .Replace("\"mapTheme\"", $"\"symmetry\":{{\"mode\":\"{mode}\",\"centerX\":0,\"centerZ\":0}},\"mapTheme\"")
             .Replace("\"mirror\":false", "\"mirror\":true")
             .Replace("\"max_x\":40", "\"max_x\":0")
@@ -110,7 +114,11 @@ public sealed class WaterPaintWorldTests
 
     private const string Channel =
         """
-        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+        {"mapTheme":"turf","themes":{"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "paint":[{"id":"dry","material":{"kind":"solid","id":12}},
                   {"id":"first","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"run","side":"above"}]},
                   {"id":"second","material":{"kind":"solid","id":82},"masks":[{"kind":"blocks","of":"run","side":"above"}]}],
@@ -134,7 +142,11 @@ public sealed class WaterPaintWorldTests
 
     private const string River =
         """
-        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+        {"mapTheme":"turf","themes":{"turf":{"paint":[
+           {"id":"fill","material":{"kind":"solid","id":1}},
+           {"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]},
+           {"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5,"not":true}]},
+           {"id":"rim","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["air"],"side":"beside","within":1.5}]}]}},
          "modifiers":[{"id":"beck","op":"river","depth":3,"water":2,"mask":{"areas":[{"type":"polyline","vertices":[[-30,0],[30,0]],"radius":2.5}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["water"],"side":"above"}]}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
@@ -159,8 +171,8 @@ public sealed class WaterPaintWorldTests
     [Arguments(7)]
     public async Task A_rule_lies_over_thin_and_thick_turf(int turf)
     {
-        var layout = Channel.Replace("\"surface\":{\"material\":{\"kind\":\"solid\",\"id\":2},\"depth\":1}",
-                     $"\"surface\":{{\"material\":{{\"kind\":\"solid\",\"id\":2}},\"depth\":{turf}}}");
+        var layout = Channel.Replace("""{"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":1}""",
+                     $$"""{"id":"surface","material":{"kind":"solid","id":2},"masks":[{"kind":"depth","to":{{turf}} }""");
         var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
         var ground = built.Surface!;
 

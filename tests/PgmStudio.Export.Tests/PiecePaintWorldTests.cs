@@ -294,7 +294,7 @@ public sealed class PiecePaintWorldTests
     }
 
     private const string Yard = """
-        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+        {"mapTheme":"faced","themes":{"faced":{"paint":[{"id":"wall","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]}]}},"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
          "dressing":{"styles":{"post":{"kind":"recipe","label":"object","parts":[{"name":"shaft","blocks":[[0,0,0,5,0],[0,1,0,5,0]]},{"name":"cap","blocks":[[0,2,0,1,0]]}]}},
                      "props":[{"kind":"tree","id":"oak","x":8,"z":8,"species":"oak","height":9,"seed":4},
                               {"kind":"boulder","id":"rock","x":18,"z":8,"form":"cairn","size":4,"seed":11},

@@ -4,6 +4,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Render.Eye;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
 
@@ -195,15 +196,6 @@ public sealed class TerrainPaletteTests
         // as unnamed material.
         await Assert.That(BlockGroups.ToneOf(Blocks.Bedrock, 0)?.Name).IsNull();
         await Assert.That(Blocks.Is(Blocks.Bedrock, BlockTag.Full)).IsTrue();
-    }
-
-    [Test]
-    public async Task The_default_theme_is_built_from_blocks_the_picker_offers()
-    {
-        var offered = TerrainPalette.Paintable.Select(b => (b.Id, b.Data)).ToHashSet();
-        foreach (var bucket in new[] { TerrainBucket.Rim, TerrainBucket.Surface, TerrainBucket.Wall, TerrainBucket.Fill })
-            foreach (var (id, data) in BlocksOf(TerrainTheme.Default.MaterialFor(bucket)))
-                await Assert.That(offered.Contains((id, data))).IsTrue();
     }
 
     // Every block a material can place, walking into the composites and patterns it nests.

@@ -28,7 +28,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(PieceHouseRequest), nameof(PieceHouseRequest.House), CarriedForm.Whole, [typeof(RoomHouse)]),
         new(typeof(RoomHouse), nameof(RoomHouse.Paint), CarriedForm.Items, [typeof(PaintRuleJson)], Null: true),
         new(typeof(HouseStyleSaveRequest), nameof(HouseStyleSaveRequest.Style), CarriedForm.Whole, [typeof(HouseStyle)]),
-        new(typeof(HousePaintSaveRequest), nameof(HousePaintSaveRequest.Paint), CarriedForm.Items, [typeof(PaintRuleJson)]),
+        new(typeof(PaintSaveRequest), nameof(PaintSaveRequest.Paint), CarriedForm.Items, [typeof(PaintRuleJson)]),
         new(typeof(HousePreviewRequest), nameof(HousePreviewRequest.Style), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
         new(typeof(HousePreviewRequest), nameof(HousePreviewRequest.Paint), CarriedForm.Items, [typeof(PaintRuleJson)], Null: true),
 

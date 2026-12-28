@@ -146,7 +146,7 @@ public sealed class RefinementTests
     [Test]
     public async Task A_theme_registry_takes_its_first_theme_as_the_default_and_keeps_every_field_it_was_given()
     {
-        var refined = Apply("""{"themes":{"heath":{"surface":{"material":{"kind":"solid","id":2}},"note":"kept"},"scree":{}}}""");
+        var refined = Apply("""{"themes":{"heath":{"paint":[{"id":"fill","material":{"kind":"solid","id":2}}],"note":"kept"},"scree":{"paint":[]}}}""");
 
         var layout = JsonNode.Parse(refined.LayoutJson)!;
         await Assert.That(layout["mapTheme"]!.GetValue<string>()).IsEqualTo("heath");
@@ -574,16 +574,16 @@ public sealed class RefinementTests
     {
         var refined = Apply("""
             {"materials":{"strata":{"kind":"banded","bands":[{"id":24,"thickness":2}]}},
-             "themes":{"heath":{"surface":{"material":{"use":"strata"},"depth":1},"wall":{"use":"strata","seed":9}}}}
+             "themes":{"heath":{"paint":[{"id":"fill","material":{"use":"strata"}},{"id":"wall","material":{"use":"strata","seed":9}}]}}}
             """);
 
         var layout = JsonNode.Parse(refined.LayoutJson)!;
-        var heath = layout["themes"]!["heath"]!;
-        await Assert.That(heath["surface"]!["material"]!["kind"]!.GetValue<string>()).IsEqualTo("banded");
-        await Assert.That(heath["wall"]!["kind"]!.GetValue<string>()).IsEqualTo("banded");
-        await Assert.That(heath["wall"]!["seed"]!.GetValue<int>()).IsEqualTo(9)
+        var (fill, wall) = (layout["themes"]!["heath"]!["paint"]![0]!["material"]!, layout["themes"]!["heath"]!["paint"]![1]!["material"]!);
+        await Assert.That(fill["kind"]!.GetValue<string>()).IsEqualTo("banded");
+        await Assert.That(wall["kind"]!.GetValue<string>()).IsEqualTo("banded");
+        await Assert.That(wall["seed"]!.GetValue<int>()).IsEqualTo(9)
             .Because("a field stated beside a name is laid over the copy");
-        await Assert.That(heath["surface"]!["material"]!.AsObject().ContainsKey("seed")).IsFalse()
+        await Assert.That(fill.AsObject().ContainsKey("seed")).IsFalse()
             .Because("each use is its own copy");
         await Assert.That(layout.AsObject().ContainsKey("materials")).IsFalse();
         await Assert.That(refined.Findings).IsEmpty();
@@ -592,7 +592,7 @@ public sealed class RefinementTests
     [Test]
     public async Task A_material_used_by_a_name_the_registry_does_not_state_refuses_the_source()
     {
-        var refined = Apply("""{"materials":{"strata":{"kind":"solid","id":1}},"themes":{"heath":{"wall":{"use":"sand"}}}}""");
+        var refined = Apply("""{"materials":{"strata":{"kind":"solid","id":1}},"themes":{"heath":{"paint":[{"id":"fill","material":{"use":"sand"}}]}}}""");
 
         var finding = refined.Findings.Single();
         await Assert.That(finding.Rule).IsEqualTo(SourceRules.UsesNoMaterial);

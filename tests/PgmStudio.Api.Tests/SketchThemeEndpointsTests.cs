@@ -40,10 +40,10 @@ public sealed class SketchThemeEndpointsTests
         var listed = await client.GetFromJsonAsync<JsonElement>(Themes);
         await Assert.That(listed.GetProperty("mapTheme").GetString()).IsEqualTo("meadow");
         await Assert.That(listed.GetProperty("themes").GetProperty("meadow")
-            .GetProperty("surface").GetProperty("depth").GetInt32()).IsEqualTo(1);
+            .GetProperty("paint").GetArrayLength()).IsEqualTo(2);
 
         var one = await client.GetFromJsonAsync<JsonElement>($"{Themes}/meadow");
-        await Assert.That(one.GetProperty("rim").GetProperty("material").GetProperty("id").GetInt32()).IsEqualTo(4);
+        await Assert.That(one.GetProperty("paint")[1].GetProperty("material").GetProperty("id").GetInt32()).IsEqualTo(2);
     }
 
     /// <summary>A registry entry is addressed by the name an author gave it, so the write that creates one and
@@ -59,7 +59,7 @@ public sealed class SketchThemeEndpointsTests
         var listed = await client.GetFromJsonAsync<JsonElement>(Themes);
         await Assert.That(listed.GetProperty("themes").EnumerateObject().Count()).IsEqualTo(1);
         await Assert.That(listed.GetProperty("themes").GetProperty("meadow")
-            .GetProperty("surface").GetProperty("material").GetProperty("id").GetInt32()).IsEqualTo(12);
+            .GetProperty("paint")[1].GetProperty("material").GetProperty("id").GetInt32()).IsEqualTo(12);
     }
 
     /// <summary>A theme a shape or the map default still names is removed and complained about rather than
@@ -93,16 +93,13 @@ public sealed class SketchThemeEndpointsTests
 
         var resp = await client.PutAsJsonAsync($"{Themes}/bad", new
         {
-            rim = new { material = new { kind = "solid", id = 4 }, depth = 1 },
-            surface = new { material = new { kind = "solid", id = 2 }, depth = 1 },
-            wall = new { kind = "solid", id = 1 },
-            fill = new { kind = "voronoi", seed = 1, cellSize = 7, bands = new[] { new { kind = "solid", id = 1 } } },
+            paint = new[] { new { id = "fill", material = new { kind = "voronoi", seed = 1, cellSize = 7, bands = new[] { new { kind = "solid", id = 1 } } } } },
         });
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var finding = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo("PT2");
-        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("themes.bad.fill.bands[0]");
+        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("themes.bad.paint[0].material.bands[0]");
     }
 
     [Test]
@@ -117,7 +114,7 @@ public sealed class SketchThemeEndpointsTests
     }
 
     /// <summary>A theme posted with a field no theme has is stored, and the answer names the field — a
-    /// misspelled bucket paints the default in silence otherwise.</summary>
+    /// misspelled field paints nothing in silence otherwise.</summary>
     [Test]
     public async Task A_theme_field_it_does_not_have_is_answered_unread()
     {

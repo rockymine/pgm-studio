@@ -444,18 +444,6 @@ public static class DressingJson
         _ => "not an object",
     };
 
-    /// <summary>
-    /// Carry stored dressing forward onto the current model, in place — the sibling of
-    /// <see cref="TerrainThemeJson.Upgrade"/>, and it delegates to that one for the materials a prop now holds,
-    /// so a bank, a pave and a rock are all read by the same rules a theme's buckets are.
-    ///
-    /// <para><b>A boulder's <c>blockId</c>/<c>blockData</c> → <c>rock</c>.</b> A rock was one block and is now a
-    /// material, so the stored pair becomes the solid it always was.</para>
-    ///
-    /// <para><b>A house's <c>points</c> → <c>wings</c>.</b> A placed building is a list of one or more touching
-    /// rectangles (wings); a stored one carries two corners, so they become the single wing's own two
-    /// corners, wrapped in a list of one entry.</para>
-    /// </summary>
     private static JsonNode Upgraded(string json)
     {
         var node = JsonNode.Parse(json) ?? throw new JsonException("is null");

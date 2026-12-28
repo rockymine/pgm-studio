@@ -37,8 +37,7 @@ public sealed class LibrarySeedTests
         var patterns = (await styles.ListStylesAsync()).Select(row => (row.Name, row.Params)).ToList();
         await Assert.That(patterns).IsEquivalentTo(
             SeedFolder.Patterns.Select(entry => (entry.Name, TerrainThemeJson.Serialize(entry.Material))));
-        await Assert.That(patterns.Where(row => Slots.IsBlockKind(TerrainThemeParts.KindOf(
-            TerrainThemeJson.DeserializeMaterial(row.Params))))).IsEmpty().Because("a single block is never a pattern");
+        await Assert.That(patterns.Where(row => TerrainThemeJson.DeserializeMaterial(row.Params) is SolidMaterial or LaidLogMaterial)).IsEmpty().Because("a single block is never a pattern");
 
         var houses = scope.ServiceProvider.GetRequiredService<HouseStore>();
         await Assert.That((await houses.ListStylesAsync()).Select(row => (row.Name, HouseStyleJson.Serialize(HouseLibrary.StyleOf(row)))))
@@ -46,12 +45,8 @@ public sealed class LibrarySeedTests
         await Assert.That((await houses.ListPaintsAsync()).Select(row => (row.Name, JsonSerializer.Serialize(HouseLibrary.PaintOf(row)))))
             .IsEquivalentTo(SeedFolder.HousePaints.Select(entry => (entry.Name, JsonSerializer.Serialize(entry.Rules))));
 
-        var themes = new ThemeLibrary(styles);
-        var finishes = (await styles.ListThemesAsync()).ToDictionary(theme => theme.Name, theme => theme.Id);
-        await Assert.That(finishes.Keys).IsEquivalentTo(SeedFolder.Themes.Select(theme => theme.Name));
-        foreach (var (name, theme) in SeedFolder.Themes)
-            await Assert.That(await themes.ComposeJsonAsync(finishes[name])).IsEqualTo(TerrainThemeJson.Serialize(theme))
-                .Because($"{name} came back from the store as another finish");
+        await Assert.That((await styles.ListThemesAsync()).Select(row => (row.Name, JsonSerializer.Serialize(ThemeLibrary.ThemeOf(row)))))
+            .IsEquivalentTo(SeedFolder.Themes.Select(entry => (entry.Name, JsonSerializer.Serialize(entry.Theme))));
 
         var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
         var trees = await props.ListTreesAsync();
@@ -106,8 +101,8 @@ public sealed class LibrarySeedTests
         var again = await seed.SeedAsync();
         await Assert.That((again.PatternsAdded, again.PatternsUpdated, again.HouseStylesAdded, again.HouseStylesUpdated,
                 again.HousePaintsAdded, again.HousePaintsUpdated, again.ThemesAdded, again.RecipesAdded, again.RecipesUpdated, again.Retired,
-                again.Released, again.LoadoutsAdded, again.LoadoutsUpdated))
-            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+                again.LoadoutsAdded, again.LoadoutsUpdated))
+            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     /// <summary>A seeded boulder that differs from its entry in one field is brought back to it.</summary>
@@ -167,10 +162,8 @@ public sealed class LibrarySeedTests
         }
     }
 
-    /// <summary>A keyed row whose entry has left the folder is deleted where nothing binds it, and handed to its
-    /// author — key cleared, content kept — where a theme still binds it.</summary>
     [Test]
-    public async Task A_row_whose_entry_left_is_deleted_or_handed_to_its_author()
+    public async Task A_row_whose_entry_left_the_folder_is_deleted()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var _ = ApiTestFactory.Shared.CreateClient();
@@ -178,21 +171,15 @@ public sealed class LibrarySeedTests
         var styles = scope.ServiceProvider.GetRequiredService<ThemeStore>();
         var props = scope.ServiceProvider.GetRequiredService<PropStyleStore>();
         const string Gone = """{"kind":"noise","seed":91,"scale":2,"octaves":1,"stops":[{"kind":"solid","id":1,"data":0},{"kind":"solid","id":4,"data":0}],"rise":0}""";
-        const string Bound = """{"kind":"noise","seed":92,"scale":2,"octaves":1,"stops":[{"kind":"solid","id":1,"data":0},{"kind":"solid","id":4,"data":0}],"rise":0}""";
 
         var loose = await styles.CreateStyleAsync(new StyleRow { Name = "gone", SeedKey = "gone", Kind = "noise", Params = Gone });
-        var held = await styles.CreateStyleAsync(new StyleRow { Name = "kept", SeedKey = "kept", Kind = "noise", Params = Bound });
-        await styles.CreateThemeAsync(new ThemeRow { Name = "mine" }, [new ThemeBucketRow { Bucket = "wall", StyleId = held }]);
         var boulder = await props.CreateBoulderAsync(new BoulderStyleRow { Name = "retired-rock", SeedKey = "retired-rock" });
 
         var tally = await Seed(scope).SeedAsync();
 
         await Assert.That(await styles.GetStyleAsync(loose)).IsNull();
         await Assert.That(await props.GetBoulderAsync(boulder)).IsNull();
-        var kept = await styles.GetStyleAsync(held);
-        await Assert.That(kept?.SeedKey).IsNull();
-        await Assert.That(kept!.Params).IsEqualTo(Bound);
-        await Assert.That((tally.Retired, tally.Released)).IsEqualTo((2, 1));
+        await Assert.That(tally.Retired).IsEqualTo(2);
     }
 
     /// <summary>An author's row holding what a seeded entry holds is not taken once the entry's own row carries its
@@ -209,7 +196,7 @@ public sealed class LibrarySeedTests
         var (_, material) = SeedFolder.Patterns.First();
         var mine = await styles.CreateStyleAsync(new StyleRow
         {
-            Name = "mine", Kind = TerrainThemeParts.KindOf(material), Params = TerrainThemeJson.Serialize(material),
+            Name = "mine", Kind = Materials.KindOf(material), Params = TerrainThemeJson.Serialize(material),
         });
         await Seed(scope).SeedAsync();
 
@@ -231,7 +218,7 @@ public sealed class LibrarySeedTests
         var (name, material) = SeedFolder.Patterns.Last();
         var id = await styles.CreateStyleAsync(new StyleRow
         {
-            Name = "my field", Kind = TerrainThemeParts.KindOf(material), Params = TerrainThemeJson.Serialize(material),
+            Name = "my field", Kind = Materials.KindOf(material), Params = TerrainThemeJson.Serialize(material),
         });
         await Seed(scope).SeedAsync();
 

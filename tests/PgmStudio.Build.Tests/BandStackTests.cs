@@ -143,7 +143,7 @@ public sealed class BandStackTests
         var beyond = new SolidMaterial(9);
         TerrainMaterial Height(BandEnding ending) =>
             new BandedMaterial(new BandStack(bands, ending), BandAxis.Height, beyond, From: 10);
-        BucketContext At(int y) => new(0, y, 0, TerrainBucket.Surface, 0);
+        MaterialContext At(int y) => new(0, y, 0, true, 0);
 
         var cycles = Height(BandEnding.Cycle);
         var holds = Height(BandEnding.Hold);
@@ -160,7 +160,7 @@ public sealed class BandStackTests
     {
         var stack = new BandedMaterial(
             new BandStack([new Band(First, 1), new Band(Second, 1)], BandEnding.Cycle), BandAxis.Inward, new SolidMaterial(9));
-        var offFootprint = new BucketContext(0, 0, 0, TerrainBucket.Surface, 0, Inset: -1);
+        var offFootprint = new MaterialContext(0, 0, 0, true, 0, Inset: -1);
 
         await Assert.That(stack.Resolve(offFootprint).Id).IsEqualTo(9);
     }
@@ -178,7 +178,7 @@ public sealed class BandStackTests
         // that cell, whichever band of the stack it fell in.
         for (var depth = 0; depth < 4; depth++)
         {
-            var ctx = new BucketContext(11, 64 - depth, 5, TerrainBucket.Surface, depth);
+            var ctx = new MaterialContext(11, 64 - depth, 5, true, depth);
             await Assert.That(stack.Resolve(in ctx)).IsEqualTo(pattern.Resolve(in ctx));
         }
     }
@@ -233,8 +233,8 @@ public sealed class BandWordTests
 /// </summary>
 public sealed class BandedAuthoringTests
 {
-    private static readonly BucketContext Ctx = new(
-        4, 9, 4, TerrainBucket.Surface, DepthFromTop: 0, TeamData: -1,
+    private static readonly MaterialContext Ctx = new(
+        4, 9, 4, true, DepthFromTop: 0, TeamData: -1,
         PerimeterArc: 0, HeightFromBottom: 0, PerimeterTurn: 0, PerimeterRun: 0, Inset: 0);
 
     private static BandedMaterial Read(string json)

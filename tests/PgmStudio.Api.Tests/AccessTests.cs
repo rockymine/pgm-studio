@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using PgmStudio.Api.Access;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Api.Tests;
 
@@ -414,8 +415,8 @@ public sealed class AccessTests
         // removes, and whether it is there depends on which test started the host.
         using var admin = InvitedFactory.As(Admin);
         var row = await (await admin.PostAsJsonAsync("/api/themes",
-            new ThemeSaveRequest("Weir night", false, 1, RimEdgeModes.Drop, true, [])))
-            .Content.ReadFromJsonAsync<ThemeDetail>();
+            new PaintSaveRequest("Weir night", SampleTheme.Stone.Element.GetProperty("paint"))))
+            .Content.ReadFromJsonAsync<PaintDetail>();
 
         // The admin made the row, so it is theirs: a member may not delete it.
         using var member = await owner.DeleteAsync($"/api/themes/{row!.Id}");

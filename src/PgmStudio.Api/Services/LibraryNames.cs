@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using PgmStudio.Build.Paint;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Theme;
 using PgmStudio.Build.Reading;
@@ -21,7 +22,7 @@ public sealed record LibraryResolved(
 
 /// <summary>A refinement's library names, each resolved at apply into a copy of the row its position names, kept with that row and a hash.</summary>
 public sealed partial class LibraryNames(
-    ThemeStore styles, ThemeLibrary themes, HouseStore houses, PropStyleStore props,
+    ThemeStore styles, HouseStore houses, PropStyleStore props,
     LoadoutStore loadouts)
 {
     public const string Material = "material", Theme = "theme", HouseForm = "house form", HousePaint = "house paint", Tree = "tree",
@@ -243,9 +244,7 @@ public sealed partial class LibraryNames(
             case Material:
                 return await styles.GetStyleAsync(id, ct) is { } style ? new Copy(id, style.Name, style.Params) : null;
             case Theme:
-                var theme = await styles.GetThemeAsync(id, ct);
-                return theme is not null && await themes.ComposeJsonAsync(id, ct) is { } json
-                    ? new Copy(id, theme.Name, json) : null;
+                return await styles.GetThemeAsync(id, ct) is { } theme ? new Copy(id, theme.Name, TerrainThemeJson.Serialize(ThemeLibrary.ThemeOf(theme))) : null;
             case HouseForm or House:
                 return await houses.GetStyleAsync(id, ct) is not { } form ? null
                     : new Copy(id, form.Name, kind == House ? DressingJson.SerializeStyle(new HouseStyleRef { Shell = HouseLibrary.StyleOf(form) }) : form.Form);

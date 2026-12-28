@@ -7,6 +7,7 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -43,7 +44,7 @@ public sealed class ShapeMaterialCoursesTests
         ];
         var layout = new SketchLayout
         {
-            Themes = new() { ["clay"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new TerrainTheme { Surface = new BucketSetting(new SolidMaterial(Clay), Depth: 1) })) },
+            Themes = new() { ["clay"] = (SampleTheme.Stone with { Surface = new Cap(new SolidMaterial(Clay), Depth: 1) }).Element },
             Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Layers = [SketchLayer.Ground(all, [new SketchGroup { Id = "all", Mirrors = false, ShapeIds = [.. all.Select(shape => shape.Id)] }])],
         };

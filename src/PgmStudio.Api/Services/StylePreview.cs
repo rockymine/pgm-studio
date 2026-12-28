@@ -5,6 +5,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
+using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -19,20 +20,10 @@ public static class StylePreview
     /// <summary>The team a preview samples: red, on the same 0–15 damage scale a wool/clay tint reads.</summary>
     private const int SampleTeam = 14;
 
-    /// <summary>
-    /// A material seen from above over a square of ground, one course deep. The left half samples neutral land
-    /// and the right half a team cell, so a tint shows both its colour and its neutral fallback.
-    ///
-    /// <para><b>The geometry is measured, not synthesised.</b> The square is traced and walked exactly as a
-    /// real island is — <see cref="Geometry"/> — so the arc, the bend, the run direction and the inset a cell
-    /// reports are the ones a footprint of that shape actually produces. A synthesised arc is what makes a
-    /// swatch lie: a wall run drawn off a cell's x column stripes open ground it would never stripe, and a
-    /// frame and a laid log read the bend, which a synthesised one leaves at zero, so both draw nothing at
-    /// all. An honest swatch shows a wall material hugging the border and flat in the middle, which is the
-    /// fact about it worth knowing before it is built.</para></summary>
-    public static string PlanSvg(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    /// <summary>A material from above, neutral land on the left and a team's on the right.</summary>
+    public static string PlanSvg(TerrainMaterial material, bool onTop = true,
         int columns = 32, int cell = 4)
-        => PlanRaster(material, bucket, columns, cell).Svg();
+        => PlanRaster(material, onTop, columns, cell).Svg();
 
     /// <summary>
     /// A biome field over a patch of ground, seen from above — a grass block per column, tinted by whatever
@@ -65,22 +56,21 @@ public static class StylePreview
     private const int BiomeColumns = 60;
     private const int BiomeCell = 2;
 
-    /// <summary>The plan view as the picture it is, before an encoding is chosen — <see cref="CellRaster"/>
-    /// is what lets the SVG a card shows and the PNG an agent asks for be one derivation.</summary>
-    public static CellRaster PlanRaster(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    /// <summary>The plan view as a raster.</summary>
+    public static CellRaster PlanRaster(TerrainMaterial material, bool onTop = true,
         int columns = 32, int cell = 4)
-        => PlanGrid(material, bucket, columns).Colours(cell);
+        => PlanGrid(material, onTop, columns).Colours(cell);
 
     /// <summary>The plan view as the blocks it shows, before it is drawn in colours or in sprites.</summary>
-    public static BlockGrid PlanGrid(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    public static BlockGrid PlanGrid(TerrainMaterial material, bool onTop = true,
         int columns = 32)
     {
         var (arc, turn, run, inset) = Geometry(columns);
         var neutral = ColumnRect.FromSize(0, 0, columns / 2, columns);
         return new BlockGrid(columns, columns, (x, z) =>
         {
-            var (id, data) = material.Resolve(new BucketContext(
-                x, 0, z, bucket, DepthFromTop: 0, TeamOf(neutral, (x, z)),
+            var (id, data) = material.Resolve(new MaterialContext(
+                x, 0, z, onTop, DepthFromTop: 0, TeamOf(neutral, (x, z)),
                 arc.GetValueOrDefault((x, z), -1), HeightFromBottom: 0,
                 turn.GetValueOrDefault((x, z), 0), run.GetValueOrDefault((x, z), 0),
                 inset.GetValueOrDefault((x, z), -1)));
@@ -101,21 +91,18 @@ public static class StylePreview
         return (arc, turn, run, Geom.Columns.Of(cells).StepsIn(Geom.Neighbours.Eight));
     }
 
-    /// <summary>A material cut open downward: each row is one course deeper into the band, so a layer stack's
-    /// thicknesses are the bands they are. Same neutral | team split across the columns as the plan view.</summary>
-    public static string SectionSvg(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    /// <summary>A material cut open downward, one course a row.</summary>
+    public static string SectionSvg(TerrainMaterial material, bool onTop = true,
         int columns = 32, int courses = 10, int cell = 4)
-        => SectionRaster(material, bucket, columns, courses, cell).Svg();
+        => SectionRaster(material, onTop, columns, courses, cell).Svg();
 
-    /// <summary>The cut-open view as its raster, the <see cref="PlanRaster"/> sibling. The cut stands under
-    /// level ground at its top course, so a height stack that follows the ground shows the courses just
-    /// under it rather than whatever world Y the picture happens to span.</summary>
-    public static CellRaster SectionRaster(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    /// <summary>The cut under level ground as a raster.</summary>
+    public static CellRaster SectionRaster(TerrainMaterial material, bool onTop = true,
         int columns = 32, int courses = 10, int cell = 4)
-        => SectionGrid(material, bucket, columns, courses).Colours(cell);
+        => SectionGrid(material, onTop, columns, courses).Colours(cell);
 
     /// <summary>The cut-open view as the blocks it shows, before it is drawn in colours or in sprites.</summary>
-    public static BlockGrid SectionGrid(TerrainMaterial material, TerrainBucket bucket = TerrainBucket.Surface,
+    public static BlockGrid SectionGrid(TerrainMaterial material, bool onTop = true,
         int columns = 32, int courses = 10)
     {
         var level = new SmoothedGround(Enumerable.Range(0, columns).ToDictionary(x => new Column(x, 0), _ => courses));
@@ -128,8 +115,8 @@ public static class StylePreview
             // what a laid log needs to lie down at all. The inset across a cut is the distance to its nearer
             // end, the bands a ringed shape shows when it is sliced through the middle. The bottom row is
             // height zero rather than one, so a material that inks its bottom course inks the picture's.
-            var (id, data) = material.Resolve(new BucketContext(
-                x, courses - 1 - depth, 0, bucket, depth, TeamOf(neutral, (x, 0)),
+            var (id, data) = material.Resolve(new MaterialContext(
+                x, courses - 1 - depth, 0, onTop, depth, TeamOf(neutral, (x, 0)),
                 PerimeterArc: x, HeightFromBottom: courses - 1 - depth,
                 PerimeterTurn: 0, PerimeterRun: Geom.GridBoundary.RunAlongX,
                 Inset: Math.Min(wall.InFrom(Side.West, (x, 0)), wall.InFrom(Side.East, (x, 0)))) { Ground = level });
@@ -201,29 +188,15 @@ public static class StylePreview
 
     /// <summary>Both views of one material, for an editor previewing an edit as it is made.</summary>
     public static MaterialPreviewDto Views(TerrainMaterial material, BlockTextureSet? textures)
-        => IsAreaPattern(TerrainThemeParts.KindOf(material))
+        => IsAreaPattern(Materials.KindOf(material))
             ? new(Markup(PlanGrid(material, columns: 72), true, 2, EditorAreaSpriteCell, textures),
                   Markup(SectionGrid(material, columns: 72, courses: 24), false, 2, EditorAreaSpriteCell, textures))
             : new(Markup(PlanGrid(material), true, 4, EditorSpriteCell, textures),
                   Markup(SectionGrid(material), false, 4, EditorSpriteCell, textures));
 
-    /// <summary>A whole theme: the sample plateau cut open, plus one plan swatch per themeable bucket.</summary>
-    public static ThemePreviewDto ThemeViews(TerrainTheme theme, BlockTextureSet? textures) => new(
-        ThemeCard(theme, textures),
-        new Dictionary<string, string>
-        {
-            [ThemeBuckets.Rim] = Swatch(theme, TerrainBucket.Rim, textures),
-            [ThemeBuckets.Surface] = Swatch(theme, TerrainBucket.Surface, textures),
-            [ThemeBuckets.Wall] = Swatch(theme, TerrainBucket.Wall, textures),
-            [ThemeBuckets.Fill] = Swatch(theme, TerrainBucket.Fill, textures),
-        });
-
-    private static string Swatch(TerrainTheme theme, TerrainBucket bucket, BlockTextureSet? textures)
-        => Markup(PlanGrid(theme.MaterialFor(bucket), bucket), true, 4, EditorSpriteCell, textures);
-
-    /// <summary>The sample plateau under <paramref name="theme"/>, cut open along its middle.</summary>
-    public static string ThemeCard(TerrainTheme theme, BlockTextureSet? textures)
-        => Markup(ThemeGrid(theme), top: false, 8, SpriteCell, textures);
+    /// <summary>What a theme paints, for an editor previewing an edit as it is made.</summary>
+    public static ThemePreviewDto ThemeViews(TerrainTheme theme, BlockTextureSet? textures) =>
+        new(Markup(ThemeGrid(theme), top: false, 8, SpriteCell, textures));
 
     /// <summary>The same picture as a library card keeps it (<see cref="Image"/>).</summary>
     public static byte[]? ThemeCardImage(TerrainTheme theme, BlockTextureSet? textures)
@@ -239,7 +212,7 @@ public static class StylePreview
         var courses = new GridBlock?[SampleTerrain.Width, SampleTerrain.Height];
         var themes = new ThemeColumns(new MaskSurroundings(SampleTerrain.World, (x, z) => (x, z)), SampleTerrain.Profile.Ground,
             (x, z) => TeamOf(SampleTerrain.High, (x, z)));
-        var paint = new CellPaint(ThemePaint.Of(theme));
+        var paint = new CellPaint(PaintRuleReader.PaintOf(theme, ThemePaint.Plain));
         foreach (var (x, z) in SampleTerrain.Section.Cells())
         {
             if (!SampleTerrain.Profile.TryGetColumn((x, z), out var column)) continue;
@@ -255,7 +228,7 @@ public static class StylePreview
     /// views <see cref="Views"/> answers, in palette colours.</summary>
     public static byte[]? MaterialPng(TerrainMaterial material, string view, int scale = 1)
     {
-        var wide = IsAreaPattern(TerrainThemeParts.KindOf(material));
+        var wide = IsAreaPattern(Materials.KindOf(material));
         return view switch
         {
             "plan" => (wide ? PlanRaster(material, columns: 72, cell: 2) : PlanRaster(material))
@@ -270,37 +243,16 @@ public static class StylePreview
     /// <summary>The views <see cref="MaterialPng"/> answers, first being the one it draws unasked.</summary>
     public static readonly string[] MaterialPngViews = ["plan", "section"];
 
-    /// <summary>One view of a theme as PNG bytes — <c>section</c> for the cut plateau, or a bucket name for
-    /// its swatch — or null for a view name that is neither.</summary>
-    public static byte[]? ThemePng(TerrainTheme theme, string view, int scale = 1) => view switch
-    {
-        "section" => ThemeSectionRaster(theme).Scaled(scale).Png(),
-        ThemeBuckets.Rim => Swatch(theme, TerrainBucket.Rim, scale),
-        ThemeBuckets.Surface => Swatch(theme, TerrainBucket.Surface, scale),
-        ThemeBuckets.Wall => Swatch(theme, TerrainBucket.Wall, scale),
-        ThemeBuckets.Fill => Swatch(theme, TerrainBucket.Fill, scale),
-        _ => null,
-    };
+    /// <summary>The cut plateau as PNG bytes, or null for an unknown view name.</summary>
+    public static byte[]? ThemePng(TerrainTheme theme, string view, int scale = 1) =>
+        view == ThemePngViews[0] ? ThemeSectionRaster(theme).Scaled(scale).Png() : null;
 
-    private static byte[] Swatch(TerrainTheme theme, TerrainBucket bucket, int scale) =>
-        PlanRaster(theme.MaterialFor(bucket), bucket).Scaled(scale).Png();
-
-    /// <summary>The views <see cref="ThemePng"/> answers: the cut plateau first, then one swatch per bucket.
-    /// The buckets come from <see cref="ThemeBuckets.All"/> rather than a second list of the same words.</summary>
-    public static readonly string[] ThemePngViews = ["section", .. ThemeBuckets.All];
+    /// <summary>The view <see cref="ThemePng"/> answers.</summary>
+    public static readonly string[] ThemePngViews = ["section"];
 
     // The right half of any preview is team-owned land, the left neutral.
     private static int TeamOf(ColumnRect neutral, Column at) => neutral.Contains(at) ? -1 : SampleTeam;
 
-    /// <summary>
-    /// The terrain every theme preview is cut from: two plateaus at different heights, void on both sides, five
-    /// rows deep so the middle row's neighbours are real. That is the smallest shape in which all five buckets
-    /// appear at once — the outer columns are void-facing edges (rim capping a full-height wall), the step
-    /// between the plateaus is a terrain-facing edge (the <c>wallOnTerrainFaces</c> and <c>rimEdges</c> knobs
-    /// are visible there and nowhere else: a void-only rim caps the outer columns and leaves the step bare),
-    /// the plateau interiors are surface over fill, and the bottom course is bedrock. The profile is classified once by the real <see cref="TerrainProfile"/> rather than asserted, so
-    /// the preview's geometry is the export's; it is theme-agnostic, so one instance serves every theme.
-    /// </summary>
     private static class SampleTerrain
     {
         public const int Width = 16;

@@ -25,8 +25,7 @@ public sealed class UnreadableBodyTests
     ///</summary>
     [Test]
     [Arguments("/api/themes")]
-    [Arguments("/api/themes/preview")]
-    [Arguments("/api/themes/import")]
+    [Arguments("/api/house-paints")]
     [Arguments("/api/house-styles")]
     [Arguments("/api/house-paints")]
     [Arguments("/api/styles")]
@@ -90,23 +89,6 @@ public sealed class UnreadableBodyTests
             "/api/terrain/material-preview", Json("{\"kynd\":\"solid\",\"id\":1,\"data\":0}"));
 
         await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-    }
-
-    /// <summary>The optional field the refusal must not swallow. <c>themes/import</c> names an unnamed import
-    /// "Imported theme", so refusing a body that omits the name would break a documented convenience; the DTO has to say what the
-    /// handler actually does.</summary>
-    [Test]
-    public async Task An_optional_field_is_still_optional()
-    {
-        await ApiTestFactory.ResetSchemaAsync();
-        using var client = ApiTestFactory.Shared.CreateClient();
-
-        var resp = await client.PostAsync(
-            "/api/themes/import", Json("{\"themeJson\":\"not a theme\"}"));
-
-        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        var body = await resp.Content.ReadFromJsonAsync<Refusal>();
-        await Assert.That(body!.Findings.Select(f => f.Field)).DoesNotContain("name");
     }
 
     /// <summary>

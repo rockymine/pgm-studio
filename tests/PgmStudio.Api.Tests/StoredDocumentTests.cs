@@ -59,15 +59,14 @@ public sealed class StoredDocumentTests
             house = await db.InsertWithInt64IdentityAsync(new HouseStyleRow { Name = "h", Form = """{"storeys":[null]}""" });
             paint = await db.InsertWithInt64IdentityAsync(new HousePaintRow { Name = "p", Rules = "[null]" });
             style = await db.InsertWithInt64IdentityAsync(new StyleRow { Name = "s", Kind = "voronoi", Params = """{"entries":[null]}""" });
-            theme = await db.InsertWithInt64IdentityAsync(new ThemeRow { Name = "t" });
-            await db.InsertAsync(new ThemeBucketRow { ThemeId = theme, Bucket = ThemeBuckets.Surface, StyleId = style });
+            theme = await db.InsertWithInt64IdentityAsync(new ThemeRow { Name = "t", Rules = "[null]" });
             loadout = await db.InsertWithInt64IdentityAsync(new ChestLoadoutRow { Name = "l", Items = "[null]" });
         }
 
         await IsUnreadableAsync(client, $"/api/house-styles/{house}");
         await IsUnreadableAsync(client, $"/api/house-paints/{paint}");
         await IsUnreadableAsync(client, $"/api/styles/{style}");
-        await IsUnreadableAsync(client, $"/api/themes/{theme}/json");
+        await IsUnreadableAsync(client, $"/api/themes/{theme}");
         await IsUnreadableAsync(client, $"/api/loadouts/{loadout}");
         await ApiTestFactory.ResetSchemaAsync();
     }

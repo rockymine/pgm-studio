@@ -8,6 +8,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.World;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
@@ -16,12 +17,11 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ThemeCensusTests
 {
-    private static JsonElement Surfaced(int id) => JsonSerializer.Deserialize<JsonElement>(
-        TerrainThemeJson.Serialize(TerrainTheme.Default with
+    private static JsonElement Surfaced(int id) => (SampleTheme.Stone with
         {
-            Surface = TerrainTheme.Default.Surface with { Material = new SolidMaterial(id), Depth = 1 },
-            Rim = TerrainTheme.Default.Rim with { Material = new SolidMaterial(id) },
-        }));
+            Surface = SampleTheme.Stone.Surface! with { Material = new SolidMaterial(id), Depth = 1 },
+            Rim = SampleTheme.Stone.Rim! with { Material = new SolidMaterial(id) },
+        }).Element;
 
     private static SketchShape Rect(string id, double minX, double minZ, double maxX, double maxZ, string? theme) =>
         new()

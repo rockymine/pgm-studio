@@ -1,14 +1,14 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-<Section Title="Paint rules" Help="@(OnHouse ? HouseHelp : GroundHelp)">
+<Section Title="Paint rules" Help="@Help">
   <Actions>
     <Button Variant="icon" Icon="plus" Writes Title="Add a rule" OnClick="Add" />
   </Actions>
   <ChildContent>
     @if (Rules.Count == 0)
     {
-      <EmptyState>No paint rules yet. @(OnHouse ? "The house stays oak until one is added." : "Every column keeps its theme until one is added.")</EmptyState>
+      <EmptyState>No paint rules yet. @Unpainted</EmptyState>
     }
     else
     {
@@ -43,9 +43,22 @@
 @code {
     [Parameter] public Func<string, Task<string?>>? Send { get; set; }
     private const string Order = "Each rule lays its material where its mask holds, a lower one in the list over a higher one.";
-    private const string HouseHelp = $"{Order} Parts no rule meets stay oak.", GroundHelp = $"{Order} Ground no rule meets keeps its theme.";
 
-    [Parameter] public bool OnHouse { get; set; }
+    private string Help => Subject switch
+    {
+        PaintSubject.House => $"{Order} Parts no rule meets stay oak.",
+        PaintSubject.Theme => $"{Order} Ground no rule meets keeps the default theme.",
+        _ => $"{Order} Ground no rule meets keeps its theme.",
+    };
+
+    private string Unpainted => Subject switch
+    {
+        PaintSubject.House => "The house stays oak until one is added.",
+        PaintSubject.Theme => "The ground keeps the default theme until one is added.",
+        _ => "Every column keeps its theme until one is added.",
+    };
+
+    [Parameter] public PaintSubject Subject { get; set; }
     [Parameter] public EventCallback<string?> OnTint { get; set; }
     /// <summary>The rules as the bridge last announced them, JSON array text.</summary>
     [Parameter] public string PaintJson { get; set; } = "[]";
@@ -64,7 +77,7 @@
 
     private async Task Add()
     {
-        var (id, refused) = await SketchPaintRuleSet.AddAsync(Send, PaintJson, OnHouse);
+        var (id, refused) = await SketchPaintRuleSet.AddAsync(Send, PaintJson, Subject);
         error = refused;
         if (refused is null) await OnSelect.InvokeAsync(id);
     }
