@@ -9,11 +9,8 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Paint;
 
 
-/// <summary>Which edges the rim caps — the three nested edge tests a <see cref="ColumnProfile"/> answers,
-/// narrowest first. <see cref="Void"/> caps only the landmass's true outside, so a staircase of stacked
-/// plateaus reads as one body with a rim around it rather than a lip on every tread; <see cref="Drop"/> caps
-/// wherever the ground falls away, tread edges included; <see cref="Boundary"/> caps every plateau boundary,
-/// including a face against a structure or against level ground the paint calls a different plateau.</summary>
+/// <summary>Which edges the rim caps: <see cref="Void"/> only those beside a column without a block, <see cref="Drop"/>
+/// and <see cref="Boundary"/> every one with air beside its top.</summary>
 [JsonConverter(typeof(RimEdgesConverter))]
 public enum RimEdges { Void, Drop, Boundary }
 
@@ -320,35 +317,14 @@ public sealed record TeamTintedMaterial(int BlockId, TerrainMaterial Neutral) : 
     public override IReadOnlyList<MaterialEntry> Entries() => [new("neutral", Neutral, Fallback: true)];
 }
 
-/// <summary>A top-claiming bucket's spec: the material its courses resolve through, how many
-/// top courses it claims (its <b>depth</b>), and whether it is enabled. The rim and the surface share this
-/// shape — both finish the top of a column with a configurable depth (the rim on an edge, the surface on an
-/// interior), and the wall then fills the exposed riser below. Depth is a per-bucket knob living with its
-/// bucket, not a loose theme scalar, so a theme sets each independently (a 3-block rim, a grass-over-two-dirt
-/// surface). Distinct from <see cref="BucketSpan"/>, which is a <em>resolved</em> Y-run in the output — this
-/// is the <em>theme</em> spec a span resolves from. The resolver always clamps depth to the stone the
-/// bedrock floor leaves, so it never recolours bedrock.</summary>
-/// <param name="Material">What the bucket's courses resolve through — a block, a stack read down from the top,
-/// or a pattern picked per cell.</param>
-/// <param name="Depth">How many top courses the bucket claims. Clamped to the stone the bedrock floor leaves,
-/// so a depth past the column's own height never recolours bedrock.</param>
-/// <param name="Enabled">Whether the bucket paints at all. A disabled rim leaves its edge to the surface, and
-/// a disabled surface leaves its interior to the wall under it.</param>
-/// <param name="Soil">How deep the courses lie by how steep the ground is, read in order: a column takes the
-/// depth of the first entry its slope is under, and steeper than every entry it claims none, so the rock under it
-/// shows. Absent, every column takes <paramref name="Depth"/>. The surface reads it; a rim keeps its depth.</param>
+/// <summary>What finishes the top of a column: the rim on an edge, the surface elsewhere.</summary>
+/// <param name="Material">What its courses are made of.</param>
+/// <param name="Depth">How many courses it takes from the top, never bedrock.</param>
+/// <param name="Enabled">Whether it paints at all.</param>
+/// <param name="Soil">Its depth by slope, or null for one depth.</param>
 public sealed record BucketSetting(TerrainMaterial Material, int Depth = 1, bool Enabled = true,
                              IReadOnlyList<SoilDepth>? Soil = null)
 {
-    /// <summary>How many top courses the bucket claims on ground <paramref name="slope"/> degrees steep.</summary>
-    public int DepthAt(int slope)
-    {
-        if (Soil is not { Count: > 0 } soil) return Math.Max(1, Depth);
-        foreach (var entry in soil)
-            if (slope < entry.Below) return Math.Max(0, entry.Depth);
-        return 0;
-    }
-
     public bool Equals(BucketSetting? other) =>
         other is not null && Material.Equals(other.Material) && Depth == other.Depth && Enabled == other.Enabled
         && (Soil ?? []).SequenceEqual(other.Soil ?? []);
