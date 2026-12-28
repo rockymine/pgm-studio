@@ -69,10 +69,10 @@ public sealed class ChecksTests
     }
 
     [Test]
-    public async Task A_snowy_dressed_build_lays_snow_and_meets_every_snow_criterion()
+    public async Task A_snowy_dressed_build_lays_snow_and_meets_the_snow_criterion()
     {
         var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1]
-            + ",\"themes\":{\"cold\":{\"snow\":{\"depth\":3}}},\"mapTheme\":\"cold\",\"dressing\":{\"props\":["
+            + ",\"paint\":[{\"id\":\"snow\",\"material\":{\"kind\":\"solid\",\"id\":78,\"data\":2},\"masks\":[{\"kind\":\"blocks\",\"blocks\":[\"air\"]},{\"kind\":\"blocks\",\"of\":\"ground\",\"side\":\"below\"}]}],\"dressing\":{\"props\":["
             + string.Join(",", Enumerable.Range(0, 6).Select(i => $"{{\"kind\":\"tree\",\"id\":\"t{i}\",\"x\":{-25 + 9 * i},\"z\":5,\"seed\":{i}}}"))
             + "]}}";
         var built = WorldBuilder.Build(layout, Intent(blueSpawns: true));
@@ -81,8 +81,8 @@ public sealed class ChecksTests
             built.World.GetBlock(entry.Key.X, entry.Value, entry.Key.Z).Id == Minecraft.Palette.Blocks.SnowLayer);
         await Assert.That(built.Dressing.Trees).IsGreaterThan(0);
         await Assert.That(snowy).IsGreaterThan(built.Surface.Count / 2);
-        var judged = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Surface: built.Surface), SurfaceCriteria.SnowCarried, SurfaceCriteria.SnowShallow);
-        await Assert.That(judged.Select(judgement => judgement.Criterion).Distinct().Count()).IsEqualTo(2);
+        var judged = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Surface: built.Surface), SurfaceCriteria.SnowShallow);
+        await Assert.That(judged.Select(judgement => judgement.Criterion).Distinct().Count()).IsEqualTo(1);
         await Assert.That(judged.Where(judgement => !judgement.Met)).IsEmpty();
     }
 }

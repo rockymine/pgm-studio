@@ -17,7 +17,6 @@ using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Overlay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
@@ -70,7 +69,6 @@ public static class OperationTable
         Laid<ChestProp>(PieceKinds.Chest, BuildStages.Populate),
         new(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, typeof(PaintRules), Growing.Rules),
         Laid<CloudProp>(PieceKinds.Cloud, BuildStages.Populate),
-        Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Laid<Intent.BuildIntent>(PieceKinds.ZoneWater, BuildStages.Populate),
         new(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, typeof(MapPaint), (site, _) => SoilOperations.Soil(site)),
@@ -95,10 +93,4 @@ public static class OperationTable
 
     private static OperationRow Laid<T>(string word, string stage, string operation = BuildOperations.Place) =>
         new(word, stage, operation, typeof(T), (site, pieces) => RecipeOperations.Lay(site, pieces, operation));
-
-    private static OperationRow Overlaid<T>(string word, Func<BuildSite, IReadOnlyList<Piece>, IEnumerable<GroundCover>> covers) =>
-        new(word, BuildStages.Populate, BuildOperations.Overlay, typeof(T), (site, pieces) =>
-        {
-            foreach (var cover in covers(site, pieces)) OverlayOperations.Lay(site, cover);
-        });
 }

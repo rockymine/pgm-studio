@@ -257,7 +257,7 @@ public sealed class WorldBuilderTests
     {
         const string painted =
             """
-            {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1},"snow":{"depth":3}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+            {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
              "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"type":"ellipse","center_x":-24.5, "center_z":-20.5,"radius":2}],"mirror":false}}],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
@@ -270,8 +270,8 @@ public sealed class WorldBuilderTests
         var listed = PieceReader.Read(painted, SampleIntent()).Pieces.Select(piece => piece.Id).ToHashSet();
 
         await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
-        await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
-            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:snowy#1", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0", "snow:snowy#1" });
+        await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve).Select(step => step.Piece.ToString()))
+            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:snowy#1", "paint:rocky#0", "paint:material:c#0", "carve:adit#0" });
     }
 
     [Test]

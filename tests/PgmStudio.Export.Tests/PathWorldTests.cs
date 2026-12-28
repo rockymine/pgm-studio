@@ -98,20 +98,6 @@ public sealed class PathWorldTests
     }
 
     [Test]
-    [Arguments("path", false)]
-    [Arguments("", true)]
-    public async Task Snow_leaves_a_path_bare_and_lies_on_other_paint(string label, bool snowy)
-    {
-        var map = Built("""
-            {"paint":[WAY],"mapTheme":"cold","themes":{"cold":{"snow":{"depth":3}}},"layers":[
-              {"id":"ground","base_y":0,"layout":{"shapes":[{"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":6}],"groups":[]}}]}
-            """.Replace("WAY", Way.Replace("\"label\":\"path\",", label.Length > 0 ? "\"label\":\"path\"," : "").Replace("MASKS", "")));
-
-        await Assert.That(map.World.GetBlock(0, 6, 9).Id).IsEqualTo(Blocks.SnowLayer);
-        await Assert.That(map.World.GetBlock(0, 6, 0).Id == Blocks.SnowLayer).IsEqualTo(snowy);
-    }
-
-    [Test]
     public async Task A_path_drawn_on_one_side_is_a_path_on_the_other()
     {
         var map = Built("""

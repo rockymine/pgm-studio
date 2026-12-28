@@ -71,7 +71,7 @@ public static class LaidColumns
         var water = new HashSet<Column>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
         var over = HeightDifference.Floating(provenance, blocks: 1);
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         foreach (var (x, z, read) in WorldColumns.Of(world))
         {
             var held = Extent.Flooded(provenance, x, 0, z) ? Without([.. read], [0]) : [.. read];

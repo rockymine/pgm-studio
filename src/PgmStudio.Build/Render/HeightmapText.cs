@@ -65,7 +65,7 @@ public sealed record SampledCells
     /// <summary>What a text grid prints over ground that carries a house or a fluid, or null for open ground.</summary>
     public static Func<Column, char?> Standing(WorldProvenance provenance)
     {
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         return block => topOnGround(block.X, block.Z)?.Piece switch
         {
             { Built: true } => 'H',

@@ -76,7 +76,7 @@ public static class WorldLayer
     {
         var whole = WorldColumns.Tops(world);
         var clear = HeightDifference.AtLeast(provenance, 1);
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         var kept = new Dictionary<Column, CourseSet>();
         void Keep(Column cell, CourseSet courses) => kept[cell] = kept.GetValueOrDefault(cell).Union(courses);
         foreach (var (x, z, runs) in WorldColumns.Of(cut))

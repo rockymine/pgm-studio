@@ -1,0 +1,11 @@
+{
+  "summary": "Lay snow from a height up, deeper beside a step, on open ground and on roofs",
+  "shape": "PaintRuleJson[]",
+  "body": [
+    {"id": "snow-at-steps", "material": {"kind": "solid", "id": 78, "data": 3}, "masks": [{"kind": "blocks", "blocks": ["air"]}, {"kind": "blocks", "of": "ground", "side": "below"}, {"kind": "height", "from": 41}, {"kind": "blocks", "of": "path", "side": "below", "not": true}, {"kind": "blocks", "of": "ground", "side": "beside", "within": 1}]},
+    {"id": "snow-near-steps", "material": {"kind": "solid", "id": 78, "data": 2}, "masks": [{"kind": "blocks", "blocks": ["air"]}, {"kind": "blocks", "of": "ground", "side": "below"}, {"kind": "height", "from": 41}, {"kind": "blocks", "of": "path", "side": "below", "not": true}, {"kind": "blocks", "of": "ground", "side": "beside", "within": 2}]},
+    {"id": "snow-by-steps", "material": {"kind": "solid", "id": 78, "data": 1}, "masks": [{"kind": "blocks", "blocks": ["air"]}, {"kind": "blocks", "of": "ground", "side": "below"}, {"kind": "height", "from": 41}, {"kind": "blocks", "of": "path", "side": "below", "not": true}, {"kind": "blocks", "of": "ground", "side": "beside", "within": 3}]},
+    {"id": "snow", "material": {"kind": "solid", "id": 78, "data": 0}, "masks": [{"kind": "blocks", "blocks": ["air"]}, {"kind": "blocks", "of": "ground", "side": "below"}, {"kind": "height", "from": 41}, {"kind": "blocks", "of": "path", "side": "below", "not": true}]},
+    {"id": "snow-on-roofs", "material": {"kind": "solid", "id": 78, "data": 1}, "masks": [{"kind": "blocks", "blocks": ["air"]}, {"kind": "blocks", "of": "house", "side": "below"}, {"kind": "height", "from": 41}, {"kind": "blocks", "of": "house", "side": "above", "within": 16, "not": true}]}
+  ]
+}

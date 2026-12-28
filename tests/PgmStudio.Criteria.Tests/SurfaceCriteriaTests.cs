@@ -12,8 +12,6 @@ namespace PgmStudio.Criteria.Tests;
 /// <summary>Ground of ten by ten columns whose top course is 9.</summary>
 public sealed class SurfaceCriteriaTests
 {
-    private static readonly PieceId Snow = new(PieceKinds.Snow, "cold", 0);
-
     private static Space Field(int ground)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
@@ -25,25 +23,6 @@ public sealed class SurfaceCriteriaTests
     }
 
     private static List<Judgement> Failing(Space space, Criterion criterion) => [.. CriteriaCatalogue.Judge(space, criterion).Where(judged => !judged.Met)];
-
-    [Test]
-    [Arguments(Blocks.Leaves, 0)]
-    [Arguments(Blocks.Grass, 0)]
-    [Arguments(Blocks.SnowLayer, 0)]
-    [Arguments(Blocks.StationaryWater, 1)]
-    [Arguments(Blocks.StoneSlab, 1)]
-    public async Task Snow_may_lie_on_leaves_ground_and_snow_and_not_on_water_or_a_slab(int under, int faults)
-    {
-        var space = Field(Blocks.Stone);
-        space.World!.SetBlock(3, 9, 3, under);
-        space.World.SetBlock(3, 10, 3, Blocks.SnowLayer);
-        space.Record.Lay([(3, 3)], 10, 10, Snow);
-
-        var failing = Failing(space, SurfaceCriteria.SnowCarried);
-
-        await Assert.That(failing.Count).IsEqualTo(faults);
-        if (faults > 0) await Assert.That(failing[0].Where).IsEquivalentTo(new BlockPlace[] { (3, 9, 3) });
-    }
 
     [Test]
     public async Task Three_blocks_of_snow_over_each_other_are_too_many_and_two_are_not()

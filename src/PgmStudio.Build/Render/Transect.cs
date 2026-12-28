@@ -39,7 +39,7 @@ public static class Transect
         var cells = Sampled(points, every);
 
         var stations = new List<Station>(cells.Count);
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
+        var topOnGround = HeightDifference.TopOnGround(provenance);
         int? previousSurface = null;
         foreach (var (cell, at) in cells.Select((cell, index) => (cell, index * Math.Max(1, every))))
         {

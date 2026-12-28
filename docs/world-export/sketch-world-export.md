@@ -46,7 +46,7 @@ The **game pieces** are the houses the spawn and wool rooms are, with their foun
 iron cubes, the defence chests and entrance lines, the build-zone outline, the goals with their sky markers, the
 control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
 each carve and one to its decoration, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects and clouds the
-decoration places, the plants its paint rules lay, the snow a theme states, the observer platform and the soil under all of it.
+decoration places, the plants and the snow its paint rules lay, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
@@ -79,7 +79,7 @@ copies before one is laid, asks the `Asks` of the recipe whether they may stand,
 stand together or not at all. A copy of a fluid or a house therefore reads ground no other copy has changed.
 
 **Some statements run together.** The themes are painted together,
-because a column's theme is found for the whole map at once, and so is their snow. The ground is laid together too, since
+because a column's theme is found for the whole map at once. The ground is laid together too, since
 each of its moves reads the ones before it. A new kind of piece is a row in each table and its function.
 
 **A refusal ends the build at the close of its stage.** When the last piece of a stage is built, every criterion that
@@ -122,7 +122,7 @@ three materials is three parts of one name; a part that takes blocks away names 
 
 **Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
 removes one leaves it to nobody, and paint keeps the owner. A ground block belongs to the shape, modifier, fix or
-enclosure part that laid it, and snow and falling water are pieces as well. Ground cut away for a seated layer is removed
+enclosure part that laid it, and falling water is a piece as well. Ground cut away for a seated layer is removed
 by the piece seated there.
 
 **The piece `ground` owns the laid ground no move names.** That is the bedrock course put under a shape whose floor is 1.
@@ -168,8 +168,8 @@ each connected patch of it with fewer columns. A rule `of` a house, tree, boulde
 painted blocks, so it still stands whole. The floor inside a house's walls is recorded as `floor` whether a surface is laid over the foundation or not.
 
 **A paint rule that lays into the air is a step of the last stage.** Its piece is `flora:<id>#<image>`, which owns its
-blocks. `Growing` lays these rules one after the other over the finished map, before the snow, and `Growing.Stands`
-holds what Minecraft asks of each plant.
+blocks. `Growing` lays these rules one after the other over the finished map, and `Growing.Stands` holds what
+Minecraft asks of each plant and of a snow layer.
 
 **The biome is a step that holds no block.** `biome:biome#0` says that the map or a paint rule states a biome and that it was laid.
 The biomes themselves are in the region files, one for each column.
@@ -602,13 +602,8 @@ their grass, `fluid` the water or lava, and `fall` the water that runs off the e
 columns and the level off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own. The water of the
 modifier stack is one piece over the whole map.
 
-**Snow is a cover.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
-material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
-piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
-goes down from the top block.
-
-**A mask says where a cover lies, and the placer what it writes over.** `Placer.Lands` answers for a cover as for a
-stamp. A mask reads its noise at the column's canonical image, so all images lie alike. An `OwnerMask` asks the record who owns a block.
+**A mask says where a rule lies, and the placer what it writes over.** `Placer.Lands` answers for a rule as for a
+stamp. A mask reads its noise at the column's canonical image, so all images lie alike.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
