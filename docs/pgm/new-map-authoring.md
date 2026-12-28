@@ -115,7 +115,7 @@ Configure copies drawn as `ghost` author regions are previews. They store nothin
 turns about a **cell boundary**, not about a block: the rot_180 image of the position `x` is `−x`, but the
 image of the *cell* `x` — the unit square from `x` to `x+1` — is the cell `−1−x`. Anything with a footprint
 therefore takes `Fold.ImageCell`/`Fold.Image` of a `ColumnRect`, which reflect the cell's middle and floor, while
-`Fold.Point`/`Fold.Image` of a `Rectangle` stay for what is genuinely a position: a prop's offset from its own anchor, a
+`Fold.Point`/`Fold.Image` of a `Rectangle` stay for what is genuinely a position: a piece's offset from its own anchor, a
 drawn outline, a facing. A caller holding one turn and no symmetry takes the same images from
 `Turn.About`, `Turn.CellAbout` and `Turn.RectAbout`, and image 0 is the identity under every mode.
 Reflecting a footprint as a position and flooring the result afterwards lands its

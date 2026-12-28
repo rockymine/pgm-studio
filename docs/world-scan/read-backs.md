@@ -49,7 +49,7 @@ Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `
 | `walk` | — | the same journey as numbers rather than as a picture, as JSON: `{reachable, distance, blocks, falls, greatestFall, aim, cells, places, steps, up, down, greatestDifference, beside, climb}`, `cells` as `[x, z]` and `places` as `[x, y, z]`, the block the feet are in, and `climb` the steepest climb over 8 blocks of run as `{degrees, from, to}`, null where the route never climbs. `?from=x,z&to=x,z`, `aim` and `team` as above; `?beside=N` (0–6) adds every distinct thing recorded within `N` cells of the route |
 | `goals` | — | how each monument, core, wool room, control point and flag of a built board is found, as JSON: per goal its `box`, the `seat` its way ends at, `skyWalk` blocks to open sky with the `roof` block and the build step that made it, the paint over it left aside, as every step a goal read names is, `seenFrom` the share of the `locations` within 48 blocks of walking distance whose eye sees it with the step hiding it most, `ways` into the ground within 4 blocks of its box with their widths, each the columns its doorway holds along the edge of that ground, and per spawn its way in with `seenAhead` and `seenTurningRound` as shares of the way, `roofed` and `skySwitches`, and with `stations=1` every station of the way, and of `skyWay` from the goal out to open sky, each `at` its `[x, y, z]` as the walk read's `places` are, with the yaw its eye faces and whether it sees the goal ahead, turning round, and under a roof; `crowded` gives the crowded share of the space within 4 blocks of the box, a liquid counted as a block in the way, with `crowdedBy` the step that laid most of it, each way its `crowded` average and `mostCrowded` station, its `climb` as the walk read answers one and its `narrowest` stretch of 8 blocks of run as `{breadth, from, to}`, and each station its `grade`, the degrees the way ahead rise or fall, its `breadth`, the blocks of ground across the way square to its heading within 4 blocks either side, and its own share of the space 4 blocks out and 3 up from its feet; `rise` gives how far the ground within 4 blocks of the box lies under the seat (the median), `fallenShare` the share of those columns more than a one-block climb under it, `voidShare` the share with no ground, and `platform` how many hold ground a walk from the seat; `aim` picks each spawn's way as `walk` does, `reach` (the default, and the way the checks judge) placing the fewest blocks and `travel` building up wherever that is shorter; a wool room adds its four `faces` with the share of each that meets the void within 3 blocks. `?format=text` answers the same as one block of lines per goal. These are the numbers the goal checks judge; no check judges a control point or a flag yet |
 | `criteria` | — | every criterion of the catalogue judged on the built map, as JSON. `criteria` lists each criterion once with the sentence it `asks`, the thing `kind` and `part` it judges, the thing it is measured `against` and `whose` that is, the named `relation` it asks if any, what it reads in three words, the `measure`, the `way` it is taken and the `value` its readings become, with the thing the measure `found` for itself, the `limits` it holds the reading to, each with its name, value and unit, `counts` naming what a count adds up, its `verdict`, a null verdict marking a report the author judges and never a fault, how many subjects `met` it and whether it has `nothingToJudge`: nothing on this map for it to judge, such as no snow for the snow height or no goal raised, or a rule the built map is never asked, as one of a stated or composed layout. Such a criterion is neither met nor failing. A met report keeps the value measured and the limit it is held to, and says `None found` where the measure met nothing that breaks the limit. `findings` gives a finding (`../refusals.md`) for each subject that fails a criterion, the map where it names no thing, listing the first `limit` of its blocks (100 by default); with `met=1` the key `met` gives a report for each subject that meets one. Record, block, tree and build zone criteria count what is met; the others answer what fails alone. Void has one meaning: a column with no block at the floor course and no ground block from it up, the floor being the stated kill height where the intent states one. A build zone is judged only where players build over void, and its block is the column it read at the world's floor; whether a zone or a top is reached is walked from every spawn along the route placing the fewest blocks, and counts only where that route places none; the front between teams standing on a slant is read across the line between them. `front` gives the middle build zone against the front in words. `?format=text` answers one line per criterion with its limits, one line for each with nothing to judge and the one line of each finding, and with `met=1` a line for each met report. Nothing here gates an export |
-| `record` | — | the build record as `text/plain`: every step of the build in order, with its stage (`ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`), what it does to the blocks (`lay`, `change`, `solve`, `paint`, `overlay` or `place`), its piece, how many blocks it laid, painted and removed, the lowest and highest course it touched and the x and z it reached; then every route the props stage laid, with its ends, the length of its line and the courses its stroke image still owns; then every block a clipped tree, object or chest did not land, with its prop and image, its position, the block wanted and the block that stood there. `piece`, `did`, `from`, `to` and `box` narrow the steps, `format=json` answers them as data, and `format=png` draws their blocks as cubes with a legend, coloured by `tone`, from `corner` at `scale`, `upside=true` turned over. The renders draw the world after any stage, carve, cave decoration or move of the ground (`?stage=`); `GET …/stages` stands chosen stages side by side as a world to walk |
+| `record` | — | the build record as `text/plain`: every step of the build in order, with its stage (`ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`), what it does to the blocks (`lay`, `change`, `solve`, `paint`, `overlay` or `place`), its piece, how many blocks it laid, painted and removed, the lowest and highest course it touched and the x and z it reached; then every route the pieces stage laid, with its ends, the length of its line and the courses its stroke image still owns; then every block a clipped tree, object or chest did not land, with its piece and image, its position, the block wanted and the block that stood there. `piece`, `did`, `from`, `to` and `box` narrow the steps, `format=json` answers them as data, and `format=png` draws their blocks as cubes with a legend, coloured by `tone`, from `corner` at `scale`, `upside=true` turned over. The renders draw the world after any stage, carve, cave decoration or move of the ground (`?stage=`); `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. Beside each block stands the piece and part owning it, off the build record, and for a painted block the theme, band and rule that coloured it last. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, up, down, greatestDifference, climbs, drops, falls, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table. The line follows the player: it walks onto a deck or storey a jump reaches and passes under one out of reach. A station names the piece stood on and, with `under`, a piece hanging overhead |
 | `path` | — | a painted path walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the greatest difference, the materials and every stretch the paving misses. `?id=` names its paint rule, `image` which of the orbit's roads; `?format=text` answers the station table |
@@ -275,17 +275,17 @@ three over the higher end, a crown hanging over it included. A jump costs the st
 It is from ground to ground: a crossing bridged part way and jumped the rest is priced as the bridge. A plan's
 cells take no jumps, since a cell with no place there may be a wall.
 
-**A prop's volume is out of the walk** (the author's ruling). A tree's trunk and crown and a boulder are
+**A piece's volume is out of the walk** (the author's ruling). A tree's trunk and crown and a boulder are
 solid — they take the headroom of the ground they stand on and roof what is under them like any block, so a
 player does not walk through a trunk — but no place is ever offered on them: their blocks are neither
 somewhere to stand nor ground under somewhere to stand. So a crown hanging past a board's rim leaves those
 columns void to the walk, exactly as `column`, `transect` and the census read them, and a crown over a field
-leaves the field under it walkable up to the crown's underside. Which blocks are a prop's is read off the
+leaves the field under it walkable up to the crown's underside. Which blocks are a piece's is read off the
 build's own record rather than off their material: in a column whose highest claimed course is a `tree`
-or `boulder`'s (`WorldProvenance.TopAt`), every block outside the spans the rasterizer laid is the prop's
+or `boulder`'s (`WorldProvenance.TopAt`), every block outside the spans the rasterizer laid is the piece's
 (`WorldColumns.ForWalk`). A path, a fluid's bed and a bed of flora are laid on or into the ground rather than
 standing on it, so their blocks read as ground — save lava, which nobody stands in and which reads as a
-prop's volume.
+piece's volume.
 
 **A step between two places has to fit under the lower one's clearance** — how many blocks are open over it
 before the next solid one. A player builds up through open air and falls down through it, so a gallery roofed
@@ -453,7 +453,7 @@ it.
 ## What the artefacts read finds
 
 **`artefacts` names the small-scale shapes a built ground is judged by, and the build step that laid each.** Eleven
-kinds, every one a local predicate over the ground's top course, with a column a structure or a prop claims read
+kinds, every one a local predicate over the ground's top course, with a column a structure or a piece claims read
 as missing. Eight make a ground noisy: a `hole` is lower than all four neighbours, a `lone-block` higher than all
 eight, a `spur-tip` higher than three of four and an `indent` lower than three of four. A `ridge` or `trench` is
 one block wide along an axis, and a `finger` or `gully` is an arm one or two blocks wide.
@@ -548,7 +548,7 @@ any course, any block — skipping whole the sections both hold identically. Eac
 once, under the first of three things that changed in it: **`ground`** where the ground's top rose, fell, came
 or went; **`surface`** where it held its height and the block on top of it is another, which is what a theme
 changed or a road repainted reads as; and **`structure`** where both held and something else in the column
-changed — a building, a prop, a room, a thing, a course under the surface. So ground that rose under a
+changed — a building, a piece, a room, a thing, a course under the surface. So ground that rose under a
 house reads as `ground` however much of the house changed with it, and a tree moved along a meadow is two
 patches of `structure`, the one it left and the one it stands on, at every image of the orbit it is fanned to.
 
@@ -580,7 +580,7 @@ the findings, the declines, pre-flight and coverage — are written as lines her
 call. A reading that cannot be made carries the finding that says why in `missing`, in place of its text.
 
 **Three numbers come first, because they are what a board is wrong or right by.** How much of the ground
-steps further than a player walks — the slope grid's walk, climb 1 block and climb 2 or more cells; how many props the
+steps further than a player walks — the slope grid's walk, climb 1 block and climb 2 or more cells; how many pieces the
 document names and the world does not hold — the decoration's placed and declined; and the greatest difference on the way
 from a spawn to a goal that places the fewest blocks, with the route it is on. Each is the number its reading carries, so a reader
 who doubts one opens that reading.
@@ -605,7 +605,7 @@ The text answer opens on the three numbers, then each reading under its name and
 REPORT  fable-mossgill  change 1
 
   ground   7763 walk, 342 climb 1 block, 660 climb 2 or more: 11.4% more than a player walks
-  props    42 placed, 3 declined
+  pieces    42 placed, 3 declined
   routes   greatest difference 2 on the walk placing the fewest blocks, route spawn-0 to destroyable-0
 
 == findings   (findings)

@@ -207,12 +207,12 @@ ground was chosen to suit it.
 ## The decoration
 
 **MG8's document-model half shipped: an L or a T house is authorable now, not merely buildable (`G177`).**
-`HouseProp.Wings` states one or more touching rectangles and the build composes them into one `BuildingPlan`
+`HousePiece.Wings` states one or more touching rectangles and the build composes them into one `BuildingPlan`
 before stamping, the same wing model `HouseStamper` has always walked as one landmass, roofing the junction
-with a march or — where the wing asks to project — a second gable on the hall's far wall (`G172`, `G186`). A generator authoring `dressing.props`
+with a march or — where the wing asks to project — a second gable on the hall's far wall (`G172`, `G186`). A generator authoring `dressing.pieces`
 directly can therefore write a joined building today — nothing in the document model still refuses it. What is
 still missing is the generation side MG8 was really asking for: nothing in `tools/mapgen` composes several
-touching `HouseProp` wings when it places a building, so a village generated today is still a row of single
+touching `HousePiece` wings when it places a building, so a village generated today is still a row of single
 rectangles even though the capability under it is no longer the reason. Filing that as its own fault wants a
 deliberate village generator to file it against (`MG9`'s "narrower than the fix this entry asks for" is the
 placement half; composing wings once placement is deliberate is the shape half).
@@ -221,11 +221,11 @@ placement half; composing wings once placement is deliberate is the shape half).
 ground at all — `B118` deleted the sampler outright, along with `trees`/`village`/`houses` and the passes
 behind them, because the studio's own design carries no scatter (`docs/tools/sketch.md`). What replaced it is
 narrower than the fix this entry asks for: a tree or a building is now authored one at a time, an exact
-coordinate written into `dressing.props` through the `layout` fragment `MapSpec` hands through verbatim. That
+coordinate written into `dressing.pieces` through the `layout` fragment `MapSpec` hands through verbatim. That
 states *where*, deliberately, but nothing yet states *why* for a whole stand at once — no groves, no
 treeline, no clearing, nothing thicker where the map wants cover and nothing bare where it wants sightlines is
-composed on an author's behalf; each prop is still one line, placed by hand. Trees are cover, and cover is a
-gameplay decision — the composition half of that decision, for a group rather than a single prop, remains
+composed on an author's behalf; each piece is still one line, placed by hand. Trees are cover, and cover is a
+gameplay decision — the composition half of that decision, for a group rather than a single piece, remains
 unbuilt.
 
 **MG33 — Every house is the same house.** The buildings on all fifteen boards read as one shape repeated,
@@ -291,7 +291,7 @@ rectangular as a destroy one, when neither has to be.
 
 **MG30 — Nothing was looked at between the stages.** Fifteen maps were built and judged from one top-down
 render each, at the end, after everything had already been decided. The system renders itself at every stage
-and none of it was used: thirteen preview endpoints answer a theme, a material, a prop, a building or a plan
+and none of it was used: thirteen preview endpoints answer a theme, a material, a piece, a building or a plan
 without building a world; the round-trip harness reads a built world back as a heightmap, a contour, a
 surface, a traversability map or a structure map; the relief prototype draws a section and a step map. Every
 fault in this document that is about *appearance* — the rim everywhere, the identical walls, the asymmetric

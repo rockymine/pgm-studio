@@ -256,7 +256,7 @@ by accident.
 ## Circulation is decided before decoration
 
 **[author]** Scenery is placed last in the pipeline and decided first in the design, and reversing those is
-what makes a board read as cluttered rather than as furnished. Placing props wherever the ground will take one
+what makes a board read as cluttered rather than as furnished. Placing pieces wherever the ground will take one
 produces trees and buildings standing in the routes, so reaching a build zone means walking round a house
 and then round a tree, neither of which anybody put there.
 

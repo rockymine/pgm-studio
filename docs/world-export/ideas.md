@@ -15,21 +15,21 @@ why a prefix is retired without renaming the entries already carrying it. Every 
 
 ## Play first: what a dressed board must still allow
 
-- **G162 — A prop whose images meet on the symmetry axis.** Every prop is placed once and stamped at each image of
-  its orbit, turned, so it is identical per team by construction. A prop whose
+- **G162 — A piece whose images meet on the symmetry axis.** Every piece is placed once and stamped at each image of
+  its orbit, turned, so it is identical per team by construction. A piece whose
   orbit images overlap — a boulder sitting on or within a radius of the mirror line — is stamped twice into the
   same cells, and the two copies fuse into one shape that is neither's: it reads as a lump, and on a `rot_180` map
-  it is exactly where the centre goal usually sits. Three answers: refuse a representative whose prop bounds
-  cross the axis, place one prop *on* the axis built symmetric in its own frame, or merge the images and accept the
-  fused mass as intended. Cheap to detect (the prop's own bounds against the axis) and to test, since the fairness
+  it is exactly where the centre goal usually sits. Three answers: refuse a representative whose piece bounds
+  cross the axis, place one piece *on* the axis built symmetric in its own frame, or merge the images and accept the
+  fused mass as intended. Cheap to detect (the piece's own bounds against the axis) and to test, since the fairness
   check that counts unmirrored cover cells exists.
 
-- **WE108 — A decoration budget, and the props that narrow a lane.** A building is held to the width of the way past it
-  (`DR-PASS`, `DR-SPAN`), its walking detour (`DR-WAY`) and the road it crosses (`DR-CROSS`); every prop keeps off the spawns,
+- **WE108 — A decoration budget, and the pieces that narrow a lane.** A building is held to the width of the way past it
+  (`DR-PASS`, `DR-SPAN`), its walking detour (`DR-WAY`) and the road it crosses (`DR-CROSS`); every piece keeps off the spawns,
   wool rooms, structures and door approaches (`DR-KEEP`) and a road's standoff (`DR-ROAD`); and a goal reads its
   own ground. Open: a **density cap per region kind** — a lane takes far less than a
-  backfield — so restraint is a control rather than an afterthought; a corridor-width guard for the props that are
-  not buildings, so no tree or boulder narrows a corridor below its minimum; and no gameplay-affecting prop inside
+  backfield — so restraint is a control rather than an afterthought; a corridor-width guard for the pieces that are
+  not buildings, so no tree or boulder narrows a corridor below its minimum; and no gameplay-affecting piece inside
   a build zone. The terrain half of the same question is a ruling, not a measurement, and takes the shape of a
   named rule on one measure rather than a single score: `slopes` and `walk` read the step tiers a threshold
   would be set against, and the measure not yet taken is the **detour factor between key places** — it
@@ -53,7 +53,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
 
 ## Placement by context: grown rather than scattered
 
-- **WE107 — Context-aware placement.** Placement is by hand, which is right for the props that decide a fight and
+- **WE107 — Context-aware placement.** Placement is by hand, which is right for the pieces that decide a fight and
   tedious for the ones that only fill a hillside. The optional half is a brush that scatters cosmetic decoration over
   an area by **affinity** over derivable fields — slope, height, distance to water, border proximity, canopy cover,
   distance to a lane — so trees thin along lanes and thicken at the edges, boulders follow cliff bases and

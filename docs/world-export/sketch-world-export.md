@@ -17,7 +17,7 @@ region/
 ```
 
 **The folder is written by `WorldFolder.Write`** in `Export`: `map.xml`, `map.png` where there is a picture,
-`level.dat`, and `region/` with the `.mca` files beside `provenance.json` and, when a prop dropped,
+`level.dat`, and `region/` with the `.mca` files beside `provenance.json` and, when a piece dropped,
 `dressing-report.json`. The endpoint zips the folder it writes; a board script that builds through
 `WorldBuilder.BuildOn` keeps it as the world directory.
 
@@ -49,14 +49,14 @@ each carve and one to its decoration, the **fluids**, and **populate**: the road
 decoration places, the plants and the snow its paint rules lay, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
-shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
+shells, the paint of every column (`MapPaint`), the carves, the pieces, the cells kept clear, the stack's water and the
 biome field. The ground is solved whole while the map is read, so its columns, its moves and what its
 checks (`GroundChecks`) say of them are known before a block is laid. `BuildGround.Of` takes solid runs no sketch drew.
 
 **A map's documents become one piece list before the first block is laid.** `PieceReader.Read` copies
 the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in:
 the document, the field, the piece words it becomes, whether the symmetry copies it, and the function that lists its
-pieces. The intent states the game pieces. The layout states the ground, the themes, the carves, the props and the
+pieces. The intent states the game pieces. The layout states the ground, the themes, the carves, the pieces and the
 biomes.
 
 A `Piece` holds its id, where it stands, its parent, its library recipe and its settings, which the record file leaves
@@ -106,7 +106,7 @@ the house that takes the block out again. A chest, pad or door already there sta
 
 **Some pieces may stand inside a house.** They are what belongs to the house, a chest, and every piece laid in the stage
 of the game pieces. A boulder or object that would lose more than a third of its blocks to a house is not placed. A tree is
-placed all the same, and `prop keeps its blocks` complains of what it lost. The
+placed all the same, and `piece keeps its blocks` complains of what it lost. The
 criterion `inside kept clear` complains of a foreign block that is there all the same.
 
 **The build says that it did so.** One report, `grass turned to dirt`, names the count, the blocks and the pieces. It is
@@ -186,7 +186,7 @@ before that reads without.
 
 A path drawn as a line also holds that line, a list of points and half its width in map coordinates (`line`). A path owns no
 block. The courses it still paves are the ones it was the last to colour, so two
-paths crossing on one block give it to the later. A block a clipped prop did not land is the decoration's too
+paths crossing on one block give it to the later. A block a clipped piece did not land is the decoration's too
 (`DressingPlacement.Clips`).
 
 **A build can be read as it stood after any of its stages.** `StagedWorld.At(built, layout, stage)` plays the record of the
@@ -609,7 +609,7 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground and the paint commit their blocks themselves. A prop gathers its blocks
+ground and the paint commit their blocks themselves. A piece gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
 
@@ -746,7 +746,7 @@ room's floor. The record answers the room a pad belongs to (`WorldProvenance.Who
 pad (`WholeOf`), and every measure of a room asks those.
 
 **A house is built once, as its author stated it, and its placement turns it.** The stamper takes the plan and the doors in
-the authored place, and the frame of each image (`ReadMap.CarryTo` for a room, `PropCopies.Carries` for a building) carries
+the authored place, and the frame of each image (`ReadMap.CarryTo` for a room, `PieceCopies.Carries` for a building) carries
 the stamp there. The block list turns the stairs, logs, doors and ladders. A pattern reads its blocks at the authored
 house, so every image holds the same stones.
 

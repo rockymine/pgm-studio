@@ -727,8 +727,8 @@ better one — but it is a generation choice now, not a legality check, and the 
 kit an author hand-edits away from it.
 
 `OB19` — a tree, a boulder or a building standing inside a goal's clearance — is a dressing rule rather than
-a goal one, raised by the dressing pass. It is not a refusal: the prop is
-declined and the map exports, because a prop is removable where a misplaced goal is not. A second
+a goal one, raised by the dressing pass. It is not a refusal: the piece is
+declined and the map exports, because a piece is removable where a misplaced goal is not. A second
 export-time refusal, `OB20` — a declared `<gamemode>` outside PGM's own closed enum, checked by
 `MapExport` before the world checks — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
 misread as "unvalidated", and `MetaGenerator` wrote a joined, space-separated value on that reading (`B155`).

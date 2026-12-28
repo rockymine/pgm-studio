@@ -275,7 +275,7 @@ the moves name.
 
 That was also what made the export gates expensive, and the fix there is the shape the lifecycle wants at
 scale: where a goal may stand is asked at the preview that already paid for the build, and `OB19` stopped being a gate at all
-— the prop it indicts is declined and the map ships.
+— the piece it indicts is declined and the map ships.
 
 **Two reads finish it.** `GET /map/{slug}/findings` asks the reader (`DocumentCheck`) everything the stored
 documents can answer, at once — so a fault authored at one step is heard where it was authored rather than three
@@ -366,7 +366,7 @@ errata file whose entries each cost an earlier run a build cycle.
 writing documents against the documentation and posting them cold: *"Every fault below is one the author
 could not have seen, because each of them answers 200."* A rectangle whose fields are `x`/`z`/`w`/`h` rather
 than `min_x`/`min_z`/`max_x`/`max_z` — fourteen of them across two maps — covers no ground and answers
-a success. `modifiers` written inside `layout` rather than at the document root is dropped. A house prop
+a success. `modifiers` written inside `layout` rather than at the document root is dropped. A house piece
 over 192 columns, or a wing under three blocks, is dropped without a word; seven of seven houses
 vanished that way.
 

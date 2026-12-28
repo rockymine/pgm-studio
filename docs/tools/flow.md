@@ -13,7 +13,7 @@ compiles into the first two, and no map holds it.
 | Level | Is | Document | Authored in |
 |---|---|---|---|
 | **The board** | rectangles on a coarse cell grid, what each is for, and where the goals sit | `ComposedBoard`, in memory only | by the composer; compiled once |
-| **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
+| **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, pieces | `SketchLayout` — the sketch layout | Sketch |
 | **The play** | teams, spawns, protections, build zones, goals and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
 
@@ -130,8 +130,8 @@ given, which is why every point edit comes before it.
 | `themeByHeight` | `{height: theme}` — the theme each compiled ground shape paints with, by the height it stands at. A room piece is not terrain and is reached only by its id | — |
 | `themeById` | `{shapeId: theme}`, winning over the height rule | `PATCH …/sketch/shapes/{shapeId}` |
 | `shapePropsByHeight` · `shapePropsById` | fields merged onto a shape by the height it stands at or by its id; a field stated as null is removed | `PATCH …/sketch/shapes/{shapeId}` |
-| `addLayers` | storeys, each `{id, name, base_y, below, thing, seat, shapes, groups}` — over the compiled ground, or under it where `below` is true | `PUT …/sketch/layers/{layerId}` |
-| `things` | `[{id, kind, name}, …]`, the things the layers draw, replacing the list the base held (`docs/tools/sketch.md`, *A thing*) | `PUT /map/{slug}/sketch` |
+| `addLayers` | storeys, each `{id, name, base_y, below, piece, seat, shapes, groups}` — over the compiled ground, or under it where `below` is true | `PUT …/sketch/layers/{layerId}` |
+| `pieces` | `[{id, kind, name}, …]`, the things the layers draw, replacing the list the base held (`docs/tools/sketch.md`, *A piece*) | `PUT /map/{slug}/sketch` |
 | `addShapes` | shapes, each carrying the `layer` and `group` it joins beside its own fields. One naming neither joins the compiled ground and its first group | `POST …/sketch/layers/{layerId}/shapes?group=` |
 | `editShapes` | `{id: [edit, …]}`, in order, by the id of a shape, a paint rule, a fluid, or a modifier whose mask is one line or polygon, each stating exactly one of `after` (insert a point on that edge, at `x`/`z` or its midpoint), `index` (move that point to `x`/`z`), `remove` (drop that point) and `pulls` (`{edge: [[fraction, blocks], …]}` — points a fraction of the way along each named edge, moved that many blocks into the ring, or out of it where negative), for a closed outline; on a shape the board's symmetry carries onto itself the edit is made at every image unless it states `fan: false` | `POST …/vertices`, `PATCH·DELETE …/vertices/{index}` on the shape, once per image; a pull has none |
 | `bend` | `{id: {wander, step, seed, tension, side, edges, fan}}`, of what `editShapes` names; a line takes the first three. `edges` names the edges drawn as coast, each by the vertex it leaves, and every other edge stays as drawn; on a shape the board's symmetry carries onto itself the coast is its own image too unless `fan` is false | `POST …/sketch/shapes/{shapeId}/bend` |
@@ -139,13 +139,13 @@ given, which is why every point edit comes before it.
 | `modifiers` | `[modifier, …]` — the terraform operations run in list order over the built ground, replacing the stack the base held (`docs/tools/sketch.md`, *The modifier stack*) | `PUT /map/{slug}/sketch` |
 | `themes` · `mapTheme` | the theme registry, and the map's default theme — the registry's first where none is stated | `PUT …/sketch/themes/{themeId}`, `PUT …/sketch/map-theme` |
 | `paint` | `[rule, …]`, the paint rules, paths among them, replacing the list the base held (`docs/tools/sketch.md`, *A paint rule is a material, an outline and masks*) | `PUT /map/{slug}/sketch` |
-| `biome` · `roomStyles` · `dressing` | the layout's own members, each replacing what the base held | `PUT …/sketch/biome`, `PUT …/sketch/room-styles/{part}`, the props routes |
+| `biome` · `roomStyles` · `dressing` | the layout's own members, each replacing what the base held | `PUT …/sketch/biome`, `PUT …/sketch/room-styles/{part}`, the pieces routes |
 | `created` · `authors` | the intent's `meta.created` and `meta.authors`; a person is a bare name or `{name, contribution}` | `PATCH /map/{slug}/metadata` |
 | `controlPoints` · `scoreLimit` · `timeLimit` · `respawn` · `lives` · `rage` · `killHeight` · `spawners` · `shops` | the intent's own members, each replacing what the base held; a control point and a generator are each stated once and fanned across the board's symmetry | `PUT /map/{slug}/intent` |
 
 **A thing stated more than once is named, and a name stands for a copy.** A material the refinement uses in
 several places is stated once under `materials` and used as `{"use": "strata"}`. A row of the studio's library
-is named as `{"library": "dunes"}` wherever a material, a theme, a house form, a house paint, a prop style or a biome is stated,
+is named as `{"library": "dunes"}` wherever a material, a theme, a house form, a house paint, a piece style or a biome is stated,
 and resolved when the source is applied (`docs/tools/library.md`). Either copy has the fields stated beside the
 name laid over it, and a name that names nothing refuses the source 422: `SR5` for a material the registry does
 not state, `SR6` for a library name that names no row.
@@ -222,7 +222,7 @@ intent's own, with both values.
 
 **Each kind of hand edit lands where the refinement states that kind of thing.** A theme painted on a compiled
 shape is `themeById`, and an outline redrawn is `shapePropsById` with the bend or point edits that would redraw
-it removed. A shape drawn onto the ground is an `addShapes` entry carrying its layer and group, and a prop moved
+it removed. A shape drawn onto the ground is an `addShapes` entry carrying its layer and group, and a piece moved
 is the same move in the refinement's `dressing`. The modifier stack, a theme or a control point edited is stated whole,
 because an edit inside one would lose the rest of it. A change that was itself a source hands over its
 refinement, and the rest follows from it.
@@ -317,14 +317,14 @@ each naming its document, the path it lands on, one of `add`, `set`, `move` and 
 it replaced, and the change in words (`docs/refusals.md`). A thing in a list is named by its `id` wherever it
 sits, so a shape drawn ahead of the others is one `add` rather than every later shape changing; a list whose
 ids changed order is one `set` of the whole list, because a shape's place is its draw order; an outline is one
-`set` saying how many of its points moved, how far, and how many were inserted or removed; and a prop whose
+`set` saying how many of its points moved, how far, and how many were inserted or removed; and a piece whose
 `x` and `z` changed is one `move` saying how far it went. Unasked, the diff is what the latest change did, and
 `from=0` compares against nothing stated at all.
 
 ```text
 diff fable-hollin-tarn #1 → #2: 3 edits
 layout set    layers[ground].layout.shapes[dale-18].vertices  1 of 6 vertices moved (up to 3.6 blocks)
-layout move   dressing.props[fir-1]  moved 5 blocks, from (-40, -65) to (-36, -68)
+layout move   dressing.pieces[fir-1]  moved 5 blocks, from (-40, -65) to (-36, -68)
 layout set    modifiers[knoll].rise  rise 12 → 14
 ```
 
@@ -397,7 +397,7 @@ separately addressable.
 | shapes | `SketchShape` | under a layer's `shapes` | `GET·POST /sketch/layers/{layerId}/shapes`, `GET·PATCH·DELETE /sketch/shapes/{shapeId}`, and `…/bend` and `…/vertices` on one |
 | modifiers | `SketchModifierJson` | under `modifiers`, **in the order they run** | `GET·PUT /map/{slug}/sketch` |
 | themes | `TerrainTheme` | under `themes`, which a shape names | `GET /sketch/themes`, `GET·PUT·DELETE /sketch/themes/{themeId}`, `PUT /sketch/map-theme`; library at `/themes` |
-| decoration | `DressingDoc` | under `dressing` | `GET·POST /sketch/props`, `PATCH·DELETE /sketch/props/{propId}` |
+| decoration | `DressingDoc` | under `dressing` | `GET·POST /sketch/pieces`, `PATCH·DELETE /sketch/pieces/{pieceId}` |
 | biome | `BiomeField` | under `biome` | `GET·PUT·DELETE /sketch/biome` |
 | room houses | `HouseStyle` and its paint | under `roomStyles` | `GET·PUT·DELETE /sketch/room-styles/{part}`, library at `/house-styles` and `/house-paints` |
 | kept views | `WorldView` | its own sidecar, beside the layout | `GET·POST /map/{slug}/views`, `DELETE /map/{slug}/views/{viewId}` |

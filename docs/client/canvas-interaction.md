@@ -46,7 +46,7 @@ for the map's x/z axes seen from above while this surface's second axis is eleva
 draws are raw context calls inside a `layer()` phase, which brackets them in save/restore.
 
 **Every colour a canvas draws in is a token, except the game's own.** The axis, a piece role, a box kind, a
-zone, a goal, a building, a prop, a seam, rule evidence, a diff and a refused drop are each a
+zone, a goal, a building, a piece, a seam, rule evidence, a diff and a refused drop are each a
 `--canvas-*` custom property in `css/studio/tokens.css`: the dark value in `:root`, and a light one under
 `:root[data-theme="light"]` wherever the dark one loses its contrast on the light viewport. A layer writes
 `var(--canvas-…)` with no fallback beside it, so the stylesheet is the one source. An svg attribute takes the
@@ -109,7 +109,7 @@ canvas layer can then reuse or test it.
 | `geometry/decompose-cut.js` | lane decomposition: lasso enclosure, edge markers, splitting a piece at two seams |
 | `geometry/symmetry.js` | the JS twin of `PgmStudio.Geom.Fold` (`.claude/rules/client.md`) |
 | `geometry/islands.js`, `region-convert.js` | GeoJSON coercion; PGM `+1`-rule bounds conversions |
-| `dressing/dressing-doc.js` | the decoration document: the flat list of placed props, in the wire shape `DressingDoc` deserializes, and `onLayer` (§6) |
+| `dressing/dressing-doc.js` | the decoration document: the flat list of placed pieces, in the wire shape `DressingDoc` deserializes, and `onLayer` (§6) |
 | `relief/modifier-doc.js` | the modifier stack, in the wire shape `SketchLayout.Modifiers` is: the operations and which of them trace a line, a new modifier from a traced outline or run, a patch, a move in the order, a mask moved or reshaped, the distance to a line, and every area a mask is drawn with under the symmetry |
 | `theme/theme-model.js` | the unthemed ground a new terrain theme starts from, and the theme id uniquifier |
 | `render/svg.js` | the retained dialect: the element factory for the screen-space overlays and the fixed-fit previews, plus the path builders both dialects share |
@@ -166,7 +166,7 @@ canvas to the same.
 refuses its own edits rather than discarding their results. The sketch canvas treats it as select-only and
 more: no draw tool or placement begins, no brush paints, no edit handle, transform grip or point grip is
 drawn, and its delete, promote and join chords stand down; the decoration and modifier controllers take an
-`isEditable` accessor that keeps a prop or a mask pickable and never placed, dragged or gripped. The world
+`isEditable` accessor that keeps a piece or a mask pickable and never placed, dragged or gripped. The world
 canvas draws, places and resizes nothing and drops its arrow nudge, and the side view's height line cannot be dragged. Each bridge
 exposes `setReadOnly`; `sketch-bridge` also refuses a tool that changes the board, its nudge, undo, redo and
 duplicate, and marks nothing dirty, so nothing reaches a save.
@@ -281,7 +281,7 @@ the sketch's monuments, cores, spawns and wools out of it rather than naming col
 
 **One transform box, four anchors, and the edges are bands rather than things.** `renderTransformBox` is the
 box a selection is scaled by, and every authoring surface draws that one: the sketch at each rung of its
-ladder, and for a placed prop, a wing of a room's house, and a room region, build area or water lane on the
+ladder, and for a placed piece, a wing of a room's house, and a room region, build area or water lane on the
 Layout canvas (through `dressing-controller`, `room-house-controller` and `piece-resize-controller`), and `WorldEditController` for a region — which is every Configure canvas step
 at once. A reader who has learnt the corners of a region has learnt a shape's, which is the whole reason it is
 one emission and not a table of eight per surface.
@@ -375,8 +375,8 @@ therefore sets the live list to the incoming layer's own groups before recomputi
 **The active layer reaches the decoration through the decoration document, and nowhere else.** A layer switch
 calls `pushActiveLayer`, which sets `DressingDoc.layer` before the recompute repaints; the document stamps it on
 each new placement, `sketch-canvas` hands it to `paintDressing` as `activeLayer`, and the decoration controller's
-hit test reads it too. One predicate, `onLayer` in `dressing-doc.js`, answers whether a prop rests on it, so
-the dimmed drawing and the click that skips a dimmed prop cannot disagree — the same pair of answers another
+hit test reads it too. One predicate, `onLayer` in `dressing-doc.js`, answers whether a piece rests on it, so
+the dimmed drawing and the click that skips a dimmed piece cannot disagree — the same pair of answers another
 layer's shapes get from being ghosted rather than loaded onto the canvas.
 
 **A saved group record is claimed by one group.** The other half of the same fact: `restoreGroupMeta`

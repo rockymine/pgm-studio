@@ -15,10 +15,10 @@ of them never drawn, because the vendor scan takes every kebab-case literal in t
 registry holds 25 glyphs, three of them (`terrain-land`, `terrain-marks`, `terrain-rooms`) referenced nowhere. Of
 the 240 glossary terms, 82 are drawn by some icon.
 
-**Icons are named in tables, not at the call site.** `SketchModifierState.Icon`, `PropKindNames`,
+**Icons are named in tables, not at the call site.** `SketchModifierState.Icon`, `PieceKindNames`,
 `SketchStructuralRow.Icon`, `RegionNode.Icon`, `LibraryKinds`, `ConfigurePhases`, `ImportPhase` and a dozen
 smaller ones map a concept to a name, and every one is a literal the vendor scan can see. A concept is named in
-one table and read from it everywhere: the Decoration dock's tools take their glyph and name from `PropKindNames`,
+one table and read from it everywhere: the Decoration dock's tools take their glyph and name from `PieceKindNames`,
 and the Layout dock's markers theirs from `SketchStructuralRow.IconFor`.
 
 ## Where one picture means two things
@@ -29,7 +29,7 @@ drawn with because no specific one existed:
 | icon | stands for |
 |---|---|
 | `layers` | an island, a sketch group, the Themes library, a theme part, a room part, the Section view, the 3-D layer switch, the scan summary |
-| `box` | the defence chest, the chest prop, imported chests, region files, the Box solid, a cuboid region, the Blocks overlay, the 3-D view |
+| `box` | the defence chest, the chest piece, imported chests, region files, the Box solid, a cuboid region, the Blocks overlay, the 3-D view |
 | `mountain` | the Terraform phase, a boulder, the Contours overlay, the theme's ground and edges |
 | `eye` | the Review phase, the observer piece, show and hide, the View only tag |
 | `flag` | a control point, a flag and the Flags phase, imported wool monuments |
@@ -47,7 +47,7 @@ pressed on the canvas is `pin` in Places, `crosshair` in Notes and `dot` in Conf
 
 **Actions, statuses and plain geometry stay Lucide.** Close, add, delete, move, the eye as a switch, undo, the
 shape tools and the region types are the vocabulary every tool shares, and a general icon set draws them well.
-What moves is the studio's own things: pieces, goals, zones, props, library kinds, phases, the island, the
+What moves is the studio's own things: pieces, goals, zones, pieces, library kinds, phases, the island, the
 group, the paint rule, the theme's parts and the glyphs the world canvas draws as text.
 
 **The order is collisions first.** The first priority is every thing in the two tables above, each given one glyph
