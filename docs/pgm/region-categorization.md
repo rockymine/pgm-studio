@@ -11,9 +11,7 @@ near-zero false positives.
 > **Implementation:** `src/PgmStudio.Pgm/Write/RegionCategorizer.cs` — `DeriveFacets` →
 > `{id: RegionFacet(Category, Roles, Subtype)}`; `Categorize` → flat `{id: category}` with
 > `region_categories` user overrides applied. Verified by synthetic unit tests
-> (`tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`) and by the corpus net
-> `tools/PgmStudio.RoundTrip --goldens`, which digests every corpus map's categories and roles so a change
-> to a signal names the maps it moved.
+> (`tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`).
 
 ---
 
@@ -330,6 +328,4 @@ surfaces *that it is a build zone* and *that it opens after 30s*.
   `subtype = null`. When added it will be best-effort from geometry/naming.
 
 Verification is by synthetic-fixture unit tests in `tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`
-(per the repo's "synthetic fixtures only" rule — no real game files under `tests/`) plus
-`tools/PgmStudio.RoundTrip --goldens`, which records what every corpus map's regions derive to and reports
-the maps a change moves.
+(per the repo's "synthetic fixtures only" rule — no real game files under `tests/`).

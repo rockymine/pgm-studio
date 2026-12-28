@@ -4,8 +4,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Pgm.Tests;
 
 /// <summary>
-/// What the editability pass says about a column, on synthetic maps. The corpus-wide net — the zone grid of
-/// every real map digested and compared — is <c>tools/PgmStudio.RoundTrip --goldens</c>.
+/// What the editability pass says about a column, on synthetic maps.
 ///
 /// <para>Every case here is a shape the corpus actually writes, because the pass exists to read PGM's own
 /// resolution rather than an approximation of it: the first application that does not abstain settles the

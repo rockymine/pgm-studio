@@ -7,8 +7,7 @@ using PgmStudio.Pgm;
 namespace PgmStudio.Analysis.Tests;
 
 /// <summary>
-/// Synthetic wool source and availability tests. Every real map's answer is digested by
-/// <c>tools/PgmStudio.RoundTrip --goldens</c>.
+/// Synthetic wool source and availability tests.
 /// </summary>
 public sealed class WoolSourcesTests
 {

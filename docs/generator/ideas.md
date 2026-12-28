@@ -282,7 +282,7 @@ changing several at once made the boards worse.
 ## What a rule measures: the layout law the author ruled on
 
 The author ruled on how each distance a rule checks is read (*Rule text audit*, *Declarations and geometry* tab,
-2026-10-04). Each ruling moves which findings fire, so each lands with its `--goldens` re-recorded and the skerry
+2026-10-04). Each ruling moves which findings fire, so each lands with the skerry
 layout as the board that shows the over-warning is gone. They build on
 `PgmStudio.Geom`'s one measure per question: `ShapeRelation` between two shapes and `Columns` for one.
 
