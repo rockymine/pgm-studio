@@ -252,7 +252,6 @@ export function translateProp(prop, dx, dz) {
   return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
 }
 
-/** Whether a paint rule lays plants into the air. */
 const grows = (rule) => (rule.masks ?? []).some(mask => mask?.blocks?.includes("air") && !mask.not && (mask.side ?? "at") === "at");
 
 const asPiece = (rule) => ({ ...rule, kind: grows(rule) ? "flora" : "paint" });

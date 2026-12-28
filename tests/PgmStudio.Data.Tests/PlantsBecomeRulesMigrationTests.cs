@@ -34,6 +34,23 @@ public sealed class PlantsBecomeRulesMigrationTests
     }
 
     [Test]
+    public async Task Cacti_grow_on_red_sand_as_well()
+    {
+        var layout = await Carried("""{"dressing":{"props":[{"kind":"flora","id":"m","outline":OUTLINE,"spec":{"cactusShare":0.1}}]}}""");
+
+        await Assert.That(Masks(Rules(layout).Single(rule => (string)rule["id"]! == "m-cacti"))[1]).IsEqualTo("""{"kind":"blocks","blocks":["sand","red sand"],"side":"below"}""");
+    }
+
+    [Test]
+    public async Task A_cover_at_a_point_is_a_rectangle_of_its_one_block()
+    {
+        var layout = await Carried("""{"dressing":{"props":[{"kind":"flora","id":"m","outline":{"type":"point","vertices":[[-3.5,7]]}}]}}""");
+
+        await Assert.That(Rules(layout).Select(rule => rule["outline"]!.ToJsonString()).Distinct())
+            .IsEquivalentTo(["""{"type":"rectangle","min_x":-4,"min_z":7,"max_x":-3,"max_z":8}"""]);
+    }
+
+    [Test]
     public async Task A_rule_keeps_off_the_houses_and_paths_the_map_has_and_off_goals_where_it_is_tall()
     {
         const string cover = """{"kind":"flora","id":"m","outline":OUTLINE,"spec":{"tallShare":0.2,"flowerShare":0}}""";

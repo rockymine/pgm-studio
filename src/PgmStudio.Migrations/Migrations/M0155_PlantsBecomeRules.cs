@@ -26,7 +26,7 @@ public sealed class M0155_PlantsBecomeRules : Migration
     /// <inheritdoc/>
     public override void Down() { }
 
-    /// <summary>The document with its covers as rules, or null where it has none.</summary>
+    /// <summary>The document with one paint rule for each plant of a cover, or null without covers.</summary>
     /// <param name="document">A layout or a refinement.</param>
     internal static byte[]? Converted(byte[] document)
     {
@@ -73,7 +73,7 @@ public sealed class M0155_PlantsBecomeRules : Migration
             Lay("mushrooms", Of("mushroomShare"), Mixed(52, [(39, 0), (39, 0), (40, 0)]), ["mycelium", "podzol"], [Draw(51, 0, Of("mushroomShare")), grown]);
 
             var lone = (1 - Math.Pow(1 - cactus, 5)) / 5;
-            Lay("cacti", cactus, Solid(81), ["sand"], [Draw(81, 0, lone * (1 + 2 * lone * thick * OnSand)), sparse, NoStep(), Off("goal", "across", Goal)]);
+            Lay("cacti", cactus, Solid(81), Sand, [Draw(81, 0, lone * (1 + 2 * lone * thick * OnSand)), sparse, NoStep(), Off("goal", "across", Goal)]);
             for (var course = 1; course < 4; course++)
                 Lay($"cacti-{course + 1}", cactus, Solid(81), ["cactus"], [Draw(82, course / 4.0, 1)]);
 
@@ -112,15 +112,19 @@ public sealed class M0155_PlantsBecomeRules : Migration
             {
                 ["id"] = Untaken($"{Word(prop, "id") ?? "cover"}-{plant}"),
                 ["material"] = material,
-                ["outline"] = prop["outline"]!.DeepClone(),
+                ["outline"] = Drawn((JsonObject)prop["outline"]!),
                 ["masks"] = new JsonArray([new JsonObject { ["kind"] = "blocks", ["blocks"] = Words(["air"]) }, below, .. masks.OfType<JsonObject>().Select(mask => mask.DeepClone()), .. off.Select(mask => mask.DeepClone())]),
             });
         }
 
-        // The mean of the old clumps is 0.484 and not a half, so they grew a little less than they stated.
+        private static JsonNode Drawn(JsonObject outline) =>
+            Word(outline, "type") == "point" && (outline["vertices"] as JsonArray)?.FirstOrDefault() is JsonArray { Count: 2 } point
+                && point[0] is JsonValue x && point[1] is JsonValue z && x.TryGetValue<double>(out var atX) && z.TryGetValue<double>(out var atZ)
+                ? new JsonObject { ["type"] = "rectangle", ["min_x"] = Math.Floor(atX), ["min_z"] = Math.Floor(atZ), ["max_x"] = Math.Floor(atX) + 1, ["max_z"] = Math.Floor(atZ) + 1 }
+                : outline.DeepClone();
+
         private static double Clumped(double share) => share - 0.016 * Math.Min(share, 1 - share);
 
-        // The share of the ground the old field of patches took, measured for each width.
         private static double Peaks(double share) => share < 0.3 ? 2.5 * Math.Pow(share, 3) : share;
 
         private bool Reaches(double share)
@@ -135,7 +139,6 @@ public sealed class M0155_PlantsBecomeRules : Migration
 
         private IEnumerable<JsonObject?> Patches(uint salt, double share, int width, double inside, double thick)
         {
-            // Below this share the old field had its peaks alone, which noise in equal parts does not reach.
             if (share < LeastPatch) return [Draw(salt, 0, Peaks(share) * inside), Draw(17, 0, thick)];
             var from = Math.Clamp(0.5 + 1.3 * (0.4886 - share), 0, 1);
             return [new JsonObject { ["kind"] = "noise", ["seed"] = seed + salt, ["scale"] = width, ["octaves"] = 2, ["from"] = Math.Round(from, 3) }, Draw(44, 0, inside), Draw(17, 0, thick)];
