@@ -6,7 +6,7 @@ book and one keep-out mask between them; what is here is what would turn those t
 decoration that reads the ground for itself.
 
 **Every entry is one bullet — its id and a title in bold, then what it would build and where, with the reason it
-matters.** An id is never reused or renumbered, and an entry pulled onto `BACKLOG.md` keeps its id and leaves this
+matters.** An id is never reused or renumbered, and an entry taken up as a task keeps its id and leaves this
 file. Nothing here is built; the Decoration phase of `docs/tools/sketch.md` is the model it extends.
 
 **Two entries carry a `G` id, and keep it.** `G162` and `G169` are cited as provenance by work that has shipped, and an id is a handle: renaming one breaks every commit that cites it, which is

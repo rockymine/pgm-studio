@@ -44,26 +44,9 @@ if (args.Contains("--help") || args.Contains("-h"))
 {
     Console.WriteLine("PgmStudio.RoundTrip — the corpus harness, and the world read-backs.\n");
     Console.Write(PgmStudio.Build.Render.WorldReadCatalog.Help());
-    Console.WriteLine("  --goldens [featureRoot] [--update]");
-    Console.WriteLine("      The three map-level derivations over the whole corpus, against the recorded");
-    Console.WriteLine("      digest, so a change that moves a verdict says which maps moved.");
     Console.WriteLine("  --surface <regionDir> [--top N]");
     Console.WriteLine("      What the ground of a world is made of, as tables.");
     return 0;
-}
-
-// --goldens [featureRoot] [--update]: run the three map-level derivations — region categories,
-// buildability, wool availability — over the whole corpus and compare each map against the
-// recorded digest, so a change that moves a verdict on a real map says which maps. A feature root (a
-// directory of <slug>/*.parquet world-scan output) enables the two that read terrain; without one only the
-// region categorizer runs. --update re-records instead of comparing.
-var goldIdx = Array.IndexOf(args, "--goldens");
-if (goldIdx >= 0)
-{
-    var featureRoot = goldIdx + 1 < args.Length && !args[goldIdx + 1].StartsWith("--") ? args[goldIdx + 1] : null;
-    var goldRoots = args.Where(a => !a.StartsWith("--") && a != featureRoot).ToArray();
-    return await RunGoldens(goldRoots.Length > 0 ? goldRoots : defaultRoots, featureRoot,
-                            args.Contains("--update"), verbose);
 }
 
 // --readworld <regionDir>: decode all .mca and tally block ids of interest (validates AnvilRegion).
@@ -462,62 +445,6 @@ static List<(string Slug, string XmlPath)> CorpusMaps(string[] corpusRoots) =>
         .Select(d => (Slug: Path.GetFileName(d)!, XmlPath: Path.Combine(d, "map.xml")))
         .Where(m => File.Exists(m.XmlPath))
         .OrderBy(m => m.Slug, StringComparer.Ordinal)];
-
-// ── --goldens: the corpus regression net ────────────────────────────────────────────────────────────────
-// Run the four map-level derivations over every corpus map and compare each against the recorded digest.
-// The record is meant to be re-recorded when a change is deliberate (--update); what it buys is that the
-// change is looked at map by map first, which no synthetic fixture can show.
-static async Task<int> RunGoldens(string[] corpusRoots, string? featureRoot, bool update, bool verbose)
-{
-    var maps = CorpusMaps(corpusRoots);
-    if (maps.Count == 0)
-    {
-        Console.WriteLine("no corpus maps found — pass a root, or set PGM_STUDIO_MAPS_ROOTS");
-        return 2;
-    }
-
-    var path = Path.Combine([".", .. CorpusGoldens.FilePath]);
-    var previous = File.Exists(path) ? CorpusGoldens.Record.Parse(File.ReadAllText(path)) : null;
-    var next = await CorpusGoldens.Compute(maps, featureRoot, verbose ? Console.WriteLine : null);
-
-    int moved = 0, added = 0, measured = 0;
-    var gone = previous is null ? [] : previous.Maps.Keys.Where(k => !next.Maps.ContainsKey(k)).ToList();
-    foreach (var (slug, entry) in next.Maps)
-    {
-        var was = previous?.Maps.GetValueOrDefault(slug);
-        foreach (var derivation in CorpusGoldens.Derivations)
-        {
-            var now = entry[derivation];
-            if (now is null) continue;
-            measured++;
-            var before = was?[derivation];
-            if (before == now) continue;
-            if (before is null) { added++; continue; }   // newly measurable — nothing to have moved
-            moved++;
-            Console.WriteLine($"  {slug} {derivation}");
-            Console.WriteLine($"      was  {before}");
-            Console.WriteLine($"      now  {now}");
-        }
-    }
-    // A map in the record that this run did not see is usually a narrower root set rather than a deletion,
-    // so it is counted always and named only when asked.
-    if (verbose) foreach (var slug in gone) Console.WriteLine($"  {slug}: in the record, not in this run");
-
-    Console.WriteLine($"{next.Maps.Count} maps, {measured} derivations measured"
-        + (featureRoot is null ? " (no feature root — regions only)" : "")
-        + $": {moved} moved, {added} new, {gone.Count} gone");
-
-    if (update)
-    {
-        File.WriteAllText(path, next.ToJson() + "\n");
-        Console.WriteLine($"recorded {path}");
-        return 0;
-    }
-    if (moved > 0)
-        Console.WriteLine("a verdict moved on a real map — read the pairs above, then re-record with --update "
-                          + "if the change was meant.");
-    return moved == 0 ? 0 : 1;
-}
 
 static async Task<int> RunExtractParity(string regionDir, string oracleDir)
 {

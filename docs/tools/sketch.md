@@ -3119,7 +3119,7 @@ rule closes the thread. Each is a link that opens History on that span.
 
 **A note carries no tag.** One message often speaks to the ground, the look and the play at once, so what a note
 is about is the agent's to read off its text and its mark: work on this map, a fault in the studio that becomes a
-backlog task, or a gameplay ruling that holds on every map, which once resolved is written into the gameplay law
+task, or a gameplay ruling that holds on every map, which once resolved is written into the gameplay law
 with a link to its thread. The agent's reply says how it read the note, so a wrong reading is caught on the
 thread.
 

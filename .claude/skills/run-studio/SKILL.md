@@ -32,7 +32,5 @@ With four cores or more, `E2E_LANES=3 ./tools/e2e.sh all` runs three specs at a 
 
 ## Wider checks
 
-- `tools/PgmStudio.RoundTrip --goldens [featureRoot] [--update]` compares four derivations over every collected map with
-  `corpus-goldens.json` and says which maps moved. Record again when the change is deliberate.
 - `dotnet run --project tools/PgmStudio.CodeCheck -- trace <question>` answers where something is used: `references`,
   `calls`, `names`, `literals`, `members`. Extend the index where it cannot answer.

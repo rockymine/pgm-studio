@@ -15,8 +15,7 @@ The design and every decision behind it are `pgm-studio-mapgen/freeform/lib/stud
 settled by the author on 3 December 2026. The faults it answers are the author's walk of seven pgmvox maps,
 `maps-feedback.md` beside it, sorted into themes in `FEEDBACK-PLAN.md`. Where this document and those disagree on
 the programme, the architecture page wins; where they disagree on what the studio does now, the code wins. The
-open steps are tasks in `BACKLOG.md`, and the document expires when the last of
-them drains.
+document expires when its last open step is done.
 
 ## One system, one language
 

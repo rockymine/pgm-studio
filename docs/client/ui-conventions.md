@@ -462,7 +462,7 @@ script out of its scan, and the script reports a name Lucide later defines rathe
 
 Adoption is near-total for the atoms — two raw `action-btn`s and two raw `list-row`s remain, each a genuine
 exception (a `<label class="action-btn">` wrapping an `InputFile`, and a header-embedded field). Four things
-stay raw by decision rather than by backlog:
+stay raw by decision:
 
 **The `sidebar-handle` bars**, in 26 files. `panel-resize.js` finds each panel by DOM sibling, so wrapping the
 handle would break the resize without breaking the render — the worst kind of regression.

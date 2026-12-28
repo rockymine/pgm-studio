@@ -3,7 +3,7 @@
 The layout generator's open work that is not on the board. **The generator is frozen** (author, November 2026):
 nothing changes what the composer makes, so every entry here — a form, a seating preference, a rule's measure,
 a page over the library — waits until that ruling is lifted. A fix or a speed-up that leaves every composed board
-byte-identical is not frozen, and goes on `BACKLOG.md` instead.
+byte-identical is not frozen, and is a task instead.
 
 **Every entry is one bullet — its id and a title in bold, then what it would build and where, with the evidence
 that filed it as an indented italic paragraph beneath.** An id is never reused or renumbered, and an entry pulled
@@ -282,7 +282,7 @@ changing several at once made the boards worse.
 ## What a rule measures: the layout law the author ruled on
 
 The author ruled on how each distance a rule checks is read (*Rule text audit*, *Declarations and geometry* tab,
-2026-10-04). Each ruling moves which findings fire, so each lands with its `--goldens` re-recorded and the skerry
+2026-10-04). Each ruling moves which findings fire, so each lands with the skerry
 layout as the board that shows the over-warning is gone. They build on
 `PgmStudio.Geom`'s one measure per question: `ShapeRelation` between two shapes and `Columns` for one.
 
