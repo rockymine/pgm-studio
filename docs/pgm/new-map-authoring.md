@@ -282,7 +282,9 @@ over `everywhere` is not a second opinion but the deciding one: it denies placin
 rectangles the board declared buildable, which is what a build area exists to permit, and it precedes the
 spawn and wool-room protections in the rule list. `IntentGenerator` emits the build slice last for the same
 reason — the broad `not-build-area` rule allows editing any solid block, so it must come after the
-protections that sit outside the build area.
+protections that sit outside the build area. A spawn's rule that lets its ore be broken stands where the spawn's
+protection stood, so it is asked before the build rule. A map built in `never` or `only` mode therefore lets the ore
+of a spawn be mined, and no other block there.
 
 **The corpus enforces the void about as often by a hard region as by the void filter.** Measured over the 112
 `dtcm` maps in `CommunityMaps`: 102 declare a `maxbuildheight`, 68 enforce the void somewhere (56 by the

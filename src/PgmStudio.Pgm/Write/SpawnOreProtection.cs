@@ -91,9 +91,13 @@ public static class SpawnOreProtection
 
         var spawnIds = spawns.Select(s => s.Id).ToHashSet();
         spawnIds.Add(spawnsId);   // the blanket deny sits on the shared spawns region (TeamsGenerator)
-        m.ApplyRules.RemoveAll(r => r.BlockFilter == "never" && spawnIds.Contains(r.RegionId));
-        m.ApplyRules.RemoveAll(r => r.RegionId == spawnsId && r.BlockBreakFilter.Length > 0);
-        m.ApplyRules.Add(new ApplyRule
+        bool Replaced(ApplyRule r) =>
+            r.BlockFilter == "never" && spawnIds.Contains(r.RegionId) || r.RegionId == spawnsId && r.BlockBreakFilter.Length > 0;
+        // PGM stops at the first rule that decides, so the new one stands where the first it replaces stood.
+        var at = m.ApplyRules.FindIndex(r => Replaced(r));
+        if (at < 0) at = m.ApplyRules.FindIndex(r => (r.BlockFilter + r.BlockBreakFilter + r.BlockPlaceFilter).Length > 0);
+        m.ApplyRules.RemoveAll(r => Replaced(r));
+        m.ApplyRules.Insert(at < 0 ? m.ApplyRules.Count : at, new ApplyRule
         {
             BlockBreakFilter = breakId, BlockPlaceFilter = placeId, RegionId = spawnsId, Message = Message,
         });

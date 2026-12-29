@@ -47,14 +47,6 @@ public static class MapXmlFile
                 foreach (var ore in StructureRenewables.Apply(mx, renewableCubes))
                     if (!spawnOre.Contains(ore)) spawnOre.Add(ore);
             SpawnOreProtection.State(mx, spawnOre);
-
-            // The not-build-area void rule must decide last (PGM stops at the first applicator).
-            var voidRules = mx.ApplyRules.Where(r => r.RegionId == "not-build-area").ToList();
-            if (voidRules.Count > 0)
-            {
-                mx.ApplyRules.RemoveAll(r => r.RegionId == "not-build-area");
-                mx.ApplyRules.AddRange(voidRules);
-            }
         }
         return XmlWriter.ToXml(mx);
     }
