@@ -255,6 +255,27 @@ column at that moment. Add `{"kind":"depth","to":1}` to a paint rule tried as a 
 speaks of the top, since a shore under a deck is lost by it. The answer names the three
 most frequent blocks of each step, and a picture of `stands` draws them in their colours on white ground.
 
+**Some rules read like a mask and judge something else.** A question with the masks in the table names blocks near what
+the rule names, and the rule stays the judge.
+
+| Rule | What the masks miss |
+|---|---|
+| `bedrock where allowed`, `bedrock hidden` | which piece and part may hold or show bedrock |
+| `fluid held` | a fall into fluid below is held |
+| `fluid not alone` | `around` counts the block itself, so it cannot say there is no other |
+| `surface one course` | the block over it counts when it is surfacing, or smothers it and is of the ground |
+| `ice off snow` | the ice and the snow are seen from the same side |
+| `path outside buildings` | the outer ring of a house's footprint is outside it |
+| `road stays dry` | the paving a fluid withholds is never laid |
+| `goal on a path` | a goal is asked as a whole, not block by block |
+| `goal outside spawns`, `goal outside wool rooms` | only monuments and cores are asked, and `goal` names every kind |
+| `fluid over kept clear ground` | the water is declined before it is laid |
+| `glowstone light`, `house of ore`, `house of snow or ice`, `wall of a surfacing block` | the house style is read before anything is built, and the field is named |
+| `house on gentle ground` | it only reports, and a placement line declines or complains |
+| `trees apart` | a mask cannot leave out the tree it judges |
+| `tree on soil` | it asks a share of the ground round the foot |
+| `piece over ground` | a placement line passes a column without ground |
+
 **One thing can be measured without a rule.** `GET /api/map/{slug}/measure` takes `piece`, `measure`, `against` and `within`
 and answers one finding for each piece named. The measures are those a rule asks of a piece, spelled as
 `GET …/criteria?format=text` prints them in brackets; one read of a block group is not offered. `against` is a kind, a

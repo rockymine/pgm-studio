@@ -134,9 +134,10 @@ public static class Relations
         {
             var (_, data) = BlockRead.Of(world, x, y, z).Block;
             // Minecraft's torch data: 1 to 4 name the side it hangs from, anything else stands on the block below.
-            var (sx, sy, sz) = data switch { 1 => (x - 1, y, z), 2 => (x + 1, y, z), 3 => (x, y, z - 1), 4 => (x, y, z + 1), _ => (x, y - 1, z) };
-            if (sy < 0) return false;
-            var (id, support) = BlockRead.Of(world, sx, sy, sz).Block;
+            var toSupport = data switch { 1 => new BlockStep(-1, 0, 0), 2 => new BlockStep(1, 0, 0), 3 => new BlockStep(0, 0, -1), 4 => new BlockStep(0, 0, 1), _ => new BlockStep(0, -1, 0) };
+            var held = toSupport.From((x, y, z));
+            if (held.Y < 0) return false;
+            var (id, support) = BlockRead.Of(world, held.X, held.Y, held.Z).Block;
             var full = Blocks.Is(id, support, BlockTag.Full) && !Blocks.Is(id, support, BlockTag.Leaves);
             if (data is >= 1 and <= 4) return full && !Blocks.Is(id, support, BlockTag.Glass);
             return full || Blocks.Is(id, support, BlockTag.Fence) || id == Blocks.CobblestoneWall
