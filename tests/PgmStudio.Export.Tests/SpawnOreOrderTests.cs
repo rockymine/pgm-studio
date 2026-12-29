@@ -56,10 +56,21 @@ public sealed class SpawnOreOrderTests
     }
 
     [Test]
-    public async Task A_map_nobody_may_edit_gives_up_no_iron()
+    public async Task A_map_nobody_may_edit_still_gives_up_the_iron_of_its_spawns()
     {
         var doc = Written(new BuildIntent { MaxHeight = 30, Mode = BuildModes.Never });
 
-        await Assert.That(Breaks(doc, "iron block")).IsFalse();
+        await Assert.That(Breaks(doc, "stone")).IsFalse();
+        await Assert.That(Breaks(doc, "iron block")).IsTrue();
+    }
+
+    [Test]
+    public async Task A_map_built_of_named_blocks_places_none_in_a_spawn()
+    {
+        var doc = Written(new BuildIntent { MaxHeight = 30, Mode = BuildModes.Only, Materials = ["wood"] });
+
+        await Assert.That(Editability.Lets(doc, new Column(95, 45), isVoid: false, place: true, "wood")).IsFalse();
+        await Assert.That(Breaks(doc, "wood")).IsFalse();
+        await Assert.That(Breaks(doc, "iron block")).IsTrue();
     }
 }

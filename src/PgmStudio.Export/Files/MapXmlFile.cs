@@ -47,12 +47,6 @@ public static class MapXmlFile
                 foreach (var ore in StructureRenewables.Apply(mx, renewableCubes))
                     if (!spawnOre.Contains(ore)) spawnOre.Add(ore);
             SpawnOreProtection.State(mx, spawnOre);
-
-            // The void rule must decide last (PGM stops at the first applicator), and the ore protection
-            // above is appended behind it.
-            var voidRules = mx.ApplyRules.Where(BuildGenerator.ClosesVoid).ToList();
-            mx.ApplyRules.RemoveAll(BuildGenerator.ClosesVoid);
-            mx.ApplyRules.AddRange(voidRules);
         }
         return XmlWriter.ToXml(mx);
     }
