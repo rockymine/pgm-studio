@@ -35,10 +35,11 @@ public static class ShopGenerator
 
     private static Dict Entry(KeeperStand stand, Standing standing)
     {
+        var (x, z) = standing.ColumnOf(stand);
         var entry = new Dict
         {
             ["shop"] = IntentNaming.Slug(stand.Shop.Id),
-            ["location"] = new Dict { ["x"] = stand.X, ["y"] = standing.FeetOf(stand), ["z"] = stand.Z },
+            ["location"] = new Dict { ["x"] = x, ["y"] = standing.FeetOf(stand), ["z"] = z },
         };
         if (stand.Turn is { } turn) entry["yaw"] = turn;
         Label(entry, stand.Keeper);

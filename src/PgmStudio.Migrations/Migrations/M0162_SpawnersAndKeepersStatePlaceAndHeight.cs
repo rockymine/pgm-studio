@@ -35,7 +35,7 @@ public sealed class M0162_SpawnersAndKeepersStatePlaceAndHeight : Migration
         var x = value.Member("x")?.Value.Number ?? 0;
         var y = value.Member("y")?.Value.Number ?? 0;
         var z = value.Member("z")?.Value.Number ?? 0;
-        var course = (int)Math.Round(y, MidpointRounding.AwayFromZero);
+        var course = (int)Math.Floor(y);
         edits.Insert(at.Start, FormattableString.Invariant($"\"x\":{x:R},\"z\":{z:R},\"height\":{{\"at\":{course}}}"));
         edits.Cut(at.Start, value.End);
     }

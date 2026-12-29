@@ -295,7 +295,7 @@ An agent states them as a second array on the same intent:
   {
     "id": "mid-emeralds",
     "x": 0.5, "z": 0.5,
-  "height": { "at": 12 },
+    "height": { "at": 12 },
     "pad": "gold block",
     "reach": 5,
     "protect": 6,

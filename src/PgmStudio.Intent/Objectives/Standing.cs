@@ -82,6 +82,11 @@ public sealed class Standing
         LowestOf(keeper.Id, StampParts.Inside)
             ?? (keeper.Keeper.Height as Height.Absolute)?.Y ?? (keeper.Spawn is { } spawn ? PointOf(spawn).Y : 0);
 
+    /// <summary>The column a keeper stands in: the middle of the built body's block, else the one worked out.</summary>
+    public (double X, double Z) ColumnOf(KeeperStand keeper) =>
+        _log?.PlacesOf(keeper.Id, StampParts.Inside) is { Count: > 0 } places && places.Keys.First().Centre is var centre
+            ? (centre[0], centre[1]) : (keeper.X, keeper.Z);
+
     private double? LowestOf(PieceId piece, string part) =>
         _log?.PlacesOf(piece, part) is { Count: > 0 } places ? places.Values.Min(courses => courses.Lowest) : null;
 

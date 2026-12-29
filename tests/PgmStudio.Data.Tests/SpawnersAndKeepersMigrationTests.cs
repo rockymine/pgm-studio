@@ -11,6 +11,7 @@ public sealed class SpawnersAndKeepersMigrationTests
         """{"spawners":[{"id":"mid","x":16.5,"z":9,"height":{"at":12},"delay":"5s"}]}""")]
     [Arguments("""{"shops":[{"id":"m","keeper":{"name":"K","at":{"x":8,"y":15,"z":80},"yaw":90}}]}""",
         """{"shops":[{"id":"m","keeper":{"name":"K","x":8,"z":80,"height":{"at":15},"turn":90}}]}""")]
+    [Arguments("""{"spawners":[{"id":"mid","at":{"x":4,"y":12.5,"z":4}}]}""", """{"spawners":[{"id":"mid","x":4,"z":4,"height":{"at":12}}]}""")]
     [Arguments("""{"shops":[{"id":"m","keeper":{"at":null,"yaw":45}}]}""", """{"shops":[{"id":"m","keeper":{"turn":45}}]}""")]
     [Arguments("""{"teams":[],"spawns":[{"yaw":90}]}""", """{"teams":[],"spawns":[{"yaw":90}]}""")]
     public async Task A_stored_intent_states_its_place_in_the_shared_words(string stored, string carried)

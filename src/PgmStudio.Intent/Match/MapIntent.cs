@@ -456,7 +456,7 @@ public sealed record ObserverIntent
     /// <summary>Which way they face on arriving, in degrees.</summary>
     public double Yaw { get; init; }
 
-    /// <summary>Where its feet stand, <c>over</c> the ground or <c>at</c> a course; null is the ground.</summary>
+    /// <summary>The pad's height, <c>over</c> the ground or <c>at</c> a course; null takes the course of <see cref="Point"/>.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
@@ -917,7 +917,7 @@ public sealed record TimeLimitIntent
 /// <summary>How the dead come back (<c>docs/pgm/match.md</c>).</summary>
 public sealed record RespawnIntent
 {
-    /// <summary>How long between drops, as a PGM duration such as <c>30s</c>.</summary>
+    /// <summary>The least wait after death, as PGM writes a duration; empty for PGM's two seconds.</summary>
     [RegularExpression(PgmWordings.Duration)]
     public string Delay { get; init; } = "";
 
