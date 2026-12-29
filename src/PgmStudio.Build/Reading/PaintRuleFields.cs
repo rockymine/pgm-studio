@@ -114,7 +114,7 @@ public static class PaintRuleFields
             WordAt(path, of, "side", "side", MaskSides.All, mask => mask.Side),
             NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(StampParts.OfHouse),
                 (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) && !Recipes(layout).Contains(id) ? Named(mask) : []),
-            NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("a part its recipe states", _ => false),
+            NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("a part the house's recipe states", _ => false),
                 (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) && Recipes(layout).Contains(id) ? Named(mask).Except(Pieces(layout)[id].Parts) : []),
             NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(Enclosure.PaintedParts),
                 (layout, mask) => mask.Of is { } id && Halls(layout).Contains(id) ? Named(mask) : []),
