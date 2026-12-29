@@ -508,6 +508,9 @@ Gzipped NBT `Data` compound: world spawn (`SpawnX/Y/Z`) at the observer/default 
 world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` in
 `OvercastCommunity/CommunityMaps/ctw/`.
 
+**Nothing in an exported world changes by itself.** The game rules stop the daylight cycle, the weather, mob spawning and
+random ticks (`randomTickSpeed` 0), so no grass spreads, no crop grows and no leaf decays during a match.
+
 ---
 
 ## 4a. Credits in `map.xml`
