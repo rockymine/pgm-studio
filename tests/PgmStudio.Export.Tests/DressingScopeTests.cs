@@ -48,7 +48,7 @@ public sealed class DressingScopeTests
 
         var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
 
-        foreach (var goals in new[] { regions[PlayRegions.GoalNoSeal], regions[PlayRegions.GoalMarkerNoSeal] })
+        foreach (var goals in new[] { regions[PlayRegions.GoalOutsideWalls], regions[PlayRegions.GoalMarkerOutsideWalls] })
         {
             await Assert.That(goals.Contains(-20, -20)).IsTrue();
             await Assert.That(goals.Contains(20, 20) || goals.Contains(6, 6)).IsFalse();
@@ -64,7 +64,7 @@ public sealed class DressingScopeTests
         var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
 
         foreach (var region in new[] { PlayRegions.Goal, PlayRegions.GoalMarker }) await Assert.That(regions[region].Contains(-20, -20)).IsTrue();
-        foreach (var region in new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal })
+        foreach (var region in new[] { PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls })
         {
             await Assert.That(regions[region].Contains(-20, -20)).IsFalse();
             await Assert.That(regions[region].Contains(40, 40)).IsTrue();

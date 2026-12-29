@@ -45,7 +45,7 @@ public sealed class MapPlacementLineTests
         var space = MapWalk.Built(built, null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
 
         await Assert.That(Refusal(built)).IsNull();
-        await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met).Select(one => one.Criterion.Name)).DoesNotContain("piece back from road");
+        await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met && one.LiftedBy is null).Select(one => one.Criterion.Name)).DoesNotContain("piece back from road");
     }
 
     [Test]
@@ -133,7 +133,7 @@ public sealed class MapPlacementLineTests
         const string cart = """{"kind":"blocks","parts":[{"name":"body","blocks":[[4,0,0,5,0],[0,1,0,5,0],[1,1,0,5,0],[2,1,0,5,0],[3,1,0,5,0],[4,1,0,5,0]]}]}""";
         var carts = Map.Replace("\"elm\":", $"\"cart\":{cart},\"elm\":");
         string Lost(params string[] lines) => string.Join("; ", Judged(With(carts, Cart("asked", 4), [Cart("other", 0), .. lines]))
-            .Where(one => !one.Met && one.Criterion.Name == "object stands whole").Select(one => one.Subject.Stated));
+            .Where(one => !one.Met && one.LiftedBy is null && one.Criterion.Name == "object stands whole").Select(one => one.Subject.Stated));
 
         await Assert.That(Lost()).IsEqualTo("object:asked");
         await Assert.That(Lost("""{"id":"object stands whole","for":["asked"]}""")).IsEqualTo("");
@@ -161,16 +161,15 @@ public sealed class MapPlacementLineTests
         MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!);
 
     [Test]
-    public async Task A_line_a_map_may_not_replace_leaves_the_studio_line_counting()
+    public async Task A_line_of_the_studios_name_takes_the_place_of_the_studio_row()
     {
         var counting = PlacementRules.For(PieceKinds.Tree, null, "t", "oak",
             [new PlacementRuleJson { Id = "piece off goal", For = ["tree"] }]);
 
-        await Assert.That(counting.Rows.Any(row => row.Name == "piece off goal")).IsTrue();
+        await Assert.That(counting.Rows.Any(row => row.Name == "piece off goal")).IsFalse();
     }
 
     [Test]
-    [Arguments("""{"id":"piece off goal","for":["tree"]}""", "dressing.placement[0].id")]
     [Arguments("""{"id":"mine","for":["willow"]}""", "dressing.placement[0].for")]
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"willow","side":"across","within":1,"not":true}]}""", "dressing.placement[0].masks[0].of")]
     [Arguments("""{"id":"mine","for":["tree"],"masks":[{"kind":"blocks","of":"path","side":"across","within":40,"not":true}]}""", "dressing.placement[0].masks[0].within")]
@@ -271,7 +270,7 @@ public sealed class MapPlacementLineTests
     {
         List<string> Held(string map) => [.. CriteriaCatalogue.Judge(
                 MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!)
-            .Where(one => !one.Met && one.Criterion.Name == "piece held").Select(one => one.Criterion.Name)];
+            .Where(one => !one.Met && one.LiftedBy is null && one.Criterion.Name == "piece held").Select(one => one.Criterion.Name)];
         var lifted = Drawn.Replace("\"placement\":[]", "\"placement\":[{\"id\":\"piece held\",\"for\":[\"statue\"]}]");
 
         await Assert.That(Held(Drawn)).IsNotEmpty();

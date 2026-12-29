@@ -385,31 +385,22 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
-    [Arguments(PieceKinds.House)]
+    [Arguments(null)]
     [Arguments(PieceKinds.Spawn)]
     [Arguments(PieceKinds.WoolRoom)]
-    public async Task A_house_of_any_use_near_a_goal_is_reported(string stated)
+    public async Task A_house_of_any_use_is_not_asked_of_a_goal_inside_its_walls(string? use)
     {
-        var record = Field();
-        record.LayRect(20, 20, 24, 24, 10, 14, new PieceId(stated, "mill", 0));
-        var goals = new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
-
-        var faults = Failing.Of(new Space(record, Regions: goals), ClearanceCriteria.All);
-
-        await Assert.That(faults.Select(fault => fault.Criterion)).IsEquivalentTo([ClearanceCriteria.HouseOffGoal, ClearanceCriteria.HouseOffGoalMarker]);
+        await Assert.That(OffGoalFails(use, 22)).IsFalse();
+        await Assert.That(OffGoalFails(use, 25)).IsTrue();
     }
 
-    [Test]
-    public async Task A_house_near_a_goal_is_reported()
+    private static bool OffGoalFails(string? use, int goalX)
     {
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = Field();
-        record.LayRect(20, 20, 24, 24, 10, 14, house);
-        var goal = new Dictionary<string, Columns> { [PlayRegions.GoalNoSeal] = Columns.Of([new Column(28, 22)]) };
-
-        var faults = Failing.Of(new Space(record, Regions: goal), ClearanceCriteria.All);
-
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.Piece))).IsEquivalentTo([(ClearanceCriteria.HouseOffGoal, (PieceId?)house)]);
-        await Assert.That(faults.All(fault => fault.Raised().Severity is null)).IsTrue();
+        if (use is not null) record.List(new Piece(house, new Placement(new Frame(new Column(20, 20)), Height.OnGround), Use: use));
+        record.LayRect(20, 20, 24, 24, 10, 14, house, StampParts.Wall);
+        var goals = new[] { PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls }.ToDictionary(region => region, _ => Columns.Of([new Column(goalX, 22)]));
+        return Failing.Of(new Space(record, Regions: goals), [PlacedCriteria.PieceOffGoal]).Any();
     }
 }

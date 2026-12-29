@@ -162,12 +162,12 @@ public static class PlacementQuestion
     }
 
     private static IReadOnlyList<PlacementRuleJson> Saying(string rule, IReadOnlyList<PlacementRuleJson>? map) =>
-        map?.Where(line => line.Id == rule && !PlacementRules.Fixed.Contains(rule)).ToList() is { Count: > 0 } own
+        map?.Where(line => line.Id == rule).ToList() is { Count: > 0 } own
             ? own : [.. PlacementRules.All.Except(PlacementRules.Cover).Where(line => line.Id == rule)];
 
     private static bool Declines(string rule, IReadOnlyList<PlacementRuleJson>? map)
     {
-        var own = map?.LastOrDefault(line => line.Id == rule && !PlacementRules.Fixed.Contains(rule));
+        var own = map?.LastOrDefault(line => line.Id == rule);
         if (own?.Verdict == PlacementRules.Complaint) return false;
         return CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Name == rule) is not { } named
             || (named.Verdict == Severity.Decline && (named.Alias is null || RulePolicy.Enforces(named.Alias)));

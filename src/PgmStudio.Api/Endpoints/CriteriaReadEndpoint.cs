@@ -66,6 +66,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         await Send.OkAsync(new CriteriaReadDto(criteria, failed, front, reports), ct);
     }
 
+    private static bool Fails(Judgement judgement) => !judgement.Met && judgement.LiftedBy is null;
+
     private static IReadOnlySet<Criterion> NothingToJudge(IReadOnlyList<Judgement> judged)
     {
         var answered = judged.Select(judgement => judgement.Criterion).ToHashSet();
@@ -77,7 +79,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     {
         var lines = new List<string>
         {
-            $"{judged.Count(judgement => !judgement.Met)} of {judged.Count} judgements fail over {CriteriaCatalogue.All.Count} criteria" + (narrowed ? $", {listed.Count} of them asked for" : ""),
+            $"{judged.Count(Fails)} of {judged.Count} judgements fail over {CriteriaCatalogue.All.Count} criteria" + (narrowed ? $", {listed.Count} of them asked for" : ""),
         };
         lines.AddRange(listed.Select(finding => $"  {finding.Line}"));
         lines.AddRange((reports ?? []).Select(report => $"  met {report.Name}: {report.Message}"));
@@ -85,10 +87,12 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var asked = judged.ToLookup(judgement => judgement.Criterion);
         foreach (var criterion in CriteriaCatalogue.All.Where(asked.Contains))
         {
-            var failed = asked[criterion].Where(judgement => !judgement.Met).ToList();
+            var failed = asked[criterion].Where(Fails).ToList();
+            var lifted = asked[criterion].Count(judgement => judgement.LiftedBy is not null);
             var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Spoken}"));
             lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): "
-                      + $"{asked[criterion].Count() - failed.Count} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}");
+                      + $"{asked[criterion].Count() - failed.Count - lifted} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}"
+                      + (lifted > 0 ? $", {lifted} lifted" : ""));
         }
         lines.AddRange(CriteriaCatalogue.All.Where(unjudged.Contains).Select(criterion => $"{criterion.Name}: nothing to judge"));
         if (front is not null) lines.Add($"middle build zone: {front}");

@@ -2,8 +2,10 @@
   "summary": "The studio's own lines: what every tree, boulder, object, chest, house, plant and water column is asked",
   "shape": "PlacementRuleJson[]",
   "body": [
-    {"id": "piece off goal", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "goal", "side": "across", "within": 4, "not": true}]},
-    {"id": "piece off goal marker", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "goal marker", "side": "across", "within": 9, "not": true}]},
+    {"id": "piece off goal", "for": ["tree", "boulder", "object", "chest"], "masks": [{"kind": "blocks", "of": "goal", "side": "across", "within": 4, "not": true}]},
+    {"id": "piece off goal", "for": ["house"], "masks": [{"kind": "blocks", "of": "goal outside its walls", "side": "across", "within": 4, "not": true}]},
+    {"id": "piece off goal marker", "for": ["tree", "boulder", "object", "chest"], "masks": [{"kind": "blocks", "of": "goal marker", "side": "across", "within": 9, "not": true}]},
+    {"id": "piece off goal marker", "for": ["house"], "masks": [{"kind": "blocks", "of": "marker of a goal outside its walls", "side": "across", "within": 9, "not": true}]},
     {"id": "piece keeps clear", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "spawn ground", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "wool ground", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "game pieces", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "spawner", "side": "across", "within": 2, "not": true}, {"kind": "blocks", "of": "enclosure", "side": "across", "within": 2, "not": true}]},
     {"id": "piece off door approach", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "door approach", "side": "across", "within": 0, "not": true}]},
     {"id": "piece off kept clear", "for": ["tree", "boulder", "object", "chest", "house"], "masks": [{"kind": "blocks", "of": "kept clear", "side": "across", "within": 0, "not": true}]},

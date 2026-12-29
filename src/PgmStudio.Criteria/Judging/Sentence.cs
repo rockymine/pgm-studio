@@ -18,7 +18,8 @@ internal static class Sentence
         if (judgement is { Met: true, Criterion.Limits: [var limit, ..] })
             parts.Add(judgement.Measured is { } value ? string.Create(CultureInfo.InvariantCulture, $"Measured {value:0.##}, held to {limit.Spoken}.")
                 : $"None found, held to {limit.Spoken}.");
-        if (!judgement.Met)
+        if (judgement.LiftedBy is { } line) parts.Add($"Lifted by placement line '{line}'.");
+        else if (!judgement.Met)
         {
             if (causes.Count > 0) parts.Add($"Cause: {Because(causes)}.");
             else if (blocks is not null && judgement.Causes is not null) parts.Add("No cause found.");
