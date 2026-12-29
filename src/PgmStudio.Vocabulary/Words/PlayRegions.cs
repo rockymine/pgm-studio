@@ -30,10 +30,10 @@ public static class PlayRegions
     /// <summary>The columns the goals' anchors stand in, the seals left out.</summary>
     public const string GoalMarkerNoSeal = "marker of a goal that is no seal";
 
-    /// <summary>A goal that is no seal and stands neither in nor against the walls of the piece asked.</summary>
+    /// <summary>A goal that is no seal, neither in nor against the walls of the piece asked.</summary>
     public const string GoalOutsideWalls = "goal outside its walls";
 
-    /// <summary>The marker of a goal that is no seal and stands neither in nor against the walls of the piece asked.</summary>
+    /// <summary>The marker of a goal that is no seal, clear of the walls of the piece asked.</summary>
     public const string GoalMarkerOutsideWalls = "marker of a goal outside its walls";
 
     /// <summary>The flat ground where the flights of an enclosure come out.</summary>
