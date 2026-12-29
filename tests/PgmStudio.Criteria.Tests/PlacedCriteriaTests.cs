@@ -40,8 +40,10 @@ public sealed class PlacedCriteriaTests
     {
         foreach (var kind in Kinds)
         {
-            await Assert.That(Failed(Standing(kind, region: (region, new Column(least, 0))))).IsEquivalentTo([name]);
-            await Assert.That(Failed(Standing(kind, region: (region, new Column(least + 1, 0))))).IsEmpty();
+            var asked = PlacedCriteria.All.Single(row => row.Name == name && row.Subject.Only!.Contains(kind)).AgainstOf(kind)!.Word is var own && kind == PieceKinds.House
+                && name.StartsWith("piece off goal", StringComparison.Ordinal) ? own! : region;
+            await Assert.That(Failed(Standing(kind, region: (asked, new Column(least, 0))))).IsEquivalentTo([name]);
+            await Assert.That(Failed(Standing(kind, region: (asked, new Column(least + 1, 0))))).IsEmpty();
         }
     }
 

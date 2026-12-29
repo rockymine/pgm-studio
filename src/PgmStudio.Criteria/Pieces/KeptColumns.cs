@@ -33,7 +33,7 @@ public static class KeptColumns
         var board = ColumnRect.Around(surface.Keys);
         var asked = (among ?? PlacedCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).OrderBy(Complains).Select(criterion =>
         {
-            if (criterion.Against is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
+            if (criterion.AgainstOf(kind) is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
             var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));
             var stands = Columns.Where(board.Grown(criterion.Limits[0].Broken), column => anywhere(column).Holds);
             var holding = new Dictionary<int, Func<Column, (bool Holds, PieceId? Piece)>>();

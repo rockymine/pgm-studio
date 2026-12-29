@@ -78,16 +78,21 @@ public static class PlacementRules
     public static bool Holds(Criterion row) => Array.IndexOf(Rows, row) >= 0;
 
     /// <summary>The line that says what <paramref name="row"/> says of the kinds it is asked of.</summary>
-    public static PlacementRuleJson LineOf(Criterion row)
+    public static PlacementRuleJson LineOf(Criterion row) => LineFor(row, [.. row.Subject.Only!.Where(kind => row.ByKind?.ContainsKey(kind) != true)], row.Against!);
+
+    private static PlacementRuleJson LineFor(Criterion row, List<string> kinds, Other against)
     {
         var within = row.Limits[0].Low!.Value - 1;
-        var masks = row.Against!.Subjects.Select(subject => Across(subject.Word!, within)).ToList();
-        return new PlacementRuleJson { Id = row.Name, For = [.. row.Subject.Only!], Masks = masks };
+        return new PlacementRuleJson { Id = row.Name, For = kinds, Masks = [.. against.Subjects.Select(subject => Across(subject.Word!, within))] };
     }
 
     /// <summary>The lines of <paramref name="row"/>: what it says, then the exemptions of the uses it leaves out.</summary>
     public static IReadOnlyList<PlacementRuleJson> LinesOf(Criterion row) =>
-        row.Subject.Without is { } without ? [LineOf(row), new PlacementRuleJson { Id = row.Name, For = [.. without] }] : [LineOf(row)];
+    [
+        LineOf(row),
+        .. (row.ByKind ?? new Dictionary<string, Other>()).Select(own => LineFor(row, [own.Key], own.Value)),
+        .. row.Subject.Without is { } without ? [new PlacementRuleJson { Id = row.Name, For = [.. without] }] : Array.Empty<PlacementRuleJson>(),
+    ];
 
     /// <summary>The studio's lines for what grows and flows, asked column by column.</summary>
     public static IReadOnlyList<PlacementRuleJson> Cover { get; } =
@@ -113,7 +118,7 @@ public static class PlacementRules
     {
         var lines = Cover.Where(line => line.For.Contains(kind)).ToDictionary(line => line.Id, StringComparer.Ordinal);
         foreach (var line in map ?? [])
-            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || (!PieceKinds.Listed(word) && word == id))) lines[line.Id] = line;
+            if (line.For.Any(word => word == kind || (!PieceKinds.Listed(word) && word == id))) lines[line.Id] = line;
         return [.. lines.Values.Where(line => line.Masks is { Count: > 0 })];
     }
 
@@ -136,12 +141,6 @@ public static class PlacementRules
         return (made, masked);
     }
 
-    /// <summary>The studio's lines a map may not replace, by name.</summary>
-    public static readonly IReadOnlyList<string> Fixed = [.. new[]
-    {
-        PlacedCriteria.PieceOffGoal, PlacedCriteria.PieceOffGoalMarker, PlacedCriteria.PieceKeepsClear, PlacedCriteria.PieceOffDoorApproach, PlacedCriteria.PieceOffKeptClear,
-    }.Select(row => row.Name)];
-
     /// <summary>The lines that count for one thing, the map's laid over the studio's.</summary>
     /// <param name="kind">The thing's kind.</param>
     /// <param name="use">What it is used as, or null.</param>
@@ -152,7 +151,7 @@ public static class PlacementRules
     {
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
-            if (!Fixed.Contains(line.Id) && line.For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
+            if (line.For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
         var (made, masked) = Split(own.Values, kind);
         if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
         return new CountingLines([.. PlacedCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
@@ -215,13 +214,16 @@ public static class PlacementRules
     {
         var said = lines[0];
         var row = Rows.Single(each => each.Name == said.Id);
-        var against = said.Masks!.Select(mask => mask.Of!).ToList();
+        static Other Against(PlacementRuleJson line) =>
+            line.Masks!.Select(mask => mask.Of!).ToList() is [var one] ? new Other(one) : Other.AnyOf(line.Masks!.Select(mask => mask.Of!).ToList());
+        var own = lines.Skip(1).Where(line => line.Masks is not null).ToList();
         var exempt = lines.Skip(1).Where(line => line.Masks is null).SelectMany(line => line.For).ToList();
         var limit = row.Limits[0];
         return row with
         {
-            Subject = row.Subject with { Only = [.. said.For], Without = exempt.Count > 0 ? exempt : null },
-            Against = against is [var one] ? new Other(one) : Other.AnyOf(against),
+            Subject = row.Subject with { Only = [.. said.For, .. own.SelectMany(line => line.For)], Without = exempt.Count > 0 ? exempt : null },
+            Against = Against(said),
+            ByKind = own.Count > 0 ? own.SelectMany(line => line.For.Select(kind => (kind, Against(line)))).ToDictionary() : null,
             Limits = [limit with { Low = said.Masks![0].Within!.Value + 1 }],
         };
     }

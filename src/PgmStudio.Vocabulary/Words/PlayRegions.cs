@@ -24,11 +24,11 @@ public static class PlayRegions
     /// <summary>The columns the goals' anchors stand in.</summary>
     public const string GoalMarker = "goal marker";
 
-    /// <summary>The columns the goals' structures cover, the seals left out.</summary>
-    public const string GoalNoSeal = "goal that is no seal";
+    /// <summary>A goal that is no seal, outside the walls of the piece asked.</summary>
+    public const string GoalOutsideWalls = "goal outside its walls";
 
-    /// <summary>The columns the goals' anchors stand in, the seals left out.</summary>
-    public const string GoalMarkerNoSeal = "marker of a goal that is no seal";
+    /// <summary>The marker of a goal that is no seal, outside the asked piece's walls.</summary>
+    public const string GoalMarkerOutsideWalls = "marker of a goal outside its walls";
 
     /// <summary>The flat ground where the flights of an enclosure come out.</summary>
     public const string EntryPlate = "entry plate";
@@ -40,5 +40,5 @@ public static class PlayRegions
     public const string DrawnObject = "drawn object";
 
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, WoolEdge, DoorApproach, KeptClear, Goal, GoalMarker, GoalNoSeal, GoalMarkerNoSeal, EntryPlate, EnclosureVoid, DrawnObject];
+    public static readonly string[] All = [SpawnGround, WoolGround, WoolEdge, DoorApproach, KeptClear, Goal, GoalMarker, GoalOutsideWalls, GoalMarkerOutsideWalls, EntryPlate, EnclosureVoid, DrawnObject];
 }

@@ -56,6 +56,9 @@ public sealed class PlacedSoFar
     /// <summary>The studio rows a line of the map takes off a piece.</summary>
     public HashSet<(PieceId Piece, string Row)> Lifted { get; } = [];
 
+    /// <summary>The pieces laid on a stated course.</summary>
+    public HashSet<PieceId> Aloft { get; } = [];
+
     /// <summary>The distances the map's own lines keep a piece at.</summary>
     public List<StatedDistance> Distances { get; } = [];
 
@@ -68,7 +71,7 @@ public sealed class PlacedSoFar
         foreach (var piece in pieces)
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
-            if (piece.Settings is IPointPlacement { Course: not null }) Lifted.Add((piece.Id, PlacedCriteria.PieceOverGround.Name));
+            if (piece.Settings is IPointPlacement { Course: not null }) Aloft.Add(piece.Id);
             Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
             Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
         }
@@ -102,7 +105,7 @@ public sealed class PlacedSoFar
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
         Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips),
-        Lifted: Lifted.Count > 0 ? Lifted : null, Distances: Held(Distances), Losses: Held(Losses));
+        Lifted: Lifted.Count > 0 ? Lifted : null, Aloft: Aloft.Count > 0 ? Aloft : null, Distances: Held(Distances), Losses: Held(Losses));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);
 
@@ -125,7 +128,7 @@ public readonly record struct DressingPlacement(
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<StatedPiece>? Stamped = null, WorldProvenance? Record = null,
-    IReadOnlyList<PieceClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null,
+    IReadOnlyList<PieceClip>? Clipped = null, IReadOnlySet<(PieceId Piece, string Row)>? Lifted = null, IReadOnlySet<PieceId>? Aloft = null,
     IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
 {
     /// <summary>Every block of a piece that did not land.</summary>

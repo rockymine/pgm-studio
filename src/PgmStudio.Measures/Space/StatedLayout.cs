@@ -69,13 +69,16 @@ public sealed record StatedLoss(PieceId Piece, string Name, string? Part, bool T
 /// <param name="Enclosures">The underground sections, or null where they are not known.</param>
 /// <param name="Pieces">The pieces known block by block, or null where none is.</param>
 /// <param name="Dressed">The ground the placed pieces use, or null.</param>
-/// <param name="Lifted">Criteria lifted from a piece, or null.</param>
+/// <param name="Lifted">Criteria a line of the map lifts from a piece, or null.</param>
 /// <param name="Distances">The distances of the map's own lines, or null.</param>
 public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null,
     IReadOnlyList<StatedPiece>? Pieces = null, Columns? Dressed = null,
     IReadOnlySet<(PieceId Piece, string Criterion)>? Lifted = null,
     IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
 {
+    /// <summary>The pieces laid on a stated course, which need no ground under them.</summary>
+    public IReadOnlySet<PieceId>? Aloft { get; init; }
+
     /// <summary>The rectangles stated as <paramref name="role"/>, as subjects.</summary>
     public IEnumerable<Subject> Named(string role) => Every.Where(subject => At(subject).Role == role);
 

@@ -65,11 +65,11 @@ public sealed class CoverLineTests
     }
 
     [Test]
-    public async Task A_line_without_masks_lets_grass_onto_kept_ground_only_where_the_studio_line_may_be_replaced()
+    public async Task A_line_without_masks_of_a_studio_name_lets_grass_onto_kept_ground()
     {
         var built = Built(With("""{"id":"piece off kept clear","for":["flora"]}"""));
 
-        await Assert.That(Planted(built, column => column.X is >= 10 and < 20 && column.Z is >= 10 and < 20)).IsEqualTo(0);
+        await Assert.That(Planted(built, column => column.X is >= 10 and < 20 && column.Z is >= 10 and < 20)).IsGreaterThan(0);
     }
 
     [Test]
