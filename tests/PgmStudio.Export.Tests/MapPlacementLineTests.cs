@@ -304,6 +304,38 @@ public sealed class MapPlacementLineTests
         await Assert.That(answered.Step).IsEqualTo(tree.Index + 1);
     }
 
+    private const string Cut = """
+        "cart":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,5,0]]}]}
+        """;
+
+    [Test]
+    [Arguments("""{"kind":"height","from":40}""", "low foot")]
+    [Arguments("""{"kind":"height","to":40}""", null)]
+    public async Task The_foot_of_a_piece_whose_recipe_names_none_is_its_lowest_course(string mask, string? refused)
+    {
+        var line = $$"""{"id":"low foot","for":["cart"],"parts":["foot"],"masks":[{{mask}}]}""";
+        var map = Map.Replace("\"recipes\":{", "\"recipes\":{" + Cut + ",", StringComparison.Ordinal);
+
+        await Assert.That(Refusal(Built(With(map, Cart("asked", 0), [line])))).IsEqualTo(refused);
+    }
+
+    [Test]
+    [Arguments("""["cart"]""", """["crown"]""", "{\"kind\":\"height\",\"to\":40}", true)]
+    [Arguments("""["cart"]""", """["foot"]""", "{\"kind\":\"height\",\"to\":40}", false)]
+    [Arguments("""["cart"]""", """["foot"]""", "{\"kind\":\"blocks\",\"of\":\"other pieces\",\"not\":true}", true)]
+    [Arguments("""["cart"]""", """["body"]""", "{\"kind\":\"height\",\"to\":40}", false)]
+    [Arguments("""["tree","cart"]""", """["crown"]""", "{\"kind\":\"height\",\"to\":40}", false)]
+    public async Task A_line_naming_a_part_no_piece_of_it_has_complains(string kinds, string parts, string mask, bool complains)
+    {
+        var line = $$"""{"id":"mine","for":{{kinds}},"parts":{{parts}},"masks":[{{mask}}]}""";
+        var map = With(Map.Replace("\"recipes\":{", "\"recipes\":{" + Cut + ",", StringComparison.Ordinal), Cart("asked", 0), [line]);
+
+        var found = SketchLayoutCheck.Check(map).Where(finding => finding.Field == "dressing.placement[0].parts").ToList();
+
+        await Assert.That(found.Count).IsEqualTo(complains ? 1 : 0);
+        await Assert.That(found.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
+    }
+
     private static string Tree(string style, int x, int z) => $$"""{"kind":"tree","id":"asked","recipe":"{{style}}","x":{{x}},"z":{{z}}}""";
 
     private static string With(string placed, params string[] lines) => With(Map, placed, lines);

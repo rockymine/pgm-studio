@@ -41,6 +41,10 @@ internal static class PlacementFields
             new TextThat($"`{PieceKinds.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
             layout => Read(layout).SelectMany(entry => (entry.Line.Parts ?? []).Where(part => part is null || !Parts(layout).Contains(part))
                 .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part ?? "null", entry.Named, entry.Subjects)))),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.DrawsNothing, Severity.Complaint,
+            new TextThat("a part that a piece of `for` has: this line asks nothing of it", _ => false),
+            layout => Read(layout).SelectMany(entry => Missing(layout, entry.Line)
+                .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part, entry.Named, entry.Subjects)))),
         Said("parts", "part", "left out: a plant or a water column has no parts",
             line => line.Parts is not null && (line.For ?? []).Any(word => word is PieceKinds.Flora or PieceKinds.Fluid) ? ["parts"] : []),
         Said("share", "share", "a share from 0 to 1", line => line.Share is < 0 or > 1 ? [Text(line.Share.Value)] : []),
@@ -71,6 +75,32 @@ internal static class PlacementFields
                 .Select(part => part.ValueKind == JsonValueKind.Object && part.TryGetProperty("name", out var name) ? name.GetString() : null).OfType<string>()
             : [],
     ];
+
+    private static IEnumerable<string> Missing(SketchLayout layout, PlacementRuleJson line)
+    {
+        if (line is not { Parts: { } parts, For: { } words }) return [];
+        var known = Parts(layout);
+        var reached = words.Select(word => Reached(layout, word)).ToList();
+        if (reached.Any(has => has is null) || reached.Sum(has => has!.Count) == 0) return [];
+        var had = reached.SelectMany(has => has!).SelectMany(piece => piece).ToHashSet(StringComparer.Ordinal);
+        var loss = line.Masks is { Count: > 0 } masks && masks.All(PlacementRules.IsLoss);
+        return parts.Where(part => part is not null && part != PieceKinds.Whole && (loss || part != StampParts.Foot)
+            && known.Contains(part) && !had.Contains(part));
+    }
+
+    private static List<IReadOnlyList<string>>? Reached(SketchLayout layout, string word)
+    {
+        var pieces = PaintRuleFields.Pieces(layout);
+        IReadOnlyList<string> Of(System.Text.Json.JsonElement placement) => LayoutFields.Text(placement, "kind") == PieceKinds.Chest
+            ? Chests : LayoutFields.Text(placement, "id") is { } id && pieces.TryGetValue(id, out var piece) ? piece.Parts : [];
+        var placed = LayoutFields.Pieces(layout).Where(placement => word == LayoutFields.Text(placement, "id")
+            || word == LayoutFields.Text(placement, "kind") || word == LayoutFields.Text(placement, "recipe")).ToList();
+        if (word == PieceKinds.Chest) return [Chests];
+        if (pieces.TryGetValue(word, out var kind) && PieceKinds.Listed(word)) return [kind.Parts, .. placed.Select(Of)];
+        return placed.Count > 0 ? [.. placed.Select(Of)] : null;
+    }
+
+    private static readonly string[] Chests = [StampParts.Foot, StampParts.Chest, StampParts.Lid];
 
     private static HashSet<string> Named(SketchLayout layout) =>
         [.. LayoutFields.RecipeNames(layout), .. LayoutFields.Pieces(layout).Where(piece => LayoutFields.Text(piece, "kind") is not PieceKinds.Path)
