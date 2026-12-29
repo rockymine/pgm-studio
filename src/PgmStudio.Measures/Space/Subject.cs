@@ -29,7 +29,7 @@ public enum SubjectKind
 /// <param name="Face">The one side of its blocks meant, or null for all.</param>
 /// <param name="Apart">A kind left out with all joined to it, or null.</param>
 /// <param name="Called">The id or recipe name of the pieces meant, or null.</param>
-/// <param name="LaidToo">Whether a house a statement lays has a foot too, not only a placed one.</param>
+/// <param name="LaidToo">Whether a statement's house has a foot too.</param>
 public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
     IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null, string? Apart = null, string? Called = null, bool LaidToo = false)
 {
