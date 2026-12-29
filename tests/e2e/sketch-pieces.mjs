@@ -79,7 +79,8 @@ try {
 
   checks.section("a placed piece is a step of the board's undo");
   // A step over a piece writes the intent and reads the board back; a press while one is on its way is dropped,
-  // so each is waited out by the control it opens: Redo once the undo is done, Undo once the redo is.
+  // so each is waited out by the control it changes: Redo is offered once the undo is done and no longer once
+  // the redo is. Undo says nothing about the redo, since the spawn's step keeps it offered throughout.
   const offered = (title) => page.locator(`.editor-bar-history button[title="${title}"]:not([disabled])`)
     .waitFor({ timeout: 20000 }).catch(() => {});
   await page.keyboard.press("Control+z");
@@ -88,7 +89,7 @@ try {
   checks.add("undo takes the wool room back out", undone.length === 0, JSON.stringify(undone.map(p => p.id)));
   checks.add("and leaves the spawn placed before it", (await byKind("spawn")).length === 2);
   await page.keyboard.press("Control+Shift+z");
-  await offered("Undo");
+  await page.locator('.editor-bar-history button[title="Redo"][disabled]').waitFor({ timeout: 20000 }).catch(() => {});
   const redone = await until(() => byKind("woolRoom"), found => found.length === 2);
   checks.add("redo puts it back", redone.length === 2, JSON.stringify(redone.map(p => p.id)));
 

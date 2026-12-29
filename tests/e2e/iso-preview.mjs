@@ -5,7 +5,8 @@
  * What is held: entering the preview shows the whole board at 100%; the wheel zooms it and the readout says by
  * how much; a drag moves the picture and keeps the zoom; a double-click shows the whole board again; none of it
  * asks for a second build; and the 2-D board under the preview is left at the zoom it had, so going back to 2-D
- * finds it where it was.
+ * finds it where it was. Toggling while the preview is still loading ends in the view the last click asked for,
+ * with one preview surface.
  */
 
 import { until, openBrowser, newPage, clearFaults, Checks, readSeed, BASE } from "./lib/harness.mjs";
@@ -72,6 +73,45 @@ try {
   await page.click(".canvas-mode-toggle");
   await page.waitForTimeout(500);
   checks.add("going back to 2-D finds its own zoom", (await zoomText()) === flat, `${flat} before, ${await zoomText()} after`);
+
+  checks.section("a toggle clicked while the preview loads ends where the last click asked");
+  // A fresh page has not loaded the preview's renderer, and a slow answer for it holds the first entry open.
+  const slow = await newPage(browser, { width: 1440, height: 900 });
+  await slow.route(url => url.pathname.includes("iso-webgl"), async route => {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    await route.continue();
+  });
+  await slow.goto(`${BASE}/maps/${seed.sketchSlug}/sketch`, { waitUntil: "networkidle", timeout: 30000 });
+  await slow.waitForSelector(".canvas-dock", { timeout: 30000 });
+  const clicks = async (count) => {
+    for (let click = 0; click < count; click++) {
+      await slow.click(".canvas-mode-toggle");
+      await slow.waitForTimeout(100);
+    }
+  };
+  const view = () => slow.evaluate(() => {
+    const board = document.querySelector(".world-canvas-2d");
+    return {
+      said: document.querySelector(".canvas-mode-toggle").textContent.trim(),
+      board: getComputedStyle(board).display !== "none",
+      surfaces: [...board.parentElement.children].filter(el => el.tagName === "CANVAS" && el !== board).length,
+    };
+  });
+  await clicks(3);
+  await slow.waitForTimeout(3000);
+  const entered = await view();
+  checks.add("on, off and on again shows one preview", entered.said === "3-D" && !entered.board && entered.surfaces === 1,
+    JSON.stringify(entered));
+  await clicks(1);
+  await slow.waitForTimeout(500);
+  const left = await view();
+  checks.add("and one more click shows the board", left.said === "2-D" && left.board, JSON.stringify(left));
+  await slow.reload({ waitUntil: "networkidle" });
+  await slow.waitForSelector(".canvas-dock", { timeout: 30000 });
+  await clicks(2);
+  await slow.waitForTimeout(3000);
+  const back = await view();
+  checks.add("on and straight off again stays on the board", back.said === "2-D" && back.board, JSON.stringify(back));
 } catch (e) {
   page.faults.push(`iso preview: ${String(e).split("\n")[0]}`);
 }
