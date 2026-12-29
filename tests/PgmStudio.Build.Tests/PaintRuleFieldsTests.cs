@@ -12,7 +12,8 @@ public sealed class PaintRuleFieldsTests
     private const string Layout = """
         {"themes":{"meadow":{"paint":[{"id":"rim"},{"id":"surface"},{"id":"wall"},{"id":"fill"}]}},"paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASK]OUTLINE}],
          "modifiers":[{"id":"beck","op":"river"},{"id":"twice","op":"mound"}],
-         "dressing":{"pieces":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"}]},
+         "dressing":{"pieces":[{"kind":"fluid","id":"mere"},{"kind":"tree","id":"oak"},{"kind":"tree","id":"plate-oak"},{"kind":"boulder","id":"rock"},{"kind":"chest","id":"box"},{"kind":"house","id":"mill"},{"kind":"house","id":"inn"},{"kind":"house","id":"hotel","recipe":"lodge"}],
+                     "recipes":{"lodge":{"kind":"blocks","parts":[{"name":"cloth","blocks":[[0,0,0,35,0]]}]}}},
          "pieces":[{"id":"arch","kind":"object"}],
          "layers":[{"id":"ground","layout":{"shapes":[{"id":"plate","type":"rectangle"},{"id":"twice","type":"rectangle"},{"id":"hall","type":"rectangle","operation":"enclose"}],"groups":[]}},
                    {"id":"arch-layer","piece":"arch","layout":{"shapes":[{"id":"pillar","type":"rectangle"}],"groups":[]}}]}
@@ -95,10 +96,14 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"mill","parts":["wall","roof"]}""")]
     [Arguments("""{"kind":"blocks","of":"mill","side":"around","within":2}""")]
     [Arguments("""{"kind":"blocks","of":"hall","parts":["floor"]}""")]
+    [Arguments("""{"kind":"blocks","of":"hotel","parts":["cloth"]}""")]
+    [Arguments("""{"kind":"blocks","of":"house","parts":["cloth"]}""")]
     public async Task A_house_or_a_hall_is_named_with_the_parts_it_has(string mask) => await Assert.That(Found(mask)).IsEmpty();
 
     [Test]
     [Arguments("""{"kind":"blocks","of":"mill","parts":["chimney"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"hotel","parts":["wall"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"mill","parts":["cloth"]}""", "paint[0].masks[0].parts")]
     [Arguments("""{"kind":"blocks","of":"mill","parts":["void"]}""", "paint[0].masks[0].parts")]
     [Arguments("""{"kind":"blocks","of":"hall","parts":["wall"]}""", "paint[0].masks[0].parts")]
     [Arguments("""{"kind":"blocks","of":"mill","parts":[]}""", "paint[0].masks[0].parts")]

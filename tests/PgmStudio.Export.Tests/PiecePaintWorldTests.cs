@@ -57,6 +57,27 @@ public sealed class PiecePaintWorldTests
                 .Replace("\"id\":\"mill\",", "\"id\":\"mill\",\"style\":\"painted\",\"paint\":\"painted\",", StringComparison.Ordinal),
             new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
 
+    private const string Lodge = """
+        {"recipes":{"lodge":{"kind":"blocks","parts":[{"name":"cloth","blocks":[[0,0,0,35,0],[0,1,0,35,0]]},{"name":"wall","blocks":[[1,0,0,1,0]]}]}},
+        """;
+
+    private static BuiltWorld OfBlocks(params string[] rules) =>
+        BuiltWorlds.Of(Board.Replace("RULES", string.Join(",", rules))
+                .Replace("{\"pieces\":", Lodge.Trim() + "\"pieces\":", StringComparison.Ordinal)
+                .Replace("\"kind\":\"house\",\"id\":\"mill\",\"wings\":[{\"corners\":[[10,4],[18,12]]}]", "\"kind\":\"house\",\"id\":\"hotel\",\"recipe\":\"lodge\",\"x\":12,\"z\":8", StringComparison.Ordinal),
+            new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+    [Test]
+    public async Task A_house_built_from_blocks_is_painted_by_a_part_of_its_recipe()
+    {
+        var (plain, painted) = (OfBlocks(), OfBlocks(Rule("cloth", Quartz, """{"kind":"blocks","of":"hotel","parts":["cloth"]}""")));
+        var changed = Changed(plain, painted);
+
+        await Assert.That(changed.Count).IsEqualTo(4);
+        await Assert.That(changed.Select(at => Blocks(plain)[at].Id).Distinct()).IsEquivalentTo([35]);
+        await Assert.That(changed.Select(at => Blocks(painted)[at].Id).Distinct()).IsEquivalentTo([Quartz]);
+    }
+
     [Test]
     public async Task A_rule_of_a_paint_and_the_same_rule_on_the_map_give_the_same_blocks()
     {
