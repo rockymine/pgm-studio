@@ -391,7 +391,6 @@ public sealed class PlainCriteriaTests
     {
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = Field();
-        record.Stage = BuildStages.Populate;
         record.LayRect(20, 20, 24, 24, 10, 14, house, StampParts.Wall);
         var goals = new[] { PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls }.ToDictionary(region => region, _ => Columns.Of([new Column(goalX, 22)]));
 

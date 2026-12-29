@@ -35,12 +35,12 @@ public static class PlacedCriteria
     /// <summary>A piece stands clear of a goal's structure.</summary>
     public static readonly Criterion PieceOffGoal = Off("piece off goal", "A piece's foot keeps the limit from a goal's structure.",
         Standing, PlayRegions.Goal, nameof(GoalLeast), GoalLeast, ObjectiveRules.PieceInClearance)
-        with { ByKind = new Dictionary<string, Other> { [PieceKinds.House] = PlayRegions.GoalOutsideWalls } };
+        with { Subject = Subject.EachOf(Standing, StampParts.Foot) with { LaidToo = true }, ByKind = new Dictionary<string, Other> { [PieceKinds.House] = PlayRegions.GoalOutsideWalls } };
 
     /// <summary>A piece stands clear of a goal's marker.</summary>
     public static readonly Criterion PieceOffGoalMarker = Off("piece off goal marker", "A piece's foot keeps the limit from a goal's marker.",
         Standing, PlayRegions.GoalMarker, nameof(GoalMarkerLeast), GoalMarkerLeast, ObjectiveRules.PieceInClearance)
-        with { ByKind = new Dictionary<string, Other> { [PieceKinds.House] = PlayRegions.GoalMarkerOutsideWalls } };
+        with { Subject = Subject.EachOf(Standing, StampParts.Foot) with { LaidToo = true }, ByKind = new Dictionary<string, Other> { [PieceKinds.House] = PlayRegions.GoalMarkerOutsideWalls } };
 
     /// <summary>A piece stands clear of what the match is played with and on.</summary>
     public static readonly Criterion PieceKeepsClear = Off("piece keeps clear", "A piece's foot keeps the limit from what the match is played with and on.",

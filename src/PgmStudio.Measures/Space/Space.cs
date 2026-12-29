@@ -102,7 +102,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : asked.Kind != SubjectKind.Piece ? [asked]
         : Drawn || asked.Word == PieceKinds.Start ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
         : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(Record, piece, asked.Part)))
-            .Select(piece => Whole(piece) with { Part = asked.Part }).Where(subject => (subject.BlocksIn(Record).Count > 0 || TakenWhole(subject)) && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+            .Select(piece => Whole(piece) with { Part = asked.Part, LaidToo = asked.LaidToo }).Where(subject => (subject.BlocksIn(Record).Count > 0 || TakenWhole(subject)) && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
     private bool TakenWhole(Subject part) => part is { Part: { } name, Piece: { } piece } && Lost.GetValueOrDefault(piece)?.Any(loss => loss.Part == name) == true;
 
