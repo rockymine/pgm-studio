@@ -68,6 +68,8 @@ public static class DressingScope
             [PlayRegions.GoalMarker] = GoalMarkers(_ => true),
             [PlayRegions.GoalNoSeal] = GoalStructures(standing, goal => !goal.Seal),
             [PlayRegions.GoalMarkerNoSeal] = GoalMarkers(goal => !goal.Seal),
+            [PlayRegions.GoalOutsideWalls] = GoalStructures(standing, goal => !goal.Seal),
+            [PlayRegions.GoalMarkerOutsideWalls] = GoalMarkers(goal => !goal.Seal),
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
                 .SelectMany(entry => entry.Place.Keys)),
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),

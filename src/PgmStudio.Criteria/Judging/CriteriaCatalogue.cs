@@ -12,7 +12,7 @@ public static class CriteriaCatalogue
         .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. SurfaceCriteria.All, .. SlopeCriteria.All, .. PlacementCriteria.All,
-        .. PlacedCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
+        .. PlacedCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
         .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All, .. PlayCriteria.All,
@@ -33,7 +33,7 @@ public static class CriteriaCatalogue
         var losses = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Layout?.Losses ?? [] : [];
         return
         [
-            .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Lifted(space, judgement)))),
+            .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Aloft(space, judgement)).SelectMany(judgement => Lifting(space, judgement)))),
             .. own.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
                 Criteria.Judge.Ask(space, PlacedCriteria.OfLine(line.Name, line.Piece.Kind, line.Against, line.Least, line.Declines), line.Piece)))),
             .. losses.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
@@ -51,8 +51,12 @@ public static class CriteriaCatalogue
     internal static IEnumerable<Criterion> OfPlacement(Space space, Piece piece, IReadOnlyList<Criterion>? among = null) =>
         (among ?? All).Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(space.Record, piece.Id, asked.Part));
 
-    private static bool Lifted(Space space, Judgement judgement) =>
-        judgement.Subject.Piece is { } piece && space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) == true;
+    private static bool Aloft(Space space, Judgement judgement) =>
+        judgement.Criterion == PlacedCriteria.PieceOverGround && judgement.Subject.Piece is { } piece && space.Layout?.Aloft?.Contains(piece) == true;
+
+    private static IEnumerable<Judgement> Lifting(Space space, Judgement judgement) =>
+        judgement.Subject.Piece is not { } piece || space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) != true ? [judgement]
+        : judgement.Met ? [] : [judgement with { LiftedBy = judgement.Criterion.Name }];
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
         judgements.GroupBy(judgement => judgement.Piece)

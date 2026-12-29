@@ -209,7 +209,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null, int lowest = 0)
     {
         var regions = against.Subjects.Where(subject => PlayRegions.All.Contains(subject.Word))
-            .Select(subject => Regions?.GetValueOrDefault(subject.Word!)).OfType<Columns>().ToList();
+            .Select(subject => Asked(subject.Word!, but)).OfType<Columns>().ToList();
         if (against.Subjects.All(subject => PlayRegions.All.Contains(subject.Word)))
             return column => (regions.Any(region => region.Contains(column)), null);
         var before = Record.Before;
@@ -231,6 +231,20 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         };
 
         bool OfOwn(PieceId? other) => own is not null && other is not null && (other.Value.Kind, other.Value.Unit) == (own.Value.Kind, own.Value.Unit);
+    }
+
+    private static readonly string[] OutsideWalls = [PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls];
+
+    private Columns? Asked(string word, PieceId? asking)
+    {
+        var region = Regions?.GetValueOrDefault(word);
+        if (region is null || asking is not { } piece || !OutsideWalls.Contains(word)) return region;
+        var walls = Record.BlocksOf(piece, StampParts.Wall).Keys.Concat(Record.BlocksOf(piece, StampParts.Foot).Keys).ToList();
+        if (walls.Count == 0) walls = [.. Record.BlocksOf(piece).Keys];
+        if (walls.Count == 0) return region;
+        var against = ColumnRect.Around(walls).Grown(1);
+        return region.Components(Neighbours.Eight).Where(goal => !goal.Any(against.Contains))
+            .Aggregate(Columns.Empty, (all, goal) => all.Union(goal));
     }
 
     /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?, int)"/> sees them.</summary>

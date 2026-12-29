@@ -17,7 +17,7 @@ internal static class PlacementFields
     internal static IReadOnlyList<FieldRow<SketchLayout>> Rows { get; } =
     [
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.id", "id", RequestRules.Unreadable, Severity.Refusal,
-            new TextThat("an id of its own: the studio's lines for goals, spawns, rooms, doors and kept ground are not replaced", id => !PlacementRules.Fixed.Contains(id)),
+            new TextThat("an id", _ => true),
             layout => Read(layout).Select(entry => new FieldPlace<string?>($"{entry.Where}.id", entry.Line.Id, entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one of a kind, a use, a recipe name or the id of a piece", word => word.Length > 0),

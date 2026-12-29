@@ -18,7 +18,7 @@ public static class Judge
     private static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only, Dictionary<(Subject, PieceId?, int?), IReadOnlyList<DocumentEdit>>? found) =>
         Taking(criterion) is not { } take ? []
         : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(
-            take(space, subject, criterion.Against, criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
+            take(space, subject, criterion.AgainstOf(subject.Piece?.Kind ?? subject.Word), criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
             : readings.Select(reading => Held(space, criterion, subject, reading, found)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
 
     private static TakesReading? Taking(Criterion criterion)

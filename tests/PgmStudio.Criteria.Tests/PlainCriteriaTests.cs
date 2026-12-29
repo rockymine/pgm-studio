@@ -385,31 +385,18 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
-    [Arguments(PieceKinds.House)]
-    [Arguments(PieceKinds.Spawn)]
-    [Arguments(PieceKinds.WoolRoom)]
-    public async Task A_house_of_any_use_near_a_goal_is_reported(string stated)
-    {
-        var record = Field();
-        record.LayRect(20, 20, 24, 24, 10, 14, new PieceId(stated, "mill", 0));
-        var goals = new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
-
-        var faults = Failing.Of(new Space(record, Regions: goals), ClearanceCriteria.All);
-
-        await Assert.That(faults.Select(fault => fault.Criterion)).IsEquivalentTo([ClearanceCriteria.HouseOffGoal, ClearanceCriteria.HouseOffGoalMarker]);
-    }
-
-    [Test]
-    public async Task A_house_near_a_goal_is_reported()
+    [Arguments(25, false)]
+    [Arguments(27, true)]
+    public async Task A_house_is_not_asked_of_a_goal_in_or_against_its_own_walls(int goalX, bool named)
     {
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = Field();
-        record.LayRect(20, 20, 24, 24, 10, 14, house);
-        var goal = new Dictionary<string, Columns> { [PlayRegions.GoalNoSeal] = Columns.Of([new Column(28, 22)]) };
+        record.Stage = BuildStages.Populate;
+        record.LayRect(20, 20, 24, 24, 10, 14, house, StampParts.Wall);
+        var goals = new[] { PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls }.ToDictionary(region => region, _ => Columns.Of([new Column(goalX, 22)]));
 
-        var faults = Failing.Of(new Space(record, Regions: goal), ClearanceCriteria.All);
+        var faults = Failing.Of(new Space(record, Regions: goals), [PlacedCriteria.PieceOffGoal]);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.Piece))).IsEquivalentTo([(ClearanceCriteria.HouseOffGoal, (PieceId?)house)]);
-        await Assert.That(faults.All(fault => fault.Raised().Severity is null)).IsTrue();
+        await Assert.That(faults.Select(fault => fault.Criterion.Name)).IsEquivalentTo(named ? new[] { PlacedCriteria.PieceOffGoal.Name } : []);
     }
 }

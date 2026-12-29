@@ -43,6 +43,12 @@ public sealed record Criterion(
     IReadOnlyList<Limit> Limits, Other? Against = null, Grain Grain = Grain.Piece, string? Alias = null, Divisor? Over = null,
     string? Relation = null, string? Fix = null)
 {
+    /// <summary>What a kind is measured to in place of <see cref="Against"/>, or null.</summary>
+    public IReadOnlyDictionary<string, Other>? ByKind { get; init; }
+
+    /// <summary>What a piece of <paramref name="kind"/> is measured to.</summary>
+    public Other? AgainstOf(string? kind) => kind is not null && ByKind?.GetValueOrDefault(kind) is { } own ? own : Against;
+
     /// <summary>A complaint over <paramref name="subject"/> reading <paramref name="reads"/>.</summary>
     public static Criterion Complaint(string name, string group, string asks, Subject subject, MeasureAsked reads, params Limit[] limits) =>
         new(name, group, asks, subject, reads, Severity.Complaint, limits);
@@ -75,6 +81,9 @@ public sealed record Judgement(
     Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says,
     Subject? Against = null, double? Measured = null, IReadOnlyList<DocumentEdit>? Suggestions = null, IReadOnlyList<FoundCause>? Causes = null, BuildStep? Step = null)
 {
+    /// <summary>The line of the map that lifts the criterion from the subject, or null.</summary>
+    public string? LiftedBy { get; init; }
+
     /// <summary>The unit of the piece judged where the criterion cites an older rule, or null.</summary>
     public string? Piece =>
         Criterion.Alias is not null && Subject.Piece is { } piece && (Subject.Word is PieceKinds.Path or PieceKinds.Flora || Array.IndexOf(PieceKinds.Placed, Subject.Word) >= 0) ? piece.Unit : null;
@@ -84,7 +93,8 @@ public sealed record Judgement(
 
     /// <summary>The finding of a failed judgement, listing <paramref name="listed"/> blocks; a decline complains where the subject <paramref name="stands"/>.</summary>
     public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
-        Said("fails", stands && Criterion.Verdict == Severity.Decline ? Severity.Complaint : Criterion.Verdict, listed);
+        LiftedBy is not null ? Said("fails", null, listed) with { Severity = null }
+        : Said("fails", stands && Criterion.Verdict == Severity.Decline ? Severity.Complaint : Criterion.Verdict, listed);
 
     /// <summary>The report of a met judgement, listing <paramref name="listed"/> blocks.</summary>
     public Finding Reported(int listed = FoundBlocks.Most) => Said("holds for", null, listed) with { Severity = null };

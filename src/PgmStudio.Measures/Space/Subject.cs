@@ -75,7 +75,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         var piece = OnePiece();
         if (Part is null) return record.WholeOf(piece);
         var part = record.BlocksOf(piece, Part);
-        return part.Count > 0 || Part != StampParts.Foot || piece.Kind != PieceKinds.Object
+        return part.Count > 0 || Part != StampParts.Foot || piece.Kind is not (PieceKinds.Object or PieceKinds.House)
             || !record.Steps.Any(step => step.Piece == piece && step.Stage == BuildStages.Populate) ? part : LowestCourse(record.BlocksOf(piece));
     }
 
