@@ -48,13 +48,11 @@ public static class MapXmlFile
                     if (!spawnOre.Contains(ore)) spawnOre.Add(ore);
             SpawnOreProtection.State(mx, spawnOre);
 
-            // The not-build-area void rule must decide last (PGM stops at the first applicator).
-            var voidRules = mx.ApplyRules.Where(r => r.RegionId == "not-build-area").ToList();
-            if (voidRules.Count > 0)
-            {
-                mx.ApplyRules.RemoveAll(r => r.RegionId == "not-build-area");
-                mx.ApplyRules.AddRange(voidRules);
-            }
+            // The void rule must decide last (PGM stops at the first applicator), and the ore protection
+            // above is appended behind it.
+            var voidRules = mx.ApplyRules.Where(BuildGenerator.ClosesVoid).ToList();
+            mx.ApplyRules.RemoveAll(BuildGenerator.ClosesVoid);
+            mx.ApplyRules.AddRange(voidRules);
         }
         return XmlWriter.ToXml(mx);
     }

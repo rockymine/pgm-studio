@@ -127,6 +127,9 @@ public static class BuildGenerator
         return OutsideId;
     }
 
+    /// <summary>Whether a rule closes the void; it is written after every other.</summary>
+    public static bool ClosesVoid(ApplyRule rule) => rule.BlockBreakFilter == BreakVoidFilter;
+
     private static void CloseVoid(Dict doc, string region)
     {
         // void enforcement, one scope at a time: the place side is not(void), which denies placing where the
