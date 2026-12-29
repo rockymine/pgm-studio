@@ -36,6 +36,9 @@ internal static class PlacementFields
             layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && !PlacementRules.Named.Contains(entry.Line.Id))
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.masks", "none", entry.Named, entry.Subjects)), MustState: true),
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
+        Said("measure", "word", "left out: a rule with a number is printed in this form and no map changes it yet",
+            line => line.Measure is null && line.Way is null && line.Value is null && line.At is null && line.To is null && line.Over is null
+                && line.Only is null && line.Without is null && line.Least is null && line.Most is null ? [] : ["stated"]),
         Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat($"`{PieceKinds.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),

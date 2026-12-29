@@ -30,7 +30,7 @@ public static class PathCriteria
 
     /// <summary>What a road did not lay where another piece holds the place.</summary>
     public static readonly Criterion RoadLaidWhole = new("road laid whole", CriteriaGroups.Ground,
-        "No floor, pad, house or object keeps a block of a road.", Roads, Withheld, null,
+        "No floor, pad, house or object keeps a block of a road, save a bridge.", Roads, Withheld, null,
         [Limit.Most("blocks kept by a piece", 0, MeasureUnit.Count, "blocks")]) { Against = Other.AnyOf([.. PieceKinds.All.Except(PieceKinds.Paved).Select(kind => Subject.Each(kind) with { Without = [StatedRecipes.Bridge] })]) };
 
     /// <summary>A road keeps most of its stated width where something stands on it.</summary>
@@ -61,7 +61,7 @@ public static class PathCriteria
     public const int ShortOfPlace = 0;
 
     /// <summary>The least share of a road's stated width left beside what stands on it.</summary>
-    public const double WidthLeft = 2 / 3.0;
+    public const double WidthLeft = 0.66;
 
     /// <summary>The height difference across a path at which it tilts.</summary>
     public const int Tilt = 4;

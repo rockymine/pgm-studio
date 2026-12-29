@@ -47,7 +47,7 @@ public sealed class RuleListTests
     }
 
     [Test]
-    public async Task A_distance_that_is_a_placement_line_states_it_and_no_other_row_does()
+    public async Task A_distance_states_its_line_by_masks_or_by_its_measure()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
 
@@ -58,7 +58,9 @@ public sealed class RuleListTests
         await Assert.That(road.Select(line => line.GetProperty("id").GetString()!)).IsEquivalentTo(["piece back from road", "piece back from road"]);
         await Assert.That(road[0].GetProperty("masks")[0].GetProperty("within").GetInt32()).IsEqualTo(2);
         await Assert.That(road[1].TryGetProperty("masks", out _)).IsFalse();
-        await Assert.That(listed.Single(rule => rule.Name == "wall back from wool room").Statement).IsNull();
+        var wall = listed.Single(rule => rule.Name == "wall back from wool room").Statement!.Single();
+        await Assert.That(wall.GetRawText()).IsEqualTo(
+            """{"id":"wall back from wool room","for":["wall"],"measure":"distance","way":"flatLine","value":"least","to":["woolRoom"],"least":10,"verdict":"complaint"}""");
         await Assert.That(text).Contains("\"id\":\"piece off goal\",\"for\":[\"tree\"");
     }
 
