@@ -2341,6 +2341,19 @@ public sealed class DecoratorTests
         await Assert.That(dropped.Declines.Single().Rule).IsEqualTo(ObjectiveRules.PieceInClearance);
     }
 
+    [Test]
+    [Arguments(26, 1)]
+    [Arguments(32, 0)]
+    public async Task A_house_is_placed_over_a_goal_inside_its_walls_and_not_beside_one(int goalX, int houses)
+    {
+        var (world, top) = Plateau(60);
+        var dropped = PieceGround.Decorate(world, Context(top,
+            [new HousePiece { Id = "h-goal", Wings = [new AuthoredWing([[23, 23], [29, 29]])] }],
+            region: (PlayRegions.GoalOutsideWalls, Columns.Of([new Column(goalX, 26)]))));
+
+        await Assert.That(dropped.Houses).IsEqualTo(houses);
+    }
+
     /// <summary>
     /// <b>The mirror counts.</b> A piece authored nowhere near a goal still stands beside one on the other
     /// half of the board, and the whole piece drops for it — a rock standing on one side and missing from the

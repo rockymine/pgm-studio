@@ -242,9 +242,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var walls = Record.BlocksOf(piece, StampParts.Wall).Keys.Concat(Record.BlocksOf(piece, StampParts.Foot).Keys).ToList();
         if (walls.Count == 0) walls = [.. Record.BlocksOf(piece).Keys];
         if (walls.Count == 0) return region;
-        var against = ColumnRect.Around(walls).Grown(1);
-        return region.Components(Neighbours.Eight).Where(goal => !goal.Any(against.Contains))
-            .Aggregate(Columns.Empty, (all, goal) => all.Union(goal));
+        return region.Except(Columns.Of(ColumnRect.Around(walls).Cells()));
     }
 
     /// <summary>Which columns hold one of <paramref name="blocks"/>, seen as <see cref="Holding(Other, CourseSet, PieceId?, int)"/> sees them.</summary>

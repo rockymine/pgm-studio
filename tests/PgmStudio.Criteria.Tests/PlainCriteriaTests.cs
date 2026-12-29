@@ -385,17 +385,22 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
-    [Arguments(25, false)]
-    [Arguments(27, true)]
-    public async Task A_house_is_not_asked_of_a_goal_in_or_against_its_own_walls(int goalX, bool named)
+    [Arguments(null)]
+    [Arguments(PieceKinds.Spawn)]
+    [Arguments(PieceKinds.WoolRoom)]
+    public async Task A_house_of_any_use_is_not_asked_of_a_goal_inside_its_walls(string? use)
+    {
+        await Assert.That(OffGoalFails(use, 22)).IsFalse();
+        await Assert.That(OffGoalFails(use, 25)).IsTrue();
+    }
+
+    private static bool OffGoalFails(string? use, int goalX)
     {
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = Field();
+        if (use is not null) record.List(new Piece(house, new Placement(new Frame(new Column(20, 20)), Height.OnGround), Use: use));
         record.LayRect(20, 20, 24, 24, 10, 14, house, StampParts.Wall);
         var goals = new[] { PlayRegions.GoalOutsideWalls, PlayRegions.GoalMarkerOutsideWalls }.ToDictionary(region => region, _ => Columns.Of([new Column(goalX, 22)]));
-
-        var faults = Failing.Of(new Space(record, Regions: goals), [PlacedCriteria.PieceOffGoal]);
-
-        await Assert.That(faults.Select(fault => fault.Criterion.Name)).IsEquivalentTo(named ? new[] { PlacedCriteria.PieceOffGoal.Name } : []);
+        return Failing.Of(new Space(record, Regions: goals), [PlacedCriteria.PieceOffGoal]).Any();
     }
 }
