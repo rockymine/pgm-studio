@@ -237,7 +237,6 @@ public static class SymmetryExpander
         });
     }
 
-    // A stated monument with no name takes the name its copies take, so the one written to the map has a name too.
     private static DestroyableIntent NamedMonument(DestroyableIntent goal, List<TeamDef> teams, Func<TeamDef, SideNames> names)
     {
         if (goal.Name.Length > 0) return goal;
