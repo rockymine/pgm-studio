@@ -247,7 +247,8 @@ walls, do not count. `verdict` is `decline` or `complaint`, `decline` if absent:
 complains lets the thing stand and says what failed. A line without masks states no `verdict`. A `blocks` mask `across` with `not` is a distance row, asked when the thing is
 placed and again on the finished map, where a failure complains; the placement question names under `unasked` a line that
 keeps off a thing placed later. Every other mask is asked at the top block of ground under each column of the foot and
-sees the thing's whole height. A line without masks takes a studio id, and `for` takes a standing kind, a use, a piece's
+sees the thing's whole height. A thing drawn in layers takes masks too, asked at the ground under its lowest course;
+it is already built, so a failure complains, and its line takes no `parts`. A line without masks takes a studio id, and `for` takes a standing kind, a use, a piece's
 id, a drawn thing's id or a style.
 
 **A line can ask named parts.** `parts` names the parts of the thing by the words its recipe gives them, `whole` for all
@@ -2217,7 +2218,7 @@ away. Both `from` and `to` are included, and either may be left out.
 Examples: [`mask-checker`](../examples/mask/mask-checker.json), [`mask-stripes`](../examples/mask/mask-stripes.json) and, for a rule with a biome, [`swamp-shore`](../examples/look/swamp-shore.json).
 
 **A `blocks` mask looks for blocks by name, by group or by their owner.** `blocks` takes names of `GET /api/blocks`; `water`
-and `lava` stand for still and flowing. `of` takes the id of a ground shape, a modifier or a fluid, and counts what it
+and `lava` stand for still and flowing, and the group `full blocks` for every block that fills its cube. `of` takes the id of a ground shape, a modifier or a fluid, and counts what it
 dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
@@ -2225,8 +2226,10 @@ is measured from. With the `side` `above` it is the bed alone, and with `around`
 
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
 ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. `ground` without `parts` counts every block the ground's own
-pieces hold, shapes, modifiers and rooms alike. A place (`spawn ground`, `wool ground`, `door approach`, `goal`,
-`goal marker`, `kept clear`) is read with `side` `across` alone. An id that is also such a word is answered with a complaint
+pieces hold, shapes, modifiers and rooms alike. A place (`spawn ground`, `wool ground`, `door approach`,
+`goal marker`, `kept clear`) is read with `side` `across` alone. `goal` without `across` is every block of every goal, without what a monument stands on,
+and `wall`, `spawn` and `woolRoom` are those walls and rooms. Built pieces are never painted over, so such a mask is
+used with `not` or a `side`. An id that is also such a word is answered with a complaint
 to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.
 
 **`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
@@ -2298,6 +2301,10 @@ blocks, from middle to middle, 1 where it is left out: at most 8 `beside` and `a
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.
+
+**Two masks that leave things out keep both out.** Every mask of a rule has to hold, so no mask takes a list:
+`[{"kind": "blocks", "of": "goal", "not": true}, {"kind": "blocks", "of": "wall", "not": true}]` passes where a block
+is neither.
 
 **`of` `void` finds a column that holds no block at all.** It takes the `side` `beside` and no names: `within` 1 is a wall
 over the void and 1.5 its corners too. `"blocks": ["air"]` with the same `side` also finds the air over lower ground.

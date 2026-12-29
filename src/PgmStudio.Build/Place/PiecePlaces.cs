@@ -15,6 +15,8 @@ public static class PiecePlaces
 {
     private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid, PieceKinds.Flora];
 
+    private static readonly string[] Goals = [PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost];
+
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="log">The log as it stands.</param>
     /// <param name="halls">The sections whose floor and roof an id may name.</param>
@@ -31,6 +33,12 @@ public static class PiecePlaces
             foreach (var (cell, courses) in log.Steps.Where(step => step.Piece.Kind == PieceKinds.Paint)
                          .SelectMany(step => step.Coloured).Where(part => part.Name is { } name && parts.Contains(name)).SelectMany(part => part.Columns))
                 Add(cell, courses);
+            return places;
+        }
+        if (id == PlayRegions.Goal)
+        {
+            foreach (var piece in log.Steps.Select(step => step.Piece).Where(piece => Array.IndexOf(Goals, piece.Kind) >= 0).Distinct())
+                foreach (var (cell, courses) in log.BlocksOf(piece, piece.Kind == PieceKinds.Destroyable ? StampParts.Body : null)) Add(cell, courses);
             return places;
         }
         if (id == PieceKinds.Ground)

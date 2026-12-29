@@ -52,6 +52,8 @@ public static class WorldBuilder
             judged = provenance.Steps.Count;
         }
 
+        site.Placed.JudgeDrawn();
+        site.Close(BuildStages.Populate);
         MarkOverVoid(site.Terrain.Ground.Keys, ground, world, provenance);
 
         built.AddRange(StageAnswers.PiecesInStamps(site));

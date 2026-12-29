@@ -23,7 +23,33 @@ public sealed class PlacedSoFar
         ways = new(site.Ways);
         Answers.AddRange(PieceAnswers.Stranded(site));
         foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
-            foreach (var row in PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines).Replaced) Lifted.Add((drawn, row));
+        {
+            var counting = PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines);
+            foreach (var row in counting.Replaced) Lifted.Add((drawn, row));
+            Stated(drawn, counting);
+            unjudged.Add((drawn, counting));
+        }
+    }
+
+    private readonly List<(PieceId Piece, CountingLines Counting)> unjudged = [];
+
+    /// <summary>Asks the masks of the map's lines of every drawn piece, once everything is built.</summary>
+    public void JudgeDrawn()
+    {
+        foreach (var (drawn, counting) in unjudged) Judge(drawn, counting);
+        unjudged.Clear();
+    }
+
+    private void Judge(PieceId drawn, CountingLines counting)
+    {
+        var masked = counting.Masked.Where(line => line != PlacementRules.SteepGround)
+            .Select(line => new PlacementRuleJson { Id = line.Id, For = line.For, Masks = line.Masks, Parts = line.Parts, Verdict = PlacementRules.Complaint }).ToList();
+        var blocks = Log.BlocksOf(drawn);
+        if (masked.Count == 0 || blocks.Count == 0) return;
+        var lowest = Subject.FootCourse(blocks.Values.Select(courses => courses.Lowest));
+        var foot = blocks.Where(column => column.Value.Contains(lowest)).Select(column => column.Key).ToList();
+        var (masks, highest) = (new AskedMasks(masked, Site.Terrain.Ground, Site.Around), blocks.Values.Max(courses => courses.Highest) + 1);
+        Answers.AddRange(masks.Complaints(foot, drawn, lowest, highest, false));
     }
 
     /// <summary>The site the pieces are placed in.</summary>
@@ -72,9 +98,14 @@ public sealed class PlacedSoFar
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
             if (piece.Settings is IPointPlacement { Course: not null }) Aloft.Add(piece.Id);
-            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
-            Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
+            Stated(piece.Id, counting);
         }
+    }
+
+    private void Stated(PieceId piece, CountingLines counting)
+    {
+        Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
+        Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece }));
     }
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
