@@ -234,6 +234,10 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 `across`: `GET /api/rules?measure=distance` gives the line of each row as `statement`, and the group `placement` of
 `GET /api/examples` states them.
 
+**A rule with a number prints a line as well.** Its `statement` names `measure`, `way`, `least` and `most` in place of
+`masks`, with `at`, `to` and `over` where the rule reads them. `for` names what it judges, `map` for the whole map and
+`piece` for every piece. A map changes no such line yet.
+
 **A boulder keeps off steep ground by a line too.** `boulder off steep ground` holds a `slope` mask of at most 60
 degrees, asked at every column of the foot (`DR-STEEP`). A line of the map with the same `id` takes its place, and one
 without masks lets the boulder stand. A boulder on a stated height is not asked.
@@ -2478,7 +2482,7 @@ house below, and a high eave leaves the road under it open (`DR-CROSS`).
 boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
 are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them.
 
-**A road keeps two thirds of its stated width beside everything that stands on it.** The complaint `road keeps its width` counts the
+**A road keeps a share of 0.66 of its stated width beside everything that stands on it.** The complaint `road keeps its width` counts the
 road's columns across its line and those a player cannot walk at the height of the road, one step up included. It
 names the piece that takes them, whether the piece or the road was built first. The last stretch of a road at a house is
 left out for the blocks of that house, as long as the road is wide, because a road docks at a door. An approach wall is left out too, because it
