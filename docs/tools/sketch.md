@@ -2227,7 +2227,7 @@ is measured from. With the `side` `above` it is the bed alone, and with `around`
 **`of` also takes a word, which then never names an id.** A kind (`fluid`, `shape`, `house`, `enclosure` and the other
 ground kinds, `tree`, `boulder`, `object` or `cloud`) counts every piece of it and its copies. `ground` without `parts` counts every block the ground's own
 pieces hold, shapes, modifiers and rooms alike. A place (`spawn ground`, `wool ground`, `door approach`,
-`goal marker`, `kept clear`) is read with `side` `across` alone. `goal` without `across` is every block of every goal,
+`goal marker`, `kept clear`) is read with `side` `across` alone. `goal` without `across` is every block of every goal, without what a monument stands on,
 and `wall`, `spawn` and `woolRoom` are those walls and rooms. Built pieces are never painted over, so such a mask is
 used with `not` or a `side`. An id that is also such a word is answered with a complaint
 to rename it. A rule with no `side` paints what it names, so `enclosure` is refused there.

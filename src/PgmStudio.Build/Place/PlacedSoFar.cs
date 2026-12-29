@@ -23,22 +23,33 @@ public sealed class PlacedSoFar
         ways = new(site.Ways);
         Answers.AddRange(PieceAnswers.Stranded(site));
         foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
-            JudgeDrawn(drawn);
+        {
+            var counting = PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines);
+            foreach (var row in counting.Replaced) Lifted.Add((drawn, row));
+            Stated(drawn, counting);
+            unjudged.Add((drawn, counting));
+        }
     }
 
-    private void JudgeDrawn(PieceId drawn)
+    private readonly List<(PieceId Piece, CountingLines Counting)> unjudged = [];
+
+    /// <summary>Asks the masks of the map's lines of every drawn piece, once everything is built.</summary>
+    public void JudgeDrawn()
     {
-        var counting = PlacementRules.For(drawn.Kind, null, drawn.Unit, null, Site.Lines);
-        foreach (var row in counting.Replaced) Lifted.Add((drawn, row));
-        Stated(drawn, counting);
-        var masked = counting.Masked.Where(line => line != PlacementRules.SteepGround).ToList();
+        foreach (var (drawn, counting) in unjudged) Judge(drawn, counting);
+        unjudged.Clear();
+    }
+
+    private void Judge(PieceId drawn, CountingLines counting)
+    {
+        var masked = counting.Masked.Where(line => line != PlacementRules.SteepGround)
+            .Select(line => new PlacementRuleJson { Id = line.Id, For = line.For, Masks = line.Masks, Parts = line.Parts, Verdict = PlacementRules.Complaint }).ToList();
         var blocks = Log.BlocksOf(drawn);
         if (masked.Count == 0 || blocks.Count == 0) return;
         var lowest = Subject.FootCourse(blocks.Values.Select(courses => courses.Lowest));
         var foot = blocks.Where(column => column.Value.Contains(lowest)).Select(column => column.Key).ToList();
         var (masks, highest) = (new AskedMasks(masked, Site.Terrain.Ground, Site.Around), blocks.Values.Max(courses => courses.Highest) + 1);
         Answers.AddRange(masks.Complaints(foot, drawn, lowest, highest, false));
-        if (masks.Declines(foot, drawn, lowest, highest, false) is { } failed) Answers.Add(failed with { Severity = Severity.Complaint });
     }
 
     /// <summary>The site the pieces are placed in.</summary>

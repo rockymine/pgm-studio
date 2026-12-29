@@ -306,6 +306,31 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
+    public async Task A_drawn_piece_is_judged_once_everything_is_built()
+    {
+        var second = """{"kind":"fluid","id":"second","shape":"pool","outline":{"type":"rectangle","min_x":6,"min_z":-6,"max_x":14,"max_z":6},"shallows":1,"depth":3,"level":10}""";
+        var mere = """{"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"rectangle","min_x":-20,"min_z":-20,"max_x":-6,"max_z":-6},"shallows":1,"depth":3,"level":10}""";
+        var map = Drawn.Replace("\"pieces\":[{\"id\":\"statue\",\"kind\":\"object\"}],\"dressing\":{",
+            "\"pieces\":[{\"id\":\"statue\",\"kind\":\"object\"}],\"dressing\":{\"pieces\":[" + mere + "," + second + "],")
+            .Replace("\"placement\":[]", """
+                "placement":[{"id":"by the water","for":["statue"],"masks":[{"kind":"blocks","of":"second","side":"across","within":8}]}]
+                """);
+
+        await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
+        await Assert.That((Built(map).Declined ?? []).Where(finding => finding.Name == "by the water")).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_failing_line_of_a_drawn_piece_is_said()
+    {
+        var map = Drawn.Replace("\"placement\":[]", """
+            "placement":[{"id":"high","for":["statue"],"masks":[{"kind":"height","from":40}]},{"id":"higher","for":["statue"],"masks":[{"kind":"height","from":60}]}]
+            """);
+
+        await Assert.That((Built(map).Declined ?? []).Select(finding => finding.Name).Where(name => name is "high" or "higher")).IsEquivalentTo(new[] { "high", "higher" });
+    }
+
+    [Test]
     public async Task What_the_build_said_of_a_standing_piece_without_a_step_takes_the_pieces_first()
     {
         var built = Built(With(Tree("oak", 6, 8)));

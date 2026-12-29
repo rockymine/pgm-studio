@@ -15,7 +15,7 @@ public static class PiecePlaces
 {
     private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid, PieceKinds.Flora];
 
-    private static readonly string[] Goals = [PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint];
+    private static readonly string[] Goals = [PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost];
 
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="log">The log as it stands.</param>
@@ -38,7 +38,7 @@ public static class PiecePlaces
         if (id == PlayRegions.Goal)
         {
             foreach (var piece in log.Steps.Select(step => step.Piece).Where(piece => Array.IndexOf(Goals, piece.Kind) >= 0).Distinct())
-                foreach (var (cell, courses) in log.BlocksOf(piece)) Add(cell, courses);
+                foreach (var (cell, courses) in log.BlocksOf(piece, piece.Kind == PieceKinds.Destroyable ? StampParts.Body : null)) Add(cell, courses);
             return places;
         }
         if (id == PieceKinds.Ground)
