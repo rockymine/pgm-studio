@@ -125,7 +125,7 @@ public sealed class BuildSite
         var key = (kind, string.Join('|', lines.Select(line => $"{line.Id}:{line.Verdict}")), ground);
         if (barred.TryGetValue(key, out var known)) return known;
         var (rows, masked) = PlacementRules.Split(lines, kind);
-        var space = new Space(Log, World, Regions: Regions, Surface: ground) { Rules = Rules };
+        var space = new Space(Log, World, Regions: Regions, Surface: ground) { Rules = StatedRule.About(Rules, kind, null, id, null) };
         var stops = KeptColumns.Stops(space, kind, 1, [.. rows.Where(row => row.Verdict == Severity.Decline)]);
         var warns = rows.Where(row => row.Verdict != Severity.Decline).Select(row => KeptColumns.Stops(space, kind, 1, [row])).ToList();
         var rest = new AskedMasks(masked, ground, Around with

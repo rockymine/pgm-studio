@@ -49,10 +49,10 @@ public static class Questions
                 });
             return false;
         }
-        var narrow = StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id), rules: asked.Site.Rules);
+        var narrow = StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id), rules: asked.Rules);
         if (narrow is { Severity: Severity.Decline }) return asked.Declines(narrow);
         if (narrow is not null) asked.Remarks.Add(narrow);
-        asked.Remarks.AddRange(house.Check(asked.Site.Rules).Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
+        asked.Remarks.AddRange(house.Check(asked.Rules).Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
         return true;
     }
 
@@ -63,7 +63,7 @@ public static class Questions
         var around = site.Around;
         var first = seats[0].Ready.Piece;
         var aloft = placed is IPointPlacement { Course: not null };
-        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(placed)) { Rules = site.Rules };
+        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(placed)) { Rules = asked.Rules };
         if (placed is RecipedPiece { Blocks: not null, Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
         var ground = site.GroundFor(placed);
@@ -75,7 +75,7 @@ public static class Questions
     private static bool BuildingKeptOff(Placing asked)
     {
         var (site, seats, ready) = (asked.Site, asked.Buildings, asked.Ready);
-        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: seats[0].Ground) { Rules = site.Rules };
+        var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: seats[0].Ground) { Rules = asked.Rules };
         var overBottom = seats.SelectMany(seat => seat.Plan.Cells).Distinct().Where(cell => seats[0].Ground.GetValueOrDefault(cell) > Placer.NoGround)
             .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
         var built = seats.Zip(ready, (seat, piece) => (Seat: seat, Ready: new PieceSite((HousePiece)seat.Piece.Settings!, piece))).ToList();
@@ -146,7 +146,7 @@ public static class Questions
     }
 
     private static bool LevelEnough(Placing asked) =>
-        Decides(asked, asked.Buildings.Select(seat => seat.Fails(SlopeCriteria.HouseNotBuried, asked.Site.Rules))
+        Decides(asked, asked.Buildings.Select(seat => seat.Fails(SlopeCriteria.HouseNotBuried, asked.Rules))
             .FirstOrDefault(found => found is not null && Kept(found, asked)));
 
     private static bool Kept(Finding found, Placing asked)
@@ -166,7 +166,7 @@ public static class Questions
                         $"overlaps road '{road.Unit}' and leaves it in more separate runs than before"), asked.Remarks, out var crossed))
                     return Decides(asked, crossed);
         return Decides(asked, site.Ways is { HasRoutes: true } ways
-            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()], asked.Site.Rules) is { } closed
+            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()], asked.Rules) is { } closed
             && TurnsAway(closed, asked.Remarks, out _) ? closed : null);
     }
 
@@ -182,7 +182,7 @@ public static class Questions
 
     private static bool Digs(Placing asked)
     {
-        if (asked.Buildings.MaxBy(seat => seat.Rise)!.Fails(SlopeCriteria.HouseNotDugDeep, asked.Site.Rules) is { } deep) asked.Remarks.Add(deep);
+        if (asked.Buildings.MaxBy(seat => seat.Rise)!.Fails(SlopeCriteria.HouseNotDugDeep, asked.Rules) is { } deep) asked.Remarks.Add(deep);
         return true;
     }
 

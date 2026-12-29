@@ -1,3 +1,7 @@
+using PgmStudio.Measures;
+using PgmStudio.Criteria;
+using PgmStudio.Build.Place;
+using System.Text.Json;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
@@ -68,5 +72,48 @@ public sealed class DocumentCheckTests
 
         if (refused is null) await Assert.That(fields).IsEmpty();
         else await Assert.That(fields).Contains(refused);
+    }
+
+    /// <summary>What the studio prints for a rule is accepted when a map sends it back, whole or as a lift.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Every_printed_line_is_accepted_sent_back(bool lift)
+    {
+        var refused = new List<string>();
+        foreach (var rule in CriteriaCatalogue.All.Where(rule => !PlacementRules.SaidByMasks(rule.Name) && (!lift || rule.Verdict != Severity.Refusal)))
+        {
+            var line = lift ? new PlacementRuleJson { Id = rule.Name, For = [.. PlacementRules.ForOf(rule)] } : PlacementRules.MeasureLineOf(rule);
+            if (line is null) continue;
+            var layout = """
+                {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
+                 "dressing":{"placement":[LINE]}}
+                """.Replace("LINE", JsonSerializer.Serialize(line, DressingJson.Options));
+            refused.AddRange(DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals.Select(finding => finding.Message));
+        }
+
+        await Assert.That(refused).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_that_declines_without_a_number_may_be_turned_to_a_report()
+    {
+        const string layout = """
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
+             "dressing":{"placement":[{"id":"trees apart","for":["tree"],"verdict":"report"}]}}
+            """;
+
+        await Assert.That(DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("oak", true)]
+    [Arguments("elm", false)]
+    public async Task A_narrowed_line_counts_by_recipe_as_by_id(string word, bool covered)
+    {
+        var rule = new StatedRule("trees apart", [word]);
+
+        await Assert.That(rule.Covers(PieceKinds.Tree, null, "t1", "oak")).IsEqualTo(covered);
+        await Assert.That(StatedRule.About([rule], PieceKinds.Tree, null, "t1", "oak")!.Count).IsEqualTo(covered ? 1 : 0);
     }
 }

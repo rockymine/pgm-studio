@@ -30,7 +30,7 @@ public static class Judge
 
     /// <summary><paramref name="criterion"/> as <paramref name="rules"/> state it for a kind of piece, or null where they lift it.</summary>
     public static Criterion? ForKind(Criterion criterion, IReadOnlyList<StatedRule>? rules, string kind) =>
-        rules?.LastOrDefault(rule => rule.Name == criterion.Name && (rule.For is null || rule.For.Contains(kind))) is not { } line ? criterion
+        rules?.LastOrDefault(rule => rule.Name == criterion.Name && rule.Covers(kind, null, null, null)) is not { } line ? criterion
         : line.Lifts ? null : Ruled(criterion, line);
 
     private static Criterion Ruled(Criterion criterion, StatedRule line) => criterion with

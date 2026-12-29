@@ -281,6 +281,10 @@ public static class PlacementRules
         : rule.Subject.Kind == SubjectKind.Piece && rule.Subject.Only is { } only ? only
         : [rule.Subject.Word ?? AnyPiece];
 
+    /// <summary>The words a lift of a studio row prints in <c>for</c>, or none for another line.</summary>
+    public static IReadOnlyList<string> PrintedFor(PlacementRuleJson line) =>
+        AsksNothing(line) && Named.Contains(line.Id) && RuledBy(line.Id) is { } rule ? ForOf(rule) : [];
+
     /// <summary>Whether a line asks nothing: it names a rule and what it is for, and no number, reading or verdict.</summary>
     public static bool AsksNothing(PlacementRuleJson line) => line is { Masks: null or { Count: 0 }, Verdict: null, Least: null, Most: null } && !StatesAReading(line);
 
@@ -295,7 +299,7 @@ public static class PlacementRules
     {
         var stated = new List<StatedRule>();
         foreach (var line in map ?? [])
-            if (RuledBy(line.Id) is { } rule && line.Masks is not { Count: > 0 } && !(AsksNothing(line) && Named.Contains(line.Id)))
+            if (RuledBy(line.Id) is { } rule && line.Masks is not { Count: > 0 } && !(AsksNothing(line) && Named.Contains(line.Id) && !line.For.Contains(MapWord)))
                 stated.Add(new StatedRule(rule.Name, ForOf(rule).All(line.For.Contains) ? null : line.For, line.Least, line.Most, line.Verdict, AsksNothing(line)));
         return stated.Count == 0 ? null : stated;
     }

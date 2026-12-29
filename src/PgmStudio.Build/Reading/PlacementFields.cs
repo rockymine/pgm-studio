@@ -62,7 +62,7 @@ internal static class PlacementFields
         Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat($"`{PieceKinds.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
-            layout => Read(layout).SelectMany(entry => (entry.Line.Parts ?? []).Where(part => part is null || !Parts(layout).Contains(part))
+            layout => Read(layout).Where(entry => Ruled(entry.Line) is null).SelectMany(entry => (entry.Line.Parts ?? []).Where(part => part is null || !Parts(layout).Contains(part))
                 .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part ?? "null", entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.DrawsNothing, Severity.Complaint,
             new TextThat("a part that a piece of `for` has: this line asks nothing of it", _ => false),
@@ -88,7 +88,7 @@ internal static class PlacementFields
     {
         var rule = Ruled(line);
         if (rule is { Subject.Kind: not SubjectKind.Piece }) return [];
-        var own = rule is null ? [] : PlacementRules.ForOf(rule);
+        var own = rule is not null ? PlacementRules.ForOf(rule) : PlacementRules.PrintedFor(line);
         return (line.For ?? []).Where(word => word is null || (!Words.Contains(word) && !own.Contains(word)));
     }
 
@@ -103,7 +103,7 @@ internal static class PlacementFields
     {
         var own = Vocabulary.Verdicts.Of(rule.Verdict);
         if (PlacementRules.MeasureLineOf(rule) is not null) return [own, Vocabulary.Verdicts.Complaint, Vocabulary.Verdicts.Report];
-        return rule.Verdict == Severity.Complaint ? [own, Vocabulary.Verdicts.Report] : [own];
+        return rule.Verdict is Severity.Complaint or Severity.Decline ? [own, Vocabulary.Verdicts.Complaint, Vocabulary.Verdicts.Report] : [own];
     }
 
     private static IEnumerable<FieldRow<SketchLayout>> ReadingRows() =>

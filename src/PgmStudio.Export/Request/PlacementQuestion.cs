@@ -122,7 +122,7 @@ public static class PlacementQuestion
         var record = ReaderTable.Before(built.Provenance, asked.Kind);
         if (asked.Id is { } own) record = record.Only(step => (step.Piece.Kind, step.Piece.Unit) != (asked.Kind, own));
         var lines = DressingScope.DocOf(layoutJson).Placement;
-        var space = new Space(record, built.World, Regions: RegionsFor(built, record, asked), Surface: ground) { Rules = PlacementRules.RulesOf(lines) };
+        var space = new Space(record, built.World, Regions: RegionsFor(built, record, asked), Surface: ground) { Rules = StatedRule.About(PlacementRules.RulesOf(lines), asked.Kind, asked.Placed is RecipedPiece { Blocks: not null } said ? StatedRecipes.UseOf(said.StatedKind) : null, asked.Id, asked.Recipe) };
         var counting = PlacementRules.For(asked.Kind, asked.Placed is RecipedPiece { Blocks: not null } of ? StatedRecipes.UseOf(of.StatedKind) : null, asked.Id, asked.Recipe, lines);
         var asking = new Asking(built, space, fold, asked, counting, lines, DressingScope.StackWaterOf(layoutJson));
         var board = ground.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(ground.Keys);

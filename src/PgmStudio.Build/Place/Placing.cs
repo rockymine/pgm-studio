@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
@@ -25,6 +26,9 @@ public sealed class Placing(BuildSite site, IReadOnlyList<Piece> copies, IReadOn
 
     /// <summary>Each image with its blocks.</summary>
     public IReadOnlyList<ReadyPiece> Ready => ready;
+
+    /// <summary>The rules the map changes for this thing.</summary>
+    public IReadOnlyList<StatedRule>? Rules => StatedRule.About(site.Rules, copies[0].Id.Kind, copies[0].Use, copies[0].Id.Unit, copies[0].Recipe);
 
     /// <summary>What the thing states.</summary>
     public object? Settings => copies[0].Settings;

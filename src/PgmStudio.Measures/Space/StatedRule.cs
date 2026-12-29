@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Measures;
@@ -13,5 +14,13 @@ public sealed record StatedRule(string Name, IReadOnlyList<string>? For = null, 
 {
     /// <summary>Whether the line counts for <paramref name="piece"/>, or for a place with none.</summary>
     public bool Covers(WorldProvenance record, PieceId? piece) =>
-        For is null || piece is { } one && For.Any(word => record.Is(one, word) || one.Unit == word || record.Listed(one)?.Recipe == word);
+        For is null || piece is { } one && Covers(one.Kind, record.Listed(one)?.Use, one.Unit, record.Listed(one)?.Recipe);
+
+    /// <summary>Whether the line counts for a piece of these words.</summary>
+    public bool Covers(string kind, string? use, string? id, string? recipe) =>
+        For is null || For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)));
+
+    /// <summary>The rules one piece is asked, each counting for all it is asked of.</summary>
+    public static IReadOnlyList<StatedRule>? About(IReadOnlyList<StatedRule>? rules, string kind, string? use, string? id, string? recipe) =>
+        rules?.Where(rule => rule.Covers(kind, use, id, recipe)).Select(rule => rule with { For = null }).ToList();
 }

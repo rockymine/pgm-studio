@@ -71,7 +71,7 @@ public sealed class WayThrough
     {
         var rule = PastCriteria.WayStaysOpen;
         var line = rules?.LastOrDefault(stated => stated.Name == rule.Name
-            && (stated.For is null || stated.For.Contains(pieceId) || stated.For.Contains(PieceKinds.House)));
+            && stated.Covers(PieceKinds.House, null, pieceId, null));
         var most = line is { Most: { } stated } ? (int)Math.Floor(stated) : PastCriteria.LongerMost;
         var open = line is { Lifts: true } || line?.Verdict is Verdicts.Complaint or Verdicts.Report;
         var covered = new HashSet<Column>(footprint);
