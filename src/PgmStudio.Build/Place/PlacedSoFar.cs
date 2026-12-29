@@ -23,7 +23,22 @@ public sealed class PlacedSoFar
         ways = new(site.Ways);
         Answers.AddRange(PieceAnswers.Stranded(site));
         foreach (var drawn in site.Log.Steps.Select(step => step.Piece).Distinct().Where(piece => site.Ground.DrawnPieceIds?.Contains(piece.At(0)) == true))
-            foreach (var row in PlacementRules.For(drawn.Kind, null, drawn.Unit, null, site.Lines).Replaced) Lifted.Add((drawn, row));
+            JudgeDrawn(drawn);
+    }
+
+    private void JudgeDrawn(PieceId drawn)
+    {
+        var counting = PlacementRules.For(drawn.Kind, null, drawn.Unit, null, Site.Lines);
+        foreach (var row in counting.Replaced) Lifted.Add((drawn, row));
+        Stated(drawn, counting);
+        var masked = counting.Masked.Where(line => line != PlacementRules.SteepGround).ToList();
+        var blocks = Log.BlocksOf(drawn);
+        if (masked.Count == 0 || blocks.Count == 0) return;
+        var lowest = Subject.FootCourse(blocks.Values.Select(courses => courses.Lowest));
+        var foot = blocks.Where(column => column.Value.Contains(lowest)).Select(column => column.Key).ToList();
+        var (masks, highest) = (new AskedMasks(masked, Site.Terrain.Ground, Site.Around), blocks.Values.Max(courses => courses.Highest) + 1);
+        Answers.AddRange(masks.Complaints(foot, drawn, lowest, highest, false));
+        if (masks.Declines(foot, drawn, lowest, highest, false) is { } failed) Answers.Add(failed with { Severity = Severity.Complaint });
     }
 
     /// <summary>The site the pieces are placed in.</summary>
@@ -72,9 +87,14 @@ public sealed class PlacedSoFar
         {
             foreach (var row in counting.Replaced) Lifted.Add((piece.Id, row));
             if (piece.Settings is IPointPlacement { Course: not null }) Aloft.Add(piece.Id);
-            Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece.Id, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
-            Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece.Id }));
+            Stated(piece.Id, counting);
         }
+    }
+
+    private void Stated(PieceId piece, CountingLines counting)
+    {
+        Distances.AddRange(counting.Own.Select(row => new StatedDistance(piece, row.Name, row.Against!, (int)row.Limits[0].Low!.Value, row.Verdict == Severity.Decline)));
+        Losses.AddRange(counting.Losses.Select(line => line with { Piece = piece }));
     }
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>

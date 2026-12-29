@@ -28,8 +28,8 @@ internal static class PlacementFields
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word ?? "null", entry.Named, entry.Subjects))),
             Ids: layout => Named(layout)),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
-            new TextThat("a piece that is placed: one drawn in layers takes only a line without masks", _ => false),
-            layout => Read(layout).Where(entry => entry.Line.Masks is { Count: > 0 }).SelectMany(entry => (entry.Line.For ?? []).Where(DrawnIds(layout).Contains)
+            new TextThat("a piece that is placed: one drawn in layers is asked at its foot, so its line takes no `parts`", _ => false),
+            layout => Read(layout).Where(entry => entry.Line.Masks is { Count: > 0 } && entry.Line.Parts is not null).SelectMany(entry => (entry.Line.For ?? []).Where(DrawnIds(layout).Contains)
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word, entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one mask, or the id of a studio row to exempt from it", _ => false),

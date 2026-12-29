@@ -280,15 +280,29 @@ public sealed class MapPlacementLineTests
     }
 
     [Test]
-    [Arguments("piece held")]
-    [Arguments("on stone")]
-    public async Task A_line_with_masks_for_a_drawn_piece_is_refused(string id)
+    public async Task A_line_with_parts_for_a_drawn_piece_is_refused()
     {
-        var asked = Drawn.Replace("\"placement\":[]", $$"""
-            "placement":[{"id":"{{id}}","for":["statue"],"masks":[{"kind":"blocks","blocks":["stone"]}]}]
+        var asked = Drawn.Replace("\"placement\":[]", """
+            "placement":[{"id":"on stone","for":["statue"],"parts":["foot"],"masks":[{"kind":"blocks","blocks":["stone"]}]}]
             """);
 
-        await Assert.That(SketchLayoutCheck.Check(asked).Where(finding => finding.Refuses).SelectMany(finding => finding.SubjectIds)).Contains(id);
+        await Assert.That(SketchLayoutCheck.Check(asked).Where(finding => finding.Refuses).SelectMany(finding => finding.SubjectIds)).Contains("on stone");
+    }
+
+    [Test]
+    [Arguments("""{"kind":"height","from":40}""", "decline", true)]
+    [Arguments("""{"kind":"height","from":40}""", "complaint", true)]
+    [Arguments("""{"kind":"height","to":40}""", "decline", false)]
+    public async Task A_drawn_piece_is_judged_at_the_ground_under_its_foot(string mask, string verdict, bool complains)
+    {
+        var map = Drawn.Replace("\"placement\":[]", $$"""
+            "placement":[{"id":"high ground","for":["statue"],"verdict":"{{verdict}}","masks":[{{mask}}]}]
+            """);
+
+        var said = (Built(map).Declined ?? []).Where(finding => finding.Name == "high ground").ToList();
+
+        await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
+        await Assert.That(said.Select(finding => finding.Severity)).IsEquivalentTo(complains ? new Severity?[] { Severity.Complaint } : []);
     }
 
     [Test]

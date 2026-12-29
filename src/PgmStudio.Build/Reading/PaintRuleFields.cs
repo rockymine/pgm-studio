@@ -128,7 +128,7 @@ public static class PaintRuleFields
                 (_, mask) => mask.Blocks ?? []),
             NamesAt(path, of, "groups", "block group", SketchRules.NamesNothing, new WordOf([.. BlockGroups.All.Select(group => group.Name)]), (_, mask) => mask.Groups ?? []),
             NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("a place read `across`, as `side: across`", _ => false),
-                (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && PieceKinds.PaintedPlace(word) ? [word] : []),
+                (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && word != PlayRegions.Goal && PieceKinds.PaintedPlace(word) ? [word] : []),
             NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat(standing ? "a piece or a kind: only a paint rule looks for the void"
                     : "the void with `side: beside` and no blocks, groups or parts: it is a column that holds no block", _ => false),
                 (_, mask) => mask.Of == PieceKinds.Void && (standing || mask is not { Side: MaskSides.Beside, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 }, Parts: null }) ? [mask.Of] : []),
@@ -141,7 +141,7 @@ public static class PaintRuleFields
                 [
                     NamesAt(path, OfTheGround, "of", "id", SketchRules.NamesNothing, new TextThat("a ground shape, a modifier, a fluid, a house, a tree, a boulder, a cloud or a recipe: no rule paints this or looks for it", _ => false),
                         (layout, mask) => mask.Of is { } id && !IsWord(mask) && Later(layout).Contains(id) && !Pieces(layout).ContainsKey(id) ? [id] : []),
-                    NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new WordOf(PieceKinds.Painted),
+                    NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new WordOf([.. PieceKinds.Painted, .. PieceKinds.OwnPlace]),
                         (_, mask) => IsWord(mask) && !PieceKinds.PaintedPlace(mask.Of!) ? [mask.Of] : []),
                     NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("one hall by its id: a rule with no `side` paints the hall it names", _ => false),
                         (_, mask) => mask is { Of: PieceKinds.Enclosure, Side: null or MaskSides.At } ? [mask.Of] : []),

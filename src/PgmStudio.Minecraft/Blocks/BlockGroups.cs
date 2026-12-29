@@ -51,6 +51,9 @@ public static class BlockGroups
     /// <summary>Lava, still or flowing; for water and lava together ask BlockTag.Liquid.</summary>
     public const string Lava = "lava";
 
+    /// <summary>Every block that fills its cube and covers what is under it.</summary>
+    public const string Full = "full blocks";
+
     /// <summary>Every stair.</summary>
     public const string Stairs = "stairs";
 
@@ -122,6 +125,7 @@ public static class BlockGroups
         new(TeamColours, Every(BlockTag.Dyed)),
         new(CarriesSnow, [.. Every(BlockTag.Full), (Blocks.SnowLayer, null)]),
         new(Snow, [(Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),
+        new(Full, Every(BlockTag.Full)),
         new(Water, [(Blocks.Water, null), (Blocks.StationaryWater, null)]),
         new(Lava, [(Blocks.Lava, null), (Blocks.StationaryLava, null)]),
         new(Stairs, Every(BlockTag.Stair)),

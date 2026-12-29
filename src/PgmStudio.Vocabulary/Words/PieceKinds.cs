@@ -182,6 +182,9 @@ public static class PieceKinds
     /// <summary>The kinds a paint rule may look for: ground, what lies with it, placed pieces.</summary>
     public static readonly string[] Painted = [.. OfTheGround, Fluid, Path, Enclosure, Void, .. PaintedByParts];
 
+    /// <summary>The walls and rooms a mask looks for by their own blocks, as it does goals.</summary>
+    public static readonly string[] OwnPlace = [Wall, Spawn, WoolRoom];
+
     /// <summary>Every word: the kinds, the uses and the places.</summary>
     public static readonly string[] Words = [.. All.Union(Places).Append(StatedRecipes.Bridge).Append(Void)];
 
