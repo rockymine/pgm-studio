@@ -14,15 +14,22 @@ public sealed class M0164_ArrivalsAndPostsStatePlace : Migration
     public override void Up() => Execute.WithConnection((conn, tx) =>
     {
         var sketched = Sketched(conn, tx);
-        StoredJson.RewriteMaps(conn, tx, "\"", slug => (root, edits) => Carried(root, edits, sketched.Contains(slug)));
-        StoredJson.RewriteComposed(conn, tx, "\"", layout => (root, edits) => Carried(root, edits, layout.Contains(Layers)));
+        StoredJson.RewriteMaps(conn, tx, "\"", slug => (root, edits) => Carried(root, edits, sketched.Contains(slug), Lifted.Contains(slug)));
+        StoredJson.RewriteComposed(conn, tx, "\"", layout => (root, edits) => Carried(root, edits, layout.Contains(Layers), lifted: false));
     });
+
+    // Maps whose stored y the PGM Studio build lifted onto the ground; a stand stating no height is laid there.
+    private static readonly HashSet<string> Lifted =
+    [
+        "delverdale", "opus55-gypsum-reach", "opus55-lymedown", "opus55-quarrymoot", "opus55-rimeholt", "opus55-sedgefall",
+        "opus55-sootcombe", "rockymine-4", "sonnet55-halcyon-cays", "sonnet55-murkwick",
+    ];
 
     /// <inheritdoc/>
     public override void Down() { }
 
     /// <summary>Carries one stored document; a sketched map drops spawn and post courses.</summary>
-    internal static void Carried(JsonSpan root, JsonEdits edits, bool sketched)
+    internal static void Carried(JsonSpan root, JsonEdits edits, bool sketched, bool lifted)
     {
         if (!root.IsObject) return;
         foreach (var spawn in Items(root, "spawns").Concat(Items(root, "starts"))) Placed(spawn, "point", sketched ? null : At(Math.Floor(Course(spawn) ?? 0)), edits);
@@ -32,7 +39,7 @@ public sealed class M0164_ArrivalsAndPostsStatePlace : Migration
         if (root.Member("observer")?.Value is not { IsObject: true } observer) return;
         var stated = observer.Member("height")?.Value.IsObject == true;
         var stand = Math.Round(Course(observer) ?? 0, MidpointRounding.AwayFromZero);
-        Placed(observer, "point", stated ? null : At(stand), edits);
+        Placed(observer, "point", stated || lifted ? null : At(stand), edits);
         foreach (var holder in Items(observer, "signHolders"))
         {
             var course = Math.Floor(Course(holder) ?? 0);
