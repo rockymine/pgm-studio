@@ -113,7 +113,9 @@ public static class PaintRuleFields
                     .Select(field => new FieldPlace<string?>($"{entry.Where}.{field.Key}", field.Key, $"the {entry.Mask.Kind} mask of {entry.Named}", entry.Subjects))))),
             WordAt(path, of, "side", "side", MaskSides.All, mask => mask.Side),
             NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(StampParts.OfHouse),
-                (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) ? Named(mask) : []),
+                (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) && !Recipes(layout).Contains(id) ? Named(mask) : []),
+            NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new TextThat("a part its recipe states", _ => false),
+                (layout, mask) => mask.Of is { } id && Houses(layout).Contains(id) && Recipes(layout).Contains(id) ? Named(mask).Except(Pieces(layout)[id].Parts) : []),
             NamesAt(path, of, "parts", "part", RequestRules.Unreadable, new WordOf(Enclosure.PaintedParts),
                 (layout, mask) => mask.Of is { } id && Halls(layout).Contains(id) ? Named(mask) : []),
             .. standing
@@ -353,7 +355,7 @@ public static class PaintRuleFields
         [
             .. new[] { PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud }.Select(kind => Parts(new WordOf(PartsOf[kind]), (layout, mask) => OfKind(layout, mask, kind))),
             Parts(new TextThat("a part its recipe states", _ => false), (layout, mask) =>
-                mask.Of is { } id && !IsWord(mask) && Recipes(layout).Contains(id) ? Named(mask).Except(Pieces(layout)[id].Parts) : []),
+                mask.Of is { } id && !IsWord(mask) && Recipes(layout).Contains(id) && !Houses(layout).Contains(id) ? Named(mask).Except(Pieces(layout)[id].Parts) : []),
             Parts(new TextThat("a part that one of its kind has", _ => false), (layout, mask) =>
                 IsWord(mask) && Pieces(layout).TryGetValue(mask.Of!, out var every) ? Named(mask).Except(every.Parts) : []),
             Parts(new TextThat("the id of a rule of a theme of this map", _ => false), (layout, mask) =>
