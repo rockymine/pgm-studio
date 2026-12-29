@@ -224,7 +224,8 @@ public static class SymmetryExpander
     {
         if (authored is null) return null;
         var names = TeamNames(teams, fold);
-        return Carried(authored, goal => goal.Owner, teams, fold, (src, owner, k) => src with
+        var stated = authored.Select(goal => NamedMonument(goal, teams, names)).ToList();
+        return Carried(stated, goal => goal.Owner, teams, fold, (src, owner, k) => src with
         {
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
@@ -234,6 +235,14 @@ public static class SymmetryExpander
             Core = src.Core?.Image(fold, k),
             Box = src.Box?.Image(fold, k),
         });
+    }
+
+    // A stated monument with no name takes the name its copies take, so the one written to the map has a name too.
+    private static DestroyableIntent NamedMonument(DestroyableIntent goal, List<TeamDef> teams, Func<TeamDef, SideNames> names)
+    {
+        if (goal.Name.Length > 0) return goal;
+        var index = IndexOfTeam(teams, goal.Owner);
+        return index < 0 ? goal : goal with { Name = names(teams[index]).Monument("", teams[index], 0) };
     }
 
     // PGM names an unnamed core for its team.
