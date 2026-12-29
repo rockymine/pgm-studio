@@ -81,7 +81,8 @@ internal static class PlacementFields
             line => (line.Masks ?? []).Any(mask => mask?.Of == PieceKinds.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [PieceKinds.OtherPieces] : []),
     ];
 
-    private static Criterion? Ruled(PlacementRuleJson line) => line.Masks is { Count: > 0 } ? null : PlacementRules.RuledBy(line.Id);
+    private static Criterion? Ruled(PlacementRuleJson line) =>
+        line.Masks is { Count: > 0 } || (PlacementRules.AsksNothing(line) && PlacementRules.Named.Contains(line.Id)) ? null : PlacementRules.RuledBy(line.Id);
 
     private static IEnumerable<string?> Unworded(PlacementRuleJson line)
     {
