@@ -36,6 +36,7 @@ public sealed class LevelDatWriterTests
             await Assert.That(data.Get<NbtLong>("LastPlayed")!.Value).IsEqualTo(1_700_000_000_000L);
             await Assert.That(data.Get<NbtString>("generatorName")!.Value).IsEqualTo("flat");
             await Assert.That(data.Get<NbtInt>("version")!.Value).IsEqualTo(19133);
+            await Assert.That(data.Get<NbtCompound>("GameRules")!.Get<NbtString>("randomTickSpeed")!.Value).IsEqualTo("0");
         }
         finally
         {
