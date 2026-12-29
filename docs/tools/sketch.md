@@ -254,6 +254,8 @@ absent. A mask `of` `other pieces` or `ground` with `not` says how much of the
 part may be lost. Those masks make the same judgements as the studio's rules on a lost crown, trunk, foot or block, before
 the thing is laid and on the finished map, so a line with their `id` takes their place. Any other mask is counted when the
 thing is placed, and the finding says how many blocks passed.
+`foot` on a recipe that names no such part is its lowest course, except on a line about lost blocks. A part that no thing
+of `for` has is a complaint.
 
 **The ground under a house is asked by two criteria.** `site not level` refuses a house whose ground rises as far as the
 house stands high, and `site dug` complains where it rises more than three blocks.
