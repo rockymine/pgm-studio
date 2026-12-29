@@ -35,6 +35,8 @@ export class CanvasBase {
   #pendingZoom  = null;   // scale awaiting report on that frame (see _reportZoom)
   #iso          = null;   // lazily-created WebGL iso renderer (see _enterIso)
   #isoNavOff    = null;   // stops the preview's own wheel, drag and double-click
+  #isoLoading   = null;
+  #isoAsked     = 0;
   #isoBusy      = null;   // the "still building" overlay, created with it
   #onDocMove    = null;   // the document-level drag listeners, kept so dispose can remove them
   #onDocUp      = null;
@@ -275,24 +277,18 @@ export class CanvasBase {
   /** Called just before entering the preview, for whatever in-progress interaction to drop. */
   _onIsoEnter() {}
 
-  /**
-   * Swap to the 3-D surface and wait there. The world it draws comes from the server, so the view is entered
-   * before there is anything to put in it: the click is answered at once and the picture arrives after.
-   * Resolves false when the preview cannot run at all, which is the caller's cue to stay in 2-D.
-   */
+  /** Show the 3-D surface: false where it cannot run, null where a later enter or leave overtook. */
   async _enterIso() {
+    const asked = ++this.#isoAsked;
     if (!this.#iso) {
-      try {
-        const { IsoScene } = await import("../render/iso-webgl.js");
-        this.#iso = new IsoScene(this._wrap);
-        // The preview takes the drawing surface's input while it is shown: its wheel zooms the 3-D picture and a
-        // drag pans it, where in 2-D they move the board.
-        this.#isoNavOff = this.#iso.navigate(this._svg, { onZoom: (zoom) => this._reportZoom(zoom) });
-      } catch (e) {
+      try { await (this.#isoLoading ??= this.#loadIso()); }
+      catch (e) {
+        this.#isoLoading = null;
         console.warn(`[${this._isoTag()}] 3-D preview unavailable:`, e?.message ?? e);
         return false;
       }
     }
+    if (asked !== this.#isoAsked) return null;
     this._isoOn = true;
     this._onIsoEnter();
     showLayers(this._isoLayers(), false);
@@ -301,6 +297,12 @@ export class CanvasBase {
     this.#iso.show();
     this._isoBusy(true);
     return true;
+  }
+
+  async #loadIso() {
+    const { IsoScene } = await import("../render/iso-webgl.js");
+    this.#iso = new IsoScene(this._wrap);
+    this.#isoNavOff = this.#iso.navigate(this._svg, { onZoom: (zoom) => this._reportZoom(zoom) });
   }
 
   /** Draw a meshed world into the preview, which stops it waiting. */
@@ -324,6 +326,7 @@ export class CanvasBase {
   }
 
   _hideIso() {
+    this.#isoAsked++;
     this._isoOn = false;
     this._isoBusy(false);
     this.#iso?.hide();
