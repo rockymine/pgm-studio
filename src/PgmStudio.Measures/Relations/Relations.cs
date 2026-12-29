@@ -138,9 +138,9 @@ public static class Relations
             var held = toSupport.From((x, y, z));
             if (held.Y < 0) return false;
             var (id, support) = BlockRead.Of(world, held.X, held.Y, held.Z).Block;
-            var full = Blocks.Is(id, support, BlockTag.Full) && !Blocks.Is(id, support, BlockTag.Leaves);
-            if (data is >= 1 and <= 4) return full && !Blocks.Is(id, support, BlockTag.Glass);
-            return full || Blocks.Is(id, support, BlockTag.Fence) || id == Blocks.CobblestoneWall
+            var opaque = Blocks.Is(id, support, BlockTag.Full) && !Blocks.Is(id, support, BlockTag.Translucent);
+            if (data is >= 1 and <= 4) return opaque;
+            return opaque || Blocks.Is(id, support, BlockTag.Glass) && Blocks.Is(id, support, BlockTag.Full) || Blocks.Is(id, support, BlockTag.Fence) || id == Blocks.CobblestoneWall
                 || (Blocks.Is(id, support, BlockTag.Slab) && (support & Blocks.SlabUpperHalf) != 0)
                 || (Blocks.Is(id, support, BlockTag.Stair) && (support & Blocks.StairUpsideDown) != 0);
         });

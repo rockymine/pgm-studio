@@ -52,7 +52,7 @@ public static class BlockCriteria
 
     /// <summary>A torch has something that holds it: a top under it or a wall beside it.</summary>
     public static readonly Criterion TorchHeld = Block("torch held",
-        "A torch stands on a full block, fence or wall, or hangs on a full block that is not glass.", "torchHeld");
+        "A torch hangs on an opaque full block, or stands on one, glass, a fence or a wall.", "torchHeld");
 
     /// <summary>Every block criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
