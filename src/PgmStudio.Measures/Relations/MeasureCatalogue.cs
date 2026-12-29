@@ -196,6 +196,7 @@ public static class MeasureCatalogue
         new("nearestCopyTurned", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Copy), LogQuestion.Position, Of: Relations.NearestCopyTurned),
         new("fluidHeld", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), LogQuestion.Digger, Of: Relations.FluidHeld),
         new("fluidJoined", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), LogQuestion.Digger, Of: Relations.FluidJoined),
+        new("torchHeld", new(MeasureName.Cover, MeasureWay.Faces, MeasureValue.Count), LogQuestion.Digger, Of: Relations.TorchHeld),
         new("voidAtWalls", new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.FacesOnVoid), LogQuestion.Owner, Of: Relations.VoidAtWalls),
         new("doorsMeetGround", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door), LogQuestion.Position, Of: Relations.DoorsMeetGround),
         new("doorFloorLevel", new(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least), LogQuestion.Owner, Of: Relations.DoorFloorLevel),

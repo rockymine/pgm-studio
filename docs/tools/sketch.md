@@ -2279,8 +2279,12 @@ and clay, a lily pad still water, a crop farmland, and a cactus sand with four f
 mycelium and under a cover that is no leaf. The finding `plant stands` counts what was left out, and it is a complaint
 above a tenth of what the rule wants.
 
-**A vine, a ladder or a torch is not checked.** Its `data` has to name the side it hangs on, and one that names a side without
+**A vine or a ladder is not checked.** Its `data` has to name the side it hangs on, and one that names a side without
 a block drops as soon as a block beside it changes.
+
+**A torch is checked.** The criterion `torch held` complains of one that hangs on no opaque full block, and of one that
+stands on none, nor on glass, a fence, a wall, an upper half slab or an upside-down stair. Glass, leaves, ice, glowstone,
+sea lantern, beacon and TNT are not opaque.
 
 **A rule names the lower half of a double plant.** The upper half comes with it, or neither is laid.
 

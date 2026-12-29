@@ -90,6 +90,9 @@ public enum BlockTag
     /// <summary>What counts as a block to bridge with where a kit hands it out.</summary>
     Buildable = 1 << 28,
 
+    /// <summary>A full cube light passes into, so no torch hangs on its side.</summary>
+    Translucent = 1 << 29,
+
     /// <summary>The wood and leaves of a tree.</summary>
     Tree = Log | Leaves,
 
