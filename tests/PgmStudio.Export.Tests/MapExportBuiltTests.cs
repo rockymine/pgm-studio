@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Lay;
@@ -20,15 +21,15 @@ public sealed class MapExportBuiltTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(12.5, 5, 12.5), Yaw = 180 },
-            new SpawnIntent { Team = "blue", Point = new Pt(-12.5, 5, -12.5), Yaw = 0 },
+            new SpawnIntent { Team = "red", X = 12.5, Z = 12.5, Height = new Height.Absolute(5), Turn = 180 },
+            new SpawnIntent { Team = "blue", X = -12.5, Z = -12.5, Height = new Height.Absolute(5), Turn = 0 },
         ],
         Wools = [new WoolIntent
         {
             Owner = "blue", Color = "blue", Spawn = new Pt(0.5, 5, 0.5),
             Protection = [new Rectangle(-3, -3, 4, 4)], Doors = [StatedDoor.Centred(Side.East)],
         }],
-        Observer = new ObserverIntent { Point = new Pt(0, 30, 0) },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30) },
     };
 
     // A plate four high, 40 blocks a side.

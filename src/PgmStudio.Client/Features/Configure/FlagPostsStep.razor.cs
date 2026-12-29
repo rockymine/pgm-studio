@@ -142,7 +142,7 @@ public partial class FlagPostsStep
         var flag = SelectedFlag ?? AddFlag();
         if (flag.Posts.Count == 0 && flag.Team.Length == 0) flag.Color = banner.Color.Replace('_', ' ');
         var stands = new Geom.Column(banner.X, banner.Z).At(banner.Y);
-        flag.Posts.Add(new F.Post { X = stands.X, Y = stands.Y, Z = stands.Z, Yaw = banner.Yaw });
+        flag.Posts.Add(new F.Post { X = stands.X, Y = stands.Y, Z = stands.Z, Turn = banner.Yaw });
         selectedPost = flag.Posts.Count - 1;
         Write();
         _ = Paint();

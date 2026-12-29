@@ -93,7 +93,7 @@ public sealed class PieceCriteriaTests
         for (var x = 20; x <= 22; x++) places.Add(new WalkPlace(x, 0, 21));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, 0, 28, 1));
         var spawn = new Pt(spawnAt, spawnAt > 10 ? 21 : 4, 0.5);
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = spawn }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = spawn.X, Z = spawn.Z, Height = new PgmStudio.World.Height.Absolute((int)spawn.Y) }] };
 
         var space = new Space(record, world, Ground: ground, Standing: Standing.Stated(intent));
 
@@ -122,7 +122,7 @@ public sealed class PieceTopReachedTests
             for (var x = minX; x <= minX + 2; x++)
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 20));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-5, -5, 28, 11));
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5) }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(10) }] };
 
         var faults = Failing.Of(new Space(record, Ground: ground, Standing: Standing.Stated(intent)), PieceCriteria.PieceTopReached);
 

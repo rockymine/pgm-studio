@@ -24,7 +24,7 @@ public static class FlagAuthoring
         public string Name = "";
         /// <summary>Where the flag stands: the block a banner is in, at its centre.</summary>
         public double X, Y, Z;
-        public double? Yaw;
+        public double? Turn;
     }
 
     public sealed class Flag
@@ -66,12 +66,11 @@ public static class FlagAuthoring
             };
             foreach (var p in (f["posts"] as JsonArray ?? []).OfType<JsonObject>())
             {
-                var at = p["at"] as JsonObject;
                 flag.Posts.Add(new Post
                 {
                     Name = Ctx.S(p, "name"),
-                    X = Ctx.D(at, "x"), Y = Ctx.D(at, "y"), Z = Ctx.D(at, "z"),
-                    Yaw = p["yaw"] is null ? null : Ctx.D(p, "yaw"),
+                    X = Ctx.D(p, "x"), Y = Ctx.D(p["height"] as JsonObject, "at"), Z = Ctx.D(p, "z"),
+                    Turn = p["turn"] is null ? null : Ctx.D(p, "turn"),
                 });
             }
             flags.Add(flag);
@@ -101,19 +100,16 @@ public static class FlagAuthoring
             {
                 var p = priorPosts.TryGetValue(Key(Block(post)), out var kept) ? (JsonObject)kept.DeepClone() : new JsonObject();
                 p["name"] = post.Name;
-                p["at"] = new JsonObject { ["x"] = post.X, ["y"] = post.Y, ["z"] = post.Z };
-                p["yaw"] = post.Yaw;
+                (p["x"], p["z"], p["turn"]) = (post.X, post.Z, post.Turn);
+                p["height"] = new JsonObject { ["at"] = Geom.Column.BlockHolding(post.X, post.Y, post.Z).Y };
                 return (JsonNode)p;
             }).ToArray());
             return (JsonNode)o;
         }).ToArray());
     }
 
-    private static string PostKey(JsonObject post)
-    {
-        var at = post["at"] as JsonObject;
-        return Key(((int)Math.Floor(Ctx.D(at, "x")), (int)Math.Floor(Ctx.D(at, "y")), (int)Math.Floor(Ctx.D(at, "z"))));
-    }
+    private static string PostKey(JsonObject post) =>
+        Key(Geom.Column.BlockHolding(Ctx.D(post, "x"), Ctx.D(post["height"] as JsonObject, "at"), Ctx.D(post, "z")));
 
     private static string Key((int X, int Y, int Z) block) => $"{block.X}|{block.Y}|{block.Z}";
 }

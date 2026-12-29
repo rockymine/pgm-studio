@@ -32,8 +32,8 @@ public sealed class TeamsGeneratorTests
     {
         Spawns =
         [
-            new SpawnIntent { Team = "red-team",  Point = new(10, 12, 10),   Protection = [new Rectangle(0, 0, 20, 20)] },
-            new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10), Protection = [new Rectangle(-20, -20, 0, 0)] },
+            new SpawnIntent { Team = "red-team",  X = 10, Z = 10, Height = new Height.Absolute(12),   Protection = [new Rectangle(0, 0, 20, 20)] },
+            new SpawnIntent { Team = "blue-team", X = -10, Z = -10, Height = new Height.Absolute(12), Protection = [new Rectangle(-20, -20, 0, 0)] },
         ],
     };
 
@@ -85,7 +85,7 @@ public sealed class TeamsGeneratorTests
     public async Task A_single_protected_spawn_carries_both_rules_itself()
     {
         var doc = Map();
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10)] }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10)] }] });
 
         var onRed = Rules(doc).OfType<Dict>().Where(r => r.GetValueOrDefault("region") as string == "red-spawn").ToList();
         await Assert.That(onRed.Select(r => r.GetValueOrDefault("enter") ?? r.GetValueOrDefault("block")))
@@ -112,8 +112,8 @@ public sealed class TeamsGeneratorTests
     {
         Spawns =
         [
-            new SpawnIntent { Team = "red-team", Point = new(0, 98, 0), Protection = [new Rectangle(-4, -4, 4, 4)] },
-            new SpawnIntent { Team = "red-team", Point = new(0, 21, 40), Protection = [new Rectangle(-4, 36, 4, 44)] },
+            new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(98), Protection = [new Rectangle(-4, -4, 4, 4)] },
+            new SpawnIntent { Team = "red-team", X = 0, Z = 40, Height = new Height.Absolute(21), Protection = [new Rectangle(-4, 36, 4, 44)] },
         ],
     };
 
@@ -167,7 +167,7 @@ public sealed class TeamsGeneratorTests
         var doc = Map();
         TeamsGenerator.Apply(doc, new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }],
         });
 
         // the two rects are numbered children unioned into the team's spawn region
@@ -197,14 +197,14 @@ public sealed class TeamsGeneratorTests
     public async Task Multi_rect_protection_is_idempotent_and_drops_stale_children_on_reshape()
     {
         var doc = Map();
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }] };
         TeamsGenerator.Apply(doc, intent);
         TeamsGenerator.Apply(doc, intent);
 
         await Assert.That(Regions(doc).Keys.Count(k => k is "red-spawn-1" or "red-spawn-2")).IsEqualTo(2);
 
         // re-applying with a single-rect protection drops the now-stale numbered children
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10)] }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10)] }] });
         await Assert.That(Regions(doc).Keys.Any(k => k is "red-spawn-1" or "red-spawn-2")).IsFalse();
         await Assert.That(((Dict)Regions(doc)["red-spawn"]!)["type"]).IsEqualTo("rectangle");
     }
@@ -213,7 +213,7 @@ public sealed class TeamsGeneratorTests
     public async Task Spawn_without_protection_emits_point_only()
     {
         var doc = Map();
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(1, 2, 3) }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 1, Z = 3, Height = new Height.Absolute(2) }] });
 
         await Assert.That(Regions(doc).ContainsKey("red-spawn-point")).IsTrue();
         await Assert.That(Regions(doc).ContainsKey("red-spawn")).IsFalse();
@@ -225,7 +225,7 @@ public sealed class TeamsGeneratorTests
     public async Task Emits_the_standard_spawn_kit()   // blocking gap #1
     {
         var doc = new Dict { ["regions"] = new Dict(), ["spawns"] = new List<object?>(), ["kits"] = new List<object?>() };
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }] });
 
         var kits = (List<object?>)doc["kits"]!;
         var kit = kits.OfType<Dict>().FirstOrDefault(k => k.GetValueOrDefault("id") as string == "spawn-kit");
@@ -261,7 +261,7 @@ public sealed class TeamsGeneratorTests
         var doc = new Dict { ["regions"] = new Dict(), ["spawns"] = new List<object?>(), ["kits"] = new List<object?>() };
         TeamsGenerator.Apply(doc, new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }],
             Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Red Monument", Materials = "obsidian", Anchor = new(0, 8, 0), Height = new Height.Area(4) }],
         });
 
@@ -274,7 +274,7 @@ public sealed class TeamsGeneratorTests
     public async Task The_kit_keeps_the_default_iron_pickaxe_with_no_destroy_goal()
     {
         var doc = new Dict { ["regions"] = new Dict(), ["spawns"] = new List<object?>(), ["kits"] = new List<object?>() };
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }] });
 
         var kit = ((List<object?>)doc["kits"]!).OfType<Dict>().First(k => k.GetValueOrDefault("id") as string == "spawn-kit");
         var pickaxe = ((List<object?>)kit["items"]!).OfType<Dict>().First(i => (i["material"] as string)?.EndsWith("pickaxe") == true);
@@ -284,7 +284,7 @@ public sealed class TeamsGeneratorTests
     private static List<string> KitMaterials(BuildIntent? build)
     {
         var doc = new Dict { ["regions"] = new Dict(), ["spawns"] = new List<object?>(), ["kits"] = new List<object?>() };
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }], Build = build });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }], Build = build });
         var kit = ((List<object?>)doc["kits"]!).OfType<Dict>().Single();
         return [.. ((List<object?>)kit["items"]!).OfType<Dict>().Select(item => (string)item["material"]!)];
     }
@@ -312,7 +312,7 @@ public sealed class TeamsGeneratorTests
         var doc = new Dict();
         IntentGenerator.Apply(doc, new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }],
             Build = new BuildIntent { Mode = BuildModes.Only, Materials = ["leaves", "wool:14"] },
         });
         var map = Deserializer.FromDict(doc);
@@ -331,7 +331,7 @@ public sealed class TeamsGeneratorTests
     public async Task Spawns_link_to_the_fixed_kit_id()
     {
         var doc = Map();
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }] });
         var spawn = Spawns(doc).OfType<Dict>().First();
         await Assert.That(spawn["kit"]).IsEqualTo("spawn-kit");
     }
@@ -342,8 +342,8 @@ public sealed class TeamsGeneratorTests
         var doc = Map();
         TeamsGenerator.Apply(doc, new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }],
-            Observer = new ObserverIntent { Point = new(0, 8, 0), Yaw = 180 },
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }],
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(8), Turn = 180 },
         });
 
         await Assert.That(Regions(doc).ContainsKey("observer-spawn")).IsTrue();
@@ -359,8 +359,8 @@ public sealed class TeamsGeneratorTests
         var doc = Map();
         TeamsGenerator.Apply(doc, new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10), Yaw = -45 }],
-            Observer = new ObserverIntent { Point = new(3, 9, -7), Yaw = 135 },
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12), Turn = -45 }],
+            Observer = new ObserverIntent { X = 3, Z = -7, Height = new Height.Absolute(9), Turn = 135 },
         });
 
         // team-spawn yaw lands on the spawn link
@@ -379,7 +379,7 @@ public sealed class TeamsGeneratorTests
     public async Task Always_emits_a_default_spawn_even_without_observer_intent()   // PGM requires one
     {
         var doc = Map();
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(40, 10, -20) }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 40, Z = -20, Height = new Height.Absolute(10) }] });
 
         var obs = doc["observer_spawn"] as Dict;
         await Assert.That(obs).IsNotNull();
@@ -396,7 +396,7 @@ public sealed class TeamsGeneratorTests
         {
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             MaxPlayers = 12,
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8) }],
         });
 
         var teams = (List<object?>)doc["teams"]!;
@@ -415,7 +415,7 @@ public sealed class TeamsGeneratorTests
             ["teams"] = new List<object?> { new Dict { ["id"] = "red-team", ["color"] = "dark red", ["name"] = "Red" } },
             ["regions"] = new Dict(), ["filters"] = new Dict(), ["spawns"] = new List<object?>(), ["apply_rules"] = new List<object?>(),
         };
-        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10)] }] });
+        TeamsGenerator.Apply(doc, new MapIntent { Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10)] }] });
 
         await Assert.That(Regions(doc).ContainsKey("red-spawn-point")).IsTrue();
         await Assert.That(Regions(doc).Keys.Any(k => k.Contains("dark"))).IsFalse();

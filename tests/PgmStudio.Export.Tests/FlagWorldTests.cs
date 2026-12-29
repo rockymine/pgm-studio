@@ -47,8 +47,8 @@ public sealed class FlagWorldTests
     }
 
     // The rot_180 centre is the point (0, 0) itself, so a post there is its own image.
-    private static readonly FlagPostIntent Centre = new() { Name = "Mid", At = new Pt(0, 0, 0) };
-    private static readonly FlagPostIntent East = new() { Name = "East", At = new Pt(10.5, 0, 0.5), Yaw = 270 };
+    private static readonly FlagPostIntent Centre = new() { Name = "Mid", X = 0, Z = 0 };
+    private static readonly FlagPostIntent East = new() { Name = "East", X = 10.5, Z = 0.5, Turn = 270 };
 
     [Test]
     public async Task Every_post_stands_a_banner_an_import_reads_back_in_the_flag_colour()
@@ -64,7 +64,7 @@ public sealed class FlagWorldTests
             var banner = banners.Single(found => (found.WorldX, found.WorldY, found.WorldZ) == (box.MinX, box.MinY, box.MinZ));
             await Assert.That(banner.Wall).IsFalse();
             await Assert.That(banner.Color).IsEqualTo("yellow");
-            await Assert.That(banner.Facing).IsEqualTo(BlockGeometry.Standing(post.Yaw ?? 0));
+            await Assert.That(banner.Facing).IsEqualTo(BlockGeometry.Standing(post.Turn ?? 0));
         }
         await Assert.That(banners.Count).IsEqualTo(3);
     }
@@ -89,7 +89,7 @@ public sealed class FlagWorldTests
         var built = Build(Flag(Centre, East));
         var image = built.Intent.Flags!.Single().Posts.Single(post => post.Name == "West");
 
-        await Assert.That(image.Yaw).IsEqualTo(90.0);
+        await Assert.That(image.Turn).IsEqualTo(90.0);
         var box = built.Standing.BannerOf(image)!.Value;
         await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Data).IsEqualTo(4)
             .Because("a standing banner turned a quarter from south faces west");

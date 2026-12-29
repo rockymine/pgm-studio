@@ -98,6 +98,10 @@ public sealed class MapSourceTests
     [Arguments("intent", """{"chests":null}""", "intent.chests")]
     [Arguments("intent", """{"ironCubes":null}""", "intent.ironCubes")]
     [Arguments("intent", """{"redstoneLines":null}""", "intent.redstoneLines")]
+    [Arguments("intent", """{"spawns":[{"team":"red","point":{"x":1,"y":9,"z":1}}]}""", "intent.spawns[0].point")]
+    [Arguments("intent", """{"observer":{"yaw":90}}""", "intent.observer.yaw")]
+    [Arguments("intent", """{"observer":{"signHolders":[{"facing":"east"}]}}""", "intent.observer.signHolders[0].facing")]
+    [Arguments("intent", """{"flags":[{"posts":[{"at":{"x":1,"y":9,"z":1}}]}]}""", "intent.flags[0].posts[0].at")]
     [Arguments("refinement", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "refinement.shops[0].keeper.at")]
     [Arguments("refinement", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "refinement.spawners[0].at")]
     public async Task An_old_form_or_a_null_list_is_refused_at_its_field(string document, string stated, string field)
@@ -556,7 +560,7 @@ public sealed class MapSourceTests
         var intent = await client.PutAsync("/api/map/weirgate/intent", new StringContent("""
             {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]},
              "teams":[{"id":"red","name":"Red","color":"red"}],
-             "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
+             "spawns":[{"team":"red","x":5,"z":5,
                         "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}]}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(intent.IsSuccessStatusCode).IsTrue().Because(await intent.Content.ReadAsStringAsync());

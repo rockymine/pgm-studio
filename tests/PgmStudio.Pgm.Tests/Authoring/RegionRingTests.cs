@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -16,7 +17,7 @@ public sealed class RegionRingTests
     {
         Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
         Symmetry = new Fold(FoldMode.MirrorX, 0, 0),
-        Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red-team", Point = new Pt(2.5, 8, 2.5), Protection = [.. protection] }],
+        Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red-team", X = 2.5, Z = 2.5, Height = new Height.Absolute(8), Protection = [.. protection] }],
     };
 
     private static Dict RegionsOf(MapIntent intent)

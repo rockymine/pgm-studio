@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using System.Text.Json;
 using PgmStudio.Geom;
@@ -40,11 +41,11 @@ public sealed class TeamTintWorldTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-25, 4, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(25, 4, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -25, Z = 0, Height = new Height.Absolute(4), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 25, Z = 0, Height = new Height.Absolute(4), Turn = 180 },
         ],
         Wools = [],
-        Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30), Turn = 0 },
         Meta = new MetaIntent { Name = "Tint", Authors = [] },
     };
 

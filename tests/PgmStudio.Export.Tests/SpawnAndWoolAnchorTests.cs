@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -60,8 +61,8 @@ public sealed class SpawnAndWoolAnchorTests
         {
             Spawns = [.. honest.Spawns.Select(s => new SpawnIntent
             {
-                Team = s.Team, Point = new Pt(s.Point.X, 9, s.Point.Z), Protection = s.Protection,
-                House = s.House, Iron = s.Iron, Yaw = s.Yaw,
+                Team = s.Team, X = s.Point.X, Z = s.Point.Z, Height = new Height.Absolute(9), Protection = s.Protection,
+                House = s.House, Iron = s.Iron, Turn = s.Turn,
             })],
             Wools = [.. honest.Wools!.Select(w => new WoolIntent
             {

@@ -23,8 +23,8 @@ public sealed class StatedHeightWorldTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 5, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 5, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(5), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(5), Turn = 180 },
         ],
         Destroyables = [new DestroyableIntent { Id = "goal", Owner = "red", Anchor = new Pt(-10, 5, 20), MarkerHeight = marker }],
         Wools = [],
@@ -32,8 +32,8 @@ public sealed class StatedHeightWorldTests
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
 
-    private static ObserverIntent Watching(Height? height = null, double z = 0, double y = 20) =>
-        new() { Point = new Pt(0, y, z), Height = height };
+    private static ObserverIntent Watching(Height? height = null, double z = 0, int y = 20) =>
+        new() { X = 0, Z = z, Height = height ?? new Height.Absolute(y) };
 
     private static List<string> ObserverComplaints(BuiltWorld built) =>
     [
@@ -119,10 +119,10 @@ public sealed class StatedHeightWorldTests
     public async Task A_stated_height_is_read_and_written_as_a_goals_is()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var observer = JsonSerializer.Deserialize<ObserverIntent>("""{"point":{"x":0,"y":20,"z":0},"height":{"over":2}}""", options)!;
+        var observer = JsonSerializer.Deserialize<ObserverIntent>("""{"x":0,"z":0,"height":{"over":2}}""", options)!;
 
         await Assert.That(observer.Height).IsEqualTo(new Height.Area(2));
-        await Assert.That(JsonSerializer.Serialize(Watching(), options)).DoesNotContain("height");
+        await Assert.That(JsonSerializer.Serialize(new ObserverIntent(), options)).DoesNotContain("height");
         await Assert.That(JsonSerializer.Deserialize<ObserverIntent>("""{"height":null}""", options)!.Height).IsNull();
         await Assert.That(JsonSerializer.Deserialize<DestroyableIntent>("""{"markerHeight":null}""", options)!.MarkerHeight).IsNull();
         await Assert.That(() => JsonSerializer.Deserialize<DestroyableIntent>("""{"height":null}""", options)).Throws<JsonException>();

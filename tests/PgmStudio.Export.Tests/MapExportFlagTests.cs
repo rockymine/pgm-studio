@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -21,16 +22,16 @@ public sealed class MapExportFlagTests
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(-20, 5, 0) },
-                new SpawnIntent { Team = "blue", Point = new Pt(20, 5, 0) },
+                new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(5) },
+                new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(5) },
             ],
             Flags = [new FlagIntent { Name = "Flag", Posts = [.. posts] }],
         });
         return doc;
     }
 
-    private static readonly FlagPostIntent Mid = new() { Name = "Mid", At = new Pt(0.5, 9, 0.5) };
-    private static readonly FlagPostIntent East = new() { Name = "East", At = new Pt(-11.5, 12, 3.5) };
+    private static readonly FlagPostIntent Mid = new() { Name = "Mid", X = 0.5, Z = 0.5, Height = new Height.Absolute(9) };
+    private static readonly FlagPostIntent East = new() { Name = "East", X = -11.5, Z = 3.5, Height = new Height.Absolute(12) };
 
     [Test]
     public async Task A_flag_whose_first_post_has_no_banner_is_OB36()

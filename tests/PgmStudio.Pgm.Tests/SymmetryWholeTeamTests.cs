@@ -26,7 +26,7 @@ public sealed class SymmetryWholeTeamTests
     {
         var played = Expanded(new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(0, 12, 60) }, new SpawnIntent { Team = "red-team", Point = new Pt(9, 12, 60) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 60, Height = new Height.Absolute(12) }, new SpawnIntent { Team = "red-team", X = 9, Z = 60, Height = new Height.Absolute(12) }],
             Wools = [Wool("red", 20), Wool("lime", -20)],
             Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Red Monument", Anchor = new Pt(30, 12, 30) },
                             new DestroyableIntent { Owner = "red-team", Name = "Red Monument 2", Anchor = new Pt(-30, 12, 30) }],

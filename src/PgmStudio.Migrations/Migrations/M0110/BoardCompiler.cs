@@ -172,13 +172,7 @@ internal static class BoardCompiler
                     Team = teams[k].Id,
                     Stamp = Stamp("spawn", s.Id, spawnIndex, k),
                     Reflected = d.Fold.Reflects(k),
-                    // Y here is the plan's own flat nominal height, exactly as ResolveGoalAnchor's is:
-                    // informational, carried for a caller with no built world to read yet, and never the
-                    // spawn's real Y. WorldBuilder resolves that against the terrain the modifiers
-                    // actually left — FrameFloor over the room's own footprint, and the exported point is the
-                    // pad it puts the player on (WX5). Reading this number as the answer would be a bug;
-                    // it is not read, and SpawnAndWoolAnchorTests holds that.
-                    Point = new Pt(px, piece.Value.Surface, pz),
+                    X = px, Z = pz,
                     // The whole spawn piece: the anti-grief zone, and the ground the room is framed on.
                     Protection = [new Rectangle(prot.MinX, prot.MinZ, prot.MaxX, prot.MaxZ)],
                     // The building on it, where the plan states one. It is fanned like the region is, so an
@@ -194,7 +188,7 @@ internal static class BoardCompiler
                                 return new Pt(fanX, piece.Value.Surface, fanZ);
                             })]
                         : [],
-                    Yaw = FanYaw(d, bx, bz, fx, fz, k),
+                    Turn = FanYaw(d, bx, bz, fx, fz, k),
                     // A spawn's door is centred on its wall, and the wall is fanned the way the yaw beside it is:
                     // the region, the footprint and the iron all turn with the orbit, so a side stated in the
                     // authored unit's frame is the wrong side on every image but the first. The stamper reads
@@ -338,7 +332,7 @@ internal static class BoardCompiler
             Destroyables = destroyables.Count > 0 ? destroyables : null,
             Cores = cores.Count > 0 ? cores : null,
             ControlPoints = ControlPoints(plan, d, spawns),
-            Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
+            Observer = new ObserverIntent { Height = new Height.Absolute((int)Math.Floor((double)observerY)) },
             Build = build,
             WaterLanes = waterLanes,
             Meta = new MetaIntent

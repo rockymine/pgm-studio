@@ -276,8 +276,8 @@ public sealed class IntentWriteTests
 
         var stored = await PutIntentAsync(client, $"/api/map/{slug}/intent", $$$"""
             {"teams":{{{Teams}}},
-             "spawns":[{"team":"red-team","point":{"x":0,"y":10,"z":-20}},
-                       {"id":"blue-home","team":"blue-team","point":{"x":0,"y":10,"z":20}}]}
+             "spawns":[{"team":"red-team","x":0,"z":-20},
+                       {"id":"blue-home","team":"blue-team","x":0,"z":20}]}
             """);
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
         var intent = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/intent");
@@ -286,8 +286,8 @@ public sealed class IntentWriteTests
 
         var twice = await PutIntentAsync(client, $"/api/map/{slug}/intent", $$$"""
             {"teams":{{{Teams}}},
-             "spawns":[{"id":"home","team":"red-team","point":{"x":0,"y":10,"z":-20}},
-                       {"id":"home","team":"blue-team","point":{"x":0,"y":10,"z":20}}]}
+             "spawns":[{"id":"home","team":"red-team","x":0,"z":-20},
+                       {"id":"home","team":"blue-team","x":0,"z":20}]}
             """);
         await Assert.That((int)twice.StatusCode).IsEqualTo(409);
         await Assert.That(await twice.Content.ReadAsStringAsync()).Contains("RQ5");
@@ -299,7 +299,7 @@ public sealed class IntentWriteTests
         var (client, slug) = await MapWithAnAuthorAsync();
 
         var answer = await PutIntentAsync(client, $"/api/map/{slug}/intent",
-            """{"starts":[{"point":{"x":0.5,"y":8,"z":0.5}}],"wools":[{"owner":"red-team","color":"red"}]}""");
+            """{"starts":[{"x":0.5,"z":0.5}],"wools":[{"owner":"red-team","color":"red"}]}""");
         var body = await answer.Content.ReadAsStringAsync();
 
         await Assert.That((int)answer.StatusCode).IsEqualTo(422).Because(body);

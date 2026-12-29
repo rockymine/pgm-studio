@@ -25,7 +25,7 @@ public partial class SpawnStep
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     // Key is the spawn's stem (SpawnNames), which tells a team's spawns apart; the observer's is ObserverId.
-    private sealed class Spawn { public string Team = "", Key = ""; public double X, Y, Z, Yaw; public bool Authored; }
+    private sealed class Spawn { public string Team = "", Key = ""; public double X, Y, Z, Turn; public bool Authored; public bool Heighted = true; }
 
     private readonly List<Ctx.Team> teams = new();
     private readonly Dictionary<string, string> islandTeams = new();   // island id → team id
@@ -62,6 +62,8 @@ public partial class SpawnStep
     {
         LoadFromIntent();
         islands = await Ctx.LoadIslandsAsync(Http, Slug);
+        foreach (var unheighted in spawns.Append(observer).OfType<Spawn>().Where(spawn => !spawn.Heighted))
+            unheighted.Y = await StandingYAsync(unheighted.X, unheighted.Z) ?? 0;
         await EnsureObserverDefault();
     }
 
@@ -79,15 +81,29 @@ public partial class SpawnStep
         if (Wizard.Intent[Alone ? "starts" : "spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
             {
-                var pt = s["point"] as JsonObject;
-                spawns.Add(new Spawn { Team = Alone ? StartTeam : Ctx.S(s, "team"), Authored = Alone, X = Ctx.D(pt, "x"), Y = Ctx.D(pt, "y"), Z = Ctx.D(pt, "z"), Yaw = Ctx.D(s, "yaw") });
+                spawns.Add(Read(s, new Spawn { Team = Alone ? StartTeam : Ctx.S(s, "team"), Authored = Alone }));
             }
         Rekey();
         if (spawns.Count > 0) spawns[0].Authored = true;   // the placed one (heuristic on reload)
         observer = null;
-        if (Wizard.Intent["observer"] is JsonObject ob && ob["point"] is JsonObject opt)
-            observer = new Spawn { Team = ObserverId, Key = ObserverId, X = Ctx.D(opt, "x"), Y = Ctx.D(opt, "y"), Z = Ctx.D(opt, "z"), Yaw = Ctx.D(ob, "yaw") };
+        if (Wizard.Intent["observer"] is JsonObject ob)
+            observer = Read(ob, new Spawn { Team = ObserverId, Key = ObserverId });
         selectedKey = spawns.FirstOrDefault()?.Key;
+    }
+
+    private static Spawn Read(JsonObject entry, Spawn into)
+    {
+        (into.X, into.Z, into.Turn) = (Ctx.D(entry, "x"), Ctx.D(entry, "z"), Ctx.D(entry, "turn"));
+        into.Heighted = entry["height"] is JsonObject height && height["at"] is not null;
+        if (into.Heighted) into.Y = Ctx.D(entry["height"] as JsonObject, "at");
+        return into;
+    }
+
+        private static JsonObject State(JsonObject entry, Spawn s)
+    {
+        (entry["x"], entry["z"], entry["turn"]) = (s.X, s.Z, s.Turn);
+        if (s.Heighted) entry["height"] = new JsonObject { ["at"] = Geom.Column.BlockHolding(s.X, s.Y, s.Z).Y };
+        return entry;
     }
 
     // Each spawn's stem, a team's spawns numbered in the order they are listed.
@@ -125,7 +141,7 @@ public partial class SpawnStep
         if (selectedKey == ObserverId && observer is not null)
         {
             observer.X = x; observer.Z = z;
-            if (await StandingYAsync(x, z) is { } oy) observer.Y = oy;   // seat on terrain, not world-bottom
+            if (await StandingYAsync(x, z) is { } oy) (observer.Y, observer.Heighted) = (oy, true);
             RecomputeObserverYaw();
             WriteIntent(); await PaintSpawns(); return;
         }
@@ -133,7 +149,7 @@ public partial class SpawnStep
         {
             var added = new Spawn { Team = StartTeam, X = x, Z = z, Y = await StandingYAsync(x, z) ?? 0, Authored = true };
             var (mx, mz) = MapMiddle();
-            added.Yaw = Math.Round(Heading.YawTo(x, z, mx, mz), 1);
+            added.Turn = Math.Round(Heading.YawTo(x, z, mx, mz), 1);
             spawns.Add(added);
             Rekey();
             RecomputeObserverYaw();
@@ -200,14 +216,14 @@ public partial class SpawnStep
     private void RecomputeTeamYaws()
     {
         var (mx, mz) = MapMiddle();
-        foreach (var s in spawns) s.Yaw = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
+        foreach (var s in spawns) s.Turn = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
     }
 
     private void RecomputeObserverYaw()
     {
         if (observer is null) return;
         var target = spawns.FirstOrDefault(s => s.Authored) ?? spawns.FirstOrDefault();
-        observer.Yaw = target is null ? 0 : Math.Round(Heading.YawTo(observer.X, observer.Z, target.X, target.Z), 1);
+        observer.Turn = target is null ? 0 : Math.Round(Heading.YawTo(observer.X, observer.Z, target.X, target.Z), 1);
     }
 
     // The Y a spawn stands at in a column — the topmost surface, since the author picked the column on the
@@ -241,13 +257,10 @@ public partial class SpawnStep
     // they share the same height (propagate across the group); the observer owns its own Y.
     private void SetY(Spawn s, int y)
     {
-        if (IsObserver(s)) DropObserverHeight();
-        if (IsObserver(s) || IsStart(s)) s.Y = y;
-        else foreach (var sp in spawns) sp.Y = y;
+        if (IsObserver(s) || IsStart(s)) (s.Y, s.Heighted) = (y, true);
+        else foreach (var sp in spawns) (sp.Y, sp.Heighted) = (y, true);
         WriteIntent();
     }
-
-    private void DropObserverHeight() => (Wizard.Intent["observer"] as JsonObject)?.Remove("height");
 
     /// <summary>Write one coordinate of a placed spawn. A move across the ground <b>re-seats</b> it on the
     /// column it lands in, the way the point tool places one: a spawn that keeps the height of the column it
@@ -262,8 +275,8 @@ public partial class SpawnStep
 
         if (IsObserver(s))
         {
-            if (axis == "y") DropObserverHeight();
-            switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "yaw": s.Yaw = v; break; }
+            if (axis is "y" or "x" or "z") s.Heighted = true;
+            switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "turn": s.Turn = v; break; }
             if (axis is "x" or "z")
             {
                 if (await SeatedYAsync(s.X, s.Z, refY) is { } observerY) s.Y = observerY;   // the observer owns its own height
@@ -275,12 +288,12 @@ public partial class SpawnStep
         }
         if (IsStart(s))
         {
-            switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "yaw": s.Yaw = v; break; }
+            switch (axis) { case "x": s.X = v; break; case "z": s.Z = v; break; case "y": s.Y = v; break; case "turn": s.Turn = v; break; }
             if (axis is "x" or "z")
             {
                 if (await SeatedYAsync(s.X, s.Z, refY) is { } startY) s.Y = startY;
                 var (mx, mz) = MapMiddle();
-                s.Yaw = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
+                s.Turn = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
                 RecomputeObserverYaw();
             }
             WriteIntent();
@@ -291,7 +304,7 @@ public partial class SpawnStep
         {
             case "x": s.X = v; break;
             case "z": s.Z = v; break;
-            case "yaw": s.Yaw = v; break;
+            case "turn": s.Turn = v; break;
             case "y": foreach (var sp in spawns) sp.Y = v; break;   // orbit partners share terrain height
         }
         // Orbit partners sit on symmetric terrain and share one height, so the column this spawn landed in
@@ -305,7 +318,7 @@ public partial class SpawnStep
         else if (axis is "x" or "z")
         {
             var (mx, mz) = MapMiddle();
-            s.Yaw = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
+            s.Turn = Math.Round(Heading.YawTo(s.X, s.Z, mx, mz), 1);
             RecomputeObserverYaw();
         }
         WriteIntent();
@@ -320,26 +333,18 @@ public partial class SpawnStep
         var carry = IntentSlice.SpawnCarrier(Wizard.Intent);
 
         if (Alone)
-            Wizard.Intent["starts"] = new JsonArray(spawns.Select(s => (JsonNode)new JsonObject
-            {
-                ["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z },
-                ["yaw"] = s.Yaw,
-            }).ToArray());
+            Wizard.Intent["starts"] = new JsonArray(spawns.Select(s => (JsonNode)State([], s)).ToArray());
         else
             Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
             {
                 var o = carry(s.Key);
                 o["team"] = s.Team;
-                o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
-                o["yaw"] = s.Yaw;
-                return (JsonNode)o;
+                return (JsonNode)State(o, s);
             }).ToArray());
         if (observer is { } o)
         {
             var stated = Wizard.Intent["observer"] as JsonObject ?? [];
-            stated["point"] = new JsonObject { ["x"] = o.X, ["y"] = o.Y, ["z"] = o.Z };
-            stated["yaw"] = o.Yaw;
-            Wizard.Intent["observer"] = stated.DeepClone();
+            Wizard.Intent["observer"] = State(stated, o).DeepClone();
         }
         Wizard.MarkDirty();
     }

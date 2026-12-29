@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -157,7 +158,7 @@ public sealed class PlayPieceAddTests
     [Test]
     public async Task A_second_observer_and_an_unknown_team_are_refused()
     {
-        var withObserver = Board() with { Observer = new ObserverIntent { Point = new Pt(0.5, 30, 0.5) } };
+        var withObserver = Board() with { Observer = new ObserverIntent { X = 0.5, Z = 0.5, Height = new Height.Absolute(30) } };
         var (observer, _, why) = PlayPieceAdd.Apply(withObserver, PieceKinds.Observer, new Rectangle(4, 4, 5, 5));
         var (team, _, which) = PlayPieceAdd.Apply(Board(), PieceKinds.Spawn, new Rectangle(0, 0, 8, 8), team: "green");
 

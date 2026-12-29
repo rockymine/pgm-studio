@@ -49,7 +49,7 @@ public sealed class BuildCeilingTests
     {
         Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-20, 2, -20), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -20, Z = -20, Height = new Height.Absolute(2), Turn = 0 }],
         Wools =
         [
             new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 2, 10) },

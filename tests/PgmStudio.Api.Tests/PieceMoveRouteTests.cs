@@ -27,7 +27,7 @@ public sealed class PieceMoveRouteTests
     private const string Board = """
         {"meta":{"name":"Weirgate"},
          "teams":[{"id":"red","name":"Red","color":"red"}],
-         "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
+         "spawns":[{"team":"red","x":5,"z":5,
                     "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}],
                     "house":{"wings":[{"corners":[[2,2],[7,7]]}]}}]}
         """;
@@ -184,8 +184,8 @@ public sealed class PieceMoveRouteTests
         await Assert.That(region.GetProperty("points")[0][0].GetInt32()).IsEqualTo(100);
         await Assert.That(region.GetProperty("points")[0][1].GetInt32()).IsEqualTo(50);
         // The marker and the building travelled the same hundred and fifty blocks.
-        await Assert.That(spawn.GetProperty("point").GetProperty("x").GetDouble()).IsEqualTo(105);
-        await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(55);
+        await Assert.That(spawn.GetProperty("x").GetDouble()).IsEqualTo(105);
+        await Assert.That(spawn.GetProperty("z").GetDouble()).IsEqualTo(55);
         await Assert.That(spawn.GetProperty("house").GetProperty("wings")[0].GetProperty("corners")[0][0].GetDouble()).IsEqualTo(102);
     }
 
@@ -273,7 +273,7 @@ public sealed class PieceMoveRouteTests
         var spawn = await SpawnAsync(client, slug);
         await Assert.That(spawn.GetProperty("protection").EnumerateArray().Single().GetProperty("points")[0][0].GetInt32())
             .IsEqualTo(0);
-        await Assert.That(spawn.GetProperty("point").GetProperty("z").GetDouble()).IsEqualTo(5);
+        await Assert.That(spawn.GetProperty("z").GetDouble()).IsEqualTo(5);
     }
 
     [Test]

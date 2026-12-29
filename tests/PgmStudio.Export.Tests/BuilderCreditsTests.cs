@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -111,7 +112,7 @@ public sealed class BuilderCreditsTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }],
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 11, 0) }],
     };
 

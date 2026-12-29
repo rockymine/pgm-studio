@@ -19,7 +19,7 @@ public sealed class SpawnIronImageTests
         {
             Team = team, Stamp = new PieceId(PieceKinds.Spawn, "spawn-1", image), Protection = [ground],
             House = RoomHouse.Over(fold.Image(new Rectangle(Math.Floor(x) - 6, 50, Math.Floor(x) + 6, 62), image)),
-            Point = new Pt(at.X, 0, at.Z), Iron = [new Pt(fold.Point(x, 70, image).X, 0, fold.Point(x, 70, image).Z)],
+            X = at.X, Z = at.Z, Iron = [new Pt(fold.Point(x, 70, image).X, 0, fold.Point(x, 70, image).Z)],
         };
     }
 

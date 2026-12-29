@@ -46,7 +46,7 @@ public static class Keepers
     private static KeeperStand Beside(ShopIntent shop, ShopkeeperIntent keeper, SpawnIntent spawn, Pt point,
         IReadOnlyList<RegionRing> protection, int rank)
     {
-        var across = Heading.SideOf(spawn.Yaw).Turned(Turn.Anticlockwise);
+        var across = Heading.SideOf(spawn.Turn).Turned(Turn.Anticlockwise);
         var side = rank % 2 == 0 ? across : across.Opposite();
 
         var stood = Column.Holding(point.X, point.Z);

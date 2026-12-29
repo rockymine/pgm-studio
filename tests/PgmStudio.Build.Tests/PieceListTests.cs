@@ -367,12 +367,12 @@ public sealed class PieceListTests
     {
         Symmetry = fold.Order > 1 ? fold : null,
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(30.5, 9, 30.5), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [new Pt(22.5, 9, 22.5)] }],
+        Spawns = [new SpawnIntent { Team = "red", X = 30.5, Z = 30.5, Height = new Height.Absolute(9), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [new Pt(22.5, 9, 22.5)] }],
         Wools = [new WoolIntent { Owner = "red", Spawn = new Pt(60.5, 9, 60.5), Protection = [new Rectangle(50, 50, 71, 71)] }],
         Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10) }],
         Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],
-        Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(80, 9, 70) }] }],
+        Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = 80, Z = 70, Height = new Height.Absolute(9) }] }],
         Build = new BuildIntent { Areas = [new Rectangle(5, 5, 15, 15)] },
         Walls = [new WallStructure([[10, 90], [16, 90]], 12)],
             IronCubes = [new IronCube(20, 90, true)],
@@ -381,6 +381,6 @@ public sealed class PieceListTests
         Spawners = [new SpawnerIntent { X = 50.5, Z = 90.5, Height = new Height.Absolute(9), Pad = "iron block" }],
         Shops = [new ShopIntent { Id = "item-shop", Keeper = new ShopkeeperIntent(), Categories = [new ShopCategoryIntent { Id = "blocks", Material = "wood", Items = [new ShopItemIntent { Material = "wood" }] }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(70, 9, 90, 73, 12, 93) }],
-        Observer = new ObserverIntent { Point = new Pt(0, 40, 0) },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(40) },
     };
 }

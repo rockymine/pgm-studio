@@ -37,7 +37,7 @@ public sealed class StatementCriteriaTests
     [Arguments(31, false)]
     public async Task An_observer_stand_lifted_over_what_is_built_there_fails(int floor, bool atItsHeight)
     {
-        var intent = new MapIntent { Observer = new ObserverIntent { Point = new Pt(0, 24, 0) } };
+        var intent = new MapIntent { Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(24) } };
         var record = new WorldProvenance();
         Placer.Place(new VoxelWorld(), record, ObserverRecipe.Build(ObserverRecipe.Default([PgmStudio.Geom.Side.North], "Outback", ["alice"], ["ctw"])),
             new Placement(default, new Height.Absolute(floor)), ObserverRecipe.Piece);
@@ -99,8 +99,8 @@ public sealed class StatementCriteriaTests
         var intent = new MapIntent
         {
             Symmetry = new Fold(mode),
-            Spawns = [.. spawns.Select((point, team) => new SpawnIntent { Id = $"s{team}", Team = $"t{team}", Point = point })],
-            Observer = new ObserverIntent { Point = observer },
+            Spawns = [.. spawns.Select((point, team) => new SpawnIntent { Id = $"s{team}", Team = $"t{team}", X = point.X, Z = point.Z, Height = new PgmStudio.World.Height.Absolute((int)point.Y) })],
+            Observer = new ObserverIntent { X = observer.X, Z = observer.Z, Height = new PgmStudio.World.Height.Absolute((int)observer.Y) },
         };
         var record = new WorldProvenance();
         return Failing.Of(new Space(record, Standing: new Standing(intent, record)), StatementCriteria.ObserverBetweenTeams);

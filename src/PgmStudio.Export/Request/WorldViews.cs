@@ -77,10 +77,10 @@ public static class WorldViews
             if (Room(spawn.House?.Bounds, standing.ProtectionOf(spawn)) is { } room)
             {
                 var (centreX, centreZ) = room.Centre;
-                views.Add(Framed($"spawn-{index}", name, built, room, (Heading.Direction(spawn.Yaw, 0) * 100).Moves(centreX, centreZ)));
+                views.Add(Framed($"spawn-{index}", name, built, room, (Heading.Direction(spawn.Turn, 0) * 100).Moves(centreX, centreZ)));
             }
             else views.Add(At($"spawn-{index}", name, standing.PointOf(spawn)));
-            views.Add(FromSpawn($"spawn-{index}-out", $"From the {team.ToLowerInvariant()} spawn", standing.PointOf(spawn), spawn.Yaw));
+            views.Add(FromSpawn($"spawn-{index}-out", $"From the {team.ToLowerInvariant()} spawn", standing.PointOf(spawn), spawn.Turn));
         }
 
         foreach (var (wool, index) in (intent.Wools ?? []).Select((wool, index) => (wool, index)))

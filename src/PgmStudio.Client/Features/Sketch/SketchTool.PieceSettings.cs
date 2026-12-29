@@ -58,7 +58,7 @@ public partial class SketchTool
                         : [];
                 if (!settled) continue;
                 if (piece.Role == PieceKinds.Spawn)
-                    spawnYaw = entry.TryGetProperty("yaw", out var yaw) ? yaw.GetDouble() : 0;
+                    spawnYaw = entry.TryGetProperty("turn", out var turn) ? turn.GetDouble() : 0;
                 else
                     pieceSettings = new ObjectiveFieldValues(
                         Text(entry, "name"), Text(entry, "color"), Text(entry, "style"), Text(entry, "materials"),

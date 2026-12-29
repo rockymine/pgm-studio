@@ -53,7 +53,7 @@ public static class ScoreGenerator
             {
                 ["region"] = regionId,
                 ["destination"] = SpawnNames.Point(SpawnNames.Stem(IntentNaming.Slug(spawn.Team), 1)),
-                ["yaw"] = "@" + spawn.Yaw.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["yaw"] = "@" + spawn.Turn.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["filter"] = team,
             });
         }

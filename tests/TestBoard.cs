@@ -35,7 +35,7 @@ internal sealed class TestBoard
             Symmetry = symmetry,
             Spawns = [],
             Wools = [],
-            Observer = new ObserverIntent { Point = new Pt(0, observerY, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(observerY), Turn = 0 },
             Build = new BuildIntent(),
             Meta = new MetaIntent { Name = name, Authors = [], Contributors = [] },
         };
@@ -64,7 +64,7 @@ internal sealed class TestBoard
         {
             Spawns = [.. intent.Spawns, new SpawnIntent
             {
-                Team = "red", Point = at, Protection = [room], Yaw = yaw,
+                Team = "red", X = at.X, Z = at.Z, Height = new PgmStudio.World.Height.Absolute((int)at.Y), Protection = [room], Turn = yaw,
                 Doors = [.. doors.Select(StatedDoor.Centred)],
             }],
         };

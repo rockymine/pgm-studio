@@ -20,7 +20,7 @@ public sealed class ScoreGeneratorTests
         Name = "Middle", Anchor = new Pt(0, 0, 0), Size = 7,
     };
 
-    private static readonly FlagIntent Flag = new() { Posts = [new FlagPostIntent { At = new Pt(0.5, 10, 0.5) }] };
+    private static readonly FlagIntent Flag = new() { Posts = [new FlagPostIntent { X = 0.5, Z = 0.5, Height = new Height.Absolute(10) }] };
 
     private static Dict Generate(MapIntent intent)
     {
@@ -81,7 +81,7 @@ public sealed class ScoreGeneratorTests
         Meta = new MetaIntent { Name = "Box Board" },
         Symmetry = new Fold(FoldMode.Rot180),
         Teams = [.. Teams],
-        Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(-30.5, 10, 0.5), Yaw = -90 }],
+        Spawns = [new SpawnIntent { Team = "red-team", X = -30.5, Z = 0.5, Height = new Height.Absolute(10), Turn = -90 }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2), Home = home }],
     };
 
@@ -127,7 +127,7 @@ public sealed class ScoreGeneratorTests
     {
         var twoSpawns = BoxBoard() with
         {
-            Spawns = [.. BoxBoard().Spawns, new SpawnIntent { Team = "red-team", Point = new Pt(-10.5, 10, 20.5), Yaw = 0 }],
+            Spawns = [.. BoxBoard().Spawns, new SpawnIntent { Team = "red-team", X = -10.5, Z = 20.5, Height = new Height.Absolute(10), Turn = 0 }],
         };
         var map = Written(twoSpawns);
 

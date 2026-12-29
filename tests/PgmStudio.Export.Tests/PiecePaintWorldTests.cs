@@ -219,7 +219,7 @@ public sealed class PiecePaintWorldTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-18, 6, -18), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = -18, Z = -18, Height = new Height.Absolute(6), Turn = 0 }],
             Symmetry = new Geom.Fold(Geom.FoldMode.Rot180),
         };
         BuiltWorld With(string rules) => BuiltWorlds.Of(Board.Replace("RULES", rules), intent, pastRefusals: true);
@@ -292,8 +292,8 @@ public sealed class PiecePaintWorldTests
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(-20, 7, -20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 0) },
-                new SpawnIntent { Team = "blue", Point = new Pt(20, 7, 20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 1) },
+                new SpawnIntent { Team = "red", X = -20, Z = -20, Height = new Height.Absolute(7), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 0) },
+                new SpawnIntent { Team = "blue", X = 20, Z = 20, Height = new Height.Absolute(7), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 1) },
             ],
         };
         var board = Board.Replace("RULES", """{"id":"flag","material":{"kind":"teamTint","blockId":159,"neutral":{"kind":"solid","id":1}},"masks":[{"kind":"blocks","of":"mill","parts":["wall"]}]}""");

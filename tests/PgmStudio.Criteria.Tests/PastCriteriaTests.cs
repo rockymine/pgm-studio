@@ -28,8 +28,8 @@ public sealed class PastCriteriaTests
         {
             Laid = [new StepPart(null, Columns.Of(stands).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(13, 14)))],
         });
-        var red = new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), Point = new Pt(2.5, 9, 3.5) };
-        var blue = new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "1", 0), Point = new Pt(stands.MinX + 0.5, 9, stands.MinZ + 0.5) };
+        var red = new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), X = 2.5, Z = 3.5, Height = new Height.Absolute(9) };
+        var blue = new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "1", 0), X = stands.MinX + 0.5, Z = stands.MinZ + 0.5, Height = new Height.Absolute(9) };
         var intent = new MapIntent
         {
             Spawns = spawn ? [red, blue] : [red],

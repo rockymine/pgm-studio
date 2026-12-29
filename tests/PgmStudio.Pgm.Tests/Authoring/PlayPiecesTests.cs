@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -15,7 +16,7 @@ public sealed class PlayPiecesTests
         [
             new SpawnIntent
             {
-                Id = "spawn-red", Team = "red", Point = new Pt(5, 12, 5), Protection = [new Rectangle(0, 0, 10, 10)],
+                Id = "spawn-red", Team = "red", X = 5, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 10, 10)],
                 Iron = [new Pt(2.5, 12, 2.5)],
             },
         ],
@@ -35,7 +36,7 @@ public sealed class PlayPiecesTests
         IronCubes = [new IronCube(70, 5, true, Id: "iron-1")],
             Walls = [new WallStructure([[81, 0], [81, 8]], 20, Id: "wall-1")],
             Chests = [new ChestMarker(79, 4, 270, Id: "chest-1")],
-        Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5) },
+        Observer = new ObserverIntent { X = 50.5, Z = 50.5, Height = new Height.Absolute(30) },
     };
 
     [Test]

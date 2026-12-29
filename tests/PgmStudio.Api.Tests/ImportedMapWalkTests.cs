@@ -22,7 +22,7 @@ public sealed class ImportedMapWalkTests
         var stated = await client.PutAsync("/api/map/apart/intent", new StringContent("""
             {"meta":{"name":"Apart","authors":[],"contributors":[]},
              "teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
-             "spawns":[{"team":"red","point":{"x":5,"y":5,"z":5},"yaw":0},{"team":"blue","point":{"x":90,"y":5,"z":5},"yaw":0}]}
+             "spawns":[{"team":"red","x":5,"z":5,"height":{"at":5},"turn":0},{"team":"blue","x":90,"z":5,"height":{"at":5},"turn":0}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(stated.IsSuccessStatusCode).IsTrue().Because(await stated.Content.ReadAsStringAsync());
         return client;

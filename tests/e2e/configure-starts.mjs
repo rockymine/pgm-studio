@@ -57,7 +57,7 @@ await page.click(".nav-rail .nav-step:nth-child(2)");
 await regions;
 await page.waitForLoadState("networkidle", { timeout: 30000 });
 // The northern island: the toolbar covers the foot of the canvas.
-const island = intent.spawns.map((s) => s.point).sort((a, b) => a.z - b.z)[0];
+const island = [...intent.spawns].sort((a, b) => a.z - b.z)[0];
 await page.waitForSelector(".canvas-readout", { timeout: 20000 });
 await page.waitForTimeout(1500);
 const aim = await worldAimer(page, page.locator("canvas").first());

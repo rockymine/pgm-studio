@@ -248,7 +248,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> FlagPosts(ReadMap map) => (map.Intent.Flags ?? []).SelectMany(flag => flag.Posts.Select(post =>
         new Piece(post.Stamp, new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
-            Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
+            Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Turn, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers((map.Intent.Wools ?? []).Select(wool =>
         new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight, wool.Layer)));
@@ -295,7 +295,7 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> Observer(ReadMap map) => map.Intent.Observer is { } observer
         ? [new Piece(ObserverRecipe.Piece, new Placement(new Frame(ObjectiveFootprint.AnchorCell(observer.Point)),
-            observer.Height ?? new Height.Absolute(ObserverSite.CourseOf(observer))), Settings: observer)]
+            observer.Height ?? Height.OnGround), Settings: observer)]
         : [];
 
     private static readonly Placement Everywhere = new(default, Height.OnGround);

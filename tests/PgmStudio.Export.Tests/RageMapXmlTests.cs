@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -11,7 +12,7 @@ public sealed class RageMapXmlTests
 {
     private static string Xml(bool? rage)
     {
-        var intent = new MapIntent { Rage = rage, Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 8, 0) }] };
+        var intent = new MapIntent { Rage = rage, Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8) }] };
         var doc = new Dictionary<string, object?>();
         IntentGenerator.Apply(doc, intent);
         return MapXmlFile.Write(doc, isIntent: true, intent, worldBlocks: null, resources: []);
@@ -32,7 +33,7 @@ public sealed class RageMapXmlTests
     public async Task A_rage_kill_pays_an_arrow_and_a_new_life_starts_with_one()
     {
         var doc = new Dictionary<string, object?>();
-        var intent = new MapIntent { Rage = true, Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 8, 0) }] };
+        var intent = new MapIntent { Rage = true, Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8) }] };
         IntentGenerator.Apply(doc, intent);
         var map = Deserializer.FromDict(doc);
         MapStandards.Apply(map, null);
@@ -57,7 +58,7 @@ public sealed class RageMapXmlTests
     public async Task A_map_that_already_states_rage_keeps_its_weapons_when_the_intent_says_nothing()
     {
         var doc = new Dictionary<string, object?>();
-        var spawns = new List<SpawnIntent> { new() { Team = "red", Point = new Pt(0, 8, 0) } };
+        var spawns = new List<SpawnIntent> { new() { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8) } };
         IntentGenerator.Apply(doc, new MapIntent { Rage = true, Spawns = spawns });
         var silent = new MapIntent { Spawns = spawns };
         IntentGenerator.Apply(doc, silent);

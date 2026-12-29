@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm;
@@ -9,7 +10,7 @@ namespace PgmStudio.Export.Tests;
 public sealed class WoolsTakenBackTests
 {
     private static List<TeamDef> Teams => [new() { Id = "red-team", Name = "Red", Color = "red" }, new() { Id = "blue-team", Name = "Blue", Color = "blue" }];
-    private static List<SpawnIntent> Spawns => [new() { Team = "red-team", Point = new Pt(0.5, 8, 0.5) }, new() { Team = "blue-team", Point = new Pt(40.5, 8, 0.5) }];
+    private static List<SpawnIntent> Spawns => [new() { Team = "red-team", X = 0.5, Z = 0.5, Height = new Height.Absolute(8) }, new() { Team = "blue-team", X = 40.5, Z = 0.5, Height = new Height.Absolute(8) }];
 
     private static WoolIntent Wool(string owner, string color, double x) => new()
     {
@@ -45,5 +46,5 @@ public sealed class WoolsTakenBackTests
 
     [Test]
     public async Task Teams_changed_to_starting_points() =>
-        await ReadsAsFresh(new MapIntent { Starts = [new() { Point = new Pt(0.5, 8, 0.5) }, new() { Point = new Pt(40.5, 8, 0.5) }] });
+        await ReadsAsFresh(new MapIntent { Starts = [new() { X = 0.5, Z = 0.5, Height = new Height.Absolute(8) }, new() { X = 40.5, Z = 0.5, Height = new Height.Absolute(8) }] });
 }

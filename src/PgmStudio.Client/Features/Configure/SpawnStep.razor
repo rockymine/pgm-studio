@@ -78,7 +78,7 @@
             </Field>
             <Field Label="Facing" Unit="°">
               <div class="ctrl-row">
-                <CoordField Prefix="°"><NumberField Value="sel.Yaw" ValueChanged="@(v => SetCoord(sel, "yaw", v))" Step="any" CssClass="coord-input" /></CoordField>
+                <CoordField Prefix="°"><NumberField Value="sel.Turn" ValueChanged="@(v => SetCoord(sel, "turn", v))" Step="any" CssClass="coord-input" /></CoordField>
               </div>
             </Field>
             <SliceView Slug="@Slug" Node="@SpawnNode(sel)" OnYChanged="@(y => SetY(sel, y))" SeatOnFloor="true" />
