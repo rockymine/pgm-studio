@@ -201,7 +201,7 @@ public sealed class LayoutCriteriaTests
     private static Judgement Walled(params int[][] line) => CriteriaCatalogue.Judge(BoardTestSupport.DrawnSpace(
         new TestBoard("none").Land(30, -10, 60, 10, 8).With(intent => intent with
         {
-            Structures = new StructureIntent { Walls = [new WallStructure(line, 12, Id: "wall")] },
+            Walls = [new WallStructure(line, 12, Id: "wall")],
         }), 1), LayoutCriteria.ApproachWallMouth).Single();
 
     [Test]

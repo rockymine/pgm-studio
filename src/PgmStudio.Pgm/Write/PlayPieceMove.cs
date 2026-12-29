@@ -103,32 +103,29 @@ public static class PlayPieceMove
             return (intent with { WaterLanes = lanes with { Rects = AreaImages(lanes.Rects, laneAt, symmetry, alone, carried) } }, Findings.None);
         }
 
-        if (intent.Structures is { } structures)
+        if (intent.IronCubes.FindIndex(cube => cube.Id == id) is var cubeAt and >= 0)
         {
-            if (structures.IronCubes.FindIndex(cube => cube.Id == id) is var cubeAt and >= 0)
-            {
-                var cube = structures.IronCubes[cubeAt];
-                if (BlockStep(part, PlayPieces.Iron(cube.MinX, cube.MinZ), placed, out var step) is { } stopped) return (null, stopped);
-                var moved = Orbit(structures.IronCubes, cubeAt, entry => entry.Stamp, symmetry, alone, step,
-                    (entry, by) => Moved(entry.MinX, entry.MinZ, by) is var (x, z) ? entry with { MinX = x, MinZ = z } : entry);
-                return (intent with { Structures = structures with { IronCubes = moved } }, Findings.None);
-            }
+            var cube = intent.IronCubes[cubeAt];
+            if (BlockStep(part, PlayPieces.Iron(cube.MinX, cube.MinZ), placed, out var step) is { } stopped) return (null, stopped);
+            var moved = Orbit(intent.IronCubes, cubeAt, entry => entry.Stamp, symmetry, alone, step,
+                (entry, by) => Moved(entry.MinX, entry.MinZ, by) is var (x, z) ? entry with { MinX = x, MinZ = z } : entry);
+            return (intent with { IronCubes = moved }, Findings.None);
+        }
 
-            if (structures.Walls.FindIndex(wall => wall.Id == id) is var wallAt and >= 0)
-            {
-                if (BlockStep(part, PlayPieces.Wall(structures.Walls[wallAt]), placed, out var step) is { } stopped) return (null, stopped);
-                var moved = Orbit(structures.Walls, wallAt, entry => entry.Stamp, symmetry, alone, step,
-                    (entry, by) => entry with { Points = [.. entry.Points.Select(point => Moved(point[0], point[1], by) is var (x, z) ? new[] { x, z } : point)] });
-                return (intent with { Structures = structures with { Walls = moved } }, Findings.None);
-            }
+        if (intent.Walls.FindIndex(wall => wall.Id == id) is var wallAt and >= 0)
+        {
+            if (BlockStep(part, PlayPieces.Wall(intent.Walls[wallAt]), placed, out var step) is { } stopped) return (null, stopped);
+            var moved = Orbit(intent.Walls, wallAt, entry => entry.Stamp, symmetry, alone, step,
+                (entry, by) => entry with { Points = [.. entry.Points.Select(point => Moved(point[0], point[1], by) is var (x, z) ? new[] { x, z } : point)] });
+            return (intent with { Walls = moved }, Findings.None);
+        }
 
-            if (structures.Chests.FindIndex(chest => chest.Id == id) is var chestAt and >= 0)
-            {
-                if (BlockStep(part, PlayPieces.Chest(structures.Chests[chestAt]), placed, out var step) is { } stopped) return (null, stopped);
-                var moved = Orbit(structures.Chests, chestAt, entry => entry.Stamp, symmetry, alone, step,
-                    (entry, by) => Moved(entry.X, entry.Z, by) is var (x, z) ? entry with { X = x, Z = z } : entry);
-                return (intent with { Structures = structures with { Chests = moved } }, Findings.None);
-            }
+        if (intent.Chests.FindIndex(chest => chest.Id == id) is var chestAt and >= 0)
+        {
+            if (BlockStep(part, PlayPieces.Chest(intent.Chests[chestAt]), placed, out var step) is { } stopped) return (null, stopped);
+            var moved = Orbit(intent.Chests, chestAt, entry => entry.Stamp, symmetry, alone, step,
+                (entry, by) => Moved(entry.X, entry.Z, by) is var (x, z) ? entry with { X = x, Z = z } : entry);
+            return (intent with { Chests = moved }, Findings.None);
         }
 
         if (id == PlayIds.Observer && intent.Observer is { } observer)
@@ -226,16 +223,14 @@ public static class PlayPieceMove
         if (PlayIds.RoomOfMarker(id) is { } room
             && (intent.Spawns.Any(spawn => spawn.Id == room) || (intent.Wools ?? []).Any(wool => wool.Id == room)))
             return Refuse(RequestRules.Unreadable, "turn", $"'{id}' is a room's marker, which turns with its room");
-        if (intent.Structures is { } chested
-            && chested.Chests.FindIndex(chest => chest.Id == id) is var chestAt and >= 0)
+        if (intent.Chests.FindIndex(chest => chest.Id == id) is var chestAt and >= 0)
         {
             if (Unpartable(part, null) is { } unpartable) return (null, unpartable);
-            var chests = Images(chested.Chests, chestAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
-                entry with { Facing = TurnedEdge(entry.Facing, Handed(quarters, symmetry, step)) });
-            return (intent with { Structures = chested with { Chests = chests } }, Findings.None);
+            var chests = Images(intent.Chests, chestAt, entry => entry.Stamp, symmetry, alone, (entry, step) =>
+                entry with { Turn = (int)Heading.FullTurn(entry.Turn + 90 * Handed(quarters, symmetry, step)) });
+            return (intent with { Chests = chests }, Findings.None);
         }
-        if (intent.Structures is { } structures
-            && (structures.IronCubes.Any(cube => cube.Id == id) || structures.Walls.Any(wall => wall.Id == id))
+        if (intent.IronCubes.Any(cube => cube.Id == id) || intent.Walls.Any(wall => wall.Id == id)
             || id == PlayIds.Observer && intent.Observer is not null)
             return Refuse(RequestRules.Unreadable, "turn", $"'{id}' is not a room or an area, which are what turns");
         return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no play piece with the id '{id}'", id);
@@ -312,10 +307,6 @@ public static class PlayPieceMove
         });
         return (intent with { Spawns = spawns }, Findings.None);
     }
-
-    /// <summary>An edge word turned <paramref name="quarters"/> quarter turns clockwise seen from above.</summary>
-    private static string TurnedEdge(string word, int quarters) =>
-        SideWords.OfWord(word)?.Turned(Turns.Quarters(quarters)).Word() ?? word;
 
     private static double TurnedYaw(double yaw, int quarters) => Heading.FullTurn(yaw + 90 * quarters);
 

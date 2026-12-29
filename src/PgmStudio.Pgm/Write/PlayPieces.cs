@@ -72,11 +72,11 @@ public static class PlayPieces
             yield return Piece(area.Id, PieceKinds.BuildArea, "", area.Bounds) with { Ring = area.Points };
         foreach (var lane in expanded.WaterLanes?.Rects ?? [])
             yield return Piece(lane.Id, PieceKinds.WaterLane, "", lane.Bounds) with { Ring = lane.Points };
-        foreach (var cube in expanded.Structures?.IronCubes ?? [])
+        foreach (var cube in expanded.IronCubes)
             yield return Piece(cube.Id, PieceKinds.IronCube, "", Iron(cube.MinX, cube.MinZ), cube.Stamp);
-        foreach (var wall in expanded.Structures?.Walls ?? [])
+        foreach (var wall in expanded.Walls)
             yield return Piece(wall.Id, PieceKinds.Wall, "", Wall(wall), wall.Stamp) with { Line = wall.Points };
-        foreach (var chest in expanded.Structures?.Chests ?? [])
+        foreach (var chest in expanded.Chests)
             yield return Piece(chest.Id, PieceKinds.Chest, "", Chest(chest), chest.Stamp);
         if (expanded.Observer is { } observer)
             yield return Piece(PlayIds.Observer, PieceKinds.Observer, "", Observer(observer));

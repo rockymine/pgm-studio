@@ -81,7 +81,7 @@ public sealed class PlayPieceAddTests
         var (cube, _, _) = PlayPieceAdd.Apply(twice!, PieceKinds.IronCube, new Rectangle(-30, 0, -29, 1));
         var (cubes, _, _) = PlayPieceAdd.Apply(cube!, PieceKinds.IronCube, new Rectangle(-30, 4, -29, 5));
 
-        var stamps = twice!.Wools!.Select(wool => wool.Stamp).Concat(cubes!.Structures!.IronCubes.Select(iron => iron.Stamp)).ToList();
+        var stamps = twice!.Wools!.Select(wool => wool.Stamp).Concat(cubes!.IronCubes.Select(iron => iron.Stamp)).ToList();
         await Assert.That(stamps.Distinct().Count()).IsEqualTo(stamps.Count);
     }
 
@@ -117,9 +117,9 @@ public sealed class PlayPieceAddTests
     {
         var (added, id, _) = PlayPieceAdd.Wall(Board() with { Symmetry = MirrorX }, [[-9, 0], [-9, 8], [-14, 12]]);
 
-        await Assert.That(added!.Structures!.Walls[0].Corners()).IsEquivalentTo(new[] { (-9, 0), (-9, 8), (-14, 12) });
-        await Assert.That(added.Structures.Walls[1].Corners()).IsEquivalentTo(new[] { (9, 0), (9, 8), (14, 12) });
-        await Assert.That(added.Structures.Walls[0].Id).IsEqualTo(id);
+        await Assert.That(added!.Walls[0].Corners()).IsEquivalentTo(new[] { (-9, 0), (-9, 8), (-14, 12) });
+        await Assert.That(added.Walls[1].Corners()).IsEquivalentTo(new[] { (9, 0), (9, 8), (14, 12) });
+        await Assert.That(added.Walls[0].Id).IsEqualTo(id);
         await Assert.That(PlayPieceAdd.Wall(Board(), [[3, 3], [3, 3]]).Intent).IsNull();
     }
 
@@ -138,8 +138,8 @@ public sealed class PlayPieceAddTests
         var (walled, _, _) = PlayPieceAdd.Wall(Board() with { Symmetry = MirrorX }, [[-9, 0], [-9, 8]]);
         var (added, _, _) = PlayPieceAdd.Apply(walled!, PieceKinds.Chest, new Rectangle(-11, 4, -10, 5));
 
-        await Assert.That(added!.Structures!.Chests.Select(chest => (chest.X, chest.Z, chest.Facing)))
-            .IsEquivalentTo(new[] { (-11, 4, "west"), (10, 4, "east") });
+        await Assert.That(added!.Chests.Select(chest => (chest.X, chest.Z, chest.Turn)))
+            .IsEquivalentTo(new[] { (-11, 4, 270), (10, 4, 90) });
     }
 
     [Test]

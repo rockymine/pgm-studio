@@ -153,34 +153,32 @@
     "contributors": []
   },
   "islandTeams": {},
-  "structures": {
-    "redstoneLines": [
-      {
-        "x1": -10,
-        "z1": -76,
-        "x2": -1,
-        "z2": -76,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 0
-        }
-      },
-      {
-        "x1": 0,
-        "z1": 75,
-        "x2": 9,
-        "z2": 75,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 1
-        }
+  "redstoneLines": [
+    {
+      "x1": -10,
+      "z1": -76,
+      "x2": -1,
+      "z2": -76,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 0
       }
-    ],
-    "ironCubes": [],
-    "walls": [],
-    "chests": [],
-    "isEmpty": false
-  }
+    },
+    {
+      "x1": 0,
+      "z1": 75,
+      "x2": 9,
+      "z2": 75,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 1
+      }
+    }
+  ],
+  "ironCubes": [],
+  "walls": [],
+  "chests": [],
+  "isEmpty": false
 }

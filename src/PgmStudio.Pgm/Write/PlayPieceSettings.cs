@@ -179,9 +179,9 @@ public static class PlayPieceSettings
                 return (intent with { ControlPoints = Unit(points, points.FindIndex(point => point.Id == id), point => point.Stamp, alone,
                     point => point with { StampsOff = Set(point.StampsOff) }) }, Findings.None);
             case PieceKinds.Wall:
-                var walls = intent.Structures!.Walls;
-                return (intent with { Structures = intent.Structures with { Walls = Unit(walls, walls.FindIndex(wall => wall.Id == id),
-                    wall => wall.Stamp, alone, wall => wall with { StampsOff = Set(wall.StampsOff) }) } }, Findings.None);
+                var walls = intent.Walls;
+                return (intent with { Walls = Unit(walls, walls.FindIndex(wall => wall.Id == id),
+                    wall => wall.Stamp, alone, wall => wall with { StampsOff = Set(wall.StampsOff) }) }, Findings.None);
             default:
                 var build = intent.Build!;
                 return (intent with { Build = build with { Areas = PlayPieceMove.AreaImages(build.Areas,

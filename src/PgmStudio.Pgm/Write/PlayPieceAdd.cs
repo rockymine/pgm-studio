@@ -139,21 +139,19 @@ public static class PlayPieceAdd
             }
             case PieceKinds.IronCube:
             {
-                var structures = intent.Structures ?? new StructureIntent();
-                stamp = Next(PieceKinds.IronCube, structures.IronCubes.Select(cube => cube.Stamp));
+                stamp = Next(PieceKinds.IronCube, intent.IronCubes.Select(cube => cube.Stamp));
                 var corner = RoomFrames.IronCube(cx, cz);
                 var authored = new IronCube((int)corner.MinX, (int)corner.MinZ, true, stamp);
                 var cubes = Enumerable.Range(0, symmetry.Order).Select(k => authored.Image(symmetry, k)).DistinctBy(cube => (cube.MinX, cube.MinZ));
-                added = intent with { Structures = structures with { IronCubes = [.. structures.IronCubes, .. cubes] } };
+                added = intent with { IronCubes = [.. intent.IronCubes, .. cubes] };
                 break;
             }
             case PieceKinds.Chest:
             {
-                var structures = intent.Structures ?? new StructureIntent();
-                stamp = Next(PieceKinds.Chest, structures.Chests.Select(chest => chest.Stamp));
-                var authored = new ChestMarker(stood.X, stood.Z, AwayFromWall(structures.Walls, stood).Word(), stamp);
+                stamp = Next(PieceKinds.Chest, intent.Chests.Select(chest => chest.Stamp));
+                var authored = new ChestMarker(stood.X, stood.Z, ChestMarker.TurnOf(AwayFromWall(intent.Walls, stood)), stamp);
                 var chests = Enumerable.Range(0, symmetry.Order).Select(k => authored.Image(symmetry, k)).DistinctBy(chest => (chest.X, chest.Z));
-                added = intent with { Structures = structures with { Chests = [.. structures.Chests, .. chests] } };
+                added = intent with { Chests = [.. intent.Chests, .. chests] };
                 break;
             }
             case PieceKinds.Observer:
@@ -208,18 +206,12 @@ public static class PlayPieceAdd
             return (intent with { Build = build with { Areas = WithoutArea(build.Areas) } }, Findings.None);
         if (intent.WaterLanes is { } lanes && lanes.Rects.Any(lane => lane.Id == id))
             return (intent with { WaterLanes = lanes with { Rects = WithoutArea(lanes.Rects) } }, Findings.None);
-        if (intent.Structures is { } structures)
-        {
-            if (structures.IronCubes.Any(cube => cube.Id == id))
-                return (intent with { Structures = structures with
-                    { IronCubes = Without(structures.IronCubes, cube => cube.Id, cube => cube.Stamp) } }, Findings.None);
-            if (structures.Walls.Any(wall => wall.Id == id))
-                return (intent with { Structures = structures with
-                    { Walls = Without(structures.Walls, wall => wall.Id, wall => wall.Stamp) } }, Findings.None);
-            if (structures.Chests.Any(chest => chest.Id == id))
-                return (intent with { Structures = structures with
-                    { Chests = Without(structures.Chests, chest => chest.Id, chest => chest.Stamp) } }, Findings.None);
-        }
+        if (intent.IronCubes.Any(cube => cube.Id == id))
+            return (intent with { IronCubes = Without(intent.IronCubes, cube => cube.Id, cube => cube.Stamp) }, Findings.None);
+        if (intent.Walls.Any(wall => wall.Id == id))
+            return (intent with { Walls = Without(intent.Walls, wall => wall.Id, wall => wall.Stamp) }, Findings.None);
+        if (intent.Chests.Any(chest => chest.Id == id))
+            return (intent with { Chests = Without(intent.Chests, chest => chest.Id, chest => chest.Stamp) }, Findings.None);
         if (id == PlayIds.Observer && intent.Observer is not null)
             return (intent with { Observer = null }, Findings.None);
         if (PlayIds.RoomOfMarker(id) is { } room
@@ -237,19 +229,18 @@ public static class PlayPieceAdd
         if (points.Length < 2 || points.All(point => point[0] == points[0][0] && point[1] == points[0][1]))
             return Refuse(RequestRules.Unreadable, "points", "the wall's corners are all one point");
         var symmetry = intent.Symmetry ?? Fold.None;
-        var structures = intent.Structures ?? new StructureIntent();
-        var stamp = Next(PieceKinds.Wall, structures.Walls.Select(wall => wall.Stamp));
+        var stamp = Next(PieceKinds.Wall, intent.Walls.Select(wall => wall.Stamp));
         // The stamper levels a wall on the highest ground it crosses; the stated top answers only where no ground
         // does, so it is the one the walls already standing state, or a wall's courses over the nominal ground.
-        var top = structures.Walls.Count > 0 ? structures.Walls[0].TopY : RoomFrames.WallCourses - 1;
+        var top = intent.Walls.Count > 0 ? intent.Walls[0].TopY : RoomFrames.WallCourses - 1;
         var walls = new List<WallStructure> { new(points, top, stamp) };
         for (var step = 1; step < symmetry.Order; step++)
         {
             var image = walls[0].Image(symmetry, step);
             if (walls.All(standing => !standing.SameLine(image))) walls.Add(image);
         }
-        var added = intent with { Structures = structures with { Walls = [.. structures.Walls, .. walls] } };
-        return Named(added, named => named.Structures!.Walls.First(wall => wall.Stamp == stamp).Id);
+        var added = intent with { Walls = [.. intent.Walls, .. walls] };
+        return Named(added, named => named.Walls.First(wall => wall.Stamp == stamp).Id);
     }
 
     private static Side AwayFromWall(IEnumerable<WallStructure> walls, Column chest) => walls.SelectMany(wall => wall.Cells())
@@ -289,8 +280,8 @@ public static class PlayPieceAdd
         PieceKinds.WoolRoom => intent.Wools!.First(wool => wool.Stamp == stamp).Id,
         PieceKinds.Destroyable => intent.Destroyables!.First(goal => goal.Stamp == stamp).Id,
         PieceKinds.Core => intent.Cores!.First(core => core.Stamp == stamp).Id,
-        PieceKinds.IronCube => intent.Structures!.IronCubes.First(cube => cube.Stamp == stamp).Id,
-        _ => intent.Structures!.Chests.First(chest => chest.Stamp == stamp).Id,
+        PieceKinds.IronCube => intent.IronCubes.First(cube => cube.Stamp == stamp).Id,
+        _ => intent.Chests.First(chest => chest.Stamp == stamp).Id,
     };
 
     private static PlacedPiece Named(MapIntent added, Func<MapIntent, string> idOf)

@@ -46,7 +46,7 @@ public sealed class ComposedSketchTests
         foreach (var (players, seed) in Sweep())
         {
             var sketch = ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(players, seed: seed)));
-            if (sketch.Intent.Structures is not { } structures) continue;
+            var structures = sketch.Intent;
             var fold = sketch.Layout.Fold();
             foreach (var chest in structures.Chests.Where(chest => chest.Stamp.Image > 0))
             {
@@ -80,7 +80,7 @@ public sealed class ComposedSketchTests
                 foreach (var side in frame.Doors.Select(door => door.Edge))
                 {
                     doors++;
-                    var line = intent.Structures!.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]))
+                    var line = intent.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]))
                         .Single(line => piece.Strip(side, -1).Intersect(line) == line);
                     await Assert.That(frame.Footprint.Between(line)!.Value.Across(side).Length).IsEqualTo(1).Because($"{side}, {because}");
                 }

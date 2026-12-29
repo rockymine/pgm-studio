@@ -374,13 +374,10 @@ public sealed class PieceListTests
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],
         Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(80, 9, 70) }] }],
         Build = new BuildIntent { Areas = [new Rectangle(5, 5, 15, 15)] },
-        Structures = new StructureIntent
-        {
-            Walls = [new WallStructure([[10, 90], [16, 90]], 12)],
+        Walls = [new WallStructure([[10, 90], [16, 90]], 12)],
             IronCubes = [new IronCube(20, 90, true)],
-            Chests = [new ChestMarker(30, 90, "south")],
+            Chests = [new ChestMarker(30, 90, 180)],
             RedstoneLines = [new RedstoneLine(40, 90, 46, 90)],
-        },
         Spawners = [new SpawnerIntent { X = 50.5, Z = 90.5, Height = new Height.Absolute(9), Pad = "iron block" }],
         Shops = [new ShopIntent { Id = "item-shop", Keeper = new ShopkeeperIntent(), Categories = [new ShopCategoryIntent { Id = "blocks", Material = "wood", Items = [new ShopItemIntent { Material = "wood" }] }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(70, 9, 90, 73, 12, 93) }],

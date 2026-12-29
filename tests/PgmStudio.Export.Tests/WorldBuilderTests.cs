@@ -811,10 +811,7 @@ public sealed class WorldBuilderTests
             Teams = [new TeamDef { Id = "red", Color = "red" }],
             Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
-            Structures = new StructureIntent
-            {
-                Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0))],
-            },
+            Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0))],
         });
     }
 
@@ -917,10 +914,7 @@ public sealed class WorldBuilderTests
                 Teams = [new TeamDef { Id = "red", Color = "red" }],
                 Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
                 Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
-                Structures = new StructureIntent
-                {
-                    Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0), StampsOff: [StampSwitches.Wall])],
-                },
+                Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0), StampsOff: [StampSwitches.Wall])],
             });
 
         await Assert.That(walled.World.GetBlock(14, 6, 5).Id).IsEqualTo(Blocks.Bedrock);

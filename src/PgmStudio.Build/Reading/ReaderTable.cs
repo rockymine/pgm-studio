@@ -62,13 +62,13 @@ public static class ReaderTable
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
         Stated("wools", true, [PieceKinds.House], Wools),
         Stated("spawns", true, [PieceKinds.House, PieceKinds.IronCube], Spawns),
-        Stated("structures.walls", true, [PieceKinds.Wall], Walls),
-        Stated("structures.ironCubes", true, [PieceKinds.IronCube], IronCubes),
+        Stated("walls", true, [PieceKinds.Wall], Walls),
+        Stated("ironCubes", true, [PieceKinds.IronCube], IronCubes),
         Stated("wools", true, [PieceKinds.WoolSpawn], WoolSpawns),
         Stated("spawns", true, [PieceKinds.SpawnPoint], SpawnPoints),
         Stated("wools", true, [PieceKinds.WoolMonument], WoolMonuments),
-        Stated("structures.chests", true, [PieceKinds.Chest], Chests),
-        Stated("structures.redstoneLines", true, [PieceKinds.RedstoneLine], RedstoneLines),
+        Stated("chests", true, [PieceKinds.Chest], Chests),
+        Stated("redstoneLines", true, [PieceKinds.RedstoneLine], RedstoneLines),
         Stated("wools", true, [PieceKinds.RedstoneLine], RoomLines),
         Stated("build.areas", true, [PieceKinds.Outline], Outline),
         Stated("destroyables", true, [PieceKinds.Destroyable], Destroyables),
@@ -165,11 +165,11 @@ public static class ReaderTable
             .Prepend(RoomPieces.Of(map, spawn));
     });
 
-    private static IEnumerable<Piece> Walls(ReadMap map) => (map.Intent.Structures?.Walls ?? [])
+    private static IEnumerable<Piece> Walls(ReadMap map) => map.Intent.Walls
         .Where(wall => StampSwitches.On(wall.StampsOff, StampSwitches.Wall) && wall.Cells().Any())
         .Select(wall => new Piece(wall.Stamp, new Placement(new Frame(ColumnRect.Around(wall.Cells()).Centre), new Height.Absolute(0)), Settings: wall));
 
-    private static IEnumerable<Piece> IronCubes(ReadMap map) => (map.Intent.Structures?.IronCubes ?? []).Select(cube =>
+    private static IEnumerable<Piece> IronCubes(ReadMap map) => map.Intent.IronCubes.Select(cube =>
         Cube(cube.Stamp, cube.MinX, cube.MinZ, RoomFrames.IronSpan, cube.Layer));
 
     private static IEnumerable<Piece> WoolSpawns(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
@@ -194,11 +194,11 @@ public static class ReaderTable
                 new Placement(new Frame((held.Cell.X, held.Cell.Z), held.Back.NorthOnto()), Height.OnGround),
                 held.Seated ? spawn.Stamp.For(PieceKinds.House) : null, Settings: new WoolMonumentSettings(TeamColours.SlugOf(held.Wool, map.Intent.Teams)))));
 
-    private static IEnumerable<Piece> Chests(ReadMap map) => (map.Intent.Structures?.Chests ?? []).Select(chest =>
-        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), (SideWords.OfWord(chest.Facing) ?? Side.South).NorthOnto()), Height.OnGround),
+    private static IEnumerable<Piece> Chests(ReadMap map) => map.Intent.Chests.Select(chest =>
+        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), Turns.Quarters(chest.Turn / 90)), chest.Height ?? Height.OnGround),
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), chest.Layer)));
 
-    private static IEnumerable<Piece> RedstoneLines(ReadMap map) => (map.Intent.Structures?.RedstoneLines ?? []).Select(line =>
+    private static IEnumerable<Piece> RedstoneLines(ReadMap map) => map.Intent.RedstoneLines.Select(line =>
         Line(line.Stamp, (line.X1, line.Z1), (line.X2, line.Z2), line.Layer));
 
     private static IEnumerable<Piece> RoomLines(ReadMap map) => WoolLines.Of(map).Select(line =>

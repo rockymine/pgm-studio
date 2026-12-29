@@ -24,13 +24,10 @@ public static class PieceNames
                 Posts = [.. flag.Posts.Select((post, i) => post with { Stamp = posts.Own(post.Stamp, $"{f}-{i}") })],
             }).ToList(),
             ScoreBoxes = intent.ScoreBoxes is { } boxes ? Named(boxes, PieceKinds.ScoreBox, _ => "", box => box.Stamp, (box, id) => box with { Stamp = id }) : null,
-            Structures = intent.Structures is { } structures ? structures with
-            {
-                RedstoneLines = Named(structures.RedstoneLines, PieceKinds.RedstoneLine, _ => "", line => line.Stamp, (line, id) => line with { Stamp = id }),
-                IronCubes = Named(structures.IronCubes, PieceKinds.IronCube, cube => cube.Id, cube => cube.Stamp, (cube, id) => cube with { Stamp = id }),
-                Walls = Named(structures.Walls, PieceKinds.Wall, wall => wall.Id, wall => wall.Stamp, (wall, id) => wall with { Stamp = id }),
-                Chests = Named(structures.Chests, PieceKinds.Chest, chest => chest.Id, chest => chest.Stamp, (chest, id) => chest with { Stamp = id }),
-            } : null,
+            RedstoneLines = Named(intent.RedstoneLines, PieceKinds.RedstoneLine, _ => "", line => line.Stamp, (line, id) => line with { Stamp = id }),
+            IronCubes = Named(intent.IronCubes, PieceKinds.IronCube, cube => cube.Id, cube => cube.Stamp, (cube, id) => cube with { Stamp = id }),
+            Walls = Named(intent.Walls, PieceKinds.Wall, wall => wall.Id, wall => wall.Stamp, (wall, id) => wall with { Stamp = id }),
+            Chests = Named(intent.Chests, PieceKinds.Chest, chest => chest.Id, chest => chest.Stamp, (chest, id) => chest with { Stamp = id }),
         };
     }
 
@@ -78,9 +75,9 @@ public static class PieceNames
         .. (intent.Destroyables ?? []).Select(goal => (goal.Id, goal.Stamp)),
         .. (intent.Cores ?? []).Select(core => (core.Id, core.Stamp)),
         .. (intent.ControlPoints ?? []).Select(point => (point.Id, point.Stamp)),
-        .. (intent.Structures?.IronCubes ?? []).Select(cube => (cube.Id, cube.Stamp)),
-        .. (intent.Structures?.Walls ?? []).Select(wall => (wall.Id, wall.Stamp)),
-        .. (intent.Structures?.Chests ?? []).Select(chest => (chest.Id, chest.Stamp)),
+        .. intent.IronCubes.Select(cube => (cube.Id, cube.Stamp)),
+        .. intent.Walls.Select(wall => (wall.Id, wall.Stamp)),
+        .. intent.Chests.Select(chest => (chest.Id, chest.Stamp)),
         .. IntentNaming.Flags(intent).SelectMany(flag => flag.Flag.Posts.Select(post => (flag.Id, post.Stamp))),
     ];
 

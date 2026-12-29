@@ -30,7 +30,7 @@ public sealed class WorldCriteriaTests
     private static BuiltWorld StandingIn(VoxelWorld world, IReadOnlyList<ColumnSegment>? columns = null,
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
         new(world, 0, 8, 0,
-            Standing.Stated(new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null }),
+            Standing.Stated(new MapIntent { Walls = wall is { } stated ? [stated] : [] }),
             Recorded(wall), RoomShells.BuiltIn, Columns: columns, PieceLayers: made);
 
     private static WorldProvenance Recorded(WallStructure? wall)

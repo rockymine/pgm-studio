@@ -173,200 +173,198 @@
     "contributors": []
   },
   "islandTeams": {},
-  "structures": {
-    "redstoneLines": [
-      {
-        "x1": -30,
-        "z1": -116,
-        "x2": -16,
-        "z2": -116,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 0
-        }
-      },
-      {
-        "x1": 15,
-        "z1": 115,
-        "x2": 29,
-        "z2": 115,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 1
-        }
+  "redstoneLines": [
+    {
+      "x1": -30,
+      "z1": -116,
+      "x2": -16,
+      "z2": -116,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 0
       }
-    ],
-    "ironCubes": [],
-    "walls": [
-      {
-        "points": [
-          [
-            -30,
-            -85
-          ],
-          [
-            -15,
-            -85
-          ]
-        ],
-        "topY": 17,
-        "stamp": {
-          "kind": "wall",
-          "unit": "0",
-          "image": 0
-        },
-        "id": "wall-1"
-      },
-      {
-        "points": [
-          [
-            15,
-            85
-          ],
-          [
-            30,
-            85
-          ]
-        ],
-        "topY": 17,
-        "stamp": {
-          "kind": "wall",
-          "unit": "0",
-          "image": 1
-        },
-        "id": "wall-2"
-      },
-      {
-        "points": [
-          [
-            0,
-            -105
-          ],
-          [
-            0,
-            -90
-          ]
-        ],
-        "topY": 17,
-        "stamp": {
-          "kind": "wall",
-          "unit": "1",
-          "image": 0
-        },
-        "id": "wall-3"
-      },
-      {
-        "points": [
-          [
-            0,
-            90
-          ],
-          [
-            0,
-            105
-          ]
-        ],
-        "topY": 17,
-        "stamp": {
-          "kind": "wall",
-          "unit": "1",
-          "image": 1
-        },
-        "id": "wall-4"
+    },
+    {
+      "x1": 15,
+      "z1": 115,
+      "x2": 29,
+      "z2": 115,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 1
       }
-    ],
-    "chests": [
-      {
-        "x": -25,
-        "z": -84,
-        "facing": "south",
-        "stamp": {
-          "kind": "chest",
-          "unit": "0-0",
-          "image": 0
-        },
-        "id": "chest-1"
+    }
+  ],
+  "ironCubes": [],
+  "walls": [
+    {
+      "points": [
+        [
+          -30,
+          -85
+        ],
+        [
+          -15,
+          -85
+        ]
+      ],
+      "topY": 17,
+      "stamp": {
+        "kind": "wall",
+        "unit": "0",
+        "image": 0
       },
-      {
-        "x": -20,
-        "z": -84,
-        "facing": "south",
-        "stamp": {
-          "kind": "chest",
-          "unit": "0-1",
-          "image": 0
-        },
-        "id": "chest-2"
+      "id": "wall-1"
+    },
+    {
+      "points": [
+        [
+          15,
+          85
+        ],
+        [
+          30,
+          85
+        ]
+      ],
+      "topY": 17,
+      "stamp": {
+        "kind": "wall",
+        "unit": "0",
+        "image": 1
       },
-      {
-        "x": 20,
-        "z": 83,
-        "facing": "north",
-        "stamp": {
-          "kind": "chest",
-          "unit": "0-0",
-          "image": 1
-        },
-        "id": "chest-3"
+      "id": "wall-2"
+    },
+    {
+      "points": [
+        [
+          0,
+          -105
+        ],
+        [
+          0,
+          -90
+        ]
+      ],
+      "topY": 17,
+      "stamp": {
+        "kind": "wall",
+        "unit": "1",
+        "image": 0
       },
-      {
-        "x": 25,
-        "z": 83,
-        "facing": "north",
-        "stamp": {
-          "kind": "chest",
-          "unit": "0-1",
-          "image": 1
-        },
-        "id": "chest-4"
+      "id": "wall-3"
+    },
+    {
+      "points": [
+        [
+          0,
+          90
+        ],
+        [
+          0,
+          105
+        ]
+      ],
+      "topY": 17,
+      "stamp": {
+        "kind": "wall",
+        "unit": "1",
+        "image": 1
       },
-      {
-        "x": 1,
-        "z": -100,
-        "facing": "east",
-        "stamp": {
-          "kind": "chest",
-          "unit": "1-0",
-          "image": 0
-        },
-        "id": "chest-5"
+      "id": "wall-4"
+    }
+  ],
+  "chests": [
+    {
+      "x": -25,
+      "z": -84,
+      "turn": 180,
+      "stamp": {
+        "kind": "chest",
+        "unit": "0-0",
+        "image": 0
       },
-      {
-        "x": 1,
-        "z": -95,
-        "facing": "east",
-        "stamp": {
-          "kind": "chest",
-          "unit": "1-1",
-          "image": 0
-        },
-        "id": "chest-6"
+      "id": "chest-1"
+    },
+    {
+      "x": -20,
+      "z": -84,
+      "turn": 180,
+      "stamp": {
+        "kind": "chest",
+        "unit": "0-1",
+        "image": 0
       },
-      {
-        "x": -2,
-        "z": 95,
-        "facing": "west",
-        "stamp": {
-          "kind": "chest",
-          "unit": "1-0",
-          "image": 1
-        },
-        "id": "chest-7"
+      "id": "chest-2"
+    },
+    {
+      "x": 20,
+      "z": 83,
+      "turn": 0,
+      "stamp": {
+        "kind": "chest",
+        "unit": "0-0",
+        "image": 1
       },
-      {
-        "x": -2,
-        "z": 100,
-        "facing": "west",
-        "stamp": {
-          "kind": "chest",
-          "unit": "1-1",
-          "image": 1
-        },
-        "id": "chest-8"
-      }
-    ],
-    "isEmpty": false
-  }
+      "id": "chest-3"
+    },
+    {
+      "x": 25,
+      "z": 83,
+      "turn": 0,
+      "stamp": {
+        "kind": "chest",
+        "unit": "0-1",
+        "image": 1
+      },
+      "id": "chest-4"
+    },
+    {
+      "x": 1,
+      "z": -100,
+      "turn": 90,
+      "stamp": {
+        "kind": "chest",
+        "unit": "1-0",
+        "image": 0
+      },
+      "id": "chest-5"
+    },
+    {
+      "x": 1,
+      "z": -95,
+      "turn": 90,
+      "stamp": {
+        "kind": "chest",
+        "unit": "1-1",
+        "image": 0
+      },
+      "id": "chest-6"
+    },
+    {
+      "x": -2,
+      "z": 95,
+      "turn": 270,
+      "stamp": {
+        "kind": "chest",
+        "unit": "1-0",
+        "image": 1
+      },
+      "id": "chest-7"
+    },
+    {
+      "x": -2,
+      "z": 100,
+      "turn": 270,
+      "stamp": {
+        "kind": "chest",
+        "unit": "1-1",
+        "image": 1
+      },
+      "id": "chest-8"
+    }
+  ],
+  "isEmpty": false
 }

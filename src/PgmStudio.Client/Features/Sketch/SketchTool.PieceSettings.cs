@@ -40,7 +40,7 @@ public partial class SketchTool
                 PieceKinds.Destroyable => ("", "destroyables"),
                 PieceKinds.ControlPoint => ("", "controlPoints"),
                 PieceKinds.BuildArea => ("build", "areas"),
-                PieceKinds.Wall => ("structures", "walls"),
+                PieceKinds.Wall => ("", "walls"),
                 _ => ("", "cores"),
             };
             // A pick made while this read was out is the one the inspector shows.

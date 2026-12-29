@@ -36,17 +36,14 @@ public sealed class PlayIdsTests
         {
             Build = new BuildIntent { Areas = [new Rectangle(0, 0, 4, 4), PieceArea.Rectangle(8, 0, 12, 4, "bridge")] },
             WaterLanes = new WaterLaneIntent { Rects = [new Rectangle(0, 8, 4, 12)] },
-            Structures = new StructureIntent
-            {
-                IronCubes = [new IronCube(1, 1, true)],
+            IronCubes = [new IronCube(1, 1, true)],
                 Walls = [new WallStructure([[1, 0], [1, 8]], 20), new WallStructure([[31, 0], [31, 8]], 20)],
-            },
         });
 
         await Assert.That(assigned.Build!.Areas.Select(area => area.Id)).IsEquivalentTo(new[] { "build-1", "bridge" });
         await Assert.That(assigned.WaterLanes!.Rects.Single().Id).IsEqualTo("water-lane-1");
-        await Assert.That(assigned.Structures!.IronCubes.Single().Id).IsEqualTo("iron-1");
-        await Assert.That(assigned.Structures.Walls.Select(wall => wall.Id)).IsEquivalentTo(new[] { "wall-1", "wall-2" });
+        await Assert.That(assigned.IronCubes.Single().Id).IsEqualTo("iron-1");
+        await Assert.That(assigned.Walls.Select(wall => wall.Id)).IsEquivalentTo(new[] { "wall-1", "wall-2" });
     }
 
     /// <summary>A minted id never takes one an author stated, wherever in the intent the stated one is.</summary>

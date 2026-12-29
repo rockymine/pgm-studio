@@ -17,7 +17,7 @@ public static class PlayPieceLine
     public static PieceEdit Apply(
         MapIntent intent, string id, int[][] points, bool alone = false)
     {
-        var walls = intent.Structures?.Walls ?? [];
+        var walls = intent.Walls;
         if (walls.FindIndex(wall => wall.Id == id) is not (var at and >= 0))
             return Refused(PlayPieces.Of(intent).Any(piece => piece.Id == id) ? RequestRules.Unreadable : RequestRules.NoSuchSubject,
                 "id", PlayPieces.Of(intent).Any(piece => piece.Id == id)
@@ -32,7 +32,7 @@ public static class PlayPieceLine
         var symmetry = intent.Symmetry ?? Fold.None;
         var lined = PlayPieceMove.Images(walls, at, wall => wall.Stamp, symmetry, alone, (wall, step) =>
             wall with { Points = new WallStructure(points, wall.TopY).Image(symmetry, step).Points });
-        return (intent with { Structures = intent.Structures! with { Walls = lined } }, Findings.None);
+        return (intent with { Walls = lined }, Findings.None);
     }
 
     private static PieceEdit Refused(string rule, string field, string message, string id) =>

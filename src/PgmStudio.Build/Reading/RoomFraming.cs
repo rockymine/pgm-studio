@@ -20,8 +20,7 @@ public static class RoomFraming
             foreach (var iron in SpawnRoom(s, shells.Spawn?.Style).Iron)
                 if (iron.Placeable)
                     footprints.Add(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size));
-        if (intent.Structures is { } structures)
-            footprints.AddRange(structures.IronCubes.Where(c => c.Renew).Select(c =>
+        footprints.AddRange(intent.IronCubes.Where(c => c.Renew).Select(c =>
                 ColumnRect.FromSize(c.MinX, c.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan)));
         return footprints;
     }

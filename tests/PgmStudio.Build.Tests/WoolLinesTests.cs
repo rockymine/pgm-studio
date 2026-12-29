@@ -81,7 +81,7 @@ public sealed class WoolLinesTests
     public async Task A_room_that_states_a_line_or_switches_its_own_off_is_given_none()
     {
         var land = Of(Room.Grown(Side.North, 2).Cells());
-        MapIntent Stating(RedstoneLine line) => Board() with { Structures = new StructureIntent { RedstoneLines = [line] } };
+        MapIntent Stating(RedstoneLine line) => Board() with { RedstoneLines = [line] };
 
         await Assert.That(Lines(Board(), land).Count).IsEqualTo(1);
         await Assert.That(Lines(Stating(new RedstoneLine(22, 20, 25, 20)), land)).IsEmpty();

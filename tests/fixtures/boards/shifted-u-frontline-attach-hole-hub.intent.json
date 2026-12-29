@@ -213,78 +213,76 @@
     "contributors": []
   },
   "islandTeams": {},
-  "structures": {
-    "redstoneLines": [
-      {
-        "x1": -31,
-        "z1": -70,
-        "x2": -31,
-        "z2": -61,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 0
-        }
-      },
-      {
-        "x1": 30,
-        "z1": 60,
-        "x2": 30,
-        "z2": 69,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "0",
-          "image": 1
-        }
-      },
-      {
-        "x1": -40,
-        "z1": -61,
-        "x2": -31,
-        "z2": -61,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "1",
-          "image": 0
-        }
-      },
-      {
-        "x1": 30,
-        "z1": 60,
-        "x2": 39,
-        "z2": 60,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "1",
-          "image": 1
-        }
-      },
-      {
-        "x1": 45,
-        "z1": -40,
-        "x2": 54,
-        "z2": -40,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "2",
-          "image": 0
-        }
-      },
-      {
-        "x1": -55,
-        "z1": 39,
-        "x2": -46,
-        "z2": 39,
-        "stamp": {
-          "kind": "redstoneLine",
-          "unit": "2",
-          "image": 1
-        }
+  "redstoneLines": [
+    {
+      "x1": -31,
+      "z1": -70,
+      "x2": -31,
+      "z2": -61,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 0
       }
-    ],
-    "ironCubes": [],
-    "walls": [],
-    "chests": [],
-    "isEmpty": false
-  }
+    },
+    {
+      "x1": 30,
+      "z1": 60,
+      "x2": 30,
+      "z2": 69,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "0",
+        "image": 1
+      }
+    },
+    {
+      "x1": -40,
+      "z1": -61,
+      "x2": -31,
+      "z2": -61,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "1",
+        "image": 0
+      }
+    },
+    {
+      "x1": 30,
+      "z1": 60,
+      "x2": 39,
+      "z2": 60,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "1",
+        "image": 1
+      }
+    },
+    {
+      "x1": 45,
+      "z1": -40,
+      "x2": 54,
+      "z2": -40,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "2",
+        "image": 0
+      }
+    },
+    {
+      "x1": -55,
+      "z1": 39,
+      "x2": -46,
+      "z2": 39,
+      "stamp": {
+        "kind": "redstoneLine",
+        "unit": "2",
+        "image": 1
+      }
+    }
+  ],
+  "ironCubes": [],
+  "walls": [],
+  "chests": [],
+  "isEmpty": false
 }

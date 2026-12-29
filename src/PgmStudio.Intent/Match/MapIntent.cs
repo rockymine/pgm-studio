@@ -143,32 +143,17 @@ public sealed record MapIntent
     /// centre). Persisted with the intent.</summary>
     public Dictionary<string, string> IslandTeams { get; init; } = new();
 
-    /// <summary>The walls, chests, iron cubes and redstone lines the world is built with.</summary>
-    public StructureIntent? Structures { get; init; }
-
-    // Terrain-paint theming is not carried on the intent: it lives on the sketch model (a theme registry
-    // + per-shape override on SketchLayout), resolved at export by TerrainThemeScope from the sketch geometry.
-}
-
-/// <summary>The structures stated in absolute world block coordinates, on one side of the map or on every side.</summary>
-public sealed record StructureIntent
-{
-    /// <summary>Wool-room entrance redstone lines: a wire row with an end torch each side (ST1).</summary>
+    /// <summary>The redstone lines at wool room entrances.</summary>
     public List<RedstoneLine> RedstoneLines { get; init; } = new();
 
-    /// <summary>The iron cubes standing on a piece that carries no room, each already resolved to the
-    /// footprint it stamps on (ST2/ST3). A marker whose cube does not fit inside its piece resolves
-    /// unplaceable and is not here at all (WX9).</summary>
+    /// <summary>The iron cubes standing on a piece that carries no room.</summary>
     public List<IronCube> IronCubes { get; init; } = new();
 
-    /// <summary>Pre-built bedrock approach walls (ST4).</summary>
+    /// <summary>The bedrock approach walls.</summary>
     public List<WallStructure> Walls { get; init; } = new();
 
-    /// <summary>Defence chests, each standing at its own block (ST4).</summary>
+    /// <summary>The defence chests.</summary>
     public List<ChestMarker> Chests { get; init; } = new();
-
-    /// <summary>True when every directive list is empty (no structures to stamp).</summary>
-    public bool IsEmpty => RedstoneLines.Count == 0 && IronCubes.Count == 0 && Walls.Count == 0 && Chests.Count == 0;
 }
 
 /// <summary>An entrance redstone line: a straight wire row between the two block ends (inclusive), a torch at
@@ -244,15 +229,24 @@ public readonly record struct WallStructure(
         Corners().SequenceEqual(other.Corners()) || Corners().SequenceEqual(other.Corners().Reverse());
 }
 
-/// <summary>A defence chest on the ground at one block, the supply of building blocks at an approach wall (ST4).</summary>
+/// <summary>A chest of building blocks beside an approach wall (ST4).</summary>
 /// <param name="X">The block it stands in, east to west.</param>
 /// <param name="Z">That block, north to south.</param>
-/// <param name="Facing">The edge word its lid opens toward, south where empty.</param>
+/// <param name="Turn">Which way its lid opens, in degrees clockwise with 0 north.</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
 /// <param name="Layer">The layer it stands on, <c>enclosure &lt;id&gt;</c> for a hall.</param>
+/// <param name="Height">The course it stands on; null is the ground.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, [property: WordSet(typeof(EdgeWords))] string Facing, PieceId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct ChestMarker(int X, int Z, int Turn = 0, PieceId Stamp = default, string Id = "", string? Layer = null,
+    [property: JsonConverter(typeof(OptionalHeightJson)), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Height? Height = null)
+{
+    /// <summary>The side its lid opens toward.</summary>
+    public Side Faces() => Side.North.Turned(Turns.Quarters(Turn / 90));
+
+    /// <summary>The turn that opens a lid toward <paramref name="side"/>.</summary>
+    public static int TurnOf(Side side) => Enumerable.Range(0, 4).First(quarters => Side.North.Turned(Turns.Quarters(quarters)) == side) * 90;
+}
 
 /// <summary>An authored author/contributor: a Minecraft <b>username</b> plus an optional contribution
 /// note; the endpoint resolves the username to a uuid via <c>MojangClient</c> before saving.
@@ -428,10 +422,7 @@ public sealed record SpawnIntent
     /// <see cref="RoomHouse.Default"/> opened wider on the side of each door it is cut with.</summary>
     public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [.. AskedDoors().Select(door => door.Edge).Distinct()], Point);
 
-    /// <summary>Iron markers on the spawn's ground (fanned world points). Each resolves to a renewable iron
-    /// cube standing clear of the room shell in the ring around it (WX8), or to an unplaceable marker that
-    /// stamps nothing and is flagged at validation (WX9). Empty on hand-authored intents and on spawns whose
-    /// iron rides <see cref="StructureIntent.IronCubes"/> instead.</summary>
+    /// <summary>World points where iron cubes are asked for beside the spawn (WX8, WX9).</summary>
     public List<Pt> Iron { get; init; } = new();
 
     /// <summary>The doors the hall opens through: the ones <see cref="Doors"/> states, in its order. An intent

@@ -101,11 +101,8 @@ public sealed class EnclosureWorldTests
     private static MapIntent Structures(string? layer) => new()
     {
         Symmetry = new Fold(FoldMode.Rot180),
-        Structures = new StructureIntent
-        {
-            Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
-            Chests = [new ChestMarker(0, 35, "south", new PieceId("chest", "c", 0), Layer: layer)],
-        },
+        Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
+            Chests = [new ChestMarker(0, 35, 180, new PieceId("chest", "c", 0), Layer: layer)],
     };
 
     [Test]

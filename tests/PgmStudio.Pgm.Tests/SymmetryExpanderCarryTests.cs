@@ -99,7 +99,10 @@ public sealed class SymmetryExpanderCarryTests
         Modes = [new ModeIntent("15m", "gold block")],
         LongMatch = LongMatchEndings.EfficiencyVariables,
         IslandTeams = new Dictionary<string, string> { ["1"] = "red-team" },
-        Structures = new StructureIntent { IronCubes = [new IronCube(4, 4, true)] },
+        IronCubes = [new IronCube(4, 4, true)],
+        RedstoneLines = [new RedstoneLine(0, 2, 4, 2)],
+        Walls = [new WallStructure([[0, 6], [4, 6]], 12)],
+        Chests = [new ChestMarker(6, 6, 90)],
     };
 
     /// <summary>Whether a property value carries anything at all — null, or an empty collection, is a loss.</summary>
