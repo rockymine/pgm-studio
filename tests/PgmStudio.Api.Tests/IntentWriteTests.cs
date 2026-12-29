@@ -141,6 +141,8 @@ public sealed class IntentWriteTests
     [Arguments("""{"spawns":[{"team":"red","footprint":{"minX":2,"minZ":2,"maxX":8,"maxZ":8}}]}""", "spawns[0].footprint")]
     [Arguments("""{"spawns":[{"team":"red","house":{"wings":[]}}]}""", "spawns[0].house.wings")]
     [Arguments("""{"wools":[{"owner":"red","house":{"wings":[{"corners":[[2,2]]}]}}]}""", "wools[0].house.wings[0]")]
+    [Arguments("""{"walls":null}""", "walls")]
+    [Arguments("""{"chests":null}""", "chests")]
     [Arguments("""{"walls":[{"topY":11}]}""", "walls[0].points")]
     [Arguments("""{"walls":[{"points":[[0,0]],"topY":11}]}""", "walls[0].points")]
     [Arguments("""{"spawns":[{"team":"red","protection":[{}]}]}""", "spawns[0].protection[0].points")]

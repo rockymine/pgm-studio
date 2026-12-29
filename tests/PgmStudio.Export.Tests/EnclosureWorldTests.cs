@@ -129,6 +129,22 @@ public sealed class EnclosureWorldTests
     }
 
     [Test]
+    public async Task A_chest_stating_a_course_stands_at_it_on_both_images()
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.Rot180),
+            Chests = [new ChestMarker(0, 35, Height: new Height.Absolute(40))],
+        };
+
+        var built = WorldBuilder.Build(Board, SymmetryExpander.Expand(intent));
+
+        await Assert.That(built.Intent.Chests.Count).IsEqualTo(2);
+        foreach (var chest in built.Intent.Chests)
+            await Assert.That(built.World.GetBlock(chest.X, 40, chest.Z).Id).IsEqualTo(Blocks.Chest);
+    }
+
+    [Test]
     public async Task A_wall_and_a_chest_on_the_halls_layer_stand_on_its_floor_under_the_roof()
     {
         var probe = WorldBuilder.Build(Board, Turned);

@@ -87,16 +87,20 @@ public sealed class MapSourceTests
         }
     }
 
-    /// <summary>An old form is refused at its field, in an intent and in a refinement.</summary>
+    /// <summary>An old form and a null list are refused at their field.</summary>
     [Test]
     [Arguments("intent", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "intent.shops[0].keeper.at")]
     [Arguments("intent", """{"shops":[{"id":"s","keeper":{"yaw":90}}]}""", "intent.shops[0].keeper.yaw")]
     [Arguments("intent", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "intent.spawners[0].at")]
     [Arguments("intent", """{"structures":{"walls":[]}}""", "intent.structures")]
     [Arguments("intent", """{"chests":[{"x":1,"z":2,"facing":"east"}]}""", "intent.chests[0].facing")]
+    [Arguments("intent", """{"walls":null}""", "intent.walls")]
+    [Arguments("intent", """{"chests":null}""", "intent.chests")]
+    [Arguments("intent", """{"ironCubes":null}""", "intent.ironCubes")]
+    [Arguments("intent", """{"redstoneLines":null}""", "intent.redstoneLines")]
     [Arguments("refinement", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "refinement.shops[0].keeper.at")]
     [Arguments("refinement", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "refinement.spawners[0].at")]
-    public async Task An_old_form_is_refused_at_its_field(string document, string stated, string field)
+    public async Task An_old_form_or_a_null_list_is_refused_at_its_field(string document, string stated, string field)
     {
         using var client = await FreshAsync();
         var body = new
