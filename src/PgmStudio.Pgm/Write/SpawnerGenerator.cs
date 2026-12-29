@@ -46,8 +46,9 @@ public static class SpawnerGenerator
     /// <summary>What a player is told when the rule turns an edit away.</summary>
     public const string KeptMessage = "You may not build or break around a spawner!";
 
-    public static void Apply(Dict doc, MapIntent intent)
+    public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
+        standing ??= Standing.Stated(intent);
         var regions = DocAccess.Regions(doc);
         var written = DocAccess.EnsureList(doc, "spawners");
 
@@ -79,8 +80,8 @@ public static class SpawnerGenerator
         foreach (var spawner in stated)
         {
             var id = IntentNaming.Slug(spawner.Id);
-            var (x, z) = Drop(spawner.At);
-            var y = spawner.At.Y;
+            var (x, z) = Drop(spawner.X, spawner.Z);
+            var y = standing.DropOf(spawner, (intent.Spawners ?? []).IndexOf(spawner));
 
             foreach (var suffix in new[] { DropSuffix, ReachSuffix, KeepSuffix }) regions.Remove(id + suffix);
             RegionEditor.CreateRegion(doc, new Dict
@@ -149,12 +150,10 @@ public static class SpawnerGenerator
             ? id[..^DropSuffix.Length]
             : null;
 
-    /// <summary>Where a spawner's stack lands: the centre of the pad its marker asks for. A marker whose two
-    /// axes disagree is nudged onto one parity first, the same half-block the composer moves a room's marker
-    /// by — a pad is square and there is no pad for a mixed one.</summary>
-    public static (double X, double Z) Drop(Pt at)
+    /// <summary>Where a spawner's stack lands: the centre of the pad its marker asks for.</summary>
+    public static (double X, double Z) Drop(double x, double z)
     {
-        var pad = SpawnPad.Marking(at)!.Value;
+        var pad = SpawnPad.Marking(new Pt(x, 0, z))!.Value;
         return (pad.CentreX, pad.CentreZ);
     }
 }

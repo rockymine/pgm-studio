@@ -78,6 +78,13 @@ public static class StatedIntent
                 .Under($"{field}.style").Refusals);
         }
         if (refused.Count > 0) return new Refusal(400, "not a house", refused);
+        var shops = intent.Shops ?? [];
+        for (var at = 0; at < shops.Count; at++)
+            if (shops[at].Keeper is { } keeper && (keeper.X is null) != (keeper.Z is null))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the keeper of shop {at} states one of `x` and `z` and takes both or neither",
+                    Field: $"{prefix}shops[{at}].keeper"));
+        if (refused.Count > 0) return new Refusal(400, "not a keeper", refused);
         var walls = intent.Structures?.Walls ?? [];
         for (var at = 0; at < walls.Count; at++)
             if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))

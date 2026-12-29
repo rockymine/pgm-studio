@@ -1103,9 +1103,12 @@ public sealed record ShopIntent
     /// states none is left out rather than written as a menu that cannot open.</summary>
     public List<ShopCategoryIntent> Categories { get; init; } = new();
 
-    /// <summary>The keeper that opens it. Null is a shop with no keeper — legal, and what a board that opens
-    /// its shop some other way states.</summary>
+    /// <summary>The keeper that opens it, or null for a shop without one.</summary>
     public ShopkeeperIntent? Keeper { get; init; }
+
+    /// <summary>Whether a menu is written: it has an id and a tab that sells something.</summary>
+    [JsonIgnore]
+    public bool IsWritten => Id.Trim().Length > 0 && Categories.Any(category => category.IsWritten);
 }
 
 /// <summary>One tab of a shop: what selects it, and what is in it.</summary>
@@ -1125,6 +1128,10 @@ public sealed record ShopCategoryIntent
     /// <summary>What is in the tab, in the order the menu draws them — seven to a row, at most
     /// twenty-eight, which is PGM's own cap.</summary>
     public List<ShopItemIntent> Items { get; init; } = new();
+
+    /// <summary>Whether it is written: it has an id, a stack to draw and at least one thing to buy.</summary>
+    [JsonIgnore]
+    public bool IsWritten => Id.Trim().Length > 0 && Material.Trim().Length > 0 && Items.Any(item => item.Material.Trim().Length > 0);
 }
 
 /// <summary>One price in one currency, and the colour the menu draws it in.</summary>
@@ -1183,26 +1190,31 @@ public sealed record ShopkeeperIntent
     /// <summary>The label floating over it. Empty lets PGM label it with the shop's id.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>What to spawn, as a Bukkit entity type. Empty takes PGM's villager, which is what 222 of the
-    /// corpus's 298 keepers are.</summary>
+    /// <summary>The Bukkit entity type to spawn; empty takes PGM's villager.</summary>
     public string Mob { get; init; } = "";
 
-    /// <summary>The block it stands on. Null derives a place per team spawn; stated, it is the one place and
-    /// the studio writes one keeper. The coordinates are moved to the block's centre, because PGM spawns the
-    /// entity exactly where the point says and a whole number leaves half of it in the next block.</summary>
-    public Pt? At { get; init; }
+    /// <summary>The column it stands in along x, or null for one keeper at every team spawn.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? X { get; init; }
 
-    /// <summary>The region it stands in, for a board that would rather name a place than measure one. Empty
-    /// is a keeper placed by <see cref="At"/> or by the spawn derivation. The id has to be one the document
-    /// holds — PGM resolves it at load and refuses the map when it cannot (<c>SH1</c>).</summary>
+    /// <summary>The column it stands in along z, stated with <see cref="X"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Z { get; init; }
+
+    /// <summary>Where its feet stand: <c>over</c> the ground, or <c>at</c> a course; null stands them on the ground.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>A region of the document it stands in, in place of <see cref="X"/> and <see cref="Z"/>.</summary>
     public string Region { get; init; } = "";
 
-    /// <summary>Which way it faces, in degrees. Null leaves the facing to PGM on a stated place, and takes
-    /// the derived one — looking back at the spawn point — on a derived place.</summary>
-    public double? Yaw { get; init; }
+    /// <summary>Which way it looks, in degrees clockwise with 0 south.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Turn { get; init; }
 
-    /// <summary>Whether this keeper names its own place rather than taking one per team spawn.</summary>
-    [JsonIgnore] public bool Stands => At is not null || Region.Trim().Length > 0;
+    /// <summary>Whether the keeper names its own place.</summary>
+    [JsonIgnore] public bool Stands => X is not null || Region.Trim().Length > 0;
 }
 
 /// <summary>A point a player may start at on a map without teams.</summary>
@@ -1233,53 +1245,46 @@ public readonly record struct SpawnerDrop([property: RegularExpression(PgmWordin
 /// </summary>
 public sealed record SpawnerIntent
 {
-    /// <summary>What to call it. The regions are minted from this — <c>&lt;id&gt;-drop</c> and
-    /// <c>&lt;id&gt;-reach</c> — so it has to be unique among the board's spawners. Required.</summary>
+    /// <summary>The name its regions are minted from, unique among the spawners.</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>Where the stack lands: a whole number an even pad's middle corner, a half a block's middle.</summary>
-    public Pt At { get; init; }
+    /// <summary>Where the stack lands along x: a half is the middle of a block, a whole number a corner.</summary>
+    public required double X { get; init; }
 
-    /// <summary>How near a player must be standing, in blocks, for the clock to run — the radius of the
-    /// cylinder minted as PGM's <c>player-region</c>, based at the drop and <see cref="ReachHeight"/>
-    /// tall. A generator nobody is near does not fill the ground it stands on with what nobody collected.</summary>
+    /// <summary>Where the stack lands along z.</summary>
+    public required double Z { get; init; }
+
+    /// <summary>The course the stack lands on; null lays the pad as the top block of the ground.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>How near a player stands, in blocks, for the clock to run.</summary>
     public double Reach { get; init; } = TypicalReach;
 
-    /// <summary>The side, in blocks, of the square nobody may build in or dig out around the drop — what
-    /// stops a player mining the block the stack lands on or walling the generator in. Zero writes no
-    /// protection, for a board that holds the ground some other way.</summary>
+    /// <summary>The side of the square round the drop nobody may build in or dig; 0 writes none.</summary>
     public int Protect { get; init; } = TypicalProtection;
 
     /// <summary>How long between drops, as a PGM duration (<c>30s</c>, <c>1m</c>).</summary>
     [RegularExpression(PgmWordings.Duration)]
     public string Delay { get; init; } = MedianDelay;
 
-    /// <summary>How many of its drops may lie uncollected at once — what stops an unattended generator
-    /// carpeting the ground. Null states nothing and takes PGM's own default.</summary>
+    /// <summary>How many drops may lie uncollected; null takes PGM's default.</summary>
     public int? MaxEntities { get; init; } = TypicalMaxEntities;
 
-    /// <summary>What it drops, every entry every time. A spawner stating none is left out rather than written
-    /// as a generator that produces nothing.</summary>
+    /// <summary>What it drops each time; a spawner with none is left out.</summary>
     public List<SpawnerDrop> Drops { get; init; } = new();
 
-    /// <summary>The block the stack lands on, laid into the floor under the drop as a
-    /// <see cref="PadUse.Marker"/> pad — one block where <see cref="At"/> is a block's centre, the four it
-    /// corners where <see cref="At"/> is a grid line. A generator is a place before it is a clock, and the
-    /// pad is what says so on the ground.
-    ///
-    /// <para>Stated as a material name, optionally <c>:data</c>. Empty lays nothing, for a board that has
-    /// already built the ground the stack falls on.</para></summary>
+    /// <summary>The block laid under the drop, as <c>name</c> or <c>name:data</c>; empty lays none.</summary>
     public string Pad { get; init; } = "";
 
-    /// <summary>The median delay of the 276 corpus spawners that drop one of the eight commonest shop
-    /// currencies, whose rates run from one second to a minute.</summary>
+    /// <summary>The median delay of the corpus spawners that drop a shop currency.</summary>
     public const string MedianDelay = "10s";
 
-    /// <summary>The modal cap on those same 276 — 54 state five, 44 state eight, and 40 state none.</summary>
+    /// <summary>The most common cap of those spawners.</summary>
     public const int TypicalMaxEntities = 5;
 
-    /// <summary>The modal radius of the corpus's cylindrical player-regions (41 of 162 state five, then three
-    /// and two), and what <c>ctw/mame_i_shrunk_the_pvpers</c> keeps its gold-nugget generators at.</summary>
+    /// <summary>The most common radius of a corpus player region.</summary>
     public const double TypicalReach = 5;
 
     /// <summary>How tall the reach cylinder stands over the drop — the modal height of those same cylinders,

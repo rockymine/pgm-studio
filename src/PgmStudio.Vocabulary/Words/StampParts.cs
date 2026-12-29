@@ -90,6 +90,9 @@ public static class StampParts
     /// <summary>A pad's top course, under a control point or a pad stamp.</summary>
     public const string Pad = "pad";
 
+    /// <summary>The air a spawner's stack lands in.</summary>
+    public const string Drop = "drop";
+
     /// <summary>The cleared air a player captures a control point in.</summary>
     public const string Air = "air";
 

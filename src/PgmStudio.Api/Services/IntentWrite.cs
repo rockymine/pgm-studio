@@ -7,6 +7,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Api.Services;
 
@@ -37,6 +38,7 @@ public static class IntentWrite
         intent = PlayIds.Assign(intent);
 
         if (await ProjectionRefusalAsync(reader, slug, intent, ct) is { } unprojectable) return new(unprojectable);
+        if (await FloatingPlacesAsync(artifacts, mapId, intent, ct) is { } floating) return new(floating);
         if (await UnseatedMonumentsAsync(features, artifacts, mapId, intent, ct) is { } unseated) return new(unseated);
 
         var stored = await WithMapPeopleAsync(reader, slug, intent, ct);
@@ -76,6 +78,19 @@ public static class IntentWrite
         if (impossible.Count > 0) return new Refusal(422, "a map with starting points takes no team", impossible);
         try { IntentGenerator.Apply(doc, intent); return null; }
         catch (EditException fault) { return new Refusal(fault.Status, fault.Error, [fault.Finding]); }
+    }
+
+    private static async Task<Refusal?> FloatingPlacesAsync(MapArtifactStore artifacts, long mapId, MapIntent intent, CancellationToken ct)
+    {
+        var findings = (intent.Spawners ?? []).Select((spawner, at) => (spawner.Height, Field: $"spawners[{at}].height"))
+            .Concat((intent.Shops ?? []).Select((shop, at) => (shop.Keeper, at)).Where(shop => shop.Keeper?.X is not null)
+                .Select(shop => (shop.Keeper!.Height, Field: $"shops[{shop.at}].keeper.height")))
+            .Where(place => place.Height is not Height.Absolute)
+            .Select(place => new Finding(RequestRules.Unreadable,
+                $"`{place.Field}` states no `at`, and the map has no drawn ground to stand it on", Field: place.Field))
+            .ToList();
+        if (findings.Count == 0 || await artifacts.HasAsync(mapId, ArtifactKind.SketchLayoutJson, ct)) return null;
+        return new Refusal(422, "a place with no ground", findings);
     }
 
     /// <summary>The refusal for a wool monument nothing can be put into (<c>OB33</c>): its block is solid in the

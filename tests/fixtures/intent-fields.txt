@@ -171,11 +171,9 @@ ShopItemIntent.teamColor
 ShopPaymentIntent.color
 ShopPaymentIntent.currency
 ShopPaymentIntent.price
-ShopkeeperIntent.at
 ShopkeeperIntent.mob
 ShopkeeperIntent.name
 ShopkeeperIntent.region
-ShopkeeperIntent.yaw
 SpawnIntent.doors
 SpawnIntent.house
 SpawnIntent.id
@@ -189,7 +187,6 @@ SpawnIntent.team
 SpawnIntent.yaw
 SpawnerDrop.amount
 SpawnerDrop.material
-SpawnerIntent.at
 SpawnerIntent.delay
 SpawnerIntent.drops
 SpawnerIntent.id
@@ -197,6 +194,8 @@ SpawnerIntent.maxEntities
 SpawnerIntent.pad
 SpawnerIntent.protect
 SpawnerIntent.reach
+SpawnerIntent.x
+SpawnerIntent.z
 StatedDoor.edge
 StructureIntent.chests
 StructureIntent.ironCubes

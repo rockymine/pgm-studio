@@ -70,6 +70,26 @@ public sealed class Standing
     public BlockCuboid ShellOf(ScoreBoxIntent score) =>
         (_log?.LaidBox(score.Stamp, StampParts.Floor, StampParts.Door, StampParts.Air) ?? score.Box).Expand(1);
 
+    /// <summary>Where a spawner's stack lands: on the built drop, else at its stated course, else at 0.</summary>
+    /// <param name="spawner">The spawner.</param>
+    /// <param name="index">Its place in the list, which names one without an id.</param>
+    public double DropOf(SpawnerIntent spawner, int index) =>
+        LowestOf(new PieceId(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0), StampParts.Drop)
+            ?? (spawner.Height as Height.Absolute)?.Y ?? 0;
+
+    /// <summary>Where a keeper's feet stand: on the built body, else its stated course or spawn point.</summary>
+    public double FeetOf(KeeperStand keeper) =>
+        LowestOf(keeper.Id, StampParts.Inside)
+            ?? (keeper.Keeper.Height as Height.Absolute)?.Y ?? (keeper.Spawn is { } spawn ? PointOf(spawn).Y : 0);
+
+    /// <summary>The column a keeper stands in: the middle of the built body's block, else the one worked out.</summary>
+    public (double X, double Z) ColumnOf(KeeperStand keeper) =>
+        _log?.PlacesOf(keeper.Id, StampParts.Inside) is { Count: > 0 } places && places.Keys.First().Centre is var centre
+            ? (centre[0], centre[1]) : (keeper.X, keeper.Z);
+
+    private double? LowestOf(PieceId piece, string part) =>
+        _log?.PlacesOf(piece, part) is { Count: > 0 } places ? places.Values.Min(courses => courses.Lowest) : null;
+
     /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
     public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : spawn.Point;
 

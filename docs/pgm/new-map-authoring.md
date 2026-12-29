@@ -385,11 +385,11 @@ expressible, and the bar is "a valid map PGM can load" rather than "every map".
 menu — an id, a name, its categories, and per icon the stack, every payment it costs and the action buying it
 triggers. A keeper that names no place of its own is derived: one per shop at every team's spawn, beside the
 point players arrive on and facing them (`shops.md` §9). One that names a block or a region stands there,
-once, which is how a shop building in the middle of a board is stated. Nothing is stamped for one, because
-PGM spawns the entity itself from the element, so a shop board exports the moment the intent is stored.
+once, which is how a shop building in the middle of a board is stated. A keeper is a piece that lays no block
+and holds the two blocks its body fills; PGM spawns the entity itself from the element.
 
 **A board's currency is stated on the intent too.** `spawners` carries the generators that mint what a shop
-is priced in — a place, a reach, a rate, a cap and what drops — and the slice mints the three regions around
+is priced in — `x`, `z` and an optional `height`, a reach, a rate, a cap and what drops — and the slice mints the three regions around
 each drop plus the one rule that keeps its ground from being built in or dug out (`shops.md` §10). A spawn kit and the kill reward derived from it are the only other item sources
 a generated board has, so a menu priced in anything else needs one.
 

@@ -87,6 +87,32 @@ public sealed class MapSourceTests
         }
     }
 
+    /// <summary>The old form of a spawner or keeper is refused at its field, in an intent and in a refinement.</summary>
+    [Test]
+    [Arguments("intent", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "intent.shops[0].keeper.at")]
+    [Arguments("intent", """{"shops":[{"id":"s","keeper":{"yaw":90}}]}""", "intent.shops[0].keeper.yaw")]
+    [Arguments("intent", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "intent.spawners[0].at")]
+    [Arguments("refinement", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "refinement.shops[0].keeper.at")]
+    [Arguments("refinement", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "refinement.spawners[0].at")]
+    public async Task The_old_form_of_a_spawner_or_keeper_is_refused_at_its_field(string document, string stated, string field)
+    {
+        using var client = await FreshAsync();
+        var body = new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement,
+            intent = JsonDocument.Parse(document == "intent" ? stated : "{}").RootElement,
+            refinement = document == "refinement" ? (object)JsonDocument.Parse(stated).RootElement : null,
+            name = "Weirgate",
+        };
+
+        var refused = await client.PutAsJsonAsync(Source, body);
+        var text = await refused.Content.ReadAsStringAsync();
+
+        await Assert.That((int)refused.StatusCode).IsEqualTo(400).Because(text);
+        await Assert.That(JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray()
+            .Select(finding => finding.GetProperty("field").GetString())).Contains(field);
+    }
+
     /// <summary>A thing of a kind that does not exist is refused with its field, by a dry run and by a store alike.</summary>
     [Test]
     public async Task A_piece_of_an_unknown_kind_is_refused_with_its_field()

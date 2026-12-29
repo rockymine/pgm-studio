@@ -22,6 +22,8 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
+using PgmStudio.Build.Recipes.Keepers;
+using PgmStudio.Build.Recipes.Spawners;
 namespace PgmStudio.Build.Builder;
 
 /// <summary>When and how one kind of piece is built.</summary>
@@ -54,7 +56,8 @@ public static class OperationTable
         Laid<ControlPointSettings>(PieceKinds.ControlPoint, BuildStages.GamePieces),
         Laid<BannerSettings>(PieceKinds.FlagPost, BuildStages.GamePieces),
         Laid<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces),
-        Laid<PadSettings>(PieceKinds.Spawner, BuildStages.GamePieces),
+        Laid<SpawnerSettings>(PieceKinds.Spawner, BuildStages.GamePieces),
+        Laid<KeeperSettings>(PieceKinds.Keeper, BuildStages.GamePieces),
         Laid<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces),
         new(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, typeof(MapPaint), PaintOperations.Themes),
         Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),

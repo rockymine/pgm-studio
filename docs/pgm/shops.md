@@ -242,15 +242,15 @@ stack and PGM marks it stackable; one that names an action is never stackable, b
 not mean twice as much. The studio authors no `<actions>` block, so an id here names something only an
 `<include>` can define, and `SH1` refuses a board where nothing does.
 
-**A keeper that names no place is derived, and one that names a place stands there.** With neither `at` nor
+**A keeper that names no place is derived, and one that names a place stands there.** With neither `x`/`z` nor
 `region`, `ShopGenerator` puts one keeper per shop at **every team's spawn** — on the spawn's own floor,
 beside the point players arrive on, and turned to face them. A team that has to reach a shop between lives
 reaches it at its spawn; a plan-compiled intent carries no other place that is reliably indoors, reliably
 level and reliably the team's own; and the corpus builds the same thing by hand on every board with more
-than one keeper (§6). A keeper stating `at` — a block, moved to its centre — or `region` — an id the map
+than one keeper (§6). A keeper stating `x` and `z`, moved to the centre of the block, or `region` — an id the map
 already holds — is one keeper standing there, because a shop building in the middle of a board is one shop
-for everybody rather than a villager per spawn. A keeper carrying both is answered by `at`, which resolves on
-its own where a region id has to be found. `yaw` is the facing either way, and on a derived keeper it
+for everybody rather than a villager per spawn. A keeper carrying both is answered by `x`/`z`, which resolve on
+their own where a region id has to be found. `turn`, in degrees clockwise with 0 south, is the facing either way, and on a derived keeper it
 overrides the look back at the spawn point.
 
 Three details make the derived position land where it should. Blocks are counted **from the block the spawn
@@ -262,10 +262,10 @@ wall and the clean ring a piece keeps outside it — so a narrow hall pulls the 
 putting it through a wall. The minimum is one block: a keeper on the spawn point itself would be standing in
 the players.
 
-**Nothing is stamped.** A keeper is an entity PGM spawns from the element, so the slice writes no blocks, no
-entity data and nothing the world build has to resolve — which is why it runs beside the goal generators
-instead of waiting for the terrain the way a control point's pad does. A shop board exports the moment the
-intent is stored.
+**A keeper is a piece that lays no block.** It is a piece of kind `keeper`, holding the two blocks its body
+fills, so nothing is built into them. Its feet stand on the ground unless `height` states a course (`at`) or a
+rise over the ground (`over`). A keeper with ground under no part of it gets the complaint `keeper on a block`.
+PGM spawns the entity from the element, so no entity data is written.
 
 The catalogue is written as stated, under one rule: **nothing is written that cannot load.** PGM refuses a
 shop with no category and a category with no icon, so a tab whose items all fall away is left out, a shop
@@ -294,7 +294,8 @@ An agent states them as a second array on the same intent:
 "spawners": [
   {
     "id": "mid-emeralds",
-    "at": { "x": 0.5, "y": 12, "z": 0.5 },
+    "x": 0.5, "z": 0.5,
+    "height": { "at": 12 },
     "pad": "gold block",
     "reach": 5,
     "protect": 6,
@@ -305,17 +306,19 @@ An agent states them as a second array on the same intent:
 ]
 ```
 
-**Everything is measured from the pad.** A generator is a place before it is a clock, so `at` names a square
+**Everything is measured from the pad.** A generator is a place before it is a clock, so `x` and `z` name a square
 of ground rather than a coordinate: the block it is the centre of where it is a block centre, the four blocks
 it corners where it is a whole number. The drop is that square's own centre, which is the discipline every
 marked place on a board follows — the world is the ground truth and the XML agrees with it. `pad`
 names the block it is laid in, and the world build writes it into the course under the drop so the stack
 rests on it; a spawner naming none lays none, for a board that already built the ground its generator stands
-on. A marker whose two axes disagree has no square pad, so it is nudged half a block onto one parity first —
+on. Without `height` the pad is the top block of ground and the item lands above it; `height.at` states the
+course of the drop and `height.over` its rise over the ground. A map without a sketch has no ground and states
+`at`. A generator with no ground under it gets the complaint `spawner on a block`. A marker whose two axes disagree has no square pad, so it is nudged half a block onto one parity first —
 the same nudge a room's marker takes.
 
 **A map's source states a generator once, and the board's symmetry fans it.** Each image of a refinement's
-generator stands at the image of its `at` under its id numbered on — `iron`, `iron-2` — so the regions it mints
+generator stands at the image of its `x`/`z` under its id numbered on — `iron`, `iron-2` — so the regions it mints
 stay one set per generator; one already standing within half a block of an image is taken as it
 (`docs/tools/flow.md`).
 

@@ -510,9 +510,9 @@ public sealed class RefinementTests
         var refined = Apply("""
             {"controlPoints":[{"name":"Bench","anchor":{"x":-42,"y":0,"z":0}},
                               {"name":"Crusher","anchor":{"x":0,"y":0,"z":0}}],
-             "spawners":[{"id":"iron","at":{"x":10.5,"y":9,"z":20.5},"drops":[{"material":"iron ingot"}]},
-                         {"id":"gold","at":{"x":4,"y":9,"z":4},"drops":[{"material":"gold ingot"}]},
-                         {"id":"gold-b","at":{"x":-4,"y":9,"z":-4},"drops":[{"material":"gold ingot"}]}]}
+             "spawners":[{"id":"iron","x":10.5,"z":20.5,"height":{"at":9},"drops":[{"material":"iron ingot"}]},
+                         {"id":"gold","x":4,"z":4,"height":{"at":9},"drops":[{"material":"gold ingot"}]},
+                         {"id":"gold-b","x":-4,"z":-4,"height":{"at":9},"drops":[{"material":"gold ingot"}]}]}
             """);
 
         var intent = JsonNode.Parse(refined.IntentJson)!;
@@ -523,7 +523,7 @@ public sealed class RefinementTests
         await Assert.That(points).IsEquivalentTo(["Bench (-42, 0)", "Crusher (0, 0)", "Bench 2 (41, -1)"])
             .Because("block -42's image about the grid line is block 41, and the centre's pad overlaps its own image");
         var spawners = intent["spawners"]!.AsArray()
-            .Select(spawner => $"{spawner!["id"]} ({spawner["at"]!["x"]}, {spawner["at"]!["z"]})").ToList();
+            .Select(spawner => $"{spawner!["id"]} ({spawner["x"]}, {spawner["z"]})").ToList();
         await Assert.That(spawners).IsEquivalentTo(
                 ["iron (10.5, 20.5)", "gold (4, 4)", "gold-b (-4, -4)", "iron-2 (-10.5, -20.5)"])
             .Because("a generator already standing where an image would go is that image");
