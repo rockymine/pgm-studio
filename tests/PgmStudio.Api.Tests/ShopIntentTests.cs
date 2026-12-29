@@ -54,7 +54,7 @@ public sealed class ShopIntentTests
         [
           {
             "id": "mid-emeralds",
-            "at": { "x": 0, "y": 12, "z": 0 },
+            "x": 0, "z": 0, "height": { "at": 12 },
             "delay": "30s",
             "maxEntities": 8,
             "drops": [{ "material": "emerald", "amount": 1 }]

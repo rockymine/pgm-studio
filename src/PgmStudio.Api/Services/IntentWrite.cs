@@ -87,7 +87,7 @@ public static class IntentWrite
                 .Select(shop => (shop.Keeper!.Height, Field: $"shops[{shop.at}].keeper.height")))
             .Where(place => place.Height is not Height.Absolute)
             .Select(place => new Finding(RequestRules.Unreadable,
-                $"`{place.Field}` states no `at`, and this map has no drawn ground to stand it on", Field: place.Field))
+                $"`{place.Field}` states no `at`, and the map has no drawn ground to stand it on", Field: place.Field))
             .ToList();
         if (findings.Count == 0 || await artifacts.HasAsync(mapId, ArtifactKind.SketchLayoutJson, ct)) return null;
         return new Refusal(422, "a place with no ground", findings);
