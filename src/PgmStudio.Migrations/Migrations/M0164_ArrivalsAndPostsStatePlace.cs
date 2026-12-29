@@ -25,30 +25,37 @@ public sealed class M0164_ArrivalsAndPostsStatePlace : Migration
     internal static void Carried(JsonSpan root, JsonEdits edits, bool sketched)
     {
         if (!root.IsObject) return;
-        foreach (var spawn in Items(root, "spawns").Concat(Items(root, "starts"))) Placed(spawn, "point", !sketched, edits);
+        foreach (var spawn in Items(root, "spawns").Concat(Items(root, "starts"))) Placed(spawn, "point", sketched ? null : At(Math.Floor(Course(spawn) ?? 0)), edits);
         foreach (var flag in Items(root, "flags"))
-            foreach (var post in Items(flag, "posts")) Placed(post, "at", !sketched, edits);
+            foreach (var post in Items(flag, "posts")) Placed(post, "at", sketched ? null : At(Math.Floor(post.Member("at")?.Value.Member("y")?.Value.Number ?? 0)), edits);
 
         if (root.Member("observer")?.Value is not { IsObject: true } observer) return;
-        Placed(observer, "point", observer.Member("height")?.Value.IsObject != true, edits);
+        var stated = observer.Member("height")?.Value.IsObject == true;
+        var stand = Math.Round(Course(observer) ?? 0, MidpointRounding.AwayFromZero);
+        Placed(observer, "point", stated ? null : At(stand), edits);
         foreach (var holder in Items(observer, "signHolders"))
         {
-            Placed(holder, "point", true, edits);
+            var course = Math.Floor(Course(holder) ?? 0);
+            var above = course - stand - 1;
+            Placed(holder, "point", !stated ? At(course) : above == 0 ? null : FormattableString.Invariant($"{{\"over\":{(int)above}}}"), edits);
             if (holder.Member("facing") is not { } facing) continue;
             edits.Rename(facing, "turn");
             edits.Replace(facing.Value, $"{Turn(facing.Value.Text)}");
         }
     }
 
-    private static void Placed(JsonSpan holder, string member, bool course, JsonEdits edits)
+    private static double? Course(JsonSpan holder) => holder.Member("point")?.Value.Member("y")?.Value.Number;
+
+    private static string At(double course) => FormattableString.Invariant($"{{\"at\":{(int)course}}}");
+
+    private static void Placed(JsonSpan holder, string member, string? height, JsonEdits edits)
     {
         if (holder.Member("yaw") is { } yaw) edits.Rename(yaw, "turn");
         if (holder.Member(member) is not { Value.IsObject: true } point) return;
         var x = point.Value.Member("x")?.Value.Number ?? 0;
-        var y = point.Value.Member("y")?.Value.Number ?? 0;
         var z = point.Value.Member("z")?.Value.Number ?? 0;
-        var height = course ? FormattableString.Invariant($",\"height\":{{\"at\":{(int)Math.Floor(y)}}}") : "";
-        edits.Insert(point.Start, FormattableString.Invariant($"\"x\":{x.ToString("R", CultureInfo.InvariantCulture)},\"z\":{z.ToString("R", CultureInfo.InvariantCulture)}{height}"));
+        var stated = height is null ? "" : $",\"height\":{height}";
+        edits.Insert(point.Start, FormattableString.Invariant($"\"x\":{x.ToString("R", CultureInfo.InvariantCulture)},\"z\":{z.ToString("R", CultureInfo.InvariantCulture)}{stated}"));
         edits.Cut(point.Start, point.Value.End);
     }
 

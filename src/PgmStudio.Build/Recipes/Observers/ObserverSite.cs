@@ -21,12 +21,22 @@ public static class ObserverSite
         var (name, authors) = (intent.Meta?.Name ?? "", (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList());
         var (frame, observer) = (piece.Placement.Frame, (ObserverIntent)piece.Settings!);
         var sides = observer.SignHolders is null ? site.Standing.ObserverFacing().Sides : [];
-        var course = observer.Height is Height.Absolute stated ? stated.Y
-            : RoomFraming.SafeFloor(ClearFloorAt(site.World, frame.ToMap(ObserverRecipe.Footprint(sides)), 1));
+        var footprint = frame.ToMap(ObserverRecipe.Footprint(sides));
+        var course = observer.Height switch
+        {
+            Height.Absolute stated => stated.Y,
+            Height.Area over => Columns.Of(footprint).Max(cell => SiteReadings.StandingOn(site.LaidGround, cell.X, cell.Z, int.MaxValue) ?? Placer.NoGround) + over.Difference,
+            _ => RoomFraming.SafeFloor(ClearFloorAt(site.World, footprint, 1)),
+        };
         if (observer.SignHolders is { } holders)
             return Seated(new ObserverSettings([.. holders.Select(holder => new HolderPlace(
                 ObserverRecipe.Facing(Side.North.Turned(Turns.Quarters(holder.Turn / 90)), frame.ToLocal(ObjectiveFootprint.AnchorCell(holder.Point))),
-                holder.Height is Height.Absolute held ? held.Y - course : 1))], null, name, authors, intent.Gamemodes));
+                holder.Height switch
+                {
+                    Height.Absolute held => held.Y - course,
+                    Height.Area above => 1 + above.Difference,
+                    _ => 1,
+                }))], null, name, authors, intent.Gamemodes));
         return Seated(ObserverRecipe.Default(sides, name, authors, intent.Gamemodes));
 
         SiteReading Seated(ObserverSettings settings) => observer.Height is Height.Area or Height.Local ? new(settings) : At(piece, course, settings);
