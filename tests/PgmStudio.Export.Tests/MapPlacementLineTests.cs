@@ -325,6 +325,7 @@ public sealed class MapPlacementLineTests
     [Arguments("""["cart"]""", """["foot"]""", "{\"kind\":\"blocks\",\"of\":\"other pieces\",\"not\":true}", true)]
     [Arguments("""["cart"]""", """["body"]""", "{\"kind\":\"height\",\"to\":40}", false)]
     [Arguments("""["tree","cart"]""", """["crown"]""", "{\"kind\":\"height\",\"to\":40}", false)]
+    [Arguments("""["house"]""", """["foot"]""", "{\"kind\":\"blocks\",\"of\":\"other pieces\",\"not\":true}", true)]
     public async Task A_line_naming_a_part_no_piece_of_it_has_complains(string kinds, string parts, string mask, bool complains)
     {
         var line = $$"""{"id":"mine","for":{{kinds}},"parts":{{parts}},"masks":[{{mask}}]}""";
