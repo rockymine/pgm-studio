@@ -236,7 +236,16 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 
 **A rule with a number prints a line as well.** Its `statement` names `measure`, `way`, `least` and `most` in place of
 `masks`, with `at`, `to` and `over` where the rule reads them. `for` names what it judges, `map` for the whole map and
-`piece` for every piece. A map changes no such line yet.
+`piece` for every piece.
+
+**A map changes such a line under its own id.** `least`, `most` and `verdict` may differ from what the studio prints,
+and everything else is left out or stated as printed. A measured rule takes `complaint` or `report` as its `verdict`;
+`decline` stays with mask lines, and a rule that refuses the map takes no change. A rule of pieces may narrow `for` to
+kinds, uses, ids or style names, and a rule of the map or of a region names exactly what its line prints.
+
+**A line with an `id` and `for` alone lifts the rule.** The rules without a number are lifted the same way, and a
+complaint among them may be turned to `report`. What a lifted rule would have failed is listed as a report that names
+the line.
 
 **A boulder keeps off steep ground by a line too.** `boulder off steep ground` holds a `slope` mask of at most 60
 degrees, asked at every column of the foot (`DR-STEEP`). A line of the map with the same `id` takes its place, and one

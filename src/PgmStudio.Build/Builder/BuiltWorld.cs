@@ -40,6 +40,9 @@ public sealed record BuiltWorld(
     IReadOnlyDictionary<string, Columns>? Regions = null,
     StageEnd? Ended = null)
 {
+    /// <summary>What the map's lines state of the rules, or null.</summary>
+    public IReadOnlyList<StatedRule>? Rules { get; init; }
+
     /// <summary>The intent it was built from, as its author stated it.</summary>
     public MapIntent Intent => Standing.Intent;
 
@@ -72,7 +75,7 @@ public sealed record BuiltWorld(
                 CourseSet.Span(enclosure.Floor.Values.DefaultIfEmpty(enclosure.RoofY).Min(), enclosure.RoofY - 1),
                 enclosure.Bedrock, enclosure.Fill, enclosure.Roofed.ToDictionary(cell => cell, enclosure.RoofYAt))),
         ],
-        Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances, Losses: Dressing.Losses) { Aloft = Dressing.Aloft };
+        Dressing.WholeStamps, Lifted: Dressing.Lifted, Distances: Dressing.Distances, Losses: Dressing.Losses) { Aloft = Dressing.Aloft, Rules = Rules };
 
     /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
     public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. (Declined ?? []).Select(Stepped)];

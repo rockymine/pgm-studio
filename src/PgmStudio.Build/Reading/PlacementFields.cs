@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Place;
 using System.Globalization;
 using System.Text.Json;
@@ -24,7 +25,7 @@ internal static class PlacementFields
             layout => Read(layout).Where(entry => entry.Line.For is not { Count: > 0 })
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.for", "", entry.Named, entry.Subjects)), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal, new StatedId(),
-            layout => Read(layout).SelectMany(entry => (entry.Line.For ?? []).Where(word => word is null || !Words.Contains(word))
+            layout => Read(layout).SelectMany(entry => Unworded(entry.Line)
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word ?? "null", entry.Named, entry.Subjects))),
             Ids: layout => Named(layout)),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
@@ -33,12 +34,31 @@ internal static class PlacementFields
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word, entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one mask, or the id of a studio row to exempt from it", _ => false),
-            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && !PlacementRules.Named.Contains(entry.Line.Id))
+            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && !PlacementRules.Named.Contains(entry.Line.Id) && Ruled(entry.Line) is null)
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.masks", "none", entry.Named, entry.Subjects)), MustState: true),
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
-        Said("measure", "word", "left out: a rule with a number is printed in this form and no map changes it yet",
-            line => line.Measure is null && line.Way is null && line.Value is null && line.At is null && line.To is null && line.Over is null
-                && line.Only is null && line.Without is null && line.Least is null && line.Most is null ? [] : ["stated"]),
+        Said("measure", "word", "masks: this rule is stated with them and takes no number or reading",
+            line => PlacementRules.SaidByMasks(line.Id) && StatesNumberOrReading(line) ? ["stated"] : []),
+        Said("measure", "word", "left out: no rule has this id, and own rules are not read yet",
+            line => !PlacementRules.SaidByMasks(line.Id) && PlacementRules.RuledBy(line.Id) is null && StatesNumberOrReading(line) ? ["stated"] : []),
+        Said("masks", "word", "left out: a line under this id states a number, a verdict or nothing",
+            line => line.Masks is { Count: > 0 } && PlacementRules.RuledBy(line.Id) is not null && !PlacementRules.Named.Contains(line.Id) ? ["masks"] : []),
+        Said("id", "id", "a rule a line may change: this one refuses the map", line => Ruled(line) is { Verdict: Severity.Refusal } rule && Changes(line, rule) ? [line.Id] : []),
+        .. ReadingRows(),
+        Said("share", "share", "left out: a share is read on a line with masks", line => Ruled(line) is not null && line.Share is { } share ? [Text(share)] : []),
+        Said("least", "number", "left out: this rule has no number",
+            line => Ruled(line) is { } rule && PlacementRules.MeasureLineOf(rule) is null && (line.Least ?? line.Most) is { } number ? [Text(number)] : []),
+        Said("least", "number", "at most `most`", line => Ruled(line) is { } rule && PlacementRules.MeasureLineOf(rule) is { } printed
+            && (line.Least ?? printed.Least) > (line.Most ?? printed.Most) ? [Text((line.Least ?? printed.Least)!.Value)] : []),
+        Said("verdict", "word", "`complaint` or `report`, or left out: only a line with masks declines",
+            line => Ruled(line) is { Verdict: not Severity.Refusal } rule && line.Verdict is { } said && !Verdicts(rule).Contains(said) ? [said] : []),
+        Said("least", "number", "`least`, `most` or `verdict` stated, or the reading left out to lift the rule",
+            line => Ruled(line) is not null && PlacementRules.StatesAReading(line) && (line.Least ?? line.Most) is null && line.Verdict is null ? ["none"] : []),
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.for", "word", SketchRules.NamesNothing, Severity.Refusal,
+            new TextThat("the word the rule's own line prints: it is asked of nothing narrower", _ => false),
+            layout => Read(layout).SelectMany(entry => Ruled(entry.Line) is { Subject.Kind: not SubjectKind.Piece } rule && entry.Line.For is { Count: > 0 } words
+                    && !words.ToHashSet().SetEquals(PlacementRules.ForOf(rule))
+                ? words.Select(word => new FieldPlace<string?>($"{entry.Where}.for", word ?? "null", entry.Named, entry.Subjects)) : [])),
         Said("parts", "part", "at least one part, or left out to ask the ground under the foot", line => line.Parts is { Count: 0 } ? ["none"] : []),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat($"`{PieceKinds.Whole}`, a part the studio builds, or a part a recipe of the map names", _ => false),
@@ -46,7 +66,7 @@ internal static class PlacementFields
                 .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part ?? "null", entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.parts", "part", SketchRules.DrawsNothing, Severity.Complaint,
             new TextThat("a part that a piece of `for` has: this line asks nothing of it", _ => false),
-            layout => Read(layout).SelectMany(entry => Missing(layout, entry.Line)
+            layout => Read(layout).Where(entry => Ruled(entry.Line) is null).SelectMany(entry => Missing(layout, entry.Line)
                 .Select(part => new FieldPlace<string?>($"{entry.Where}.parts", part, entry.Named, entry.Subjects)))),
         Said("parts", "part", "left out: a plant or a water column has no parts",
             line => line.Parts is not null && (line.For ?? []).Any(word => word is PieceKinds.Flora or PieceKinds.Fluid) ? ["parts"] : []),
@@ -54,12 +74,54 @@ internal static class PlacementFields
         Said("share", "share", "1 where a line has two masks: each asks all of the blocks", line => line is { Share: < 1, Masks.Count: > 1 } ? [Text(line.Share!.Value)] : []),
         Said("share", "share", "left out: it is read on a line with `parts`", line => line is { Share: not null, Parts: null } ? [Text(line.Share.Value)] : []),
         Said("verdict", "word", $"`{PlacementRules.Decline}` or `{PlacementRules.Complaint}`",
-            line => line.Verdict is { } said && said != PlacementRules.Decline && said != PlacementRules.Complaint ? [said] : []),
+            line => Ruled(line) is null && line.Verdict is { } said && said != PlacementRules.Decline && said != PlacementRules.Complaint ? [said] : []),
         Said("verdict", "word", "left out, or the masks stated too: a line without masks lets the piece stand",
-            line => line is { Verdict: PlacementRules.Decline or PlacementRules.Complaint, Masks: null or { Count: 0 } } ? [line.Verdict] : []),
+            line => Ruled(line) is null && line is { Verdict: PlacementRules.Decline or PlacementRules.Complaint, Masks: null or { Count: 0 } } ? [line.Verdict] : []),
         Said("masks", "word", $"`{PieceKinds.OtherPieces}` with `not`, at the place itself, on a line with `parts` whose masks all ask that nothing takes a block",
             line => (line.Masks ?? []).Any(mask => mask?.Of == PieceKinds.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [PieceKinds.OtherPieces] : []),
     ];
+
+    // The rule a line without masks states a number, a verdict or nothing of, or null.
+    private static Criterion? Ruled(PlacementRuleJson line) => line.Masks is { Count: > 0 } ? null : PlacementRules.RuledBy(line.Id);
+
+    // The words of `for` that have to name a piece or a recipe: a rule asked of pieces takes its own line's words too.
+    private static IEnumerable<string?> Unworded(PlacementRuleJson line)
+    {
+        var rule = Ruled(line);
+        if (rule is { Subject.Kind: not SubjectKind.Piece }) return [];
+        var own = rule is null ? [] : PlacementRules.ForOf(rule);
+        return (line.For ?? []).Where(word => word is null || (!Words.Contains(word) && !own.Contains(word)));
+    }
+
+    private static bool StatesNumberOrReading(PlacementRuleJson line) =>
+        line.Masks is not { Count: > 0 } && ((line.Least ?? line.Most) is not null || PlacementRules.StatesAReading(line));
+
+    private static bool Changes(PlacementRuleJson line, Criterion rule) =>
+        PlacementRules.AsksNothing(line) || (line.Verdict is { } said && said != Vocabulary.Verdicts.Of(rule.Verdict))
+        || (PlacementRules.MeasureLineOf(rule) is var printed && ((line.Least is { } least && least != printed?.Least) || (line.Most is { } most && most != printed?.Most)));
+
+    // The verdicts a line may state for a rule.
+    private static string[] Verdicts(Criterion rule)
+    {
+        var own = Vocabulary.Verdicts.Of(rule.Verdict);
+        if (PlacementRules.MeasureLineOf(rule) is not null) return [own, Vocabulary.Verdicts.Complaint, Vocabulary.Verdicts.Report];
+        return rule.Verdict == Severity.Complaint ? [own, Vocabulary.Verdicts.Report] : [own];
+    }
+
+    // A reading a line states is the one its rule's own line prints.
+    private static IEnumerable<FieldRow<SketchLayout>> ReadingRows() =>
+    [
+        Same("measure", line => line.Measure), Same("way", line => line.Way), Same("value", line => line.Value), Same("at", line => line.At),
+        Same("to", line => line.To), Same("over", line => line.Over), Same("only", line => line.Only), Same("without", line => line.Without),
+        Same("parts", line => line.Parts),
+    ];
+
+    private static FieldRow<SketchLayout> Same(string field, Func<PlacementRuleJson, object?> read) =>
+        Said(field, "word", "what the rule's own line prints, or left out: another reading is an own rule, under its own id",
+            line => Ruled(line) is { } rule && read(line) is { } stated
+                && (PlacementRules.MeasureLineOf(rule) is not { } printed || Written(stated) != Written(read(printed))) ? [Written(stated)] : []);
+
+    private static string Written(object? value) => JsonSerializer.Serialize(value, DressingJson.Options);
 
     private static readonly string[] Built = [PieceKinds.Whole, StampParts.Foot, StampParts.Trunk, StampParts.Crown, StampParts.Rock, StampParts.Lobe, StampParts.Chest, StampParts.Lid, StampParts.Body, StampParts.Bed, .. StampParts.OfHouse];
 

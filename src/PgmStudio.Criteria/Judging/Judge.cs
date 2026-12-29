@@ -17,9 +17,28 @@ public static class Judge
 
     private static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only, Dictionary<(Subject, PieceId?, int?), IReadOnlyList<DocumentEdit>>? found) =>
         Taking(criterion) is not { } take ? []
-        : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(
-            take(space, subject, criterion.AgainstOf(subject.Piece?.Kind ?? subject.Word), criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
-            : readings.Select(reading => Held(space, criterion, subject, reading, found)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
+        : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(Taken(space, criterion, subject, take, found)));
+
+    private static IEnumerable<Judgement> Taken(Space space, Criterion criterion, Subject subject, TakesReading take, Dictionary<(Subject, PieceId?, int?), IReadOnlyList<DocumentEdit>>? found)
+    {
+        var line = space.Rules?.LastOrDefault(rule => rule.Name == criterion.Name && rule.Covers(space.Record, subject.Piece));
+        var held = line is null ? criterion : Ruled(criterion, line);
+        if (take(space, subject, held.AgainstOf(subject.Piece?.Kind ?? subject.Word), held.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings) return [];
+        var judged = readings.Select(reading => Held(space, held, subject, reading, found)).DefaultIfEmpty(held.Judged(subject, true, []));
+        return line is not { Lifts: true } ? judged : judged.Where(judgement => !judgement.Met).Select(judgement => judgement with { LiftedBy = line.Name });
+    }
+
+    /// <summary><paramref name="criterion"/> as <paramref name="rules"/> state it for a kind of piece, or null where they lift it.</summary>
+    public static Criterion? ForKind(Criterion criterion, IReadOnlyList<StatedRule>? rules, string kind) =>
+        rules?.LastOrDefault(rule => rule.Name == criterion.Name && (rule.For is null || rule.For.Contains(kind))) is not { } line ? criterion
+        : line.Lifts ? null : Ruled(criterion, line);
+
+    private static Criterion Ruled(Criterion criterion, StatedRule line) => criterion with
+    {
+        Limits = criterion.Limits is [var limit] && (line.Least ?? line.Most) is not null
+            ? [limit with { Low = line.Least ?? limit.Low, High = line.Most ?? limit.High }] : criterion.Limits,
+        Verdict = line.Verdict switch { Verdicts.Complaint => Severity.Complaint, Verdicts.Report => null, _ => criterion.Verdict },
+    };
 
     private static TakesReading? Taking(Criterion criterion)
     {

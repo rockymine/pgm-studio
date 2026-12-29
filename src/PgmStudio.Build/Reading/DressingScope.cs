@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Recipes.Fluids;
@@ -26,6 +27,13 @@ public static class DressingScope
     {
         var dressing = SketchLayout.Parse(layoutJson)?.Dressing;
         return dressing is null ? DressingDoc.Empty : DressingJson.Deserialize(dressing.Value.GetRawText());
+    }
+
+    /// <summary>What the lines a layout carries state of the rules, or null.</summary>
+    public static IReadOnlyList<StatedRule>? RulesOf(string layoutJson)
+    {
+        try { return PlacementRules.RulesOf(DocOf(layoutJson).Placement); }
+        catch (JsonException) { return null; }
     }
 
     /// <summary>The water the layout's modifier stack made, or null where it made none.</summary>

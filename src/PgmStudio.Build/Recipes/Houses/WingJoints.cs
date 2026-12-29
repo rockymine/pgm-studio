@@ -16,7 +16,7 @@ public readonly record struct WingJoint(int Hall, int Wing, EdgeSpan Edge);
 public static class WingJoints
 {
     /// <summary>A complaint for every pair of wings that fails a criterion, in the order of the pairs.</summary>
-    public static Findings Check(BuildingPlan plan) => new(Failing(plan).Select(failed =>
+    public static Findings Check(BuildingPlan plan, IReadOnlyList<StatedRule>? rules = null) => new(Failing(plan, rules).Select(failed =>
         failed.Judgement.Raised() with { Field = "wings", Subjects = [$"{failed.First}", $"{failed.Second}"] }));
 
     /// <summary>Every joint where a wing meets its hall, however long the wing, in the order of the pairs.</summary>
@@ -41,11 +41,11 @@ public static class WingJoints
         Past(plan.Joints, wing, end) is { } joint
             ? reached.Around(reached.Strip(end, Math.Max(0, -reached.InFrom(end, plan.Wings[joint.Hall].Rect.Strip(end, -1).Centre)))) : reached);
 
-    private static IReadOnlyList<(int First, int Second, Judgement Judgement)> Failing(BuildingPlan plan)
+    private static IReadOnlyList<(int First, int Second, Judgement Judgement)> Failing(BuildingPlan plan, IReadOnlyList<StatedRule>? rules = null)
     {
         if (plan.Wings.Count < 2) return [];
         var space = new Space(new WorldProvenance(), Layout: new StatedLayout(
-            [.. plan.Wings.Select(wing => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX))]));
+            [.. plan.Wings.Select(wing => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX))])) { Rules = rules };
         return
         [
             .. JointCriteria.All.SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met)

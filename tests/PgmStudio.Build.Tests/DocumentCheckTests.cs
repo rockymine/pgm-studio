@@ -46,15 +46,27 @@ public sealed class DocumentCheckTests
     }
 
     [Test]
-    public async Task A_line_that_states_a_measure_is_refused_until_a_map_can_change_one()
+    [Arguments("""{"id":"site not level","for":["house plan"],"most":2}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"]}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"],"measure":null,"least":null,"verdict":"report"}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"],"measure":"distance","most":2}""", "measure")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"to":[],"most":2}""", "to")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"least":3,"most":2}""", "least")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"most":2,"verdict":"refusal"}""", "verdict")]
+    [Arguments("""{"id":"site not level","for":["house"],"most":2}""", "for")]
+    [Arguments("""{"id":"goal far from my pond","for":["goal"],"least":10}""", "measure")]
+    [Arguments("""{"id":"way stays open","for":["house"],"most":20,"verdict":"complaint"}""", null)]
+    public async Task A_line_on_a_numbered_rule_states_only_what_a_map_may_change(string line, string? refused)
     {
-        const string layout = """
+        var layout = """
             {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
-             "dressing":{"placement":[{"id":"goal near own spawn","for":["goal"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":10}]}}
-            """;
+             "dressing":{"placement":[LINE]}}
+            """.Replace("LINE", line);
 
-        var found = DocumentCheck.Statements(new MapDocuments(null, layout)).Where(finding => finding.Field == "dressing.placement[0].measure");
+        var fields = DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals
+            .Select(finding => finding.Field!.Split('.').Last()).Distinct().ToList();
 
-        await Assert.That(found.Count()).IsEqualTo(1);
+        if (refused is null) await Assert.That(fields).IsEmpty();
+        else await Assert.That(fields).Contains(refused);
     }
 }

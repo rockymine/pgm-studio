@@ -8,9 +8,10 @@ public static class SketchPlayCheck
 {
     public static Findings Check(string layoutJson, MapIntent intent)
     {
+        var rules = DressingScope.RulesOf(layoutJson);
         return new Findings([
             .. IntentCheck.Check(intent),
-            .. StatedPieces.Check(intent),
+            .. StatedPieces.Check(intent, rules),
             .. SketchBoardCheck.Check(layoutJson, intent),
             .. SketchSeamCheck.Check(layoutJson, intent),
         ]);

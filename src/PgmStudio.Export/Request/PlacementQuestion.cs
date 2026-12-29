@@ -121,8 +121,8 @@ public static class PlacementQuestion
         var ground = built.SurfaceFor(asked.Placed?.Layer);
         var record = ReaderTable.Before(built.Provenance, asked.Kind);
         if (asked.Id is { } own) record = record.Only(step => (step.Piece.Kind, step.Piece.Unit) != (asked.Kind, own));
-        var space = new Space(record, built.World, Regions: RegionsFor(built, record, asked), Surface: ground);
         var lines = DressingScope.DocOf(layoutJson).Placement;
+        var space = new Space(record, built.World, Regions: RegionsFor(built, record, asked), Surface: ground) { Rules = PlacementRules.RulesOf(lines) };
         var counting = PlacementRules.For(asked.Kind, asked.Placed is RecipedPiece { Blocks: not null } of ? StatedRecipes.UseOf(of.StatedKind) : null, asked.Id, asked.Recipe, lines);
         var asking = new Asking(built, space, fold, asked, counting, lines, DressingScope.StackWaterOf(layoutJson));
         var board = ground.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(ground.Keys);
@@ -245,24 +245,33 @@ public static class PlacementQuestion
             var aloft = asked.Placed is IPointPlacement { Course: not null };
             var copies = Frames(column).Select(frame => Copy(form, frame, aloft)).ToList();
             var chestAt = asked.Placed is ChestPiece { Course: { } course } ? course : (int?)null;
-            if (chestAt is { } under && copies.Any(copy => copy.Blocks.Keys.Any(cell => space.Record.BlockAt(cell.X, under - 1, cell.Z) is null)))
+            if (chestAt is { } under && copies.Any(copy => Refusing(ChestCriteria.ChestOnABlock, copy.Blocks.Keys.Count(cell => space.Record.BlockAt(cell.X, under - 1, cell.Z) is null))))
                 return ChestCriteria.ChestOnABlock.Name;
             for (var at = 0; at < copies.Count; at++)
             {
                 var (foot, from, top, blocks) = copies[at];
-                if (!aloft && foot.Any(cell => !Ground.ContainsKey(cell))) return PlacedCriteria.PieceOverGround.Name;
+                if (!aloft && Refusing(PlacedCriteria.PieceOverGround, foot.Count(cell => !Ground.ContainsKey(cell)))) return PlacedCriteria.PieceOverGround.Name;
                 var held = foot.Except(copies.Skip(at + 1).SelectMany(later => later.Foot));
-                if (KeptColumns.First(StopsFor(Math.Max(1, top - from + 1)), held, from) is { } stopped && !(aloft && stopped == PlacedCriteria.PieceOverGround))
+                var standing = StopsFor(Math.Max(1, top - from + 1));
+                if (KeptColumns.First(standing, held, from) is { } stopped && !(stopped.Name == PlacedCriteria.PieceOverGround.Name
+                        && (aloft || !Refusing(PlacedCriteria.PieceOverGround, held.Count(cell => standing(cell, from)?.Name == stopped.Name)))))
                     return stopped.Name;
                 if (Masked(foot, from, top) is { } line)
                     return line;
-                if (asked.Kind == PieceKinds.Tree && asked.Placed is not null && Touches(blocks, copies.Where((_, other) => other != at).Select(other => other.Blocks)))
+                if (asked.Kind == PieceKinds.Tree && asked.Placed is not null && Held(TreeCriteria.TreesApart) is { Verdict: Severity.Decline } && Touches(blocks, copies.Where((_, other) => other != at).Select(other => other.Blocks)))
                     return TreeCriteria.TreesApart.Name;
             }
             if (chestAt is { } taken && copies.Any(copy => copy.Blocks.Keys.Any(cell => space.Record.BlockAt(cell.X, taken, cell.Z) is not null)))
                 return LossCriteria.ChestInAFreePlace.Name;
-            return asked.Kind == PieceKinds.Tree && copies.Any(copy => !OnSoil(copy.Foot)) ? TreeCriteria.TreeOnSoil.Name : null;
+            return asked.Kind == PieceKinds.Tree && Held(TreeCriteria.TreeOnSoil) is { } soil && copies.Any(copy => !OnSoil(copy.Foot, soil.Limits[0].Low ?? 0))
+                ? TreeCriteria.TreeOnSoil.Name : null;
         }
+
+        private Criterion? Held(Criterion rule) => Judge.ForKind(rule, space.Rules, asked.Kind);
+
+        // Whether a count over a rule's limit keeps the piece out, as the map states the rule.
+        private bool Refusing(Criterion rule, int broken) => Held(rule) is { } held && (ReferenceEquals(held, rule) || held.Verdict == Severity.Decline)
+            && (held.Limits is [var limit] ? limit.Outside(broken) > 0 : broken > 0);
 
         private (Column[] Foot, int From, int Top, Dictionary<Column, CourseSet> Blocks) Copy(Form form, Frame frame, bool aloft)
         {
@@ -299,7 +308,7 @@ public static class PlacementQuestion
             var rise = houseRise ??= asked.Placed is null ? asked.Rise : RiseOf(style, plan.Bounds.Width, plan.Bounds.Depth);
             foreach (var cells in walls)
             {
-                if (cells.Any(cell => !Ground.ContainsKey(cell))) return PlacedCriteria.PieceOverGround.Name;
+                if (Refusing(PlacedCriteria.PieceOverGround, cells.Count(cell => !Ground.ContainsKey(cell)))) return PlacedCriteria.PieceOverGround.Name;
                 if (KeptColumns.First(StopsFor(rise, counting.Walls), cells, lowest) is { } wall) return wall.Name;
             }
             foreach (var at in plans)
@@ -318,7 +327,7 @@ public static class PlacementQuestion
         private readonly Dictionary<int, bool> buried = [];
 
         private bool Buried(BuildingPlan plan, HouseStyle style, int rise) => buried.TryGetValue(rise, out var known)
-            ? known : buried[rise] = HouseSite.Fails(SlopeCriteria.HouseNotBuried, plan, style, asked.Word, Ground) is not null;
+            ? known : buried[rise] = HouseSite.Fails(SlopeCriteria.HouseNotBuried, plan, style, asked.Word, Ground, space.Rules) is { Severity: Severity.Decline };
 
         private readonly Dictionary<(int, int), Func<Column, int?, Criterion?>> houseStops = [];
 
@@ -394,13 +403,13 @@ public static class PlacementQuestion
             return new Form(Questions.FootOf(seat), top, placement is RecipedPiece { Blocks: not null, Height: Height.Area area } ? area.Difference : 0, blocks);
         }
 
-        private bool OnSoil(IReadOnlyList<Column> foot)
+        private bool OnSoil(IReadOnlyList<Column> foot, double least)
         {
             var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
             var courses = foot.Where(cell => Ground.GetValueOrDefault(cell) > 0).Distinct()
                 .ToDictionary(cell => cell, cell => CourseSet.Span(Ground[cell], Ground[cell]));
             var ring = GroupShare.InsideTheRim(GroupShare.Beside(built.World, built.Provenance, courses, bare: true), Rooting, Ground);
-            return ring.Count > 0 && ring.Count(Rooting) >= TreeCriteria.SoilLeast * ring.Count;
+            return ring.Count > 0 && ring.Count(Rooting) >= least * ring.Count;
 
             bool Rooting(BlockRead block) => soil.Holds(block.Id, block.Data);
         }

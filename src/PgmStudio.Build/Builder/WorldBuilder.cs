@@ -37,7 +37,7 @@ public static class WorldBuilder
             var (x, y, z) = SpawnOn(site.Terrain.Ground);
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
                                   built.Count > 0 ? built : null, ground.Columns, default, site.Terrain.Ground, ground.PieceLayers,
-                                  ground.Enclosures, site.Terrain.SurfaceByLayer, Ended: ended);
+                                  ground.Enclosures, site.Terrain.SurfaceByLayer, Ended: ended) { Rules = site.Rules };
         }
 
         var judged = 0;
@@ -47,7 +47,7 @@ public static class WorldBuilder
             if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site).Select(said => said with { Stage = stage }));
             if (stage == BuildStages.Populate) break;
             var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
-                : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: site.Terrain.Ground, Mirror: map.Fold), stage);
+                : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: site.Terrain.Ground, Mirror: map.Fold) { Rules = site.Rules }, stage);
             if (ended is not null) return Stopped(ended);
             judged = provenance.Steps.Count;
         }
@@ -66,7 +66,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions);
+                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions) { Rules = site.Rules };
     }
 
     /// <summary>The place over the column of <paramref name="ground"/> nearest the origin.</summary>

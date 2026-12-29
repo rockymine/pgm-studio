@@ -31,7 +31,8 @@ public static class KeptColumns
     {
         var surface = space.Surface!;
         var board = ColumnRect.Around(surface.Keys);
-        var asked = (among ?? PlacedCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind)).OrderBy(Complains).Select(criterion =>
+        var asked = (among ?? PlacedCriteria.All).Where(criterion => criterion.Subject.Only!.Contains(kind))
+            .Select(criterion => Judge.ForKind(criterion, space.Rules, kind)).OfType<Criterion>().OrderBy(Complains).Select(criterion =>
         {
             if (criterion.AgainstOf(kind) is not { } against) return (Criterion: criterion, Near: (Columns?)null, Held: (Func<int, Func<Column, (bool Holds, PieceId? Piece)>>?)null);
             var anywhere = space.Holding(against, CourseSet.Span(0, byte.MaxValue));

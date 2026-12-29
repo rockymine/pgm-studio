@@ -100,6 +100,9 @@ public sealed class BuildSite
     /// <summary>The map's placement lines.</summary>
     public IReadOnlyList<PlacementRuleJson>? Lines => Map.Options.Lines;
 
+    /// <summary>What those lines state of the rules, or null.</summary>
+    public IReadOnlyList<StatedRule>? Rules => PlacementRules.RulesOf(Lines);
+
     /// <summary>The surface a piece rests on: its layer's, or the whole board's where it names none.</summary>
     public IReadOnlyDictionary<Column, int> GroundFor(PlacedPiece placement) =>
         placement.Layer is { Length: > 0 } layer
@@ -122,7 +125,7 @@ public sealed class BuildSite
         var key = (kind, string.Join('|', lines.Select(line => $"{line.Id}:{line.Verdict}")), ground);
         if (barred.TryGetValue(key, out var known)) return known;
         var (rows, masked) = PlacementRules.Split(lines, kind);
-        var space = new Space(Log, World, Regions: Regions, Surface: ground);
+        var space = new Space(Log, World, Regions: Regions, Surface: ground) { Rules = Rules };
         var stops = KeptColumns.Stops(space, kind, 1, [.. rows.Where(row => row.Verdict == Severity.Decline)]);
         var warns = rows.Where(row => row.Verdict != Severity.Decline).Select(row => KeptColumns.Stops(space, kind, 1, [row])).ToList();
         var rest = new AskedMasks(masked, ground, Around with

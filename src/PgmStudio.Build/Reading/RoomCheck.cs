@@ -23,7 +23,7 @@ public static class RoomCheck
 {
     /// <summary>What the intent's rooms break, each resolved under the shell <paramref name="shells"/> binds
     /// for its kind.</summary>
-    public static Findings Check(MapIntent intent, RoomShells shells, Func<WoolIntent, IReadOnlyList<StatedDoor>>? doorsOf = null)
+    public static Findings Check(MapIntent intent, RoomShells shells, Func<WoolIntent, IReadOnlyList<StatedDoor>>? doorsOf = null, IReadOnlyList<StatedRule>? rules = null)
     {
         var findings = new List<Finding>();
         var wools = intent.Wools ?? [];
@@ -34,7 +34,7 @@ public static class RoomCheck
             var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "wool", wool.Id)));
             if (frame is null) continue;
-            findings.AddRange(Placed(wool.Id, wool.House, frame, wool.Spawn, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id)));
+            findings.AddRange(Placed(wool.Id, wool.House, frame, wool.Spawn, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id), rules));
             findings.AddRange(Built("wool", wool.Id, wool.House, frame with { Reflected = wool.Reflected }, 0).Refused);
         }
 
@@ -45,7 +45,7 @@ public static class RoomCheck
             findings.AddRange(raised.Select(finding => Named(finding, "spawn", spawn.Id)));
             if (room is null) continue;
             findings.AddRange(Placed(spawn.Id, spawn.House, room.Frame, spawn.Point,
-                intent.Spawns.Where(image => SameUnit(image.Stamp, spawn.Stamp)).Select(image => image.Id)));
+                intent.Spawns.Where(image => SameUnit(image.Stamp, spawn.Stamp)).Select(image => image.Id), rules));
             foreach (var iron in room.Iron.Where(iron => !iron.Placeable))
                 findings.Add(new Finding(RoomFrameRules.IronFit,
                     $"iron at ({iron.MarkerX}, {iron.MarkerZ}) in the room of spawn '{spawn.Id}' has no place for its "
@@ -102,7 +102,7 @@ public static class RoomCheck
     private static bool SameUnit(PieceId image, PieceId authored) =>
         !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;
 
-    private static IEnumerable<Finding> Placed(string id, RoomHouse? house, RoomFrame frame, Pt marker, IEnumerable<string> images)
+    private static IEnumerable<Finding> Placed(string id, RoomHouse? house, RoomFrame frame, Pt marker, IEnumerable<string> images, IReadOnlyList<StatedRule>? rules)
     {
         var (atX, atZ) = Column.OnHalves(marker.X, marker.Z);
         (atX, atZ) = SpawnPad.SameParity(atX, atZ);
@@ -114,7 +114,7 @@ public static class RoomCheck
         };
         stated.AddRange((house?.Rects() ?? []).Skip(1).Select(wing => new StatedRect(LayoutRoles.RoomWing, RegionSpan.Blocks(wing), Name: id)));
         if (house?.Bounds is null) stated.Add(new(LayoutRoles.RoomBuilding, frame.Footprint, Name: id));
-        return StatedCheck.Of(stated).Select(finding => finding.Rule == RoomFrameRules.PadClearance ? OnEveryImage(finding, id, images) : finding);
+        return StatedCheck.Of(stated, rules: rules).Select(finding => finding.Rule == RoomFrameRules.PadClearance ? OnEveryImage(finding, id, images) : finding);
     }
 
     private static Finding OnEveryImage(Finding pad, string id, IEnumerable<string> images)

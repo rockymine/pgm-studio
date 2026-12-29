@@ -45,7 +45,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var space = PgmStudio.Export.MapWalk.Built(read.Built, read.Doc, new MapDocuments(documents.Intent, documents.LayoutJson, null)).Space!;
         var reading = PgmStudio.Measures.BuildZones.Front(space);
         var judged = read.Built.Ended?.Judgements ?? CriteriaCatalogue.Judge(space);
-        var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion).ToDictionary();
+        var met = judged.Where(judgement => judgement.Met).CountBy(judgement => judgement.Criterion.Name).ToDictionary();
         var front = reading is null ? null
             : $"front {reading.Words(reading.Front)}, zone {reading.Words(reading.Zone)} "
               + $"in {reading.Pieces} pieces covering {reading.Share:P0}, ends inset {reading.Ends.Low} and {reading.Ends.High}"
@@ -54,7 +54,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         var failed = filter.Of(judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Raised(listed: limit)));
         var unjudged = read.Built.Ended is null ? NothingToJudge(judged) : new HashSet<Criterion>();
         var criteria = CriteriaCatalogue.All
-            .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion), unjudged.Contains(criterion)))
+            .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion.Name), unjudged.Contains(criterion)))
             .ToList();
 
         var reports = listsMet ? filter.Of(judged.Where(judgement => judgement.Met).Select(judgement => judgement.Reported(limit))) : null;
@@ -70,8 +70,8 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
 
     private static IReadOnlySet<Criterion> NothingToJudge(IReadOnlyList<Judgement> judged)
     {
-        var answered = judged.Select(judgement => judgement.Criterion).ToHashSet();
-        return CriteriaCatalogue.All.Where(criterion => !answered.Contains(criterion)).ToHashSet();
+        var answered = judged.Select(judgement => judgement.Criterion.Name).ToHashSet();
+        return CriteriaCatalogue.All.Where(criterion => !answered.Contains(criterion.Name)).ToHashSet();
     }
 
     private static string Text(IReadOnlyList<Judgement> judged, IReadOnlyList<Finding> listed, IReadOnlyList<Finding>? reports,
@@ -84,14 +84,14 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         lines.AddRange(listed.Select(finding => $"  {finding.Line}"));
         lines.AddRange((reports ?? []).Select(report => $"  met {report.Name}: {report.Message}"));
         if (narrowed) return string.Join('\n', lines) + "\n";
-        var asked = judged.ToLookup(judgement => judgement.Criterion);
-        foreach (var criterion in CriteriaCatalogue.All.Where(asked.Contains))
+        var asked = judged.ToLookup(judgement => judgement.Criterion.Name);
+        foreach (var criterion in CriteriaCatalogue.All.Where(rule => asked.Contains(rule.Name)))
         {
-            var failed = asked[criterion].Where(Fails).ToList();
-            var lifted = asked[criterion].Count(judgement => judgement.LiftedBy is not null);
+            var failed = asked[criterion.Name].Where(Fails).ToList();
+            var lifted = asked[criterion.Name].Count(judgement => judgement.LiftedBy is not null);
             var limits = criterion.Limits.Count == 0 ? "" : ", " + string.Join(", ", criterion.Limits.Select(held => $"{held.Name} {held.Spoken}"));
             lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): "
-                      + $"{asked[criterion].Count() - failed.Count - lifted} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}"
+                      + $"{asked[criterion.Name].Count() - failed.Count - lifted} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}"
                       + (lifted > 0 ? $", {lifted} lifted" : ""));
         }
         lines.AddRange(CriteriaCatalogue.All.Where(unjudged.Contains).Select(criterion => $"{criterion.Name}: nothing to judge"));

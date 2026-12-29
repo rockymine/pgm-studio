@@ -91,6 +91,9 @@ public sealed record Judgement(
     /// <summary>The id a finding of it names.</summary>
     public string Named => Piece ?? Subject.ToString();
 
+    /// <summary><paramref name="message"/> naming the line that lifts the judgement, where one does.</summary>
+    public string Noted(string message) => LiftedBy is null ? message : $"{message}. Lifted by placement line '{LiftedBy}'.";
+
     /// <summary>The finding of a failed judgement, listing <paramref name="listed"/> blocks; a decline complains where the subject <paramref name="stands"/>.</summary>
     public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
         LiftedBy is not null ? Said("fails", null, listed) with { Severity = null }
