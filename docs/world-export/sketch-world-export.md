@@ -577,7 +577,7 @@ display region, since the marker is what that region names.
 outermost blocks inside the region, beside every block outside that the map draws land on or a build area covers.
 Each straight run is one line, wire with a torch at each end; a run of one block is one torch. A side on the void has
 none, and a block the house stands on ends the run. In a hall the ground is the floor of the hall. A wool with a line
-of `structures.redstoneLines` in its region or right beside it keeps that one and is given no other.
+of `redstoneLines` in its region or right beside it keeps that one and is given no other.
 
 **A zone too tight for its line is reported, never widened.** The criterion *wool zone has room for its line* asks one free
 block between each door and the line, so the zone reaches 2 blocks past the door. A door on the void is not asked. The

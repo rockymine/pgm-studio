@@ -39,7 +39,7 @@ public static class ApproachWalls
         for (var i = 0; i < count; i++)
         {
             var (x, z) = Frame.OfSide(box, facing).ToMap(new Column((i + 1) * lane / (count + 1), 0));
-            chests.Add(new ChestMarker(x, z, facing.Word(), chestStamp(i)));
+            chests.Add(new ChestMarker(x, z, ChestMarker.TurnOf(facing), chestStamp(i)));
         }
         return (wall, chests);
     }

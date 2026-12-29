@@ -85,12 +85,18 @@ public static class StatedIntent
                     $"the keeper of shop {at} states one of `x` and `z` and takes both or neither",
                     Field: $"{prefix}shops[{at}].keeper"));
         if (refused.Count > 0) return new Refusal(400, "not a keeper", refused);
-        var walls = intent.Structures?.Walls ?? [];
+        for (var at = 0; at < intent.Chests.Count; at++)
+            if (intent.Chests[at].Turn is not (0 or 90 or 180 or 270))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the chest {at} states a `turn` of {intent.Chests[at].Turn}, which is 0, 90, 180 or 270",
+                    Field: $"{prefix}chests[{at}].turn"));
+        if (refused.Count > 0) return new Refusal(400, "not a chest", refused);
+        var walls = intent.Walls;
         for (var at = 0; at < walls.Count; at++)
             if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))
                 refused.Add(new Finding(RequestRules.Unreadable,
-                    $"wall {at} of `{prefix}structures.walls` is not two or more `points`, each an x and a z",
-                    Field: $"{prefix}structures.walls[{at}].points"));
+                    $"wall {at} of `{prefix}walls` is not two or more `points`, each an x and a z",
+                    Field: $"{prefix}walls[{at}].points"));
         if (refused.Count > 0) return new Refusal(400, "not a wall", refused);
         foreach (var (rings, field) in RegionsOf(intent, prefix))
             for (var at = 0; at < rings.Count; at++)

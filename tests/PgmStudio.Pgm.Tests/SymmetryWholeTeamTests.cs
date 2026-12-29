@@ -69,21 +69,18 @@ public sealed class SymmetryWholeTeamTests
     {
         var structures = Expanded(new MapIntent
         {
-            Structures = new StructureIntent
-            {
-                Walls = [new WallStructure([[10, 30], [16, 30]], 12, Id: "gate")],
-                Chests = [new ChestMarker(11, 33, EdgeWords.North), new ChestMarker(12, 33, EdgeWords.North)],
+            Walls = [new WallStructure([[10, 30], [16, 30]], 12, Id: "gate")],
+                Chests = [new ChestMarker(11, 33, 0), new ChestMarker(12, 33, 0)],
                 IronCubes = [new IronCube(20, 40, true)],
                 RedstoneLines = [new RedstoneLine(10, 50, 14, 50)],
-            },
-        }).Structures!;
+        });
 
         await Assert.That(structures.Walls.Count).IsEqualTo(2);
         await Assert.That(structures.Walls[1].Corners()).IsEquivalentTo(new[] { (-10, -30), (-16, -30) });
         await Assert.That(structures.Walls[1].Id).IsEqualTo("");
         await Assert.That(structures.Walls[1].Stamp).IsEqualTo(structures.Walls[0].Stamp.At(1));
-        await Assert.That(structures.Chests.Skip(2).Select(chest => (chest.X, chest.Z, chest.Facing)))
-            .IsEquivalentTo(new[] { (-12, -34, EdgeWords.South), (-13, -34, EdgeWords.South) }).Because("a double chest stays double");
+        await Assert.That(structures.Chests.Skip(2).Select(chest => (chest.X, chest.Z, chest.Turn)))
+            .IsEquivalentTo(new[] { (-12, -34, 180), (-13, -34, 180) }).Because("a double chest stays double");
         await Assert.That((structures.IronCubes[1].MinX, structures.IronCubes[1].MinZ)).IsEqualTo((-23, -43));
         await Assert.That(structures.RedstoneLines[1] with { Stamp = default }).IsEqualTo(new RedstoneLine(-11, -51, -15, -51));
     }
@@ -93,12 +90,9 @@ public sealed class SymmetryWholeTeamTests
     {
         var structures = Expanded(new MapIntent
         {
-            Structures = new StructureIntent
-            {
-                Walls = [new WallStructure([[10, 30], [16, 30]], 12), new WallStructure([[-16, -30], [-10, -30]], 12)],
-                Chests = [new ChestMarker(11, 33, EdgeWords.North), new ChestMarker(-11, -33, EdgeWords.South)],
-            },
-        }).Structures!;
+            Walls = [new WallStructure([[10, 30], [16, 30]], 12), new WallStructure([[-16, -30], [-10, -30]], 12)],
+                Chests = [new ChestMarker(11, 33, 0), new ChestMarker(-11, -33, 180)],
+        });
 
         await Assert.That(structures.Walls.Count).IsEqualTo(2);
         await Assert.That(structures.Chests.Count).IsEqualTo(2).Because("the stated one is a block off the image");
@@ -108,8 +102,8 @@ public sealed class SymmetryWholeTeamTests
     public async Task A_structure_whose_image_was_taken_out_stays_alone()
         => await Assert.That(Expanded(new MapIntent
         {
-            Structures = new StructureIntent { Chests = [new ChestMarker(11, 33, EdgeWords.North, new PieceId(PieceKinds.Chest, "added-1", 0))] },
-        }).Structures!.Chests.Count).IsEqualTo(1);
+            Chests = [new ChestMarker(11, 33, 0, new PieceId(PieceKinds.Chest, "added-1", 0))],
+        }).Chests.Count).IsEqualTo(1);
 
     [Test]
     public async Task Filling_a_filled_map_adds_nothing()
@@ -117,11 +111,11 @@ public sealed class SymmetryWholeTeamTests
         var once = Expanded(new MapIntent
         {
             Wools = [Wool("red", 20), Wool("lime", -20)], ControlPoints = [Point("East Barrow", 40)],
-            Structures = new StructureIntent { Walls = [new WallStructure([[10, 30], [16, 30]], 12)] },
+            Walls = [new WallStructure([[10, 30], [16, 30]], 12)],
         });
         var twice = SymmetryExpander.Expand(once);
 
-        await Assert.That((twice.Wools!.Count, twice.ControlPoints!.Count, twice.Structures!.Walls.Count)).IsEqualTo((4, 2, 2));
+        await Assert.That((twice.Wools!.Count, twice.ControlPoints!.Count, twice.Walls.Count)).IsEqualTo((4, 2, 2));
     }
 
     [Test]
@@ -181,13 +175,13 @@ public sealed class SymmetryWholeTeamTests
         {
             Teams = Two, Symmetry = new Fold(FoldMode.Rot180),
             Wools = [Wool("red", 20), Wool("lime", -20)],
-            Structures = new StructureIntent { Walls = [new WallStructure([[10, 30], [16, 30]], 12)], Chests = [new ChestMarker(11, 33, EdgeWords.North)] },
+            Walls = [new WallStructure([[10, 30], [16, 30]], 12)], Chests = [new ChestMarker(11, 33, 0)],
         }.Played();
 
         List<(string Id, PieceId Stamp)> pieces =
         [
-            .. played.Wools!.Select(wool => (wool.Id, wool.Stamp)), .. played.Structures!.Walls.Select(wall => (wall.Id, wall.Stamp)),
-            .. played.Structures.Chests.Select(chest => (chest.Id, chest.Stamp)),
+            .. played.Wools!.Select(wool => (wool.Id, wool.Stamp)), .. played.Walls.Select(wall => (wall.Id, wall.Stamp)),
+            .. played.Chests.Select(chest => (chest.Id, chest.Stamp)),
         ];
         await Assert.That(pieces.Count).IsEqualTo(8);
         await Assert.That(pieces.Select(piece => piece.Id).Where(id => id.Length > 0).Distinct().Count()).IsEqualTo(8);

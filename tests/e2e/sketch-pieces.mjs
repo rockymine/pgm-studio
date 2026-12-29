@@ -283,7 +283,7 @@ try {
     && await stampRow.locator("input").isChecked());
   await stampRow.locator("input").click();
   await settled(page);
-  const switched = await until(async () => (await api(`/map/${slug}/intent`)).structures.walls,
+  const switched = await until(async () => (await api(`/map/${slug}/intent`)).walls,
     walls => walls.every(wall => wall.stampsOff?.length === 1));
   checks.add("and switching it off writes it off on the wall and its image",
     switched.every(wall => JSON.stringify(wall.stampsOff) === '["wall"]'), JSON.stringify(switched.map(wall => wall.stampsOff)));

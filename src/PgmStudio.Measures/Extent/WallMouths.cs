@@ -13,7 +13,7 @@ public static class WallMouths
         if (RegionCount.Land(space) is not { } land) return null;
         return
         [
-            .. (space.Standing?.Intent.Structures?.Walls ?? []).Where(wall => string.IsNullOrEmpty(wall.Stamp.Kind) || wall.Stamp.Image == 0)
+            .. (space.Standing?.Intent.Walls ?? []).Where(wall => string.IsNullOrEmpty(wall.Stamp.Kind) || wall.Stamp.Image == 0)
                 .Where(wall => wall.Start != wall.End).Select(wall => Mouth(wall, land)),
         ];
     }

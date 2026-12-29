@@ -504,13 +504,10 @@ public sealed class PlayPieceMoveTests
     {
         Build = new BuildIntent { Areas = [PieceArea.Rectangle(10, 20, 20, 30, "build-1"), PieceArea.Rectangle(80, 20, 90, 30, "build-2")] },
         WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(30, 0, 34, 8, "water-lane-1")] },
-        Structures = new StructureIntent
-        {
-            IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1"),
+        IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1"),
                          new IronCube(92, 5, true, new PieceId(PieceKinds.IronCube, "0", 1), "iron-2")],
             Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new PieceId("wall", "0", 0), Id: "wall-1"),
                      new WallStructure([[59, 10], [59, 18]], 20, Stamp: new PieceId("wall", "0", 1), Id: "wall-2")],
-        },
         Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5) },
     };
 
@@ -548,11 +545,11 @@ public sealed class PlayPieceMoveTests
     {
         var (cubes, _) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "iron-1", null,
             new Rectangle(6, 7, 6 + RoomFrames.IronSpan, 7 + RoomFrames.IronSpan));
-        await Assert.That(cubes!.Structures!.IronCubes.Select(cube => (cube.MinX, cube.MinZ)))
+        await Assert.That(cubes!.IronCubes.Select(cube => (cube.MinX, cube.MinZ)))
             .IsEquivalentTo(new[] { (6, 7), (91, 7) });
 
         var (walls, _) = PlayPieceMove.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", null, new Rectangle(41, 12, 43, 20));
-        await Assert.That(walls!.Structures!.Walls[1].Corners()).IsEquivalentTo(new[] { (58, 12), (58, 20) });
+        await Assert.That(walls!.Walls[1].Corners()).IsEquivalentTo(new[] { (58, 12), (58, 20) });
     }
 
     [Test]

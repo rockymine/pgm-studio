@@ -20,7 +20,7 @@ namespace PgmStudio.Export.Tests;
 /// End-to-end structure stamping (docs/generator/rules-history.md ST1–ST4): builds the isolated-spawn sketch
 /// fixture into a world and reads block ids back to confirm each directive landed — a wool-room bedrock column, the
 /// entrance redstone row + torches, the renewable iron cube, and the approach wall rising to approach+4. The
-/// fixture's <see cref="StructureIntent"/> supplies the coordinates, so the assertions track the seed geometry.
+/// fixture's <see cref="MapIntent"/> supplies the coordinates, so the assertions track the seed geometry.
 /// </summary>
 public sealed class IsolatedSpawnStructuresWorldTests
 {
@@ -56,7 +56,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
     public async Task All_three_structure_kinds_land_in_the_built_world()
     {
         var (w, resolved, surface) = Build();
-        var s = resolved.Structures!;
+        var s = resolved;
         int Surf(int x, int z) => surface.GetValueOrDefault((x, z), 1);
 
         // ST1 — the entrance redstone: torch at each end, wire between, on the surface.

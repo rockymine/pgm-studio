@@ -65,14 +65,9 @@ public static class PlayIds
             WaterLanes = intent.WaterLanes is { } lanes
                 ? lanes with { Rects = [.. lanes.Rects.Select((lane, at) => lane with { Id = Mint(lane.Id, $"water-lane-{at + 1}") })] }
                 : null,
-            Structures = intent.Structures is { } structures
-                ? structures with
-                {
-                    IronCubes = [.. structures.IronCubes.Select((cube, at) => cube with { Id = Mint(cube.Id, $"iron-{at + 1}") })],
-                    Walls = [.. structures.Walls.Select((wall, at) => wall with { Id = Mint(wall.Id, $"wall-{at + 1}") })],
-                    Chests = [.. structures.Chests.Select((chest, at) => chest with { Id = Mint(chest.Id, $"chest-{at + 1}") })],
-                }
-                : null,
+            IronCubes = [.. intent.IronCubes.Select((cube, at) => cube with { Id = Mint(cube.Id, $"iron-{at + 1}") })],
+            Walls = [.. intent.Walls.Select((wall, at) => wall with { Id = Mint(wall.Id, $"wall-{at + 1}") })],
+            Chests = [.. intent.Chests.Select((chest, at) => chest with { Id = Mint(chest.Id, $"chest-{at + 1}") })],
         };
     }
 
@@ -109,12 +104,12 @@ public static class PlayIds
             yield return (intent.Build!.Areas[at].Id, $"build.areas[{at}].id");
         for (var at = 0; at < (intent.WaterLanes?.Rects.Count ?? 0); at++)
             yield return (intent.WaterLanes!.Rects[at].Id, $"waterLanes.rects[{at}].id");
-        for (var at = 0; at < (intent.Structures?.IronCubes.Count ?? 0); at++)
-            yield return (intent.Structures!.IronCubes[at].Id, $"structures.ironCubes[{at}].id");
-        for (var at = 0; at < (intent.Structures?.Walls.Count ?? 0); at++)
-            yield return (intent.Structures!.Walls[at].Id, $"structures.walls[{at}].id");
-        for (var at = 0; at < (intent.Structures?.Chests.Count ?? 0); at++)
-            yield return (intent.Structures!.Chests[at].Id, $"structures.chests[{at}].id");
+        for (var at = 0; at < intent.IronCubes.Count; at++)
+            yield return (intent.IronCubes[at].Id, $"ironCubes[{at}].id");
+        for (var at = 0; at < intent.Walls.Count; at++)
+            yield return (intent.Walls[at].Id, $"walls[{at}].id");
+        for (var at = 0; at < intent.Chests.Count; at++)
+            yield return (intent.Chests[at].Id, $"chests[{at}].id");
         if (intent.Observer is not null) yield return (Observer, "observer");
     }
 

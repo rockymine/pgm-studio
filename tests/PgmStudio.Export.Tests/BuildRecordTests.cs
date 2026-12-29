@@ -166,8 +166,8 @@ public sealed class BuildRecordTests
     public async Task An_iron_cube_in_a_spawn_house_stands_on_the_ground_as_it_was_laid()
     {
         var cube = new IronCube(-24, 0, false, new PieceId(PieceKinds.IronCube, "added", 0));
-        var bare = WorldBuilder.Build(Layout, Intent() with { Spawns = [], Structures = new StructureIntent { IronCubes = [cube] } });
-        var housed = WorldBuilder.Build(Layout, Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
+        var bare = WorldBuilder.Build(Layout, Intent() with { Spawns = [], IronCubes = [cube] });
+        var housed = WorldBuilder.Build(Layout, Intent() with { IronCubes = [cube] });
 
         await Assert.That(housed.Provenance.StackAt(-24, 0).Any(held => housed.Provenance.Is(held.Piece, PieceKinds.Spawn))).IsTrue();
         await Assert.That(housed.Provenance.BoxOf(cube.Stamp)).IsEqualTo(bare.Provenance.BoxOf(cube.Stamp));
@@ -177,7 +177,7 @@ public sealed class BuildRecordTests
     public async Task A_piece_reaching_out_of_the_world_is_reported_and_not_built()
     {
         var cube = new IronCube(-26, 24, false, new PieceId(PieceKinds.IronCube, "high", 0));
-        var built = WorldBuilder.Build(Layout.Replace("\"height\":9", "\"height\":255"), Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
+        var built = WorldBuilder.Build(Layout.Replace("\"height\":9", "\"height\":255"), Intent() with { IronCubes = [cube] });
 
         var said = MapCriteria.OfGoals(built).Single(finding => finding.Rule == ExportRules.OutsideTheWorld);
         await Assert.That((said.Severity, said.SubjectIds[0])).IsEqualTo((Severity.Complaint, $"{cube.Stamp}"));

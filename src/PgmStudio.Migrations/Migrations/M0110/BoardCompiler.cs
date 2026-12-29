@@ -347,7 +347,10 @@ internal static class BoardCompiler
                 Authors = [.. plan.Meta?.Authors ?? []],
                 Contributors = [.. plan.Meta?.Contributors ?? []],
             },
-            Structures = structures.IsEmpty ? null : structures,
+            RedstoneLines = structures.RedstoneLines,
+            IronCubes = structures.IronCubes,
+            Walls = structures.Walls,
+            Chests = structures.Chests,
         });
 
         var rooms = spawnRooms.Select(room => (Id: intent.Spawns[room.Key].Id, Ground: room.Value))
@@ -394,9 +397,9 @@ internal static class BoardCompiler
     // Directives are computed once on the authored team-0 unit, then fanned to every orbit image in absolute
     // block coordinates (the world-export path stamps them verbatim). Fanning is deduplicated so a
     // self-symmetric directive lands once.
-    private static StructureIntent BuildStructures(BoardModel plan, ContactGraph d)
+    private static MapIntent BuildStructures(BoardModel plan, ContactGraph d)
     {
-        var s = new StructureIntent();
+        var s = new MapIntent();
 
         // ST1 entrance redstone — the last block row inside the room along each entry interface: every
         // terrain↔wool-room land seam, and every build-zone frontline edge on a room piece (WX6 — bridging

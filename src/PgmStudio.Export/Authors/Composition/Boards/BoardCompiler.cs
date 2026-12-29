@@ -21,6 +21,7 @@ internal static class BoardCompiler
         var wools = Images(plan.Wools, board).Select(at => Wool(plan, board, at.Marker, at.Index, at.Image,
             at.Index == 0 ? Teams[at.Image].Color : PieceDefaults.Dyes[dyes++ % PieceDefaults.Dyes.Length])).ToList();
 
+        var structures = Structures(plan, board);
         var intent = PlayIds.Assign(new MapIntent
         {
             Symmetry = board.Fold,
@@ -31,7 +32,10 @@ internal static class BoardCompiler
             Observer = new ObserverIntent { Point = new Pt(0, plan.Surface + 15, 0), Yaw = 0 },
             Build = new BuildIntent { Areas = [.. Zones(plan, board).Select(zone => (PieceArea)(Rectangle)zone)], Holes = [] },
             Meta = new MetaIntent { Name = plan.Name },
-            Structures = Structures(plan, board) is { IsEmpty: false } structures ? structures : null,
+            RedstoneLines = structures.RedstoneLines,
+            IronCubes = structures.IronCubes,
+            Walls = structures.Walls,
+            Chests = structures.Chests,
         });
         var doors = intent.Spawns.Select(spawn => spawn.Id).Zip(spawns.Select(spawn => spawn.Doors))
             .Concat((intent.Wools ?? []).Select(wool => wool.Id).Zip(wools.Select(wool => wool.Doors)));
@@ -105,9 +109,9 @@ internal static class BoardCompiler
 
     private static IReadOnlyList<Side> Turned(IEnumerable<Side> sides, Fold fold, int image) => [.. sides.Select(side => side.Turned(fold.Frames[image].Turn))];
 
-    private static StructureIntent Structures(ComposedBoard plan, ContactGraph board)
+    private static MapIntent Structures(ComposedBoard plan, ContactGraph board)
     {
-        var structures = new StructureIntent();
+        var structures = new MapIntent();
         var entrances = board.Rects.Where(rect => rect.Role == PieceRoles.WoolRoom)
             .SelectMany(room => board.Openings(room).Select(opening => RectLayout.Lay(room.Rect, opening.LocalTo(room.Rect), depth: 1, inside: 1)));
         foreach (var (entrance, index) in entrances.Select((entrance, index) => (entrance, index)))

@@ -19,7 +19,7 @@ public static class WoolLines
     {
         var land = new Lazy<Columns>(() => map.Ground.Land);
         var open = new Lazy<Columns>(() => WoolDoors.Ground(land.Value, map.Intent));
-        var stated = Columns.Of((map.Intent.Structures?.RedstoneLines ?? [])
+        var stated = Columns.Of(map.Intent.RedstoneLines
             .Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)])).ToList());
         foreach (var wool in map.Intent.Wools ?? [])
         {

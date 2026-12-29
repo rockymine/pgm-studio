@@ -25,7 +25,7 @@ public static class SymmetryExpander
                 Flags = FillFlags(intent.Flags, teams, fold),
                 Spawners = FillSpawners(intent.Spawners, fold),
             };
-        var structures = intent.Structures;
+        var authored = intent;
         intent = PieceNames.Assign(intent);
 
         // `with`, never a fresh MapIntent: a rebuild that names its fields drops every slice added after it
@@ -43,7 +43,14 @@ public static class SymmetryExpander
             Cores = FillCores(intent.Cores, teams, fold),
             ControlPoints = FillControlPoints(intent.ControlPoints, teams, fold),
             Flags = FillFlags(intent.Flags, teams, fold),
-            Structures = FillStructures(structures, intent.Structures, fold),
+            RedstoneLines = Laid(authored.RedstoneLines, intent.RedstoneLines, line => line.Stamp, (line, k) => line.Image(fold, k),
+                line => [new(line.X1, line.Z1), new(line.X2, line.Z2)], fold),
+            IronCubes = Laid(authored.IronCubes, intent.IronCubes, cube => cube.Stamp, (cube, k) => cube.Image(fold, k) with { Id = "" },
+                cube => [new(cube.MinX, cube.MinZ)], fold),
+            Walls = Laid(authored.Walls, intent.Walls, wall => wall.Stamp, (wall, k) => wall.Image(fold, k) with { Id = "" },
+                wall => [.. wall.Corners().Select(corner => (Column)corner)], fold),
+            Chests = Laid(authored.Chests, intent.Chests, chest => chest.Stamp, (chest, k) => chest.Image(fold, k) with { Id = "" },
+                chest => [new(chest.X, chest.Z)], fold),
             ScoreBoxes = FillScoreBoxes(intent.ScoreBoxes, teams, fold),
             Zones = FillZones(intent.Zones, teams, fold),
             Spawners = FillSpawners(intent.Spawners, fold),
@@ -272,40 +279,25 @@ public static class SymmetryExpander
             Door = src.Door is { } edge ? new StatedDoor(edge).Image(fold, k).Edge : null,
         });
 
-    private static StructureIntent? FillStructures(StructureIntent? stated, StructureIntent? named, Fold fold)
+    private static List<T> Laid<T>(
+        List<T> written, List<T> pieces, Func<T, PieceId> stampOf, Func<T, int, T> image, Func<T, Column[]> corners, Fold fold)
     {
-        if (stated is null || named is null) return named;
-        return named with
+        var result = new List<T>(pieces);
+        for (var at = 0; at < pieces.Count; at++)
         {
-            RedstoneLines = Laid(stated.RedstoneLines, named.RedstoneLines, line => line.Stamp, (line, k) => line.Image(fold, k),
-                line => [new(line.X1, line.Z1), new(line.X2, line.Z2)]),
-            IronCubes = Laid(stated.IronCubes, named.IronCubes, cube => cube.Stamp, (cube, k) => cube.Image(fold, k) with { Id = "" },
-                cube => [new(cube.MinX, cube.MinZ)]),
-            Walls = Laid(stated.Walls, named.Walls, wall => wall.Stamp, (wall, k) => wall.Image(fold, k) with { Id = "" },
-                wall => [.. wall.Corners().Select(corner => (Column)corner)]),
-            Chests = Laid(stated.Chests, named.Chests, chest => chest.Stamp, (chest, k) => chest.Image(fold, k) with { Id = "" },
-                chest => [new(chest.X, chest.Z)]),
-        };
-
-        List<T> Laid<T>(List<T> written, List<T> pieces, Func<T, PieceId> stampOf, Func<T, int, T> image, Func<T, Column[]> corners)
-        {
-            var result = new List<T>(pieces);
-            for (var at = 0; at < pieces.Count; at++)
+            var placedWithItsImages = !string.IsNullOrEmpty(stampOf(written[at]).Kind);
+            if (placedWithItsImages) continue;
+            var standing = pieces.Select(corners).ToList();
+            for (var k = 1; k < fold.Order; k++)
             {
-                var placedWithItsImages = !string.IsNullOrEmpty(stampOf(written[at]).Kind);
-                if (placedWithItsImages) continue;
-                var standing = pieces.Select(corners).ToList();
-                for (var k = 1; k < fold.Order; k++)
-                {
-                    var laid = image(pieces[at], k);
-                    var ends = corners(laid);
-                    if (standing.Any(other => Beside(other, ends) || Beside(other, [.. ends.Reverse()]))) continue;
-                    standing.Add(ends);
-                    result.Add(laid);
-                }
+                var laid = image(pieces[at], k);
+                var ends = corners(laid);
+                if (standing.Any(other => Beside(other, ends) || Beside(other, [.. ends.Reverse()]))) continue;
+                standing.Add(ends);
+                result.Add(laid);
             }
-            return result;
         }
+        return result;
 
         static bool Beside(Column[] first, Column[] second) =>
             first.Length == second.Length && first.Zip(second).All(pair => pair.First.StepsTo(pair.Second) <= 1);

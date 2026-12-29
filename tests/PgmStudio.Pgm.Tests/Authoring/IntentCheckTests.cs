@@ -35,7 +35,7 @@ public sealed class IntentCheckTests
             new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0) },
             new DestroyableIntent { Id = "monument-2", Stamp = Stamp("destroyable", 1) },
         ],
-        Structures = new StructureIntent { IronCubes = [new IronCube(4, 26, true, Stamp(PieceKinds.IronCube, 0), "iron-1")] },
+        IronCubes = [new IronCube(4, 26, true, Stamp(PieceKinds.IronCube, 0), "iron-1")],
     };
 
     private static Findings Checked(MapIntent intent) => new([.. IntentCheck.Check(intent), .. StatedPieces.Check(intent)]);
@@ -219,7 +219,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task An_approach_wall_on_a_map_with_no_wool_is_complained_of()
     {
-        var walled = Clean() with { Structures = new StructureIntent { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] } };
+        var walled = Clean() with { Walls = [new WallStructure([[14, 20], [22, 20]], 17, Stamp(PieceKinds.Wall, 0), "wall-1")] };
 
         await Assert.That(Rules(Checked(walled))).DoesNotContain(LayoutRules.WallWithoutWool);
         var found = Checked(walled with { Wools = [] }).Single(finding => finding.Rule == LayoutRules.WallWithoutWool);

@@ -17,12 +17,9 @@ public sealed class PlayPieceLineTests
 
     private static MapIntent Fanned() => new()
     {
-        Structures = new StructureIntent
-        {
-            IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1")],
+        IronCubes = [new IronCube(5, 5, true, new PieceId(PieceKinds.IronCube, "0", 0), "iron-1")],
             Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new PieceId("wall", "0", 0), Id: "wall-1"),
                      new WallStructure([[59, 10], [59, 18]], 20, Stamp: new PieceId("wall", "0", 1), Id: "wall-2")],
-        },
     };
 
     [Test]
@@ -31,8 +28,8 @@ public sealed class PlayPieceLineTests
         var (lined, refused) = PlayPieceLine.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", [[41, 10], [41, 18], [44, 22]]);
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(lined!.Structures!.Walls[0].Corners()).IsEquivalentTo(new[] { (41, 10), (41, 18), (44, 22) });
-        await Assert.That(lined.Structures.Walls[1].Corners()).IsEquivalentTo(new[] { (59, 10), (59, 18), (56, 22) })
+        await Assert.That(lined!.Walls[0].Corners()).IsEquivalentTo(new[] { (41, 10), (41, 18), (44, 22) });
+        await Assert.That(lined.Walls[1].Corners()).IsEquivalentTo(new[] { (59, 10), (59, 18), (56, 22) })
             .Because("the image is the line mirrored about x = 50");
     }
 
@@ -41,7 +38,7 @@ public sealed class PlayPieceLineTests
     {
         var (lined, _) = PlayPieceLine.Apply(Fanned() with { Symmetry = MirrorX }, "wall-1", [[41, 10], [44, 22]], alone: true);
 
-        await Assert.That(lined!.Structures!.Walls[1].Corners()).IsEquivalentTo(new[] { (59, 10), (59, 18) });
+        await Assert.That(lined!.Walls[1].Corners()).IsEquivalentTo(new[] { (59, 10), (59, 18) });
     }
 
     [Test]

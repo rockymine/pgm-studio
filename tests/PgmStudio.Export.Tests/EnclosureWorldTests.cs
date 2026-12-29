@@ -101,11 +101,8 @@ public sealed class EnclosureWorldTests
     private static MapIntent Structures(string? layer) => new()
     {
         Symmetry = new Fold(FoldMode.Rot180),
-        Structures = new StructureIntent
-        {
-            Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
-            Chests = [new ChestMarker(0, 35, "south", new PieceId("chest", "c", 0), Layer: layer)],
-        },
+        Walls = [new WallStructure([[-4, 30], [5, 30]], 5, new PieceId("wall", "w", 0), Layer: layer)],
+            Chests = [new ChestMarker(0, 35, 180, new PieceId("chest", "c", 0), Layer: layer)],
     };
 
     [Test]
@@ -129,6 +126,22 @@ public sealed class EnclosureWorldTests
         await Assert.That(StagedWorld.At(built, Board, "shapes").Enclosures!).IsEmpty();
         await Assert.That(at.SkipLast(1).All(count => count == 0)).IsTrue();
         await Assert.That(at[^1]).IsEqualTo(built.Enclosures!.Count);
+    }
+
+    [Test]
+    public async Task A_chest_stating_a_course_stands_at_it_on_both_images()
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.Rot180),
+            Chests = [new ChestMarker(0, 35, Height: new Height.Absolute(40))],
+        };
+
+        var built = WorldBuilder.Build(Board, SymmetryExpander.Expand(intent));
+
+        await Assert.That(built.Intent.Chests.Count).IsEqualTo(2);
+        foreach (var chest in built.Intent.Chests)
+            await Assert.That(built.World.GetBlock(chest.X, 40, chest.Z).Id).IsEqualTo(Blocks.Chest);
     }
 
     [Test]

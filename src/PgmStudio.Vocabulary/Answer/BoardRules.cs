@@ -5,13 +5,13 @@ public static class BoardRules
 {
     /// <summary>Ground runs past either end of an approach wall by 1 block or more.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the shape in <c>shapes</c> that runs past the wall until it ends
-    /// where the wall ends, or delete the wall from <c>structures.walls</c>.</remarks>
+    /// where the wall ends, or delete the wall from <c>walls</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Structure)]
     public const string WallAtJunction = "PL17";
 
     /// <summary>An approach wall touches a wool room.</summary>
-    /// <remarks>Either move the wall in <c>structures.walls</c> to between 10 and 20 blocks in front of the wool
-    /// room's entrance, or delete the wall from <c>structures.walls</c>.</remarks>
+    /// <remarks>Either move the wall in <c>walls</c> to between 10 and 20 blocks in front of the wool
+    /// room's entrance, or delete the wall from <c>walls</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Structure, RuleConcern.Objective)]
     public const string WallOnWoolRoom = "PL13";
 

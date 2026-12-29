@@ -79,7 +79,7 @@ public static class Images
         return chest with
         {
             X = x, Z = z, Stamp = chest.Stamp.At(k),
-            Facing = SideWords.OfWord(chest.Facing)?.Turned(fold.ImageTurn(k)).Word() ?? chest.Facing,
+            Turn = ChestMarker.TurnOf(chest.Faces().Turned(fold.ImageTurn(k))),
         };
     }
 

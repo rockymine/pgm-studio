@@ -32,10 +32,10 @@ public static class IntentFields
             new NumberIn("blocks", Least: 1), intent => Cores(intent, "lava", core => core.Lava)),
         new FieldRow<MapIntent, double?>(Document, "cores[].lavaHeight", "lava height", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
             new NumberIn("blocks", Least: 1), intent => Cores(intent, "lavaHeight", core => core.LavaHeight)),
-        new FieldRow<MapIntent, object?>(Document, "structures.walls[]", "wool to stand before", LayoutRules.WallWithoutWool, Severity.Complaint,
-            new AnyValue(), intent => (intent.Structures?.Walls ?? []).Select((wall, at) => (wall, at))
+        new FieldRow<MapIntent, object?>(Document, "walls[]", "wool to stand before", LayoutRules.WallWithoutWool, Severity.Complaint,
+            new AnyValue(), intent => intent.Walls.Select((wall, at) => (wall, at))
                 .Where(entry => IntentCheck.Authored(entry.wall.Stamp))
-                .Select(entry => new FieldPlace<object?>($"structures.walls[{entry.at}]", intent.Wools is { Count: > 0 } wools ? wools : null,
+                .Select(entry => new FieldPlace<object?>($"walls[{entry.at}]", intent.Wools is { Count: > 0 } wools ? wools : null,
                     $"approach wall '{entry.wall.Id}'", [entry.wall.Id])), MustState: true),
     ];
 

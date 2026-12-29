@@ -18,8 +18,9 @@ public sealed class StatedIntentTests
     [Test]
     [Arguments("""{"meta":{"authors":[{"name":"<b>"}]}}""", 400, "intent.meta.authors[0].name")]
     [Arguments("""{"spawns":[{"house":{"wings":[]}}]}""", 400, "intent.spawns[0].house.wings")]
-    [Arguments("""{"structures":{"walls":[{"points":[[1,2]]}]}}""", 400, "intent.structures.walls[0].points")]
+    [Arguments("""{"walls":[{"points":[[1,2]]}]}""", 400, "intent.walls[0].points")]
     [Arguments("""{"build":{"areas":[{"points":[[1,2]]}]}}""", 400, "intent.build.areas[0].points")]
+    [Arguments("""{"chests":[{"x":1,"z":2,"turn":45}]}""", 400, "intent.chests[0].turn")]
     [Arguments("""{"shops":[{"keeper":{"x":1}}]}""", 400, "intent.shops[0].keeper")]
     [Arguments("""{"spawns":[{"id":"a"},{"id":"a"}]}""", 409, "intent.spawns[1].id")]
     public async Task An_intent_that_cannot_be_stored_is_refused_at_its_field(string body, int status, string field)
