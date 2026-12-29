@@ -1,0 +1,84 @@
+{
+  "summary": "A theme whose rock is veined: a second paint rule lays a vein over the rock, in a voronoi mask cut by noise",
+  "shape": "Refinement",
+  "body": {
+    "materials": {
+      "rock": {
+        "kind": "noise",
+        "seed": 41,
+        "scale": 8,
+        "octaves": 2,
+        "rise": 9,
+        "stops": [
+          {
+            "kind": "solid",
+            "id": 1,
+            "data": 6
+          },
+          {
+            "kind": "solid",
+            "id": 1,
+            "data": 5
+          },
+          {
+            "kind": "solid",
+            "id": 1,
+            "data": 0
+          },
+          {
+            "kind": "solid",
+            "id": 48,
+            "data": 0
+          },
+          {
+            "kind": "solid",
+            "id": 4,
+            "data": 0
+          },
+          {
+            "kind": "solid",
+            "id": 4,
+            "data": 0
+          }
+        ]
+      }
+    },
+    "themes": {
+      "rock": {
+        "paint": [
+          {
+            "id": "rock",
+            "material": {
+              "use": "rock"
+            }
+          },
+          {
+            "id": "vein",
+            "material": {
+              "kind": "solid",
+              "id": 159,
+              "data": 9
+            },
+            "masks": [
+              {
+                "kind": "voronoi",
+                "seed": 29,
+                "cellSize": 15,
+                "rise": 13,
+                "to": 1
+              },
+              {
+                "kind": "noise",
+                "seed": 77,
+                "scale": 8,
+                "octaves": 2,
+                "rise": 7,
+                "from": 0.3636
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
