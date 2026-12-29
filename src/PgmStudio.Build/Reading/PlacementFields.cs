@@ -81,10 +81,8 @@ internal static class PlacementFields
             line => (line.Masks ?? []).Any(mask => mask?.Of == PieceKinds.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [PieceKinds.OtherPieces] : []),
     ];
 
-    // The rule a line without masks states a number, a verdict or nothing of, or null.
     private static Criterion? Ruled(PlacementRuleJson line) => line.Masks is { Count: > 0 } ? null : PlacementRules.RuledBy(line.Id);
 
-    // The words of `for` that have to name a piece or a recipe: a rule asked of pieces takes its own line's words too.
     private static IEnumerable<string?> Unworded(PlacementRuleJson line)
     {
         var rule = Ruled(line);
@@ -100,7 +98,6 @@ internal static class PlacementFields
         PlacementRules.AsksNothing(line) || (line.Verdict is { } said && said != Vocabulary.Verdicts.Of(rule.Verdict))
         || (PlacementRules.MeasureLineOf(rule) is var printed && ((line.Least is { } least && least != printed?.Least) || (line.Most is { } most && most != printed?.Most)));
 
-    // The verdicts a line may state for a rule.
     private static string[] Verdicts(Criterion rule)
     {
         var own = Vocabulary.Verdicts.Of(rule.Verdict);
@@ -108,7 +105,6 @@ internal static class PlacementFields
         return rule.Verdict == Severity.Complaint ? [own, Vocabulary.Verdicts.Report] : [own];
     }
 
-    // A reading a line states is the one its rule's own line prints.
     private static IEnumerable<FieldRow<SketchLayout>> ReadingRows() =>
     [
         Same("measure", line => line.Measure), Same("way", line => line.Way), Same("value", line => line.Value), Same("at", line => line.At),

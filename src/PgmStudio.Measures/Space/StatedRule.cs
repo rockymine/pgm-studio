@@ -2,9 +2,9 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>What a line of the map states of a rule: other numbers, another verdict, or nothing asked.</summary>
+/// <summary>A rule as one line of a map changes it.</summary>
 /// <param name="Name">The rule's name.</param>
-/// <param name="For">The kinds, uses, recipe names or ids it counts for, or null for all the rule judges.</param>
+/// <param name="For">The kinds, uses, recipes or ids, or null for all.</param>
 /// <param name="Least">The least the reading may be, or null for the rule's own.</param>
 /// <param name="Most">The most the reading may be, or null for the rule's own.</param>
 /// <param name="Verdict">The verdict word, or null for the rule's own.</param>

@@ -23,7 +23,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     IReadOnlyDictionary<Column, int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
     IReadOnlyList<BoardRegion>? Board = null, StatedLayout? Layout = null)
 {
-    /// <summary>What the map's lines state of the rules, or null.</summary>
+    /// <summary>Rules as the map changes them, or null.</summary>
     public IReadOnlyList<StatedRule>? Rules { get => own ?? Layout?.Rules; init => own = value; }
 
     private readonly IReadOnlyList<StatedRule>? own;

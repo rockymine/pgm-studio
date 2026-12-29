@@ -76,7 +76,7 @@ public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList
     IReadOnlySet<(PieceId Piece, string Criterion)>? Lifted = null,
     IReadOnlyList<StatedDistance>? Distances = null, IReadOnlyList<StatedLoss>? Losses = null)
 {
-    /// <summary>What the map's lines state of the rules, or null.</summary>
+    /// <summary>Changed rules, or null.</summary>
     public IReadOnlyList<StatedRule>? Rules { get; init; }
 
     /// <summary>The pieces laid on a stated course, which need no ground under them.</summary>

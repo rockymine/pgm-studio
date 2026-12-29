@@ -269,7 +269,6 @@ public static class PlacementQuestion
 
         private Criterion? Held(Criterion rule) => Judge.ForKind(rule, space.Rules, asked.Kind);
 
-        // Whether a count over a rule's limit keeps the piece out, as the map states the rule.
         private bool Refusing(Criterion rule, int broken) => Held(rule) is { } held && (ReferenceEquals(held, rule) || held.Verdict == Severity.Decline)
             && (held.Limits is [var limit] ? limit.Outside(broken) > 0 : broken > 0);
 
