@@ -61,7 +61,8 @@ public static class RuleList
     private static List<JsonElement>? Stated(Criterion criterion) =>
         PlacementRules.Holds(criterion) ? Serialized(PlacementRules.LinesOf(criterion))
         : LossCriteria.OfPieces.Contains(criterion) ? Serialized([PlacementRules.LossLineOf(criterion)])
-        : criterion == SlopeCriteria.BoulderOffSteepGround ? Serialized([PlacementRules.SteepGround]) : null;
+        : criterion == SlopeCriteria.BoulderOffSteepGround ? Serialized([PlacementRules.SteepGround])
+        : PlacementRules.MeasureLineOf(criterion) is { } measured ? Serialized([measured]) : null;
 
     private static List<JsonElement> Serialized(IReadOnlyList<PlacementRuleJson> lines) => [.. lines.Select(line => JsonSerializer.SerializeToElement(line))];
 

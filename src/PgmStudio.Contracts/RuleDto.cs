@@ -23,7 +23,7 @@ namespace PgmStudio.Contracts;
 /// <param name="KeptInMinimal">Whether the minimal mode leaves its verdict as it is.</param>
 /// <param name="Question">The question that several rules ask, each of its own part.</param>
 /// <param name="Criterion">What a criterion measures and its limits.</param>
-/// <param name="Statement">The placement lines of a distance row, or null.</param>
+/// <param name="Statement">The lines of the rule, by masks or measure, or null.</param>
 public sealed record RuleDto(
     string Name, [property: WordSet(typeof(CriteriaGroups))] string Group, [property: WordSet(typeof(Verdicts))] string Verdict,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule = null,

@@ -4,6 +4,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
@@ -21,6 +22,32 @@ public sealed class PlacementRulesTests
         await Assert.That(rows.Count).IsEqualTo(15);
         foreach (var row in rows) await Assert.That(Said(PlacementRules.CriterionOf(PlacementRules.LinesOf(row)))).IsEqualTo(Said(row));
     }
+
+    [Test]
+    public async Task Every_rule_with_a_number_writes_a_line_that_names_one_row_of_the_measures()
+    {
+        var numbered = CriteriaCatalogue.All.Where(rule => rule.Limits.Count == 1 && rule.Reads is not null).ToList();
+        foreach (var rule in numbered)
+        {
+            var line = PlacementRules.MeasureLineOf(rule)!;
+            await Assert.That((line.Least, line.Most)).IsEqualTo((rule.Limits[0].Low, rule.Limits[0].High));
+            await Assert.That(Named(line.Measure, line.Way, line.Value, line.At)).IsEqualTo(rule.Reads);
+            if (rule.Over is not null) await Assert.That(Named(line.Over!.Measure, line.Over.Way, line.Over.Value, line.Over.At)).IsEqualTo(rule.Over.Reads);
+        }
+    }
+
+    [Test]
+    public async Task Only_these_rules_narrow_what_they_read_in_a_way_their_line_leaves_out()
+    {
+        var narrowed = CriteriaCatalogue.All.Where(rule => PlacementRules.MeasureLineOf(rule) is not null && !PlacementRules.Holds(rule)
+            && (rule.Subject.NotUnder is not null || rule.Subject.Apart is not null || rule.Subject.Face is not null || rule.Subject.Number is not null
+                || rule.Against?.Several?.Any(other => other.Without is not null) == true)).Select(rule => rule.Name);
+
+        await Assert.That(narrowed).IsEquivalentTo(["symmetry held", "road laid whole", "path outside buildings", "wool room in corner", "wool door marked"]);
+    }
+
+    private static MeasureAsked Named(MeasureName? measure, MeasureWay? way, MeasureValue? value, string? at) => MeasureCatalogue.All.Single(row =>
+        (row.Asked.Measure, row.Asked.Way, row.Asked.Found) == (measure, way, at) && (value is null || row.Asked.Value == value)).Asked;
 
     [Test]
     public async Task The_own_lines_example_states_the_studios_lines()

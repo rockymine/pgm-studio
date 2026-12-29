@@ -6,27 +6,78 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>A line about where a piece may stand: it stands where every mask holds at every column of its foot.</summary>
+/// <summary>The reading a measure line is divided by.</summary>
+public sealed class MeasureReadingJson
+{
+    /// <summary>What is measured.</summary>
+    [JsonPropertyName("measure"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureName? Measure { get; set; }
+
+    /// <summary>How it is measured.</summary>
+    [JsonPropertyName("way"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureWay? Way { get; set; }
+
+    /// <summary>How many readings become one number; absent where one row takes the measure, way and place.</summary>
+    [JsonPropertyName("value"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureValue? Value { get; set; }
+
+    /// <summary>The place the measure finds by itself, a <see cref="MeasuredPlaces"/> word.</summary>
+    [WordSet(typeof(MeasuredPlaces))]
+    [JsonPropertyName("at"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? At { get; set; }
+
+    /// <summary>The pieces or places measured to, each a word, its part after it and whose before it.</summary>
+    [JsonPropertyName("to"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? To { get; set; }
+}
+
+/// <summary>A line about where a piece may stand, holding where every mask does, or what a rule with a number holds a measure to.</summary>
 public sealed class PlacementRuleJson
 {
     /// <summary>What the line is called; a later line of the same id counts for what it is for.</summary>
-    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("id"), JsonPropertyOrder(0)] public string Id { get; set; } = "";
 
     /// <summary>The kinds, uses, ids or recipe names it is asked of.</summary>
-    [JsonPropertyName("for")] public List<string> For { get; set; } = [];
+    [JsonPropertyName("for"), JsonPropertyOrder(1)] public List<string> For { get; set; } = [];
+
+    /// <summary>What is measured.</summary>
+    [JsonPropertyName("measure"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureName? Measure { get; set; }
+
+    /// <summary>How it is measured.</summary>
+    [JsonPropertyName("way"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureWay? Way { get; set; }
+
+    /// <summary>How many readings become one number; absent where one row takes the measure, way and place.</summary>
+    [JsonPropertyName("value"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureValue? Value { get; set; }
+
+    /// <summary>The place the measure finds by itself, a <see cref="MeasuredPlaces"/> word.</summary>
+    [WordSet(typeof(MeasuredPlaces))]
+    [JsonPropertyName("at"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? At { get; set; }
+
+    /// <summary>The pieces or places measured to, each a word, its part after it and whose before it.</summary>
+    [JsonPropertyName("to"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? To { get; set; }
+
+    /// <summary>The reading the measure is divided by, or absent.</summary>
+    [JsonPropertyName("over"), JsonPropertyOrder(3), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureReadingJson? Over { get; set; }
+
+    /// <summary>The only piece kinds a line on the whole map counts.</summary>
+    [JsonPropertyName("only"), JsonPropertyOrder(3), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Only { get; set; }
+
+    /// <summary>The piece kinds and house uses a line on the whole map leaves out.</summary>
+    [JsonPropertyName("without"), JsonPropertyOrder(3), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Without { get; set; }
+
+    /// <summary>The least the reading may be.</summary>
+    [JsonPropertyName("least"), JsonPropertyOrder(6), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Least { get; set; }
+
+    /// <summary>The most the reading may be.</summary>
+    [JsonPropertyName("most"), JsonPropertyOrder(6), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Most { get; set; }
 
     /// <summary>What has to hold, asked at the top block of ground under the foot; none exempts.</summary>
-    [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<MaskJson>? Masks { get; set; }
+    [JsonPropertyName("masks"), JsonPropertyOrder(4), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<MaskJson>? Masks { get; set; }
 
     /// <summary>The parts of the piece asked, at the place of each of their blocks; absent, the ground under the foot.</summary>
-    [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
+    [JsonPropertyName("parts"), JsonPropertyOrder(1), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
 
     /// <summary>The least share of the asked blocks at which every mask holds; absent, 1.</summary>
-    [JsonPropertyName("share"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Share { get; set; }
+    [JsonPropertyName("share"), JsonPropertyOrder(5), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Share { get; set; }
 
-    /// <summary>Decline or complaint; absent, decline.</summary>
+    /// <summary>Decline or complaint, absent for decline; a measure line prints report and refusal too.</summary>
     [WordSet(typeof(PlacementVerdicts))]
-    [JsonPropertyName("verdict"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Verdict { get; set; }
+    [JsonPropertyName("verdict"), JsonPropertyOrder(7), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Verdict { get; set; }
 }
 
 /// <summary>The lines that count for one thing.</summary>
@@ -198,6 +249,44 @@ public static class PlacementRules
         };
     }
 
+    /// <summary>The line a rule with a number says, or null for a relation or a rule without one.</summary>
+    public static PlacementRuleJson? MeasureLineOf(Criterion row)
+    {
+        if (row.Reads is null || row.Limits.Count != 1) return null;
+        var subject = row.Subject;
+        var limit = row.Limits[0];
+        var read = ReadingOf(row.Reads, row.Against);
+        var line = new PlacementRuleJson { Id = row.Name, Measure = read.Measure, Way = read.Way, Value = read.Value, At = read.At, To = read.To };
+        line.For = subject.Kind == SubjectKind.Map ? [MapWord]
+            : subject.Kind == SubjectKind.Piece && subject.Only is { } only ? [.. only]
+            : [subject.Word ?? AnyPiece];
+        line.Parts = subject.Part is { } part ? [part] : null;
+        line.Only = subject.Kind == SubjectKind.Map && subject.Only is { } counted ? [.. counted] : null;
+        line.Without = subject.Without is { } left ? [.. left] : null;
+        line.Over = row.Over is { } over ? ReadingOf(over.Reads, over.Against) : null;
+        line.Least = limit.Low;
+        line.Most = limit.High;
+        line.Verdict = Verdicts.Of(row.Verdict);
+        return line;
+    }
+
+    /// <summary>The word of <c>for</c> that stands for the whole map.</summary>
+    public const string MapWord = "map";
+
+    /// <summary>The word of <c>for</c> that stands for every piece but the ground.</summary>
+    public const string AnyPiece = "piece";
+
+    private static MeasureReadingJson ReadingOf(MeasureAsked asked, Other? against) => new()
+    {
+        Measure = asked.Measure,
+        Way = asked.Way,
+        Value = MeasureCatalogue.All.Count(row => (row.Asked.Measure, row.Asked.Way, row.Asked.Found) == (asked.Measure, asked.Way, asked.Found)) > 1 ? asked.Value : null,
+        At = asked.Found,
+        To = against is null ? null
+            : against.Several is { } several ? [.. several.Select(subject => subject.Part is { } part ? $"{subject.Word} {part}" : subject.Word!)]
+            : [against.ToString()],
+    };
+
     private static bool IsDistance(MaskJson mask) =>
         mask is { Kind: MaskKinds.Blocks, Of.Length: > 0, Side: MaskSides.Across, Not: true, Within: not null, Parts: null, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 } }
         && mask.Within == Math.Floor(mask.Within.Value);
@@ -229,9 +318,9 @@ public static class PlacementRules
     }
 }
 
-/// <summary>What a stated placement line does where it does not hold.</summary>
+/// <summary>The verdict words of a placement line.</summary>
 public static class PlacementVerdicts
 {
     /// <summary>Every verdict.</summary>
-    public static readonly string[] All = [Vocabulary.Verdicts.Decline, Vocabulary.Verdicts.Complaint];
+    public static readonly string[] All = [Vocabulary.Verdicts.Decline, Vocabulary.Verdicts.Complaint, Vocabulary.Verdicts.Report, Vocabulary.Verdicts.Refusal];
 }
