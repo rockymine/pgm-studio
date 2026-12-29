@@ -2335,7 +2335,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var dropped = PieceGround.Decorate(world, Context(top,
             [new HousePiece { Id = "h-goal", Wings = [new AuthoredWing([[23, 23], [29, 29]])] }],
-            region: GoalAt20));
+            region: (PlayRegions.GoalOutsideWalls, GoalAt20.Ground)));
 
         await Assert.That(dropped.Houses).IsEqualTo(0);
         await Assert.That(dropped.Declines.Single().Rule).IsEqualTo(ObjectiveRules.PieceInClearance);
