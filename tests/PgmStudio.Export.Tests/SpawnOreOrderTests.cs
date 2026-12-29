@@ -8,7 +8,7 @@ namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>A rule that closes the void is asked last, so it never answers for the ground of a spawn.</summary>
+/// <summary>The rule that lets a spawn's ore be broken decides before the build rule does.</summary>
 public sealed class SpawnOreOrderTests
 {
     private static MapIntent Intent(BuildIntent build) => new()
