@@ -35,8 +35,8 @@ export class CanvasBase {
   #pendingZoom  = null;   // scale awaiting report on that frame (see _reportZoom)
   #iso          = null;   // lazily-created WebGL iso renderer (see _enterIso)
   #isoNavOff    = null;   // stops the preview's own wheel, drag and double-click
-  #isoLoading   = null;   // the one load of the renderer, shared by every click that arrives while it runs
-  #isoAsked     = 0;      // counts enter and leave, so an entry that was overtaken does nothing
+  #isoLoading   = null;
+  #isoAsked     = 0;
   #isoBusy      = null;   // the "still building" overlay, created with it
   #onDocMove    = null;   // the document-level drag listeners, kept so dispose can remove them
   #onDocUp      = null;
@@ -277,12 +277,7 @@ export class CanvasBase {
   /** Called just before entering the preview, for whatever in-progress interaction to drop. */
   _onIsoEnter() {}
 
-  /**
-   * Swap to the 3-D surface and wait there. The world it draws comes from the server, so the view is entered
-   * before there is anything to put in it: the click is answered at once and the picture arrives after.
-   * Resolves false when the preview cannot run at all, which is the caller's cue to stay in 2-D, and null when
-   * a later enter or leave overtook this one while the renderer loaded.
-   */
+  /** Show the 3-D surface: false where it cannot run, null where a later enter or leave overtook. */
   async _enterIso() {
     const asked = ++this.#isoAsked;
     if (!this.#iso) {
@@ -307,8 +302,6 @@ export class CanvasBase {
   async #loadIso() {
     const { IsoScene } = await import("../render/iso-webgl.js");
     this.#iso = new IsoScene(this._wrap);
-    // The preview takes the drawing surface's input while it is shown: its wheel zooms the 3-D picture and a
-    // drag pans it, where in 2-D they move the board.
     this.#isoNavOff = this.#iso.navigate(this._svg, { onZoom: (zoom) => this._reportZoom(zoom) });
   }
 

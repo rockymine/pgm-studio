@@ -65,7 +65,7 @@ export function isoPreview({ canvas, url, missing = "", state, bounds, onBuilt, 
      *  spinner over the 3-D surface rather than a frozen 2-D one. */
     async show() {
       const ok = await canvas.enterIso();
-      if (ok === null) return;   // a later click overtook this one
+      if (ok === null) return;
       if (ok === false) { on = false; onUnavailable(""); return; }
       on = true;
       if (mesh && stamp === state()) { draw(); return; }
