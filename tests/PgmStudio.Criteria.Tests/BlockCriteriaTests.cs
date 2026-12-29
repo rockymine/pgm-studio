@@ -220,4 +220,43 @@ public sealed class BlockCriteriaTests
         world.SetBlock(1, 5, 0, Blocks.StationaryWater);
         await Assert.That(Count(BlockCriteria.FluidHeld)).IsEqualTo(0);
     }
+
+    // A torch at (1, 3, 0) with its support to the west (data 1) or below (data 5).
+    [Test]
+    [Arguments(Blocks.Stone, 0, 0)]
+    [Arguments(Blocks.GlassPane, 0, 1)]
+    [Arguments(Blocks.Glass, 0, 1)]
+    [Arguments(Blocks.Leaves, 0, 1)]
+    [Arguments(Blocks.OakFence, 0, 1)]
+    [Arguments(Blocks.Air, 0, 1)]
+    public async Task A_torch_hangs_only_on_a_full_block_that_is_not_glass(int support, int data, int faults)
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 3, 0, support, data);
+        world.SetBlock(1, 3, 0, Blocks.Torch, 1);
+        record.Lay([(1, 0)], 3, 3, Ground);
+
+        await Assert.That(Faults(world, record, BlockCriteria.TorchHeld)).IsEqualTo(faults);
+    }
+
+    [Test]
+    [Arguments(Blocks.Stone, 0, 0)]
+    [Arguments(Blocks.Glass, 0, 0)]
+    [Arguments(Blocks.OakFence, 0, 0)]
+    [Arguments(Blocks.CobblestoneWall, 0, 0)]
+    [Arguments(Blocks.StoneSlab, 8, 0)]
+    [Arguments(Blocks.OakStairs, 4, 0)]
+    [Arguments(Blocks.StoneSlab, 0, 1)]
+    [Arguments(Blocks.GlassPane, 0, 1)]
+    [Arguments(Blocks.Leaves, 0, 1)]
+    [Arguments(Blocks.Air, 0, 1)]
+    public async Task A_torch_stands_on_a_full_top_a_fence_or_a_wall(int support, int data, int faults)
+    {
+        var (world, record) = Column();
+        world.SetBlock(1, 2, 0, support, data);
+        world.SetBlock(1, 3, 0, Blocks.RedstoneTorch, 5);
+        record.Lay([(1, 0)], 3, 3, Ground);
+
+        await Assert.That(Faults(world, record, BlockCriteria.TorchHeld)).IsEqualTo(faults);
+    }
 }
