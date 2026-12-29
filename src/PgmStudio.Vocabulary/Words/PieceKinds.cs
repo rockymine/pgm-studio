@@ -36,6 +36,9 @@ public static class PieceKinds
     /// <summary>An item spawner's pad.</summary>
     public const string Spawner = "spawner";
 
+    /// <summary>A shop keeper, which holds the two blocks its body fills.</summary>
+    public const string Keeper = "keeper";
+
     /// <summary>A goal's sky marker.</summary>
     public const string Marker = "marker";
 
@@ -148,6 +151,9 @@ public static class PieceKinds
     /// <summary>The <see cref="PlacedOnGround"/> kinds that rise from the ground, without paths.</summary>
     public static readonly string[] StandingOnGround = [Tree, Boulder, House, Object];
 
+    /// <summary>The kinds that lay no block and hold columns, stated in the map.xml.</summary>
+    public static readonly string[] OfTheXml = [Keeper];
+
     /// <summary>The kinds that lay a sketch's ground.</summary>
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, Room, Ground];
 
@@ -159,7 +165,7 @@ public static class PieceKinds
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =
-        [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline, ZoneWater,
+        [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Keeper, Marker, Outline, ZoneWater,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Path, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, Room, Ground,
          Paint, Soil, Biome, ScoreBox, Start];

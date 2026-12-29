@@ -143,7 +143,7 @@ public sealed class PieceListTests
         var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
         var spawner = pieces.Single(piece => piece.Id.Kind == PieceKinds.Spawner);
         await Assert.That(spawner.Material).IsEqualTo("IRON_BLOCK");
-        await Assert.That(RecipeCatalogue.Build(spawner).Walk(spawner.Id).SelectMany(owned => owned.Part.Blocks).Select(block => block.Id).Distinct())
+        await Assert.That(RecipeCatalogue.Build(spawner).Walk(spawner.Id).SelectMany(owned => owned.Part.Blocks).Select(block => block.Id).Where(id => id != PgmStudio.Minecraft.Palette.Blocks.Air).Distinct())
             .IsEquivalentTo(new[] { PgmStudio.Minecraft.Palette.Blocks.IronBlock });
     }
 
@@ -381,7 +381,8 @@ public sealed class PieceListTests
             Chests = [new ChestMarker(30, 90, "south")],
             RedstoneLines = [new RedstoneLine(40, 90, 46, 90)],
         },
-        Spawners = [new SpawnerIntent { At = new Pt(50.5, 9, 90.5), Pad = "iron block" }],
+        Spawners = [new SpawnerIntent { X = 50.5, Z = 90.5, Height = new Height.Absolute(9), Pad = "iron block" }],
+        Shops = [new ShopIntent { Id = "item-shop", Keeper = new ShopkeeperIntent(), Categories = [new ShopCategoryIntent { Id = "blocks", Material = "wood", Items = [new ShopItemIntent { Material = "wood" }] }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(70, 9, 90, 73, 12, 93) }],
         Observer = new ObserverIntent { Point = new Pt(0, 40, 0) },
     };

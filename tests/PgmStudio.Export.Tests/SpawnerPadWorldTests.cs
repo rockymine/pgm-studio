@@ -1,3 +1,7 @@
+using PgmStudio.World;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Builder;
 using System.Text.Json;
 using PgmStudio.Geom;
@@ -43,7 +47,7 @@ public sealed class SpawnerPadWorldTests
 
     private static SpawnerIntent Mint(double x, double z, string pad) => new()
     {
-        Id = "mid", At = new Pt(x, Floor, z), Pad = pad, Drops = [new SpawnerDrop("emerald")],
+        Id = "mid", X = x, Z = z, Height = new Height.Absolute(Floor), Pad = pad, Drops = [new SpawnerDrop("emerald")],
     };
 
     /// <summary>A marker at a block's own centre marks that one block, and only that one.</summary>
@@ -96,10 +100,65 @@ public sealed class SpawnerPadWorldTests
     public async Task The_drop_stands_one_course_over_its_pad()
     {
         var built = WorldBuilder.Build(Ground(), Board(Mint(10, 10, "gold block")));
-        var drop = SpawnerGenerator.Drop(new Pt(10, Floor, 10));
+        var drop = SpawnerGenerator.Drop(10, 10);
 
         await Assert.That(drop).IsEqualTo((10d, 10d));
         await Assert.That(built.World.GetBlock(9, PadY, 9).Id).IsEqualTo(Blocks.GoldBlock);
         await Assert.That(built.World.GetBlock(9, Floor, 9).Id).IsNotEqualTo(Blocks.GoldBlock);
+    }
+
+    /// <summary>Without a height the pad is the top block of ground, and the drop the document names is the course
+    /// over it.</summary>
+    [Test]
+    public async Task A_spawner_stating_no_height_lays_its_pad_as_the_top_block_of_ground()
+    {
+        var intent = Board(Mint(10.5, 10.5, "gold block") with { Height = null });
+        var built = WorldBuilder.Build(Ground(), intent);
+
+        await Assert.That(built.World.GetBlock(10, PadY, 10).Id).IsEqualTo(Blocks.GoldBlock);
+        await Assert.That(built.Standing.DropOf(intent.Spawners![0], 0)).IsEqualTo(Floor);
+    }
+
+    /// <summary>A keeper is a piece that stands on the ground and holds the two blocks its body fills.</summary>
+    [Test]
+    public async Task A_keeper_stating_no_height_stands_on_the_ground()
+    {
+        var intent = Board() with
+        {
+            Shops = [new ShopIntent
+            {
+                Id = "shop",
+                Keeper = new ShopkeeperIntent { X = 10.5, Z = 10.5 },
+                Categories = [new ShopCategoryIntent { Id = "blocks", Material = "wood", Items = [new ShopItemIntent { Material = "wood" }] }],
+            }],
+        };
+        var built = WorldBuilder.Build(Ground(), intent);
+        var keeper = Keepers.Of(built.Intent, built.Standing.PointOf, built.Standing.ProtectionOf).Single();
+
+        await Assert.That(built.Standing.FeetOf(keeper)).IsEqualTo(Floor);
+        await Assert.That(built.World.GetBlock(10, Floor, 10).Id).IsEqualTo(Blocks.Air);
+    }
+
+    /// <summary>A keeper and a padless spawner own no block, and are still asked for one under them.</summary>
+    [Test]
+    public async Task A_keeper_or_padless_spawner_stated_in_the_air_is_a_complaint()
+    {
+        var intent = Board(Mint(10.5, 10.5, "") with { Height = new Height.Absolute(Floor + 3) }) with
+        {
+            Shops = [new ShopIntent
+            {
+                Id = "shop",
+                Keeper = new ShopkeeperIntent { X = 20.5, Z = 20.5, Height = new Height.Absolute(Floor + 3) },
+                Categories = [new ShopCategoryIntent { Id = "blocks", Material = "wood", Items = [new ShopItemIntent { Material = "wood" }] }],
+            }],
+        };
+        var built = WorldBuilder.Build(Ground(), intent);
+        var space = new Space(built.Provenance, built.World);
+
+        foreach (var (id, rule) in new[] { (new PieceId(PieceKinds.Spawner, "mid", 0), "spawner on a block"), (new PieceId(PieceKinds.Keeper, "shop", 0), "keeper on a block") })
+        {
+            var piece = new Piece(id, new Placement(new Frame((0, 0)), Height.OnGround));
+            await Assert.That(CriteriaCatalogue.AtPlacement(space, piece).Where(judgement => !judgement.Met).Select(judgement => judgement.Criterion.Name)).Contains(rule);
+        }
     }
 }

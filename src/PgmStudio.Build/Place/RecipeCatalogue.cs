@@ -27,6 +27,8 @@ using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
+using PgmStudio.Build.Recipes.Keepers;
+using PgmStudio.Build.Recipes.Spawners;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -57,7 +59,8 @@ public static class RecipeCatalogue
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(ControlPointRecipe.Build), Reads: ControlPointSite.Read),
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(FlagPostRecipe.Build)),
         new(PieceKinds.Marker, [typeof(MarkerSettings)], RecipeSize.Fixed, RecipeForm.Shapes, Build: RecipeBuild.By<MarkerSettings>(MarkerRecipe.Build), Reads: MarkerSite.Read),
-        new(PieceKinds.Spawner, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build)),
+        new(PieceKinds.Spawner, [typeof(SpawnerSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<SpawnerSettings>(SpawnerRecipe.Build)),
+        new(PieceKinds.Keeper, [typeof(KeeperSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<KeeperSettings>(KeeperRecipe.Build), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.ScoreBox, [typeof(ScoreBoxIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ScoreBoxSettings>(ScoreBoxRecipe.Build), Reads: ScoreBoxSite.Read),
         new(PieceKinds.Paint, [typeof(MapPaint), typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Carve, [typeof(CarveSpec)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CarveSettings>(CarveRecipe.Build), Reads: CarveSite.Read),

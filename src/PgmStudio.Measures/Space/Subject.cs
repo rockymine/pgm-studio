@@ -73,7 +73,11 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record)
     {
         var piece = OnePiece();
-        if (Part is null) return record.WholeOf(piece);
+        if (Part is null)
+        {
+            var whole = record.WholeOf(piece);
+            return whole.Count > 0 || piece.Kind == PieceKinds.House ? whole : record.PlacesOf(piece, StampParts.Drop, StampParts.Inside);
+        }
         var part = record.BlocksOf(piece, Part);
         return part.Count > 0 || Part != StampParts.Foot || piece.Kind != PieceKinds.Object
             || !record.Steps.Any(step => step.Piece == piece && step.Stage == BuildStages.Populate) ? part : LowestCourse(record.BlocksOf(piece));

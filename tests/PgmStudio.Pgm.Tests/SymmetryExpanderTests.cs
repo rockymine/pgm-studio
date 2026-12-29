@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Intent;
 
@@ -347,16 +348,16 @@ public sealed class SymmetryExpanderTests
             Teams = TwoTeams(),
             Symmetry = fold,
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }],
-            Spawners = [new SpawnerIntent { Id = "iron", At = new Pt(33.5, 12, 60) }],
+            Spawners = [new SpawnerIntent { Id = "iron", X = 33.5, Z = 60, Height = new Height.Absolute(12) }],
         };
 
         var spawners = SymmetryExpander.Expand(intent).Spawners!;
-        var (x, z) = SpawnerGenerator.Drop(spawners[0].At);
+        var (x, z) = SpawnerGenerator.Drop(spawners[0].X, spawners[0].Z);
 
         for (var k = 1; k < spawners.Count; k++)
         {
             var image = new Pt(x, 12, z).Image(fold, k);
-            await Assert.That(SpawnerGenerator.Drop(spawners[k].At)).IsEqualTo((image.X, image.Z));
+            await Assert.That(SpawnerGenerator.Drop(spawners[k].X, spawners[k].Z)).IsEqualTo((image.X, image.Z));
         }
         await Assert.That(spawners.Count).IsEqualTo(fold.Order);
         await Assert.That(SymmetryExpander.FillSpawners(spawners, fold)!.Count).IsEqualTo(fold.Order);
@@ -367,8 +368,8 @@ public sealed class SymmetryExpanderTests
     {
         var spawners = SymmetryExpander.FillSpawners(
         [
-            new SpawnerIntent { Id = "iron", At = new Pt(20, 12, 6) },
-            new SpawnerIntent { Id = "iron-2", At = new Pt(30, 12, 8) },
+            new SpawnerIntent { Id = "iron", X = 20, Z = 6, Height = new Height.Absolute(12) },
+            new SpawnerIntent { Id = "iron-2", X = 30, Z = 8, Height = new Height.Absolute(12) },
         ], new Fold(FoldMode.Rot180))!;
 
         await Assert.That(spawners.Count).IsEqualTo(4);
@@ -387,7 +388,7 @@ public sealed class SymmetryExpanderTests
             Spawns = stated
                 ? [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }]
                 : [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 8, -4) }],
-            Spawners = [new SpawnerIntent { Id = "iron", At = new Pt(20, 12, 6), Drops = [new SpawnerDrop("iron ingot")] }],
+            Spawners = [new SpawnerIntent { Id = "iron", X = 20, Z = 6, Height = new Height.Absolute(12), Drops = [new SpawnerDrop("iron ingot")] }],
         };
 
         var once = SymmetryExpander.Expand(intent);

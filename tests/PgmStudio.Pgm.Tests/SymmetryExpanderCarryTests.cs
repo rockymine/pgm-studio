@@ -85,7 +85,7 @@ public sealed class SymmetryExpanderCarryTests
         }],
         Spawners = [new SpawnerIntent
         {
-            Id = "mid", At = new Pt(0, 12, 0), Drops = [new SpawnerDrop("emerald")],
+            Id = "mid", X = 0, Z = 0, Height = new Height.Absolute(12), Drops = [new SpawnerDrop("emerald")],
         }],
         ScoreLimit = 750,
         KillPoints = 1,

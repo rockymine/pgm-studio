@@ -14,6 +14,14 @@ public static class ChestCriteria
     public static readonly Criterion ChestOnABlock = new("chest on a block", CriteriaGroups.Pieces, "A chest has a block right under it.", Subject.Each(PieceKinds.Chest),
         new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Severity.Decline, [Limit.Most("air under it", 0, MeasureUnit.Blocks)], Alias: DressingRules.NoGround);
 
-    /// <summary>Every chest criterion.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [ChestFilled, ChestOnABlock];
+    /// <summary>A shop keeper stands on a block.</summary>
+    public static readonly Criterion KeeperOnABlock = Criterion.Complaint("keeper on a block", CriteriaGroups.Pieces, "A shop keeper has a block right under it.", Subject.Each(PieceKinds.Keeper),
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under it", 0, MeasureUnit.Blocks));
+
+    /// <summary>A spawner's pad or drop stands on a block.</summary>
+    public static readonly Criterion SpawnerOnABlock = Criterion.Complaint("spawner on a block", CriteriaGroups.Pieces, "A spawner has a block right under it.", Subject.Each(PieceKinds.Spawner),
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under it", 0, MeasureUnit.Blocks));
+
+    /// <summary>Every chest criterion, asked of the keeper and the spawner too.</summary>
+    public static readonly IReadOnlyList<Criterion> All = [ChestFilled, ChestOnABlock, KeeperOnABlock, SpawnerOnABlock];
 }

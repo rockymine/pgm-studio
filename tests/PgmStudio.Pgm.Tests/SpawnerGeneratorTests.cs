@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
@@ -19,7 +20,7 @@ public sealed class SpawnerGeneratorTests
 {
     private static SpawnerIntent Mint(string id = "mid", double x = 0, double z = 0) => new()
     {
-        Id = id, At = new Pt(x, 12, z), Drops = [new SpawnerDrop("emerald")],
+        Id = id, X = x, Z = z, Height = new Height.Absolute(12), Drops = [new SpawnerDrop("emerald")],
     };
 
     private static Dict Generate(params SpawnerIntent[] spawners)
@@ -77,7 +78,7 @@ public sealed class SpawnerGeneratorTests
     [Test]
     public async Task A_mixed_parity_marker_is_nudged_onto_one_parity()
     {
-        await Assert.That(SpawnerGenerator.Drop(new Pt(30, 12, -17.5))).IsEqualTo((30d, -18d));
+        await Assert.That(SpawnerGenerator.Drop(30, -17.5)).IsEqualTo((30d, -18d));
     }
 
     /// <summary>The clock runs while somebody is standing by rather than all match: the reach is a cylinder

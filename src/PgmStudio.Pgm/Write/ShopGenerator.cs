@@ -5,35 +5,9 @@ namespace PgmStudio.Pgm.Authoring;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.Intent;
 
-/// <summary>
-/// Shop slice of the declarative generator: the <c>&lt;shops&gt;</c> catalogue the intent states, and one
-/// <c>&lt;shopkeeper&gt;</c> per shop at every team's spawn.
-///
-/// <para><b>It stamps nothing.</b> A shopkeeper is an entity PGM spawns itself at match load, frozen where
-/// the XML puts it, so the whole of one is an element — no blocks, no entity data in the world, and nothing
-/// for the export path to resolve. That is what lets this slice run beside the objective generators instead
-/// of waiting for the world build the way a capture point's pad does.</para>
-///
-/// <para><b>Where a keeper stands is derived rather than authored.</b> The intent says which shop a keeper
-/// opens and what it is; the studio puts it on the spawn's own floor, beside the point players arrive on and
-/// turned to face them. A team that has to reach a shop between lives reaches it at its spawn, and a
-/// plan-compiled intent carries no other place that is reliably indoors, reliably level and reliably the
-/// team's own. Several shops flank the spawn point alternately, and each keeper is held inside the spawn's
-/// room so one never lands in a wall.</para>
-///
-/// <para>Idempotent clear-then-build, like every other slice: a board that states no shop leaves none behind.</para>
-/// </summary>
+/// <summary>Writes the intent's shops and a <c>&lt;shopkeeper&gt;</c> for each keeper where it stands.</summary>
 public static class ShopGenerator
 {
-    /// <summary>How far from the spawn point the first keeper stands, across the way players face. Two
-    /// blocks: one is close enough to be in the way of a player turning round, and the room a spawn piece
-    /// opens is not wide enough to promise more.</summary>
-    private const int FirstOffset = 2;
-
-    /// <summary>How much further out each further keeper stands, so two shops at one spawn do not share a
-    /// block.</summary>
-    private const int OffsetStep = 2;
-
     public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
         standing ??= Standing.Stated(intent);
@@ -41,31 +15,14 @@ public static class ShopGenerator
         doc.Remove("shopkeepers");
         if (intent.Shops is not { Count: > 0 } shops) return;
 
-        // A menu is written only where it can load: PGM refuses a shop with no category and a category with
-        // no icon, so a shop whose tabs all fall away is left out rather than written unloadable.
-        var stated = shops
-            .Where(shop => shop.Id.Trim().Length > 0)
-            .Select(shop => (Shop: shop, Categories: Categories(shop)))
-            .Where(menu => menu.Categories.Count > 0)
-            .ToList();
+        var stated = shops.Where(shop => shop.IsWritten).ToList();
         if (stated.Count == 0) return;
 
-        doc["shops"] = stated.Select(menu => (object?)Shop(menu.Shop, menu.Categories)).ToList();
+        doc["shops"] = stated.Select(shop => (object?)Shop(shop, Categories(shop))).ToList();
 
         var keepers = new List<object?>();
-        // A keeper naming its own place stands there once; the rest are derived, one per shop per spawn, and
-        // rank apart at each spawn so two menus do not share a block.
-        foreach (var (shop, _) in stated)
-            if (shop.Keeper is { Stands: true } placed) keepers.Add(Placed(shop, placed));
-        foreach (var spawn in intent.Spawns)
-        {
-            var rank = 0;
-            foreach (var (shop, _) in stated)
-            {
-                if (shop.Keeper is not { Stands: false } keeper) continue;
-                keepers.Add(Keeper(shop, keeper, spawn, standing, rank++));
-            }
-        }
+        keepers.AddRange(Keepers.Of(intent, standing.PointOf, standing.ProtectionOf).Select(stand => Entry(stand, standing)));
+        keepers.AddRange(stated.Where(shop => shop.Keeper is { X: null, Stands: true }).Select(shop => InRegion(shop, shop.Keeper!)));
         if (keepers.Count > 0) doc["shopkeepers"] = keepers;
     }
 
@@ -76,14 +33,22 @@ public static class ShopGenerator
         return menu;
     }
 
-    private static Dict Placed(ShopIntent shop, ShopkeeperIntent keeper)
+    private static Dict Entry(KeeperStand stand, Standing standing)
     {
-        var entry = new Dict { ["shop"] = IntentNaming.Slug(shop.Id) };
-        if (keeper.At is { } at)
-            entry["location"] = new Dict { ["x"] = Centre(at.X), ["y"] = at.Y, ["z"] = Centre(at.Z) };
-        else
-            entry["region"] = keeper.Region.Trim();
-        if (keeper.Yaw is { } yaw) entry["yaw"] = yaw;
+        var entry = new Dict
+        {
+            ["shop"] = IntentNaming.Slug(stand.Shop.Id),
+            ["location"] = new Dict { ["x"] = stand.X, ["y"] = standing.FeetOf(stand), ["z"] = stand.Z },
+        };
+        if (stand.Turn is { } turn) entry["yaw"] = turn;
+        Label(entry, stand.Keeper);
+        return entry;
+    }
+
+    private static Dict InRegion(ShopIntent shop, ShopkeeperIntent keeper)
+    {
+        var entry = new Dict { ["shop"] = IntentNaming.Slug(shop.Id), ["region"] = keeper.Region.Trim() };
+        if (keeper.Turn is { } turn) entry["yaw"] = turn;
         Label(entry, keeper);
         return entry;
     }
@@ -95,10 +60,9 @@ public static class ShopGenerator
     private static List<object?> Categories(ShopIntent shop) =>
     [
         .. shop.Categories
-            .Where(category => category.Id.Trim().Length > 0 && category.Material.Trim().Length > 0)
+            .Where(category => category.IsWritten)
             .Select(category => (Category: category, Icons: category.Items
                 .Where(item => item.Material.Trim().Length > 0).Select(Icon).ToList<object?>()))
-            .Where(tab => tab.Icons.Count > 0)
             .Select(tab =>
             {
                 var icon = new Dict { ["material"] = tab.Category.Material.Trim() };
@@ -142,34 +106,6 @@ public static class ShopGenerator
         return icon;
     }
 
-    private static Dict Keeper(ShopIntent shop, ShopkeeperIntent keeper, SpawnIntent spawn, Standing standing, int rank)
-    {
-        var across = Heading.SideOf(spawn.Yaw).Turned(Turn.Anticlockwise);
-        var side = rank % 2 == 0 ? across : across.Opposite();
-
-        // Blocks are counted from the one the spawn point stands in, so the two sides of it are the same
-        // distance out and every keeper lands on a block centre — PGM spawns the entity exactly where the
-        // point says, and a whole number puts it on a corner with half of it in the next block.
-        var point = standing.PointOf(spawn);
-        var stood = Column.Holding(point.X, point.Z);
-        var blocks = Reach(Room(spawn, standing), stood, side, FirstOffset + rank / 2 * OffsetStep);
-        var at = stood.Toward(side, blocks);
-
-        var entry = new Dict
-        {
-            ["shop"] = IntentNaming.Slug(shop.Id),
-            // Facing back along the offset, so the keeper looks at the player who has just arrived — unless
-            // the board stated a facing of its own.
-            ["yaw"] = keeper.Yaw ?? Heading.Wrap(side.Opposite().Yaw()),
-            ["location"] = new Dict
-            {
-                ["x"] = at.Centre[0], ["y"] = point.Y, ["z"] = at.Centre[1],
-            },
-        };
-        Label(entry, keeper);
-        return entry;
-    }
-
     /// <summary>What the entity is called and what it is — the two statements every keeper makes wherever it
     /// stands. Each is left off where the board says nothing, so PGM's own defaults answer: the shop's id in
     /// grey, on a villager.</summary>
@@ -178,20 +114,4 @@ public static class ShopGenerator
         if (keeper.Name.Length > 0) entry["name"] = keeper.Name;
         if (keeper.Mob.Trim().Length > 0) entry["mob"] = keeper.Mob.Trim();
     }
-
-    private static int Reach(ColumnRect? within, Column from, Side side, int wanted)
-    {
-        if (within is not { } room) return wanted;
-        var toWall = room.Grown(side.Positive() ? 1 : 0).InFrom(side, from);
-        return Math.Max(1, Math.Min(wanted, toWall));
-    }
-
-    private static ColumnRect? Room(SpawnIntent spawn, Standing standing)
-    {
-        if (spawn.House?.Room is { } footprint) return RegionSpan.Blocks(footprint).Grown(-1);
-        return standing.ProtectionOf(spawn).Bounds() is { } ground ? RegionSpan.Blocks(ground).Grown(-2) : null;
-    }
-
-    /// <summary>The centre of the block a coordinate falls in.</summary>
-    private static double Centre(double v) => Math.Floor(v) + 0.5;
 }

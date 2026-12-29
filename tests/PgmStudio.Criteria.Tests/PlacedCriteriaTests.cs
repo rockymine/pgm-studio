@@ -178,4 +178,23 @@ public sealed class PlacedCriteriaTests
         world.SetBlock(0, 11, 0, Minecraft.Palette.Blocks.Planks);
         await Assert.That(Failed((new Space(record, world), chest))).IsEmpty();
     }
+
+    [Test]
+    [Arguments(PieceKinds.Keeper, StampParts.Inside, "keeper on a block")]
+    [Arguments(PieceKinds.Spawner, StampParts.Drop, "spawner on a block")]
+    public async Task A_keeper_or_spawner_with_air_under_it_is_a_complaint(string kind, string part, string rule)
+    {
+        var (record, world) = (new WorldProvenance(), new Minecraft.Anvil.VoxelWorld());
+        record.LayRect(-20, -20, 20, 20, 0, 9);
+        var piece = new Piece(new PieceId(kind, "it", 0), new Placement(new Frame((0, 0)), new Height.Absolute(12)));
+        record.List(piece);
+        record.Lay([(0, 0)], 12, 12, piece.Id, part);
+        var at = (Space: new Space(record, world), Piece: piece);
+        IEnumerable<string> Complaints() => CriteriaCatalogue.AtPlacement(at.Space, at.Piece)
+            .Where(judgement => !judgement.Met).Select(judgement => judgement.Criterion.Name);
+
+        await Assert.That(Complaints()).Contains(rule);
+        world.SetBlock(0, 11, 0, Minecraft.Palette.Blocks.Planks);
+        await Assert.That(Complaints()).DoesNotContain(rule);
+    }
 }

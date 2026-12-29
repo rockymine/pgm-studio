@@ -12,6 +12,8 @@ using PgmStudio.Build.Recipes.FlagPosts;
 using PgmStudio.Build.Recipes.RedstoneLines;
 using PgmStudio.Build.Recipes.IronCubes;
 using PgmStudio.Build.Recipes.WoolMonuments;
+using PgmStudio.Build.Recipes.Keepers;
+using PgmStudio.Build.Recipes.Spawners;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Recipes.Chests;
 using PgmStudio.Build.Recipes.WoolSpawns;
@@ -81,6 +83,7 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", true, [PieceKinds.Spawner], Spawners),
+        Stated("shops", true, [PieceKinds.Keeper], KeeperPieces),
         Drawn("themes", true, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
         Drawn("modifiers", true, [PieceKinds.Carve], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
@@ -260,14 +263,31 @@ public static class ReaderTable
         new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp, point.MarkerHeight, point.Layer)));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
-        Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
+        SpawnPad.Marking(new Pt(spawner.X, 0, spawner.Z)) is { } pad
             ? new[]
             {
-                new Piece(new PieceId(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0),
-                    new Placement(new Frame(pad.Footprint.Centre), new Height.Absolute(Column.AxisHolding(spawner.At.Y) - 1)),
-                    Settings: new PadSettings(pad.Size), Material: Blocks.MaterialOf(block)),
+                new Piece(SpawnerPiece(spawner, index), new Placement(new Frame(pad.Footprint.Centre), PadCourse(spawner.Height)),
+                    Settings: new SpawnerSettings(pad.Size),
+                    Material: Blocks.FromMaterial(spawner.Pad) is { } block ? Blocks.MaterialOf(block) : null),
             }
             : []);
+
+    private static PieceId SpawnerPiece(SpawnerIntent spawner, int index) =>
+        new(PieceKinds.Spawner, spawner.Id is { Length: > 0 } id ? id : $"{index}", 0);
+
+    private static Height PadCourse(Height? drop) => drop switch
+    {
+        Height.Absolute at => new Height.Absolute(at.Y - 1),
+        Height.Area over => new Height.Area(over.Difference - 1),
+        _ => Flush,
+    };
+
+    private static IEnumerable<Piece> KeeperPieces(ReadMap map) => Keepers.Of(map.Intent,
+            spawn => RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style).Frame.Pad.Footprint.Centre is var (x, z) ? new Pt(x, 0, z) : default,
+            spawn => spawn.Protection.Count > 0 ? spawn.Protection : [(Rectangle)RoomFrames.Default(spawn.Point.X, spawn.Point.Z)])
+        .Select(stand => new Piece(stand.Id,
+            new Placement(new Frame(Column.Holding(stand.X, stand.Z)), stand.Keeper.Height ?? Height.OnGround),
+            stand.Spawn?.Stamp.For(PieceKinds.House), Settings: new KeeperSettings()));
 
     private static IEnumerable<Piece> ScoreBoxes(ReadMap map) => (map.Intent.ScoreBoxes ?? []).Where(score => score.Box.Size.IsSolid).Select(score =>
         new Piece(score.Stamp,

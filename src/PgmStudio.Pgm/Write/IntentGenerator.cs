@@ -32,7 +32,7 @@ public static class IntentGenerator
         ShopGenerator.Apply(doc, intent, standing);
         // After the wool rooms, whose own spawners share the document's one <spawners> list: this slice
         // replaces only the entries naming a region of its own, so the order decides nothing but reading.
-        SpawnerGenerator.Apply(doc, intent);
+        SpawnerGenerator.Apply(doc, intent, standing);
         // Water lanes before build: a lane is geometry the build slice must not see, and emitting it first
         // keeps the region ordering stable regardless of how many lanes a plan carries.
         WaterLaneGenerator.Apply(doc, intent);

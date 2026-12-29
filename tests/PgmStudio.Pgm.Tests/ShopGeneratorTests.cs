@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
@@ -253,7 +254,7 @@ public sealed class ShopGeneratorTests
     [Test]
     public async Task A_keeper_with_a_place_of_its_own_stands_there_once()
     {
-        var market = new ShopkeeperIntent { Name = "Market", At = new Pt(12, 70, -6), Yaw = 135 };
+        var market = new ShopkeeperIntent { Name = "Market", X = 12, Z = -6, Height = new Height.Absolute(70), Turn = 135 };
         var keepers = Keepers(Generate(Board(Shop(keeper: market))));
 
         await Assert.That(keepers.Count).IsEqualTo(1);
@@ -281,7 +282,7 @@ public sealed class ShopGeneratorTests
     [Test]
     public async Task A_coordinate_answers_a_keeper_that_states_both()
     {
-        var both = new ShopkeeperIntent { At = new Pt(4, 64, 4), Region = "somewhere" };
+        var both = new ShopkeeperIntent { X = 4, Z = 4, Height = new Height.Absolute(64), Region = "somewhere" };
         var keeper = At(Keepers(Generate(Board(Shop(keeper: both)))), 0);
 
         await Assert.That(keeper.ContainsKey("location")).IsTrue();
@@ -293,7 +294,7 @@ public sealed class ShopGeneratorTests
     [Test]
     public async Task A_stated_facing_wins_over_the_derived_one()
     {
-        var facing = new ShopkeeperIntent { Name = "Shop", Yaw = 45 };
+        var facing = new ShopkeeperIntent { Name = "Shop", Turn = 45 };
         var keepers = Keepers(Generate(Board(Shop(keeper: facing))));
 
         await Assert.That(keepers.Count).IsEqualTo(2);

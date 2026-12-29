@@ -101,7 +101,7 @@ public sealed class IntentWireShapeTests
             {"spawns":[{"team":"red","point":{"x":0,"y":64,"z":0},"yaw":0}],
              "destroyables":[{"owner":"red","name":"m","anchor":{"x":0,"y":64,"z":0}}],
              "modes":[{"after":"15m","material":"gold block"}],
-             "spawners":[{"id":"mid","at":{"x":0,"y":12,"z":0},"drops":[{"material":"emerald"}]}],
+             "spawners":[{"id":"mid","x":0,"z":0,"height":{"at":12},"drops":[{"material":"emerald"}]}],
              "shops":[{"id":"item-shop","categories":[{"id":"blocks","material":"hard clay",
                "items":[{"material":"wood","payments":[{"price":1,"currency":"gold nugget"}]}]}]}]}
             """, Wire)!;
