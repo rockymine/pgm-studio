@@ -50,9 +50,13 @@ public static class BlockCriteria
     public static readonly Criterion FluidNotAlone = Block("fluid not alone",
         "A fluid block meets another fluid block along a face.", "fluidJoined");
 
+    /// <summary>A torch has something that holds it: a top under it or a wall beside it.</summary>
+    public static readonly Criterion TorchHeld = Block("torch held",
+        "A torch hangs on an opaque full block, or stands on one, glass, a fence or a wall.", "torchHeld");
+
     /// <summary>Every block criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
-        [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, IceOffSnow, IceTogether, BedrockHidden, FluidHeld, FluidNotAlone];
+        [GroundPainted, BedrockWhereAllowed, SurfaceOneCourse, IceOffSnow, IceTogether, BedrockHidden, FluidHeld, FluidNotAlone, TorchHeld];
 
     private static Criterion Block(string name, string asks, string reads) =>
         Criterion.Complaint(name, CriteriaGroups.Blocks, asks, Subject.Map, reads) with { Grain = Grain.Block };

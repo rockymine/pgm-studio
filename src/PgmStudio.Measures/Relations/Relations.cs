@@ -128,6 +128,23 @@ public static class Relations
                     && (face.Y < 0 || Cover.Below(world, beside.X, y, beside.Z, within: 1).Until?.Is(BlockTag.Liquid) != true);
             }));
 
+    /// <summary>Whether every torch stands or hangs on a block that holds it.</summary>
+    public static Reading? TorchHeld(Space space, Subject map) =>
+        Blockwise(space, id => id is Blocks.Torch or Blocks.RedstoneTorch or Blocks.RedstoneTorchOff, (world, x, y, z) =>
+        {
+            var (_, data) = BlockRead.Of(world, x, y, z).Block;
+            // Minecraft's torch data: 1 to 4 name the side it hangs from, anything else stands on the block below.
+            var toSupport = data switch { 1 => new BlockStep(-1, 0, 0), 2 => new BlockStep(1, 0, 0), 3 => new BlockStep(0, 0, -1), 4 => new BlockStep(0, 0, 1), _ => new BlockStep(0, -1, 0) };
+            var held = toSupport.From((x, y, z));
+            if (held.Y < 0) return false;
+            var (id, support) = BlockRead.Of(world, held.X, held.Y, held.Z).Block;
+            var opaque = Blocks.Is(id, support, BlockTag.Full) && !Blocks.Is(id, support, BlockTag.Translucent);
+            if (data is >= 1 and <= 4) return opaque;
+            return opaque || Blocks.Is(id, support, BlockTag.Glass) && Blocks.Is(id, support, BlockTag.Full) || Blocks.Is(id, support, BlockTag.Fence) || id == Blocks.CobblestoneWall
+                || (Blocks.Is(id, support, BlockTag.Slab) && (support & Blocks.SlabUpperHalf) != 0)
+                || (Blocks.Is(id, support, BlockTag.Stair) && (support & Blocks.StairUpsideDown) != 0);
+        });
+
     /// <summary>Whether every fluid block meets another fluid block along a face.</summary>
     public static Reading? FluidJoined(Space space, Subject map) =>
         Blockwise(space, id => Blocks.Is(id, BlockTag.Liquid), (world, x, y, z) => y == 0
