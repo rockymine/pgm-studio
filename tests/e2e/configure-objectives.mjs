@@ -148,7 +148,7 @@ checks.section("a flag-only map shows its flag and reaches Export");
 // No banner stands at the seed world's (0, 9, 0), so the flag's start reads as one PGM would not load.
 const flag = {
   name: "Probe Flag", color: "yellow", pointsRate: 1, carrier: "lowered", carrierHearts: 6,
-  posts: [{ name: "Mid", at: { x: 0.5, y: 9, z: 0.5 } }],
+  posts: [{ name: "Mid", x: 0.5, z: 0.5 }],
 };
 await arrange({ wools: [], flags: [flag] });
 
