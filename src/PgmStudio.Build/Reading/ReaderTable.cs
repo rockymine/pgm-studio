@@ -195,7 +195,7 @@ public static class ReaderTable
                 held.Seated ? spawn.Stamp.For(PieceKinds.House) : null, Settings: new WoolMonumentSettings(TeamColours.SlugOf(held.Wool, map.Intent.Teams)))));
 
     private static IEnumerable<Piece> Chests(ReadMap map) => map.Intent.Chests.Select(chest =>
-        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), Turns.Quarters(chest.Turn / 90)), chest.Height ?? Height.OnGround),
+        new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), chest.Faces().NorthOnto()), chest.Height ?? Height.OnGround),
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), chest.Layer)));
 
     private static IEnumerable<Piece> RedstoneLines(ReadMap map) => map.Intent.RedstoneLines.Select(line =>
