@@ -402,7 +402,7 @@ public sealed record SpawnIntent
     /// <summary>Where it stands along z, north to south.</summary>
     public double Z { get; init; }
 
-    /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
+    /// <summary>Its course where the map has no sketch, which else the spawn's pad sets.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
@@ -476,7 +476,7 @@ public sealed record SignHolder
     /// <summary>Where it stands along z, north to south.</summary>
     public double Z { get; init; }
 
-    /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
+    /// <summary>Its course, <c>at</c> or <c>over</c> the usual one; none is one above the pad's floor.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
@@ -1105,7 +1105,7 @@ public sealed record FlagPostIntent
     /// <summary>Where it stands along z, north to south.</summary>
     public double Z { get; init; }
 
-    /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
+    /// <summary>Its course where the map has no sketch, which else the ground sets.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }

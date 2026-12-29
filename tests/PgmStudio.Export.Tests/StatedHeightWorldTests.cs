@@ -75,6 +75,63 @@ public sealed class StatedHeightWorldTests
         }
     }
 
+    private static List<(string? Rule, string? Field)> Heights(MapIntent intent, Standing standing) =>
+        [.. MapFileCheck.Heights(new ComposedMap([], standing, Authored: true)).Select(finding => (finding.Rule, finding.Field))];
+
+    [Test]
+    public async Task A_stand_stating_no_height_lies_on_the_hill_under_it()
+    {
+        const string hilled =
+            """
+            {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5},
+                {"id":"hill","type":"rectangle","operation":"add","min_x":-6,"min_z":-6,"max_x":6,"max_z":6,"height":12}],"groups":[]} }]}
+            """;
+        var intent = Intent(new ObserverIntent { X = 0, Z = 0 });
+        intent = intent with { Spawns = [.. intent.Spawns.Select(spawn => spawn with { Height = null })] };
+
+        var built = WorldBuilder.Build(hilled, intent);
+
+        await Assert.That(PadCourse(built)).IsEqualTo(12);
+        await Assert.That(Heights(intent, built.Standing)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_stand_with_no_height_and_no_ground_is_told_a_height_is_missing()
+    {
+        var unstated = Intent(new ObserverIntent { X = 0, Z = 80 });
+        var stated = Intent(Watching(z: 80));
+
+        await Assert.That(Heights(unstated, WorldBuilder.Build(Layout, unstated).Standing)).Contains(((string?)ExportRules.HeightMissing, (string?)"observer.height"));
+        await Assert.That(Heights(stated, WorldBuilder.Build(Layout, stated).Standing).Select(one => one.Field)).DoesNotContain("observer.height");
+    }
+
+    [Test]
+    public async Task A_map_without_ground_misses_every_height_not_stated()
+    {
+        var intent = Intent(new ObserverIntent()) with
+        {
+            Spawns = [new SpawnIntent { Team = "red" }, new SpawnIntent { Team = "blue", Height = new Height.Absolute(9) }],
+            Starts = [new StartIntent()],
+            Flags = [new FlagIntent { Posts = [new FlagPostIntent()] }],
+        };
+
+        await Assert.That(Heights(intent, Standing.Stated(intent))).IsEquivalentTo(new (string?, string?)[]
+        {
+            (ExportRules.HeightMissing, "observer.height"), (ExportRules.HeightMissing, "spawns[0].height"),
+            (ExportRules.HeightMissing, "starts[0].height"), (ExportRules.HeightMissing, "flags[0].posts[0].height"),
+        });
+    }
+
+    [Test]
+    public async Task A_spawn_on_a_laid_pad_is_told_its_height_is_unused()
+    {
+        var intent = Intent(Watching());
+        intent = intent with { Spawns = [.. intent.Spawns.Select(spawn => spawn with { Protection = [new Rectangle(spawn.X - 4, -4, spawn.X + 4, 4)] })] };
+
+        await Assert.That(Heights(intent, WorldBuilder.Build(Layout, intent).Standing))
+            .IsEquivalentTo(new (string?, string?)[] { (ExportRules.HeightUnused, "spawns[0].height"), (ExportRules.HeightUnused, "spawns[1].height") });
+    }
+
     [Test]
     public async Task A_height_over_ground_that_is_not_there_is_reported()
     {

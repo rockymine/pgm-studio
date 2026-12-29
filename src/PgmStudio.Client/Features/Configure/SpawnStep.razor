@@ -72,7 +72,10 @@
             <Field Label="Location">
               <div class="ctrl-row">
                 <CoordField Prefix="X"><NumberField Value="sel.X" ValueChanged="@(v => SetCoord(sel, "x", v))" Step="0.5" CssClass="coord-input" /></CoordField>
-                <CoordField Prefix="Y"><NumberField Value="sel.Y" ValueChanged="@(v => SetCoord(sel, "y", v))" Step="0.5" CssClass="coord-input" /></CoordField>
+                @if (HeightUseful(sel))
+                {
+                  <CoordField Prefix="Y"><NumberField Value="sel.Y" ValueChanged="@(v => SetCoord(sel, "y", v))" Step="0.5" CssClass="coord-input" /></CoordField>
+                }
                 <CoordField Prefix="Z"><NumberField Value="sel.Z" ValueChanged="@(v => SetCoord(sel, "z", v))" Step="0.5" CssClass="coord-input" /></CoordField>
               </div>
             </Field>

@@ -17,6 +17,17 @@ public sealed class Standing
     /// <summary>The pieces of an intent no world was built from, each where it states itself.</summary>
     public static Standing Stated(MapIntent intent) => new(intent);
 
+    /// <summary>Whether no world was built, so every piece stands where it states itself.</summary>
+    public bool Unbuilt => _log is null;
+
+    /// <summary>Whether a pad was laid for <paramref name="spawn"/>, which then sets its height.</summary>
+    public bool Seats(SpawnIntent spawn) => PadIn(spawn.Stamp) is not null;
+
+    /// <summary>Whether the stand states no height and was laid on the lowest course, no ground under it.</summary>
+    public bool StandsOverNothing => Intent.Observer is { Height: null } && Ground is { } ground
+        && _log?.Pieces.FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Observer) is { } stand
+        && _log.LaidBox(stand.Id, StampParts.Floor) is { MinY: <= 1 } floor && !Columns.Of(floor.Footprint).Any(ground.ContainsKey);
+
     /// <summary>The intent as its author stated it.</summary>
     public MapIntent Intent { get; }
 

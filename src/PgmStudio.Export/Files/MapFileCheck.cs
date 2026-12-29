@@ -31,7 +31,7 @@ public static class MapFileCheck
     public static Findings Of(ComposedMap map) => new(
     [
         .. Gamemodes(map), .. Flags(map), .. IsAMap(map), .. WoolMonuments(map),
-        .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map),
+        .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map), .. Heights(map),
     ]);
 
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
@@ -68,6 +68,38 @@ public static class MapFileCheck
     /// <summary><b><c>EX9</c> — every team the document declares has a spawn naming it</b>, asked of an authored map.
     /// A document with no spawn at all is <c>EX2</c>'s and is not asked again here.</summary>
     public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map) => map.Authored ? XmlFields.TeamSpawn.Of(map.Doc) : [];
+
+    /// <summary>A height an authored map is missing, or states to no effect.</summary>
+    public static IEnumerable<Finding> Heights(ComposedMap map)
+    {
+        if (!map.Authored || map.Standing is not { } standing) return Findings.None;
+        var intent = standing.Intent;
+        var spawns = intent.Spawns.Select((spawn, at) => (Spawn: spawn, Field: $"spawns[{at}].height"))
+            .Where(entry => IntentCheck.Authored(entry.Spawn.Stamp)).ToList();
+        var posts = (intent.Flags ?? []).SelectMany((flag, at) => flag.Posts
+            .Select((post, index) => (Post: post, Field: $"flags[{at}].posts[{index}].height")))
+            .Where(entry => IntentCheck.Authored(entry.Post.Stamp)).ToList();
+        if (!standing.Unbuilt)
+            return
+            [
+                .. standing.StandsOverNothing ? [Missing("observer.height")] : Array.Empty<Finding>(),
+                .. spawns.Where(entry => entry.Spawn.Height is not null && standing.Seats(entry.Spawn)).Select(entry => Unused(entry.Field)),
+                .. posts.Where(entry => entry.Post.Height is not null && standing.BannerOf(entry.Post) is not null).Select(entry => Unused(entry.Field)),
+            ];
+        return
+        [
+            .. intent.Observer is { Height: null } ? [Missing("observer.height")] : Array.Empty<Finding>(),
+            .. spawns.Where(entry => entry.Spawn.Height is null).Select(entry => Missing(entry.Field)),
+            .. (intent.Starts ?? []).Select((start, at) => (start, at)).Where(entry => entry.start.Height is null)
+                .Select(entry => Missing($"starts[{entry.at}].height")),
+            .. posts.Where(entry => entry.Post.Height is null).Select(entry => Missing(entry.Field)),
+        ];
+
+        static Finding Missing(string field) => new(ExportRules.HeightMissing,
+            $"`{field}` is not stated, and there is no ground to stand it on", Severity.Complaint, Field: field);
+        static Finding Unused(string field) => new(ExportRules.HeightUnused,
+            $"`{field}` is stated, and the ground it is built on sets its height", Severity.Complaint, Field: field);
+    }
 
     /// <summary>A map states its build ceiling (<see cref="XmlFields.BuildCeiling"/>), asked whatever its origin.</summary>
     public static IEnumerable<Finding> StatesBuildCeiling(ComposedMap map) => XmlFields.BuildCeiling.Of(map.Doc);

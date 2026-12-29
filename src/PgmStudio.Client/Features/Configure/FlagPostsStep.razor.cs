@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -91,6 +92,8 @@ public partial class FlagPostsStep
         catch { banners = new(); }   // no scan, or no banners gathered
         teams = AuthoringContext.LoadTeams(Wizard.Intent);
         flags = F.ParseFlags(Wizard.Intent, defaults);
+        foreach (var post in flags.SelectMany(flag => flag.Posts).Where(post => post.Stated["height"]?["at"] is null))
+            post.Y = await ColumnFloor.RestingYAsync(Http, Slug, post.X, post.Z) ?? 0;
         if (flags.Count > 0) { selectedFlag = 0; selectedPost = flags[0].Posts.Count > 0 ? 0 : -1; }
         loading = false;
     }
@@ -142,10 +145,16 @@ public partial class FlagPostsStep
         var flag = SelectedFlag ?? AddFlag();
         if (flag.Posts.Count == 0 && flag.Team.Length == 0) flag.Color = banner.Color.Replace('_', ' ');
         var stands = new Geom.Column(banner.X, banner.Z).At(banner.Y);
-        flag.Posts.Add(new F.Post { X = stands.X, Y = stands.Y, Z = stands.Z, Turn = banner.Yaw });
+        flag.Posts.Add(Placed(new F.Post { X = stands.X, Y = stands.Y, Z = stands.Z, Turn = banner.Yaw }));
         selectedPost = flag.Posts.Count - 1;
         Write();
         _ = Paint();
+    }
+
+    private F.Post Placed(F.Post post)
+    {
+        if (!Wizard.FromSketch) post.Stated["height"] = new JsonObject { ["at"] = F.Block(post).Y };
+        return post;
     }
 
     // A placed post stands in the first air over the ground of the clicked column, where its banner would.
@@ -154,7 +163,7 @@ public partial class FlagPostsStep
         var flag = SelectedFlag ?? AddFlag();
         if (await ColumnFloor.RestingYAsync(Http, Slug, at.X, at.Z) is not { } y) return;
         var centre = Geom.Column.Holding(at.X, at.Z).Centre;
-        flag.Posts.Add(new F.Post { X = centre[0], Y = y, Z = centre[1] });
+        flag.Posts.Add(Placed(new F.Post { X = centre[0], Y = y, Z = centre[1] }));
         selectedPost = flag.Posts.Count - 1;
         Write();
         await Paint();

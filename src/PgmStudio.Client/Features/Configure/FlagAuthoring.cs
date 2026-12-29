@@ -25,6 +25,8 @@ public static class FlagAuthoring
         /// <summary>Where the flag stands: the block a banner is in, at its centre.</summary>
         public double X, Y, Z;
         public double? Turn;
+        /// <summary>The entry as it was read, whose height and layer are written back as they stood.</summary>
+        public JsonObject Stated = new();
     }
 
     public sealed class Flag
@@ -68,6 +70,7 @@ public static class FlagAuthoring
             {
                 flag.Posts.Add(new Post
                 {
+                    Stated = (JsonObject)p.DeepClone(),
                     Name = Ctx.S(p, "name"),
                     X = Ctx.D(p, "x"), Y = Ctx.D(p["height"] as JsonObject, "at"), Z = Ctx.D(p, "z"),
                     Turn = p["turn"] is null ? null : Ctx.D(p, "turn"),
@@ -80,14 +83,11 @@ public static class FlagAuthoring
 
     public static void WriteFlags(JsonObject intent, IEnumerable<Flag> flags)
     {
-        // A flag's name is its identity, and a post's block is its own: keys any entry the compiler or a
-        // driver wrote (a post's layer) ride onto the rewrite.
+        // A flag's name is its identity: keys any entry the compiler or a driver wrote ride onto the rewrite.
         var carry = IntentSlice.Carrier(intent, "flags", entry => Ctx.S(entry, "name"));
         intent["flags"] = new JsonArray(flags.Select(flag =>
         {
             var o = carry(flag.Name);
-            var priorPosts = (o["posts"] as JsonArray ?? []).OfType<JsonObject>()
-                .GroupBy(PostKey).ToDictionary(group => group.Key, group => group.First());
             o["name"] = flag.Name;
             // A team's flag takes its team's colour and pays nothing while carried, so it states neither.
             if (flag.Team.Length > 0) o["team"] = flag.Team; else o.Remove("team");
@@ -98,18 +98,13 @@ public static class FlagAuthoring
             if (flag.Team.Length > 0) o["capture"] = flag.Capture; else o.Remove("capture");
             o["posts"] = new JsonArray(flag.Posts.Select(post =>
             {
-                var p = priorPosts.TryGetValue(Key(Block(post)), out var kept) ? (JsonObject)kept.DeepClone() : new JsonObject();
+                var p = (JsonObject)post.Stated.DeepClone();
                 p["name"] = post.Name;
-                (p["x"], p["z"], p["turn"]) = (post.X, post.Z, post.Turn);
-                p["height"] = new JsonObject { ["at"] = Geom.Column.BlockHolding(post.X, post.Y, post.Z).Y };
+                (p["x"], p["z"]) = (post.X, post.Z);
+                if (post.Turn is { } turn) p["turn"] = turn; else p.Remove("turn");
                 return (JsonNode)p;
             }).ToArray());
             return (JsonNode)o;
         }).ToArray());
     }
-
-    private static string PostKey(JsonObject post) =>
-        Key(Geom.Column.BlockHolding(Ctx.D(post, "x"), Ctx.D(post["height"] as JsonObject, "at"), Ctx.D(post, "z")));
-
-    private static string Key((int X, int Y, int Z) block) => $"{block.X}|{block.Y}|{block.Z}";
 }

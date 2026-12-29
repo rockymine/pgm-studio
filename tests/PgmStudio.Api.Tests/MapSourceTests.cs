@@ -101,6 +101,7 @@ public sealed class MapSourceTests
     [Arguments("intent", """{"spawns":[{"team":"red","point":{"x":1,"y":9,"z":1}}]}""", "intent.spawns[0].point")]
     [Arguments("intent", """{"observer":{"yaw":90}}""", "intent.observer.yaw")]
     [Arguments("intent", """{"observer":{"signHolders":[{"facing":"east"}]}}""", "intent.observer.signHolders[0].facing")]
+    [Arguments("intent", """{"observer":{"signHolders":[{"x":1,"z":1,"turn":45}]}}""", "intent.observer.signHolders[0].turn")]
     [Arguments("intent", """{"flags":[{"posts":[{"at":{"x":1,"y":9,"z":1}}]}]}""", "intent.flags[0].posts[0].at")]
     [Arguments("refinement", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "refinement.shops[0].keeper.at")]
     [Arguments("refinement", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "refinement.spawners[0].at")]
