@@ -479,6 +479,10 @@ public sealed record ObserverIntent
     /// <summary>The sign holders beside the pad, which leave the default platform out; null lays both by default.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SignHolder>? SignHolders { get; init; }
+
+    /// <summary>A head atop the block of the authors' sign: its picture's hash on Minecraft's server.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Head { get; init; }
 }
 
 /// <summary>Two blocks of bedrock with two signs, the map's name and its authors.</summary>
@@ -1054,6 +1058,10 @@ public sealed record FlagIntent
     /// <summary>The banner's dye, and the flag's colour; null for its team's colour, or white.</summary>
     [WordSet(typeof(WoolColors), nameof(WoolColors.Spellings), AnyCase = true)]
     public string? Color { get; init; }
+
+    /// <summary>The patterns over the banner's dye, the first lowest; a mirrored side swaps left and right.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BannerPattern>? Patterns { get; init; }
 
     /// <summary>The places it stands at, the first where it starts. At least one, and every one walkable to.</summary>
     public List<FlagPostIntent> Posts { get; init; } = new();

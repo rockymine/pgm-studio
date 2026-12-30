@@ -150,6 +150,9 @@ public static class StampParts
     /// <summary>The course that closes the wall of a storey at its top.</summary>
     public const string Head = "head";
 
+    /// <summary>The player's head on the observer stand.</summary>
+    public const string Skull = "skull";
+
     /// <summary>The posts at the corners of a house.</summary>
     public const string Post = "post";
 

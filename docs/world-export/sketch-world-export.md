@@ -388,6 +388,7 @@ Stated, only the pad and the listed holders are laid, so the default platform is
 | `observer.x`, `observer.z` | the corner in the middle of the pad |
 | `observer.height` | the pad's course: `{"over": n}` over the highest ground under the stand or `{"at": y}`; absent, on top of it |
 | `observer.turn` | where an arriving player looks, in degrees clockwise with 0 south |
+| `observer.head` | a player's head on top of the block that carries the authors' sign of every holder, facing as the signs do: the hash of its picture on Minecraft's texture server |
 | `signHolders[].x`, `signHolders[].z` | the corner between the holder's two blocks and its two signs |
 | `signHolders[].height` | `{"at": y}` their course, or `{"over": n}` over the pad's level; absent, one over the floor they stand on |
 | `signHolders[].turn` | the way the signs face, in quarter turns with 0 north and 90 east |
@@ -448,6 +449,8 @@ Each holder's two signs are **split by role** — viewed from the pad, the **lef
   {map name}   (bold)
   ===
   ```
+  A name wider than a sign's 90 pixels wraps at its spaces onto more lines. The closing `===` goes first to
+  make room, then the opening one.
 - **Right sign:**
   ```
   made by   (italic)

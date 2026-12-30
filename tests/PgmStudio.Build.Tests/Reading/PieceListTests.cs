@@ -1,3 +1,4 @@
+using fNbt;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Destroyables;
@@ -117,6 +118,20 @@ public sealed class PieceListTests
         await Assert.That(monuments.Select(piece => piece.Placement.Frame.Turn).Distinct().Count()).IsEqualTo(4);
         await Assert.That(pieces.Where(piece => piece.Id.Kind == PieceKinds.Chest && piece.Parent?.Kind == PieceKinds.Destroyable).Select(chest => chest.Placement.Frame.Origin))
             .IsEquivalentTo(monuments.Select(monument => monument.Placement.Frame.Origin));
+    }
+
+    [Test]
+    public async Task A_mirrored_side_reads_a_flag_whose_banner_swaps_left_and_right()
+    {
+        var mirrored = new Fold(FoldMode.MirrorX, 0, 0);
+        var flag = new FlagIntent { Team = "red", Patterns = [new BannerPattern("bl", "white")], Posts = [new FlagPostIntent { X = 80, Z = 70, Height = new Height.Absolute(9) }] };
+
+        var posts = PieceReader.Read(Board(mirrored) with { Flags = [flag] }, Options(mirrored), Ground).Pieces
+            .Where(piece => piece.Id.Kind == PieceKinds.FlagPost).ToList();
+
+        var codes = posts.SelectMany(post => RecipeCatalogue.Build(post).Parts.OfType<StampPart>()).SelectMany(part => part.Tiles ?? [])
+            .Select(tile => ((NbtCompound)tile.Get<NbtList>("Patterns")![0]).Get<NbtString>("Pattern")!.Value);
+        await Assert.That(codes.Order()).IsEquivalentTo(new[] { "bl", "br" });
     }
 
     [Test]

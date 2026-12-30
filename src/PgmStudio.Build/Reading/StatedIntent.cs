@@ -106,6 +106,18 @@ public static class StatedIntent
                     $"sign holder {at} states a `turn` of {holders[at].Turn}, which is 0, 90, 180 or 270",
                     Field: $"{prefix}observer.signHolders[{at}].turn"));
         if (refused.Count > 0) return new Refusal(400, "not a sign holder", refused);
+        if (intent.Observer?.Head is { } head && !ContentsCheck.IsPicture(head))
+            refused.Add(new Finding(RequestRules.Unreadable,
+                "the observer's `head` is not the hash of a picture on Minecraft's texture server",
+                Field: $"{prefix}observer.head"));
+        if (refused.Count > 0) return new Refusal(400, "not a head", refused);
+        var flags = intent.Flags ?? [];
+        for (var at = 0; at < flags.Count; at++)
+            for (var over = 0; over < (flags[at].Patterns?.Count ?? 0); over++)
+                if (ContentsCheck.Fault(flags[at].Patterns![over]) is var (tail, problem))
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"pattern {over} of flag {at} {problem}", Field: $"{prefix}flags[{at}].patterns[{over}]{tail}"));
+        if (refused.Count > 0) return new Refusal(400, "not a banner pattern", refused);
         var walls = intent.Walls;
         for (var at = 0; at < walls.Count; at++)
             if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))

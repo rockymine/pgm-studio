@@ -129,6 +129,9 @@ a control point and a flag both pay into. Its `<gamemode>` is `kotf`, since PGM 
 goal reads "Hold the flag!". It carries no wool, monument or core, so it is not built on
 (`new-map-authoring.md` §5c).
 
+A flag takes `patterns` over its dye, a list of `pattern` codes and dye `color`s, the first lowest. A side that
+is a mirror image of the authored one swaps the patterns' left and right.
+
 PGM loads none of it until a banner stands at each flag's first post, so the world build stands one at every
 post (`FlagPostRecipe.Build`). Flags are stated on the intent alone, so the build fans their
 posts across the board's symmetry itself — the intent's, or the layout's where the intent states none — before

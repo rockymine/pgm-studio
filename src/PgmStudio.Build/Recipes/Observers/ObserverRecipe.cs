@@ -23,6 +23,7 @@ public static class ObserverRecipe
     public static Stamp Build(ObserverSettings stand)
     {
         var holder = SideBySide(stand);
+        if (stand.Head is { } head) holder = [.. holder, Head(head)];
         IReadOnlyList<StampPiece> floor = stand.Form is { } form
             ? form.Build(StampParts.Floor, top: 0).Parts
             : StandardForms.Laid(StandardPieces.Observer).Parts;
@@ -66,13 +67,32 @@ public static class ObserverRecipe
             SignRecipe.Holder(StampParts.Holders, StampParts.Signs, lines).Select(part => part.At(new Frame(new Column(Holder.MinX, Holder.MinZ).Shifted(at, 0)), _ => 0))),
     ];
 
+    private static StampPart Head(string picture)
+    {
+        var at = new Column(Holder.MinX, Holder.MinZ).Shifted(1, 0);
+        return new StampPart(StampParts.Skull, [new LaidBlock(at.X, 1, at.Z, Blocks.MobHead, 1)],
+            [BlockTiles.Skull(at.X, 1, at.Z, picture, turn: 180)]);
+    }
+
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)
     {
-        var lines = new List<SignLine> { new("===") };
-        if (gamemodes.Count > 0)
-            lines.Add(new SignLine($"[{string.Join("/", gamemodes.Select(mode => mode.ToUpperInvariant()))}]"));
-        lines.Add(new SignLine(mapName, Bold: true));
-        lines.Add(new SignLine("==="));
+        const string rule = "===";
+        SignLine? modes = gamemodes.Count > 0 ? new SignLine($"[{string.Join("/", gamemodes.Select(mode => mode.ToUpperInvariant()))}]") : null;
+        var name = Wrapped(mapName, modes is null ? 4 : 3);
+        List<SignLine> lines = [new(rule), .. modes is null ? Array.Empty<SignLine>() : new[] { modes.Value }, .. name.Select(line => new SignLine(line, Bold: true)), new(rule)];
+        if (lines.Count > 4) lines.RemoveAt(lines.Count - 1);
+        if (lines.Count > 4) lines.RemoveAt(0);
+        return lines;
+    }
+
+    private static List<string> Wrapped(string text, int most)
+    {
+        var lines = new List<string>();
+        foreach (var word in text.Split(' '))
+            if (lines.Count > 0 && (lines.Count == most || SignFont.Width($"{lines[^1]} {word}", bold: true) <= SignFont.LineWidth))
+                lines[^1] = $"{lines[^1]} {word}";
+            else
+                lines.Add(word);
         return lines;
     }
 
