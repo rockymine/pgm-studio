@@ -12,7 +12,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Api.Tests.Endpoints;
 
 /// <summary>A piece whose <c>for</c> names nothing is refused when stored, and a map stored with one is read with 422.</summary>
-[NotInParallel]
+[NotInParallel("api-db")]
 public sealed class PieceForTests
 {
     private const string Layout = """

@@ -9,7 +9,7 @@ using PgmStudio.Render.Image;
 namespace PgmStudio.Api.Tests.Endpoints;
 
 /// <summary>A picture drawn while a head's skin is missing is not kept as a file.</summary>
-[NotInParallel]
+[NotInParallel("api-db")]
 public sealed class LackingSkinTests
 {
     private const string Hash = "925c3eb1503bffe5f7437d71e0019a8d78ecdd8eb70227de6936f298ff340cec";
