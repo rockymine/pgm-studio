@@ -1,5 +1,6 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Authoring;
 

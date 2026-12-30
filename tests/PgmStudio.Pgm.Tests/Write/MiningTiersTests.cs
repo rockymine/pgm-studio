@@ -1,4 +1,6 @@
 
+using PgmStudio.World;
+
 namespace PgmStudio.Pgm.Tests;
 
 /// <summary>The pickaxe tier a PGM material match needs, and the tier a pickaxe item grants.</summary>
@@ -22,6 +24,14 @@ public sealed class MiningTiersTests
     {
         await Assert.That(MiningTiers.Required("ender stone")).IsEqualTo("wood");
         await Assert.That(MiningTiers.Required("end_stone")).IsEqualTo("wood");   // separator-insensitive
+    }
+
+    [Test]
+    public async Task The_block_list_says_which_tier_drops_a_block()
+    {
+        await Assert.That(MiningTiers.Required("redstone ore")).IsEqualTo("iron");
+        await Assert.That(MiningTiers.Required("stained clay:14")).IsEqualTo("wood");
+        await Assert.That(MiningTiers.TierOfPickaxe("gold_pickaxe")).IsEqualTo("wood");
     }
 
     [Test]

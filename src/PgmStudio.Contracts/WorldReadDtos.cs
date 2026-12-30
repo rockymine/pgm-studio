@@ -292,16 +292,25 @@ public sealed record MapReportPictureDto(string Name, string Route, string? Png,
 public sealed record MapReportHeadlineDto(int Walked, int ClimbOne, int ClimbMore, int Placed, int Declined,
     int? GreatestDifference, string? GreatestRoute, IReadOnlyList<string> Says);
 
-/// <summary>Everything a drive reads back about a stored map, off one build (<c>GET /api/map/{slug}/report</c>):
-/// the three numbers first, then every reading in the order a reader meets them, then the pictures by the
-/// routes that draw them.</summary>
+/// <summary>One block of a goal, timed with the spawn kit.</summary>
+/// <param name="Goal">The monument or core.</param>
+/// <param name="Material">The block it is made of at that time.</param>
+/// <param name="After">Its mode change's time; null at the start.</param>
+/// <param name="Seconds">With the quickest item; null if unbreakable.</param>
+/// <param name="Tool">That item with its efficiency, or the hand.</param>
+public sealed record MapReportBreakDto(string Goal, string Material,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? After, double? Seconds, string Tool);
+
+/// <summary>What <c>GET /api/map/{slug}/report</c> answers, off one build of a stored map.</summary>
 /// <param name="Slug">The map.</param>
-/// <param name="Change">The change of the map the report reads — its latest.</param>
+/// <param name="Change">The latest change of the map, which the report reads.</param>
 /// <param name="Headline">The three numbers.</param>
 /// <param name="Reads">Every reading, each with the route that answers it alone.</param>
 /// <param name="Pictures">Every picture, by the route that draws it.</param>
+/// <param name="Breaks">Break times of the goals' blocks.</param>
 public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto Headline,
-    IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures);
+    IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures,
+    IReadOnlyList<MapReportBreakDto> Breaks);
 
 /// <summary>Every criterion the map is judged by, and what the built map fails of them.</summary>
 /// <param name="Criteria">How many subjects meet each criterion of the catalogue.</param>
