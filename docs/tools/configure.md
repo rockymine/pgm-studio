@@ -593,7 +593,7 @@ refused. Both ask `GET /export?override=true`, which builds and writes the world
 anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
 leads them, naming the rules that would have stopped it.
 
-**What leaves nothing to write is still refused.** A board too large to build (`SK2`) and a decoration document
+**What leaves nothing to write is still refused.** A map too large to build (`SK2`) and a decoration document
 that does not parse are refused, because no world comes out of either. An export that cannot be written past
 what a refusal found answers the refusals it overrode.
 

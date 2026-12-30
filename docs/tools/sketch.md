@@ -82,7 +82,7 @@ greying: every handle verb that edits the document is refused while the page is 
 **Override and export downloads the map though its rules refuse it.** Where a download was refused, the check
 list offers it beside *Open Configure*, and it asks `GET …/export?override=true`. That writes the world and its
 `map.xml` as far as anything can be written, each refusal riding on the export as a complaint behind one `EX10`
-naming the rules that refused. A board too large to build (`SK2`), a decoration document that does not parse and an
+naming the rules that refused. A map too large to build (`SK2`), a decoration document that does not parse and an
 export that cannot be written past what a refusal found are still refused, the last by the refusal it overrode.
 
 **The geometry follows the drawing after the first build, too.** The scan the finish writes records the layout and intent
@@ -2032,7 +2032,7 @@ in from its rim.
 
 **A mask is one or more areas, and the map's symmetry fans them.** An area is a `rectangle`, an `ellipse`, a
 `polygon` or a `polyline` in the fields of a ground shape (*Shapes*, above), its curved edges included, or the whole
-`board`, which states its `type` alone. Its distance `e` is
+`map`, which states its `type` alone. Its distance `e` is
 0 at its middle or deepest point and 1 on its rim, and `scale` is how many blocks one unit of `e` spans: the larger
 radius of an ellipse, the deepest point of a polygon. A line is an open polyline: its `e` is the distance to it over
 its `radius`, so `e` is 1 at `radius` and `scale` is `radius`, and the operations that vary along a run
@@ -2049,7 +2049,7 @@ the same way, and falls. **An image carries the same noise and the same pieces a
 area it is an image of**: every operation that reads noise or scatters by seed reads it at the point of the drawn
 area the column is the image of (`MaskArea.ToDrawn`), so a Roughness, a Lumps or a Shatter is as fair as the map.
 
-**An outline that lies on its own image reads one part of itself for all of it.** The `board` does, and so does an
+**An outline that lies on its own image reads one part of itself for all of it.** The `map` outline does, and so does an
 ellipse round the centre of the map, with `mask.mirror` or without (`MaskArea.On`). Only the turns that keep the
 outline count: an oblong on a quarter-turned map repeats after a half turn, and its quarter turn is a second area. Where
 a Hill's or a Hollow's areas overlap, `join` adds them: 0 keeps the larger change, and above 0 they sum as a

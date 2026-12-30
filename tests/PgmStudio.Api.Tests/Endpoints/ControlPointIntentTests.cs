@@ -12,7 +12,7 @@ namespace PgmStudio.Api.Tests;
 /// endpoint for it: <c>PUT /map/{slug}/intent</c> takes the whole intent, and a KotH board is that intent
 /// carrying <c>controlPoints</c>.
 ///
-/// <para>The flow is the one the <c>pgm-board</c> skill runs — compile a plan, store its layout, finish it,
+/// <para>The flow is the one the <c>pgm-map</c> skill runs — compile a plan, store its layout, finish it,
 /// then state the intent — with the hills stated on that last call. Two things are proved here that no unit
 /// test reaches: the wire shape an agent posts is the one the record deserializes from, and the map that
 /// comes back out of <c>GET …/xml</c> is one PGM would load and read as KotH.</para>

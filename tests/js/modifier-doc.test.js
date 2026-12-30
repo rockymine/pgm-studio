@@ -47,7 +47,7 @@ test("a fresh tunnel states that its ends stay under their roof", () => {
 });
 
 test("a patch replaces the mask whole, drops a number set to null, and drops off once it is false", () => {
-  const stack = [{ id: "a", op: "mound", rise: 8, off: true, mask: { areas: [{ type: "board" }], mirror: true } }];
+  const stack = [{ id: "a", op: "mound", rise: 8, off: true, mask: { areas: [{ type: "map" }], mirror: true } }];
   const [patched] = patchModifier(stack, "a", { rise: null, off: false, mask: { areas: [], mirror: false } });
   assert.equal("rise" in patched, false);
   assert.equal("off" in patched, false);
@@ -66,7 +66,7 @@ test("an ellipse's outline lies on the ellipse, turned by its angle, and the boa
     const u = z, v = -(x - 10);
     assert.ok(Math.abs((u / 6) ** 2 + (v / 2) ** 2 - 1) < 1e-9);
   }
-  assert.equal(areaPoints({ type: "board" }), null);
+  assert.equal(areaPoints({ type: "map" }), null);
 });
 
 test("moving a mask moves every outline, and reshaping an ellipse makes it the polygon drawn", () => {

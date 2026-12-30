@@ -63,7 +63,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var (layoutJson, grass, leftOut) = sketch.Of;
         if (grass is { } laid && Math.Max(laid.Width, laid.Depth) > PreviewSketch.Widest)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "stand too far apart for one preview", [new Finding(SketchRules.BoardTooLarge,
+            await Refusals.WriteAsync(HttpContext, 422, "stand too far apart for one preview", [new Finding(SketchRules.MapTooLarge,
                 $"the pieces stand too far apart for one preview: {laid.Width} by {laid.Depth} blocks of ground, over {PreviewSketch.Widest}")], ct);
             return;
         }

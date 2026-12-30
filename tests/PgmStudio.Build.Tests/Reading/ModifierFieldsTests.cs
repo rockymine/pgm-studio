@@ -152,7 +152,7 @@ public sealed class ModifierFieldsTests
     }
 
     private static string Masked(string area, string op = "noise") =>
-        $$"""{"layers":[],"modifiers":[{"id":"it","op":"{{op}}","mask":{"areas":[{"type":"board"},{{area}}]} }]}""";
+        $$"""{"layers":[],"modifiers":[{"id":"it","op":"{{op}}","mask":{"areas":[{"type":"map"},{{area}}]} }]}""";
 
     private static string[] Trials(string field) => field switch
     {
@@ -189,7 +189,7 @@ public sealed class ModifierFieldsTests
         var layout = SketchLayout.Parse($$"""
             {"layers":[{"id":"ground","base_y":0,"layout":{"groups":[],"shapes":[
               {"id":"board","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":40,"max_z":40,"height":20}]} }],
-             "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"type":"board"}]} },
+             "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"type":"map"}]} },
               {{stated.ToJsonString()}}]}
             """)!;
         return string.Join(";", StagedGround.After(layout.ToJson(), SketchRasterizer.GroundHistory(layout.ToJson()).TakeWhile(move => move.Kind != GroundKinds.Fix).Count()).Columns.Select(column => $"{column.X},{column.Z},{column.YTop}"))

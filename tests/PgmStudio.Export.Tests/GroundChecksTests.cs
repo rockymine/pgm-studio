@@ -57,7 +57,7 @@ public sealed class GroundChecksTests
           "modifiers": [
             { "id": "pit", "op": "crater", "mask": { "areas": [ { "type": "ellipse", "center_x": 70.5, "center_z": 30.5, "radius": 12 } ] },
               "floor": 3, "slope": 1 },
-            { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
+            { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "map" } ] },
               "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
           ]
         }

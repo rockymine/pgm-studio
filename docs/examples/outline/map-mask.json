@@ -6,7 +6,7 @@
       { "id": "land", "type": "rectangle", "operation": "add", "min_x": -30, "min_z": -30, "max_x": 30, "max_z": 30, "height": 6 }
     ] } } ],
     "modifiers": [
-      { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
+      { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "map" } ] },
         "sizes": [ { "cell": 9, "octaves": 2, "rise": 4 } ], "seed": 7 }
     ]
   }

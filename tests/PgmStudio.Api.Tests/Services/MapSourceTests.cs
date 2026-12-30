@@ -677,7 +677,7 @@ public sealed class MapSourceTests
             layout = compiled.GetProperty("layout"),
             intent = compiled.GetProperty("intent"),
             refinement = JsonDocument.Parse("""
-                {"modifiers":[{"id":"knoll","op":"mound","rise":3,"mask":{"areas":[{"type":"board"}],"mirror":true}}],"created":"2026-09-30","authors":["Opus 5"]}
+                {"modifiers":[{"id":"knoll","op":"mound","rise":3,"mask":{"areas":[{"type":"map"}],"mirror":true}}],"created":"2026-09-30","authors":["Opus 5"]}
                 """).RootElement,
             note = "the first pass",
         });

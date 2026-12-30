@@ -22,7 +22,7 @@ public sealed class ModifierWordsTests
     public async Task Every_outline_kind_the_vocabulary_names_is_listed_once()
     {
         await Assert.That(OutlineKinds.All.Order()).IsEquivalentTo(Constants(typeof(OutlineKinds)).Order());
-        await Assert.That(OutlineKinds.Drawn).DoesNotContain(OutlineKinds.Board);
+        await Assert.That(OutlineKinds.Drawn).DoesNotContain(OutlineKinds.Map);
     }
 
     [Test]

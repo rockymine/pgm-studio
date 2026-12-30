@@ -49,14 +49,14 @@ public static class RoomFrameRules
     /// <summary>A room's footprint, or a wing of its house, is less than 5 blocks across its shorter side.</summary>
     /// <remarks>Change the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> until its shorter side is at least 5 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Structure)]
     public const string FootprintTooSmall = "WX2";
 
     /// <summary>A room's footprint is not inside its room piece.</summary>
     /// <remarks>Either set the <c>footprint</c> of the spawn or wool in <c>placements.spawns</c> or
     /// <c>placements.wools</c> to a rectangle inside its piece, or widen the <c>rect</c> of the piece in
     /// <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Structure, Stops = RuleStop.Read,
         Name = "room outside its piece", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string FootprintOffPiece = "WX12";
 
@@ -64,21 +64,21 @@ public static class RoomFrameRules
     /// other.</summary>
     /// <remarks>Move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> half a block along
     /// one axis.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Spawn,
         Name = "marker between grid and block", Group = CriteriaGroups.Pieces)]
     public const string MarkerParity = "WX3";
 
     /// <summary>A pad is less than 1 block from a wall of its room, or does not fit between the walls.</summary>
     /// <remarks>Either move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> until its pad
     /// is at least 1 block from every wall, or set its <c>footprint</c> to a larger room.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Spawn, Stops = RuleStop.Read,
         Name = "pad clearance", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string PadClearance = "WX4";
 
     /// <summary>A wool's room piece has no seam with another piece or a build zone.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a seam
     /// with another piece, or add a build zone to <c>zones</c> along its edge.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
         Name = "room unreachable", Group = CriteriaGroups.Pieces,
         RefusesAt = [RuleMoments.List],
         Question = RuleQuestions.Reach, Asks = "One piece: can a door be cut into this room?")]
@@ -88,7 +88,7 @@ public static class RoomFrameRules
     /// room.</summary>
     /// <remarks>Either move the iron in <c>placements.iron</c> until its cube is inside the piece and at least 2
     /// blocks from the room, or widen the <c>rect</c> of the piece in <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Spawn,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Spawn,
         Name = "iron does not fit", Group = CriteriaGroups.Pieces)]
     public const string IronFit = "WX8";
 

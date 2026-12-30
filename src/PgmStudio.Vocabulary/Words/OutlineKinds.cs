@@ -19,7 +19,7 @@ public static class OutlineKinds
     public const string Polyline = "polyline";
 
     /// <summary>All the ground there is, at full strength everywhere, which only a modifier's mask takes.</summary>
-    public const string Board = "board";
+    public const string Map = "map";
 
     /// <summary>The kinds drawn with points, edges or radii.</summary>
     public static readonly string[] Drawn = [Point, Rectangle, Polygon, Ellipse, Polyline];
@@ -28,8 +28,8 @@ public static class OutlineKinds
     public static readonly string[] Painted = [Rectangle, Polygon, Ellipse, Polyline];
 
     /// <summary>The kinds a mask of a modifier takes.</summary>
-    public static readonly string[] Masks = [Rectangle, Polygon, Ellipse, Polyline, Board];
+    public static readonly string[] Masks = [Rectangle, Polygon, Ellipse, Polyline, Map];
 
     /// <summary>Every kind.</summary>
-    public static readonly string[] All = [.. Drawn, Board];
+    public static readonly string[] All = [.. Drawn, Map];
 }
