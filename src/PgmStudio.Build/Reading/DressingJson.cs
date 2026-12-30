@@ -148,6 +148,8 @@ public static class DressingJson
         for (var index = 0; index < piecesArray.Count; index++)
             pieces.Add(Resolved(ParsePiece(piecesArray[index], Label(piecesArray[index], index)),
                                styles, paints, Label(piecesArray[index], index)));
+        if (pieces.OfType<ObjectPiece>().Where(piece => piece.Replaces).GroupBy(piece => piece.For).FirstOrDefault(same => same.Count() > 1) is { } twice)
+            throw new DressingParseException($"piece '{twice.Last().Id}'", "for", $"names `{twice.Key}` a second time, and one piece takes its place");
         return new DressingDoc { Pieces = pieces, Recipes = styles, Paints = paints, Placement = placement };
     }
 
@@ -245,6 +247,7 @@ public static class DressingJson
                 throw new DressingParseException(subject, "height", $"is y{point.Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
             TreePiece or BoulderPiece when !ofBlocks && ((IPointPlacement)piece).Course is { } course =>
                 throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedPiece.PieceOf(piece)} is built on the ground only"),
+            ObjectPiece { Replaces: true } form => Replacing(form, Recipe<BlocksRecipe>(styles, form.RecipeKey, subject), paints, subject),
             RecipedPiece stated when ofBlocks => ForARoom(stated with { Blocks = Recipe<BlocksRecipe>(styles, stated.RecipeKey, subject) }, subject),
             TreePiece tree => tree with { Style = Recipe<TreeStyle>(styles, tree.RecipeKey, subject) },
             BoulderPiece boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.RecipeKey, subject) },
@@ -259,6 +262,16 @@ public static class DressingJson
     private static void CheckStated(PlacedPiece piece, bool ofBlocks, string subject)
     {
         if (piece is not RecipedPiece stated) return;
+        if (stated is ObjectPiece { Replaces: true })
+        {
+            var placing = stated.StatedX is not null ? "x" : stated.StatedZ is not null ? "z" : stated.Height is not null ? "height"
+                : stated.Turn != 0 ? "turn" : stated.Mirrors is not null ? "mirrors" : null;
+            if (placing is not null || stated.GetType() != typeof(ObjectPiece))
+                throw new DressingParseException(subject, placing ?? "for", $"is stated, and the piece for `{stated.For}` is an object the {stated.For} places");
+            return;
+        }
+        if (stated is ObjectPiece { PaintKey: not null })
+            throw new DressingParseException(subject, "paint", $"is read only where `for` names {string.Join(" or ", StandardPieces.All)}");
         if ((ofBlocks || stated is not HousePiece) && (stated.StatedX is null || stated.StatedZ is null))
             throw new DressingParseException(subject, stated.StatedX is null ? "x" : "z", "is not stated, and a placed piece stands at `x` and `z`");
         if (ofBlocks)
@@ -271,8 +284,8 @@ public static class DressingJson
         }
         if (stated.Mirrors is not null)
             throw new DressingParseException(subject, "mirrors", "is read only for a piece built of a recipe of blocks");
-        if (stated.Room is not null)
-            throw new DressingParseException(subject, "room", "is read only for a house built of a recipe of blocks");
+        if (stated.For is not null)
+            throw new DressingParseException(subject, "for", "is read only for a house built of a recipe of blocks, or an object for a standard piece");
         if (stated is not HousePiece placed) return;
         var field = placed.StatedX is not null ? "x" : placed.StatedZ is not null ? "z"
             : placed.Height is not null ? "height" : placed.Turn != 0 ? "turn" : null;
@@ -288,8 +301,28 @@ public static class DressingJson
         string.IsNullOrEmpty(key) ? []
         : paints?.GetValueOrDefault(key) ?? throw new DressingParseException(subject, "paint", $"names paint '{key}', which the document does not state");
 
-    private static RecipedPiece ForARoom(RecipedPiece stated, string subject) => stated.Room is not { } room || stated is HousePiece ? stated
-        : throw new DressingParseException(subject, "room", $"names '{room}', and it is of the kind '{stated.StatedKind}', not '{PieceKinds.House}'");
+    private static RecipedPiece ForARoom(RecipedPiece stated, string subject) => stated.For is not { } room || stated is HousePiece ? stated
+        : throw new DressingParseException(subject, "for",
+            $"names '{room}', and it is of the kind '{stated.StatedKind}', not '{PieceKinds.House}', and an object names one of {string.Join(", ", StandardPieces.All)}");
+
+    private static ObjectPiece Replacing(ObjectPiece form, BlocksRecipe recipe,
+        IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string subject)
+    {
+        var blocks = recipe.Blocks.Where(row => row.Id != Minecraft.Palette.Blocks.Air).ToList();
+        if (blocks.Count == 0) throw new DressingParseException(subject, "recipe", "names a recipe of no block");
+        if (form.For == StandardPieces.SpawnPoint)
+        {
+            var column = blocks.Where(row => row.At is { X: 0, Z: 0 }).ToList();
+            if (!column.Any(row => row.At.Y == 0 && Minecraft.Palette.Blocks.Is(row.Id, row.Data, Minecraft.Palette.BlockTag.Full)))
+                throw new DressingParseException(subject, "recipe", "holds no full block at 0, 0, 0, where a player lands");
+            if (column.Any(row => row.At.Y is 1 or 2))
+                throw new DressingParseException(subject, "recipe", "holds a block in the two courses of air over the point a player lands on");
+        }
+        var paint = PaintNamed(paints, form.PaintKey, subject);
+        if (paint.Any(rule => !HousePaintFields.OnItsHouse(rule) || (rule.Masks ?? []).Any(mask => mask.Parts is not null)))
+            throw new DressingParseException(subject, "paint", "names a rule with `of`, `side`, `parts`, `slope` or `depth`, which a replacement's blocks have none of");
+        return form with { Blocks = recipe, Paint = paint };
+    }
 
     private static DressingParseException Unturnable(string subject, int turn) =>
         new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");

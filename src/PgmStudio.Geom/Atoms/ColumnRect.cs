@@ -9,6 +9,10 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The rect from its min corner and its size along x and z.</summary>
     public static ColumnRect FromSize(int minX, int minZ, int width, int depth) => new(minX, minZ, minX + width, minZ + depth);
 
+    /// <summary>The columns a square of side <paramref name="width"/> centred on a point overlaps.</summary>
+    public static ColumnRect Overlapped(double x, double z, double width) => FromLast(Column.AxisHolding(x - width / 2),
+        Column.AxisHolding(z - width / 2), Column.AxisHolding(x + width / 2), Column.AxisHolding(z + width / 2));
+
     /// <summary>The rect from its first and last column on each axis.</summary>
     public static ColumnRect FromLast(int minX, int minZ, int lastX, int lastZ) => new(minX, minZ, lastX + 1, lastZ + 1);
 
