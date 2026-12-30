@@ -55,6 +55,9 @@ public static class WalkWidth
         return chosen.Count == wide * wide ? chosen.Values.Select(held => held.Place) : null;
     }
 
+    /// <summary>Whether a step rises over a block or falls further than a player falls unharmed.</summary>
+    public static bool TooFar(WalkPlace from, WalkPlace to) => to.Y - from.Y > Player.Step || from.Y - to.Y > Player.SafeFall;
+
     /// <summary>Whether the ground drops on both sides of <paramref name="place"/>, as on a wall, a fence or a ridge.</summary>
     public static bool Ridge(WalkGround ground, WalkPlace place) =>
         Drops(ground, place, Side.East) && Drops(ground, place, Side.West) || Drops(ground, place, Side.North) && Drops(ground, place, Side.South);
@@ -83,7 +86,7 @@ public static class WalkWidth
         {
             Jumps = false,
             Breakable = null,
-            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to)
+            Barred = (from, to) => TooFar(from, to) && !Loose(from) && !Loose(to)
                 && ground.Ground.Contains(from) && ground.Ground.Contains(to),
         };
     }

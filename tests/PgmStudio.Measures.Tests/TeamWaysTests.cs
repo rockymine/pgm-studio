@@ -76,6 +76,18 @@ public sealed class TeamWaysTests
     }
 
     [Test]
+    public async Task The_edge_of_a_closed_room_is_on_the_rooms_own_storey()
+    {
+        var places = (from x in Enumerable.Range(0, Length) from z in Enumerable.Range(0, 5) from y in new[] { 9, 30 } select new WalkPlace(x, z, y)).ToHashSet();
+        var intent = Intent() with { Wools = [Intent().Wools![0] with { Spawn = WoolSpawnIntent.At(new Pt(30.5, 30, 1.5)) }] };
+        var space = new Space(new WorldProvenance(), Ground: new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, Length, 5)), Standing: Standing.Stated(intent));
+
+        var own = WayStop.Named(space, "wool", Whose.Own, "blue").Single();
+
+        await Assert.That(own.Ends.Select(end => end.Y).Distinct().Single()).IsEqualTo(30);
+    }
+
+    [Test]
     public async Task A_wool_behind_the_enemy_spawn_is_closed_to_the_team_that_captures_it()
     {
         var spawn = BlueSpawn with { X = 20.5, Z = 2.5, Height = new Height.Absolute(9), Protection = [new Rectangle(18, 0, 22, 5)] };

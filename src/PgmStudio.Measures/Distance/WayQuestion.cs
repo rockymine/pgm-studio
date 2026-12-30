@@ -29,17 +29,17 @@ public sealed record WayQuestion(IReadOnlyList<string> From, IReadOnlyList<strin
     /// <summary>The reading of the question that <paramref name="asked"/> names: a width, or the blocks placed at one place.</summary>
     public TakesReading Takes(MeasureAsked asked) => asked.Way == MeasureWay.Across ? Widths : Climbs;
 
-    private static string Told(Way way) => (way.Found, way.Narrow) switch
+    private string Told(Way way) => (way.Found, way.Narrow) switch
     {
         (0, { } steep) => $"no way of single steps, the way there climbs or jumps at {steep.X},{steep.Y},{steep.Z}",
-        (0, _) => "no way at all",
+        (0, _) => way.Walkable ? $"no way {High} high without breaking blocks" : "no way at all",
         (var found, { } narrow) => $"{found} wide, narrowest at {narrow.X},{narrow.Y},{narrow.Z}",
         var (found, _) => $"{found} wide",
     };
 
     private static IReadOnlyList<BlockPlace> At(WalkPlace place) => [new(place.X, place.Y, place.Z)];
 
-    private sealed record Way(string Names, int Found, int MostAtOnce, WalkPlace Start, WalkPlace? Narrow, WalkPlace? Climb);
+    private sealed record Way(string Names, int Found, int MostAtOnce, WalkPlace Start, WalkPlace? Narrow, WalkPlace? Climb, bool Walkable = true);
 
     private IReadOnlyList<Way>? Asked(Space space, int wide) =>
         space is not { World: not null, Ground.BlocksPerCell: 1 } ? null
@@ -75,10 +75,20 @@ public sealed record WayQuestion(IReadOnlyList<string> From, IReadOnlyList<strin
     {
         if (targets.Count == 0) yield break;
         var ground = from.Team.Length > 0 ? TeamWays.Ground(space, from.Team) : space.Ground!;
-        var via = (Via ?? []).Select(word => Stops(space, word, from)).Where(stops => stops.Count > 0).ToList();
+        var via = (Via ?? []).Select(word => Stops(space, word, from)).ToList();
+        if (via.Any(stops => stops.Count == 0)) yield break;
         var origin = WayStop.Of(space, $"{from.Word} {from.Id}", from, from.Team);
         var ends = targets.SelectMany(to => to.Stop.Ends).Append(origin.Start).Distinct().ToList();
-        var left = targets.ToList();
+        var walked = via.Count == 0 && ground.Passable.Contains(origin.Start) ? Walk.Field(origin.Start, ground, WalkAim.Reach) : null;
+        bool Walkable((Seated Place, WayStop Stop) to) => walked is not null ? to.Stop.Ends.Any(walked.ContainsKey)
+            : ground.Passable.Contains(origin.Start) && WayFound.Along(ground, [WayStop.At("", origin.Start)], [.. via, [to.Stop]], WalkAim.Reach) is not null;
+        var left = new List<(Seated Place, WayStop Stop)>();
+        foreach (var target in targets)
+        {
+            if (Walkable(target)) left.Add(target);
+            else if (from.Role != PlayRole.Start && FromSpawns(space, from.Team, origin.Start) && FromSpawns(space, from.Team, [.. target.Stop.Ends]))
+                yield return new Way($"{origin.Name} to {target.Stop.Name}", 0, 0, origin.Start, null, null, Walkable: false);
+        }
         for (var across = wide; across >= 1 && left.Count > 0; across--)
         {
             if (!shapes.TryGetValue((from.Team, across), out var shape)) shapes[(from.Team, across)] = shape = WalkWidth.Shape(ground, across, High);
@@ -106,8 +116,19 @@ public sealed record WayQuestion(IReadOnlyList<string> From, IReadOnlyList<strin
     private static WalkPlace? FirstClimbOrJump(WalkGround ground, WalkPlace from, WayStop to)
     {
         if (!ground.Passable.Contains(from) || WayFound.Along(ground, [WayStop.At("", from)], [[to]], WalkAim.Reach) is not var (path, _, _)) return null;
-        return path.Places.Zip(path.Places.Skip(1)).Where(step => Math.Abs(step.Second.Y - step.First.Y) > Player.Step || step.First.Cell.SideStepsTo(step.Second.Cell) > 2)
+        return path.Places.Zip(path.Places.Skip(1)).Where(step => WalkWidth.TooFar(step.First, step.Second) || step.First.Cell.SideStepsTo(step.Second.Cell) > 2)
             .Select(step => (WalkPlace?)step.First).FirstOrDefault();
+    }
+
+    private static bool FromSpawns(Space space, string team, params WalkPlace[] places)
+    {
+        var ground = team.Length > 0 ? TeamWays.Ground(space, team) : space.Ground!;
+        var reached = space.Once($"{nameof(WayQuestion)} {nameof(FromSpawns)} {team}", () => (IReadOnlyList<IReadOnlyDictionary<WalkPlace, WalkCost>>)
+        [
+            .. Seated.All(space).Where(spawn => spawn.Role == PlayRole.Start && (team.Length == 0 || spawn.Of(team)) && ground.Passable.Contains(spawn.Seat))
+                .Select(spawn => Walk.Field(spawn.Seat, ground, WalkAim.Reach)),
+        ]);
+        return places.Any(place => reached.Any(field => field.ContainsKey(place)));
     }
 
     private static IReadOnlyList<WayStop> Stops(Space space, string word, Seated from)

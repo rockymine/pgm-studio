@@ -61,4 +61,13 @@ public sealed class WayCriteriaTests
         await Assert.That(low).IsEmpty();
         await Assert.That(high.Count).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task A_way_through_a_place_the_map_has_none_of_is_not_judged()
+    {
+        var space = Strip(cell => cell.X != 30 || cell.Z == 3);
+        var asked = WayQuestion.Studio with { Via = ["hill"] };
+
+        await Assert.That(asked.Widths(space, new Subject(Monument, StampParts.Body), null, 3)).IsEmpty();
+    }
 }

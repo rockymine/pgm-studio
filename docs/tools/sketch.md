@@ -249,7 +249,7 @@ such as `goal`, is named as printed. `to` may name other kinds, ids, recipes or 
 `only` and `without` itself, and a rule of pieces states `without`. Own rules are judged on the finished map.
 
 **The ways between spawns and goals are two complaints.** `way wide enough` asks each way for a free square of 4 by 4
-with 3 open blocks over it and climbs of one block, and names the width found where there is none. `way climbs little`
+with 3 open blocks over it, steps up of one block and drops of up to 3, and names the width found where there is none. `way climbs little`
 allows 3 blocks placed at one place, climbing only where the ground drops on both sides. Their lines state `from`, `to` and `via` in words such as
 `spawn`, `enemy wool`, `own core`, `goal` (a monument or core), `flag` or `hill`, and `high`. A team's own closed room is
 reached at its edge.

@@ -36,8 +36,10 @@ public sealed record WayStop(string Name, WalkPlace Start, IReadOnlyList<WalkPla
         if (stop.Ends.Any(ground.Passable.Contains)) return stop;
         var round = TeamWays.Round(space, team, place.Seat);
         var edge = ground.Ground.Where(at => ground.Passable.Contains(at) && round.Any(area => area.Contains(at.X, at.Z))).ToList();
-        return edge.Count == 0 ? stop
-            : stop with { Start = edge.MinBy(at => at.Cell.StepsTo(place.Seat.Cell)), Ends = edge };
+        if (edge.Count == 0) return stop;
+        var storey = edge.Min(at => Math.Abs(at.Y - place.Seat.Y)) + Player.Step;
+        edge = [.. edge.Where(at => Math.Abs(at.Y - place.Seat.Y) <= storey)];
+        return stop with { Start = edge.MinBy(at => at.Cell.StepsTo(place.Seat.Cell)), Ends = edge };
     }
 }
 
