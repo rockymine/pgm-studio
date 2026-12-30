@@ -35,7 +35,7 @@ public static class WayGround
         space.Ground is not { } ground || RegionCount.Land(space) is not { IsEmpty: false } land ? null
         : space.Once(nameof(WayGround), () =>
         {
-            var places = Seated.All(space).DistinctBy(place => place.Seat).ToList();
+            var places = Seated.All(space).Where(place => place.Word is not (PieceKinds.Spawner or PieceKinds.WoolMonument)).DistinctBy(place => place.Seat).ToList();
             var fields = places.Select(place => (place.Seat, Costs: Walk.Field(place.Seat, ground))).ToList();
             var ways = fields.SelectMany((from, index) => fields.Skip(index + 1).Select(to => (from: from.Seat, to: to.Seat, Covered: Walk.Corridor(from.Costs, to.Costs, to.Seat, Walk.Detour))))
                 .Where(way => way.Covered.Count > 0).ToList();

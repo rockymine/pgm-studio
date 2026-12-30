@@ -34,6 +34,17 @@ public static class Sight
         return null;
     }
 
+    /// <summary>Whether a player with the eye at <paramref name="eye"/> can reach <paramref name="block"/>: near enough, with nothing before it.</summary>
+    public static bool Touches(Vec3 eye, BlockPlace block, Func<int, int, int, bool> stopsSight)
+    {
+        var (x, y, z) = block;
+        var across = Math.Clamp(eye.X, x, x + 1) - eye.X;
+        var up = Math.Clamp(eye.Y, y, y + 1) - eye.Y;
+        var along = Math.Clamp(eye.Z, z, z + 1) - eye.Z;
+        return across * across + up * up + along * along <= Player.Reach * Player.Reach
+            && Sees(eye, BlockCuboid.FromLast(x, y, z, x, y, z), stopsSight);
+    }
+
     /// <summary>Whether <paramref name="eye"/> sees <paramref name="target"/> along a clear line.</summary>
     public static bool Sees(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, target, stopsSight) is null;
