@@ -8,6 +8,10 @@ namespace PgmStudio.Intent;
 /// <param name="Blocks">Rows <c>[x, y, z, id, data]</c>, <c>y</c> 0 on the ground.</param>
 public sealed record StatedPart(string Name, IReadOnlyList<int[]> Blocks)
 {
+    /// <summary>What its blocks hold, each stating the place of its block.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<BlockContents>? Contents { get; init; }
+
     /// <summary>The rows as blocks.</summary>
     [JsonIgnore] public IEnumerable<BlockRow> Cells => BlockRow.Of(Blocks);
 }

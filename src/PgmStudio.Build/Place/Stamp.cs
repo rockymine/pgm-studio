@@ -37,6 +37,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
             var moved = (NbtCompound)tile.Clone();
             var (x, y, z) = (moved.Get<NbtInt>("x")!, moved.Get<NbtInt>("y")!, moved.Get<NbtInt>("z")!);
             (x.Value, y.Value, z.Value, _, _) = new LaidBlock(x.Value, y.Value, z.Value, Minecraft.Palette.Blocks.Air, 0).At(frame, floor);
+            BlockTiles.Turn(moved, frame.Turn);
             return moved;
         }).ToList(),
     };

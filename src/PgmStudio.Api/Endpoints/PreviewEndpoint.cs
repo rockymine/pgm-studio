@@ -98,7 +98,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
                 .Select(one => one.Raised() with { Severity = Severity.Complaint }))
             .ToList();
         Complaints.Add(HttpContext, raised);
-        List<Finding> complaints = [.. SketchLayoutCheck.Check(layoutJson).AsComplaints(), .. raised];
+        List<Finding> complaints = [.. SketchLayoutCheck.Check(layoutJson).AsComplaints(), .. ContentsFields.Complaints(layoutJson), .. raised];
 
         var whole = BlockCuboid.FromLast(
             blocks.Keys.Min(at => at.X), blocks.Values.Min(courses => courses.Lowest), blocks.Keys.Min(at => at.Z),
@@ -201,6 +201,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         }
         text.Append(CultureInfo.InvariantCulture, $"\ncomplaints {complaints.Count}\n");
         foreach (var finding in complaints) text.Append(CultureInfo.InvariantCulture, $"- {finding.Message}\n");
+        HeldText.Append(text, built);
         return text.ToString();
     }
 }

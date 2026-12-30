@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Place;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -229,6 +230,7 @@ public static class DressingJson
             throw new DressingParseException(subject, "parts", $"states the part '{name}' twice");
         if (recipe.Twice() is { } twice)
             throw new DressingParseException(subject, "parts", $"states the block at {twice} twice");
+        ContentsCheck.Check(recipe, subject);
     }
 
     private static PlacedPiece Resolved(

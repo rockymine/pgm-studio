@@ -135,8 +135,19 @@ public sealed class VoxelWorld : IBlockSource
         if (y is < 0 or >= MaxHeight) throw new ArgumentOutOfRangeException(nameof(y), y, "y must be 0..255");
         if (_recordings.TryPeek(out var recording))
             recording[(x, z)] = recording.TryGetValue((x, z), out var held) ? held.With(y) : default(CourseSet).With(y);
-        Put(ChunkAt(x, z, create: true)!, x, y, z, id, data);
+        var chunk = ChunkAt(x, z, create: true)!;
+        if (chunk.TileEntities.Count > 0 && GetBlock(x, y, z).Id != id) Drop(chunk, x, y, z);
+        Put(chunk, x, y, z, id, data);
     }
+
+    /// <summary>Takes away the tile entity at a block's place, where it has one.</summary>
+    public void DropTileEntity(int x, int y, int z)
+    {
+        if (ChunkAt(x, z, create: false) is { TileEntities.Count: > 0 } chunk) Drop(chunk, x, y, z);
+    }
+
+    private static void Drop(ChunkData chunk, int x, int y, int z) => chunk.TileEntities.RemoveAll(tile =>
+        tile["x"]?.IntValue == x && tile["y"]?.IntValue == y && tile["z"]?.IntValue == z);
 
     private static void Put(ChunkData chunk, int x, int y, int z, int id, int data)
     {
@@ -196,10 +207,16 @@ public sealed class VoxelWorld : IBlockSource
         return null;
     }
 
-    /// <summary>Attach a tile entity (sign, chest, …) to the chunk containing <paramref name="x"/>/<paramref name="z"/>.
-    /// The compound must already carry its own <c>x</c>/<c>y</c>/<c>z</c> + <c>id</c> tags.</summary>
+    /// <summary>Puts a tile entity in place of the one at its block.</summary>
+    /// <param name="x">The block's x, naming the chunk.</param>
+    /// <param name="z">The block's z.</param>
+    /// <param name="tile">The tile, which names its own place and id.</param>
     public void AddTileEntity(int x, int z, NbtCompound tile)
-        => ChunkAt(x, z, create: true)!.TileEntities.Add(tile);
+    {
+        var chunk = ChunkAt(x, z, create: true)!;
+        if (chunk.TileEntities.Count > 0 && tile["y"] is { } y) Drop(chunk, x, y.IntValue, z);
+        chunk.TileEntities.Add(tile);
+    }
 
     /// <summary>Gives the chunks this world holds the biomes of <paramref name="other"/>, and its tile entities where the same block stands.</summary>
     public void Furnish(VoxelWorld other)

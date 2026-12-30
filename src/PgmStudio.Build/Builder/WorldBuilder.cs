@@ -38,7 +38,8 @@ public static class WorldBuilder
             var (x, y, z) = SpawnOn(site.Terrain.Ground);
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
                                   built.Count > 0 ? built : null, ground.Columns, default, site.Terrain.Ground, ground.PieceLayers,
-                                  ground.Enclosures, site.Terrain.SurfaceByLayer, Ended: ended) { Rules = site.Rules };
+                                  ground.Enclosures, site.Terrain.SurfaceByLayer, Ended: ended)
+            { Rules = site.Rules, TeamColoured = TeamColouring.Apply(site, intent) };
         }
 
         var judged = 0;
@@ -56,6 +57,7 @@ public static class WorldBuilder
         site.Placed.JudgeDrawn();
         site.Close(BuildStages.Populate);
         MarkOverVoid(site.Terrain.Ground.Keys, ground, world, provenance);
+        var teamColoured = TeamColouring.Apply(site, intent);
 
         built.AddRange(StageAnswers.PiecesInStamps(site));
         var dressed = site.Placed.Placement;
@@ -67,7 +69,7 @@ public static class WorldBuilder
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions) { Rules = site.Rules };
+                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions) { Rules = site.Rules, TeamColoured = teamColoured };
     }
 
     /// <summary>The place over the column of <paramref name="ground"/> nearest the origin.</summary>

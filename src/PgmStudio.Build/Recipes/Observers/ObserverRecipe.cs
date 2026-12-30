@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Signs;
 using PgmStudio.Build.Recipes.Stated;

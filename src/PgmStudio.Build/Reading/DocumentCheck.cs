@@ -29,6 +29,7 @@ public static class DocumentCheck
             .. SketchLayoutCheck.Judge(layout),
             .. TerrainThemeScope.HeldToNothing(documents),
             .. PieceOutlineFields.Complaints(layout),
+            .. ContentsFields.Complaints(layout),
         ]);
     }
 }

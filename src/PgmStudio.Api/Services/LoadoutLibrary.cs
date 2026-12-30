@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;

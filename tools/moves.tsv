@@ -199,3 +199,6 @@ BlockRow	PgmStudio.Build	PgmStudio.Intent	a goal holds the blocks of its recipe,
 StatedPart	PgmStudio.Build	PgmStudio.Intent	a goal holds the parts of its recipe, as a stated recipe does
 BlockRow.Of(IReadOnlyList<int[]>?)	PgmStudio.Build	PgmStudio.Intent	goes with BlockRow
 BlockRow.Courses(IEnumerable<BlockRow>)	PgmStudio.Build	PgmStudio.Intent	goes with BlockRow
+SignLine	PgmStudio.Build	PgmStudio.Intent	a part of a recipe states what its blocks hold, and the part is an Intent type
+ChestItem	PgmStudio.Build	PgmStudio.Intent	a part of a recipe states a chest's stacks, and one stack type serves the chest piece and the part
+ChestEnchantment	PgmStudio.Build	PgmStudio.Intent	a part of ChestItem

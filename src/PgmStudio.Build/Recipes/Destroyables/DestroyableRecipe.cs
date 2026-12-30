@@ -16,7 +16,7 @@ public static class DestroyableRecipe
         var bedrock = cells.ToLookup(cell => cell.Id == Blocks.Bedrock);
         return new([
             .. new[] { (Name: StampParts.Body, Held: bedrock[false]), (Name: StampParts.Core, Held: bedrock[true]) }
-                .Where(part => part.Held.Any()).Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Held))),
+                .Where(part => part.Held.Any()).Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Held), goal.Parts.SelectMany(stated => stated.Contents ?? []))),
             .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
         ]);
     }

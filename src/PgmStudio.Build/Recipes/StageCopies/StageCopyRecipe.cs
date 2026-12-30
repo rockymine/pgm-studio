@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Signs;
 using PgmStudio.Build.Recipes.Stated;
@@ -20,8 +21,8 @@ public static class StageCopyRecipe
     public static Stamp Build(StageCopySettings copy)
     {
         var body = StatedRecipe.Part(StampParts.Body, WorldColumns.Of(copy.World).SelectMany(column => column.Runs.SelectMany(run =>
-                Enumerable.Range(run.YBottom, run.YTopCourse - run.YBottom + 1).Select(y => new LaidBlock(column.X, y, column.Z, run.BlockId, run.BlockData)))),
-            Contents.Tiles(copy.World));
+                Enumerable.Range(run.YBottom, run.YTopCourse - run.YBottom + 1).Select(y => new LaidBlock(column.X, y, column.Z, run.BlockId, run.BlockData)))))
+            with { Tiles = Contents.Tiles(copy.World) };
         if (copy.World.ChunkBounds is not { } bounds) return new Stamp([body]);
 
         var signs = Signs(copy.Number, copy.Stage);

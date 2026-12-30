@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;

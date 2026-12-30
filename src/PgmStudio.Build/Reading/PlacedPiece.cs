@@ -225,40 +225,6 @@ public sealed record ChestPiece : PlacedPiece, IPointPlacement
     public IReadOnlyList<ChestItem> Items { get; init; } = [];
 }
 
-/// <summary>One stack in a chest: a 1.8 item id (<c>minecraft:bow</c>, or <c>bow</c>), how many, its damage
-/// value, and its enchantments by PGM's names (<c>power</c>, <c>infinity</c>, <c>sharpness</c>, …) or by
-/// the game's numbers.</summary>
-public sealed record ChestItem
-{
-    /// <summary>A single chest's slots.</summary>
-    public const int Slots = 27;
-
-    /// <summary>Which slot, 0 at the top left and 26 at the bottom right, or null for the next free one.</summary>
-    public int? Slot { get; init; }
-
-    /// <summary>The game's item name, such as <c>minecraft:arrow</c>.</summary>
-    public string Item { get; init; } = "";
-
-    /// <summary>How many the stack holds.</summary>
-    public int Count { get; init; } = 1;
-
-    /// <summary>The item's damage value, which names a variant for blocks.</summary>
-    public int Damage { get; init; }
-
-    /// <summary>The enchantments the stack carries.</summary>
-    public IReadOnlyList<ChestEnchantment> Enchantments { get; init; } = [];
-}
-
-/// <summary>An enchantment on a chest's stack: by PGM's name or the game's number, and its level.</summary>
-public sealed record ChestEnchantment
-{
-    /// <summary>PGM's enchantment name or the game's number.</summary>
-    public string Name { get; init; } = "";
-
-    /// <summary>The enchantment's level.</summary>
-    public int Level { get; init; } = 1;
-}
-
 /// <summary>One boulder at its placement.</summary>
 public sealed record BoulderPiece : RecipedPiece
 {
