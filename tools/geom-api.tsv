@@ -32,6 +32,7 @@ BlockCuboid.FromLast(int,int,int,int,int,int)	A2	The volume from the first block
 BlockCuboid.Height	A2	How many blocks it spans vertically.	
 BlockCuboid.IndexOf(BlockPlace)	A2	The place of a block it holds, counted as Blocks runs: x first, then z, then y.	
 BlockCuboid.Intersects(BlockCuboid)	A2	Whether two volumes share any block.	
+BlockCuboid.Nearest(Vec3)	A2	The point of the volume nearest a point, the point itself where it lies inside.	
 BlockCuboid.IntersectsChunk(int,int)	A2	Whether a 16×16 chunk column overlaps this box horizontally: the cheap pre-filter that keeps a scan from decoding chunks it cannot draw a candidate from.	
 BlockCuboid.LastX	A2	Its last block east–west.	
 BlockCuboid.LastY	A2	Its last block vertically.	

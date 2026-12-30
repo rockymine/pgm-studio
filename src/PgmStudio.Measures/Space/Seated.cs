@@ -33,6 +33,9 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
                    select place];
     }
 
+    /// <summary>Whether the ways that cover the ground lead to it.</summary>
+    public bool Covers { get; init; } = true;
+
     /// <summary>Whether <paramref name="team"/> is its team.</summary>
     public bool Of(string team) => string.Equals(Team, team, StringComparison.OrdinalIgnoreCase);
 
@@ -53,11 +56,12 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
            where seat is not null
            select new Seated(string.IsNullOrEmpty(place.Id) ? place.Stamp.Unit : place.Id, place.Stamp.Kind, place.Word, place.Team, place.Role, place.Stamp.Image, seat.Value)
            {
+               Covers = place.Word != PieceKinds.Spawner,
                Reached = place.Body is { } body && Extent.Box(space.Record, body) is { } box ? [.. box.Blocks()] : null,
            },
         .. from delivery in space.Deliveries
            where delivery.Seat is not null && delivery.Subject.Piece is not null
            let piece = delivery.Subject.Piece!.Value
-           select new Seated(piece.Unit, piece.Kind, delivery.Word, delivery.Team, delivery.Role, piece.Image, delivery.Seat!.Value) { Reached = delivery.Blocks },
+           select new Seated(piece.Unit, piece.Kind, delivery.Word, delivery.Team, delivery.Role, piece.Image, delivery.Seat!.Value) { Covers = false, Reached = delivery.Blocks },
     ]);
 }

@@ -37,12 +37,8 @@ public static class Sight
     /// <summary>Whether a player with the eye at <paramref name="eye"/> can reach <paramref name="block"/>: near enough, with nothing before it.</summary>
     public static bool Touches(Vec3 eye, BlockPlace block, Func<int, int, int, bool> stopsSight)
     {
-        var (x, y, z) = block;
-        var across = Math.Clamp(eye.X, x, x + 1) - eye.X;
-        var up = Math.Clamp(eye.Y, y, y + 1) - eye.Y;
-        var along = Math.Clamp(eye.Z, z, z + 1) - eye.Z;
-        return across * across + up * up + along * along <= Player.Reach * Player.Reach
-            && Sees(eye, BlockCuboid.FromLast(x, y, z, x, y, z), stopsSight);
+        var box = BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z);
+        return (box.Nearest(eye) - eye).Length <= Player.Reach && Sees(eye, box, stopsSight);
     }
 
     /// <summary>Whether <paramref name="eye"/> sees <paramref name="target"/> along a clear line.</summary>
