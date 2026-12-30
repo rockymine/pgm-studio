@@ -48,22 +48,22 @@ public static class SpacingCriteria
 
     /// <summary>A goal's own team walks to it from its nearest spawn placing no block.</summary>
     public static readonly Criterion GoalWalkedTo = Goal("goal walked to",
-        "A goal's own team walks to it from its nearest spawn placing no block.", new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), OwnSpawn);
+        "A goal's own team walks to it from its nearest spawn placing no block.", new MeasureAsked(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), OwnSpawn) with { Fix = "For example, add a stair on the way from the spawn to the goal." };
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
     public static readonly Criterion GoalClimbedGently = Goal("goal climbed gently",
         "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", new MeasureAsked(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest), OwnSpawn,
-        Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, MeasureUnit.Degrees));
+        Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, MeasureUnit.Degrees)) with { Fix = "For example, replace the steep stretch of the way with a longer stair." };
 
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>
     public static readonly Criterion GoalBehindFront = Goal("goal behind front",
         "A goal stands behind the front share of its own team's land, counted from the front toward the back.", new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.TeamLand), OwnSpawn,
-        Limit.Least(nameof(FrontShare), FrontShare, MeasureUnit.Share));
+        Limit.Least(nameof(FrontShare), FrontShare, MeasureUnit.Share)) with { Fix = "For example, move the goal back toward its team's spawn." };
 
     /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>
     public static readonly Criterion GoalOnAPath = Goal("goal on a path",
         "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Line), StampParts.Paving,
-        Limit.Most(nameof(PathReach), PathReach, MeasureUnit.Blocks));
+        Limit.Most(nameof(PathReach), PathReach, MeasureUnit.Blocks)) with { Fix = "For example, lead a path to within 6 blocks of the goal." };
 
     /// <summary>The criteria on walks between goals, wools and spawns, which a drawn board answers too.</summary>
     public static readonly IReadOnlyList<Criterion> Walks = [GoalNearOwnSpawn, OwnGoalsApart, OpposingGoalsApart, WoolsApart, WoolFromSpawn, GoalSpawnRatio];

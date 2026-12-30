@@ -18,7 +18,7 @@ public static class GoalBlockCriteria
 
     /// <summary>A goal keeps the blocks it laid.</summary>
     public static readonly Criterion GoalKeepsItsBlocks = Criterion.Complaint("goal keeps its blocks", CriteriaGroups.Goals,
-        "No piece that is not a goal takes a block of a monument or core.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LostByAGoal), Limit.Most("blocks lost", 0, MeasureUnit.Count, "blocks"));
+        "No piece that is not a goal takes a block of a monument or core.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LostByAGoal), Limit.Most("blocks lost", 0, MeasureUnit.Count, "blocks")) with { Fix = "For example, move the piece away from the goal." };
 
     /// <summary>Every criterion on the blocks of a goal.</summary>
     public static readonly IReadOnlyList<Criterion> All = [MonumentLeftToBreak, GoalsShareNoBlock, GoalKeepsItsBlocks];

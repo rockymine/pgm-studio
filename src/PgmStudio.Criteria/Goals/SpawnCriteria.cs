@@ -8,16 +8,16 @@ public static class SpawnCriteria
 {
     /// <summary>From each spawn point a player walks past every spawn room placing no block.</summary>
     public static readonly Criterion SpawnWalksOut = Criterion.Complaint("spawn walks out", CriteriaGroups.Goals,
-        "From each spawn point a player walks past every spawn room placing no block.", Subject.Each(PieceKinds.Spawn), "walksOut");
+        "From each spawn point a player walks past every spawn room placing no block.", Subject.Each(PieceKinds.Spawn), "walksOut") with { Fix = "For example, add a stair from the spawn down or up to the land." };
 
     /// <summary>No piece owns a block in the two courses a player spawns into.</summary>
     public static readonly Criterion SpawnPointClear = Criterion.Complaint("spawn point clear", CriteriaGroups.Goals,
-        "No piece owns a block in the two courses a player spawns into.", Subject.Each(PieceKinds.Spawn), "pointClear");
+        "No piece owns a block in the two courses a player spawns into.", Subject.Each(PieceKinds.Spawn), "pointClear") with { Fix = "For example, move the piece off the spawn point." };
 
     /// <summary>A player spawns facing within <see cref="Facing"/> degrees of a nearest way out of the spawn rooms.</summary>
     public static readonly Criterion SpawnFacesWayOut = Criterion.Complaint("spawn faces way out", CriteriaGroups.Goals,
         "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Least, MeasuredPlaces.WayOut),
-        Limit.Most(nameof(Facing), Facing, MeasureUnit.Degrees));
+        Limit.Most(nameof(Facing), Facing, MeasureUnit.Degrees)) with { Fix = "For example, set the spawn's `turn` toward the way out of the room." };
 
     /// <summary>The void ahead of every spawn door starts at least <see cref="DoorToVoid"/> blocks from it.</summary>
     public static readonly Criterion SpawnDoorOffVoid = Criterion.Complaint("spawn door off void", CriteriaGroups.Goals,
@@ -26,17 +26,17 @@ public static class SpawnCriteria
 
     /// <summary>A player stands at every starting point of a map without teams.</summary>
     public static readonly Criterion StartStoodAt = Criterion.Complaint("start stood at", CriteriaGroups.Goals,
-        "A player stands on ground at every starting point, at the height it states.", Subject.Each(PieceKinds.Start), "stoodAt");
+        "A player stands on ground at every starting point, at the height it states.", Subject.Each(PieceKinds.Start), "stoodAt") with { Fix = "For example, move the starting point onto ground." };
 
     /// <summary>From every starting point a player walks to at least half of the others.</summary>
     public static readonly Criterion StartLeadsToOthers = Criterion.Complaint("start leads to others", CriteriaGroups.Goals,
-        "From every starting point a player walks to at least half of the others, placing no block.", Subject.Each(PieceKinds.Start), "leadsToOthers");
+        "From every starting point a player walks to at least half of the others, placing no block.", Subject.Each(PieceKinds.Start), "leadsToOthers") with { Fix = "For example, add a path on foot from the starting point to the others." };
 
     /// <summary>Two starting points of a map without teams are at least <see cref="StartApart"/> blocks apart.</summary>
     public static readonly Criterion StartApartFromStart = Criterion.Complaint("start apart from start", CriteriaGroups.Goals,
         "Two starting points are at least 12 blocks apart in a straight line through space.", Subject.Each(PieceKinds.Start),
         new MeasureAsked(MeasureName.Distance, MeasureWay.StraightLine, MeasureValue.Least, MeasuredPlaces.OtherStart),
-        Limit.Least(nameof(StartApart), StartApart, MeasureUnit.Blocks));
+        Limit.Least(nameof(StartApart), StartApart, MeasureUnit.Blocks)) with { Fix = "For example, move one of the two starting points to at least 12 blocks from the other." };
 
     /// <summary>The fewest blocks between two starting points.</summary>
     public const int StartApart = 12;

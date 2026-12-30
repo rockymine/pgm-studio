@@ -13,7 +13,7 @@ namespace PgmStudio.Contracts;
 /// <param name="Owner">The constant that declares the id; absent with it.</param>
 /// <param name="Asks">What the rule asks, in one sentence, where it states that.</param>
 /// <param name="Means">What the rule finds wrong; absent without an id.</param>
-/// <param name="Fix">What to do about a finding citing the rule.</param>
+/// <param name="Fix">Examples of a correction; absent where none is clear.</param>
 /// <param name="Stops">Why the rule may refuse; absent where it never does.</param>
 /// <param name="RefusesAt">The moments it may refuse at; absent where it never does.</param>
 /// <param name="Category">What a caller does about it; absent without an id.</param>

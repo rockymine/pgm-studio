@@ -9,11 +9,11 @@ public static class GroundCriteria
 {
     /// <summary>No lip runs along <see cref="LongestLip"/> columns or more.</summary>
     public static readonly Criterion GroundJoinsWithoutLip = Criterion.Complaint("ground joins without lip", CriteriaGroups.Ground,
-        "No lip runs along LongestLip columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.Lip), Limit.Most(nameof(LongestLip), LongestLip, MeasureUnit.Columns));
+        "No lip runs along LongestLip columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.Lip), Limit.Most(nameof(LongestLip), LongestLip, MeasureUnit.Columns)) with { Fix = "For example, add a ramp along the drop, so that the ground on one side leads into it." };
 
     /// <summary>No flat join runs along <see cref="LongestFlatJoin"/> columns or more.</summary>
     public static readonly Criterion FlatJoinsLand = Criterion.Complaint("flat joins land", CriteriaGroups.Ground,
-        "No flat join runs along LongestFlatJoin columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatJoin), Limit.Most(nameof(LongestFlatJoin), LongestFlatJoin, MeasureUnit.Columns));
+        "No flat join runs along LongestFlatJoin columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatJoin), Limit.Most(nameof(LongestFlatJoin), LongestFlatJoin, MeasureUnit.Columns)) with { Fix = "For example, add a step or a slope between the flat ground and the ground above or below it." };
 
     /// <summary>Ground lies over every column of bedrock at the bottom of the world.</summary>
     public static readonly Criterion BedrockUnderGround = Criterion.Complaint("bedrock under ground", CriteriaGroups.Ground,

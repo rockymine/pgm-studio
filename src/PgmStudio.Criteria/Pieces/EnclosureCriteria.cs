@@ -8,7 +8,7 @@ public static class EnclosureCriteria
 {
     /// <summary>An enclosure's columns hold a block of a spawn, wool room or goal.</summary>
     public static readonly Criterion EnclosureHoldsObjective = Criterion.Complaint("enclosure holds goal", CriteriaGroups.Pieces,
-        "An enclosure's columns hold a block of a spawn, wool room or goal.", Subject.Each(PieceKinds.Enclosure), "holdsAnObjective") with { Against = Other.AnyOf(PieceKinds.Objectives) };
+        "An enclosure's columns hold a block of a spawn, wool room or goal.", Subject.Each(PieceKinds.Enclosure), "holdsAnObjective") with { Against = Other.AnyOf(PieceKinds.Objectives), Fix = "For example, move the enclosure over the spawn, wool room or goal." };
 
     /// <summary>An enclosure has void beside its floor, open from the bottom of the world to its roof.</summary>
     public static readonly Criterion EnclosureVoidOpen = Criterion.Complaint("enclosure void open", CriteriaGroups.Pieces,

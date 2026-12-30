@@ -13,7 +13,7 @@ public static class RecordCriteria
         Of("observer floor level", "An observer stand's floor lies level with the ground beside it.",
             Subject.Each(PieceKinds.Observer, StampParts.Floor), "liesLevel"),
         Of("observer holders stand", "An observer stand's sign holders rest on a block, with no air under them.",
-            Subject.Each(PieceKinds.Observer, StampParts.Holders), "restsOnBlocks"),
+            Subject.Each(PieceKinds.Observer, StampParts.Holders), "restsOnBlocks") with { Fix = "For example, set the `height` of a sign holder so that a block lies right under it." },
         Of("observer floats", "No player reaches what is joined to the observer stand.",
             Subject.Each(PieceKinds.Observer), "floatsWithWhatItTouches") with { Verdict = null },
         Of("observer decorated", "An observer stand is decorated by the map, not by the default platform.",
@@ -23,11 +23,11 @@ public static class RecordCriteria
             Fix = "The default platform may stay. To replace it, build a floor out of a recipe or ground and state `signHolders` on the observer of the intent.",
         },
         Of("pedestal stands", "A wool monument's pedestal rests on a block, with no air under it.",
-            Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), "restsOnBlocks"),
-        Of("chest stands", "A chest rests on a block, with no air under it.", Subject.Each(PieceKinds.Chest), "restsOnBlocks"),
-        Of("iron cube stands", "An iron cube rests on a block, with no air under it.", Subject.Each(PieceKinds.IronCube), "restsOnBlocks"),
+            Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), "restsOnBlocks") with { Fix = "For example, move the monument onto ground." },
+        Of("chest stands", "A chest rests on a block, with no air under it.", Subject.Each(PieceKinds.Chest), "restsOnBlocks") with { Fix = "For example, move the chest onto ground." },
+        Of("iron cube stands", "An iron cube rests on a block, with no air under it.", Subject.Each(PieceKinds.IronCube), "restsOnBlocks") with { Fix = "For example, move the iron cube onto ground." },
         Of("no corner touch", "A piece meets other blocks along a face, never at edges or corners alone.",
-            Subject.Each(null), "meetsNothingAtCornersAlone"),
+            Subject.Each(null), "meetsNothingAtCornersAlone") with { Fix = "For example, move one piece by one block so that the two pieces share a face." },
     ];
 
     private static Criterion Of(string name, string asks, Subject subject, string relation) =>

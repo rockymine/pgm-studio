@@ -37,7 +37,7 @@ public sealed class CausesTests
         var finding = Failed(Field([new(1, 1), new(2, 1)], Pit, painted), BlockCriteria.BedrockHidden).Raised();
 
         await Assert.That(finding.Causes!).IsEquivalentTo(new[] { new FoundCause("modifier:pit", CauseDeeds.DugBeside, 2, 2) });
-        await Assert.That(finding.Message).IsEqualTo("bedrock hidden fails map. 2 blocks round (2, 1). Cause: modifier:pit dug beside both. No suggestion.");
+        await Assert.That(finding.Message).IsEqualTo($"bedrock hidden fails map. 2 blocks round (2, 1). Cause: modifier:pit dug beside both. {BlockCriteria.BedrockHidden.Fix}");
     }
 
     [Test]
@@ -92,6 +92,6 @@ public sealed class CausesTests
         var finding = BlockCriteria.FluidHeld.Fails(subject, blocks).Raised();
 
         await Assert.That((finding.Blocks!.PlaceCount, finding.Blocks.Places!.Count)).IsEqualTo((4, 3));
-        await Assert.That(finding.Message).IsEqualTo("fluid held fails lake. 10 blocks in 4 places, the largest: 4 at (30, 2), 3 at (10, 1), 2 at (20, 1). No suggestion.");
+        await Assert.That(finding.Message).IsEqualTo($"fluid held fails lake. 10 blocks in 4 places, the largest: 4 at (30, 2), 3 at (10, 1), 2 at (20, 1). {BlockCriteria.FluidHeld.Fix}");
     }
 }
