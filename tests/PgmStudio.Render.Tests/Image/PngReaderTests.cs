@@ -51,6 +51,16 @@ public sealed class PngReaderTests
         await Assert.That(() => PngReader.Decode([1, 2, 3])).Throws<FormatException>();
     }
 
+    [Test]
+    [Arguments(8, new byte[] { 0, 0, 1 })]
+    [Arguments(4, new byte[] { 0, 0x01 })]
+    public async Task A_palette_is_read_with_its_see_through_colours(int depth, byte[] row)
+    {
+        var png = Png(2, 1, (byte)depth, 3, row, palette: [255, 0, 0, 0, 0, 255], alphas: [255, 64]);
+
+        await Assert.That(PngReader.Decode(png).Rgba).IsEquivalentTo(new byte[] { 255, 0, 0, 255, 0, 0, 255, 64 });
+    }
+
     /// <summary>An RGBA PNG whose rows are filtered as asked, row by row.</summary>
     private static byte[] Rgba(int width, int height, byte[] pixels, int[] filters, byte bitDepth = 8)
     {
@@ -77,14 +87,23 @@ public sealed class PngReaderTests
             }
         }
 
+        return Png(width, height, bitDepth, 6, raw);
+    }
+
+    /// <summary>A PNG of rows already filtered, with a palette where one is given.</summary>
+    private static byte[] Png(int width, int height, byte bitDepth, byte colourType, byte[] raw, byte[]? palette = null,
+                              byte[]? alphas = null)
+    {
         using var file = new MemoryStream();
         file.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
         var header = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(header, width);
         BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
         header[8] = bitDepth;
-        header[9] = 6;
+        header[9] = colourType;
         Chunk(file, "IHDR", header);
+        if (palette is not null) Chunk(file, "PLTE", palette);
+        if (alphas is not null) Chunk(file, "tRNS", alphas);
         using (var compressed = new MemoryStream())
         {
             using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true)) zlib.Write(raw);

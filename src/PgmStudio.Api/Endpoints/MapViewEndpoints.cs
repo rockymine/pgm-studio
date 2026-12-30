@@ -113,6 +113,7 @@ public sealed class MapViewListEndpoint(
         var kept = KeptViews.Of(await KeptViews.LoadAsync(artifacts, map.Id, ct), read?.Built);
         var suggested = read is null ? [] : WorldViews.Suggested(read.Built);
         var (set, reason) = await textures.GetAsync(ct);
+        if (read is not null && set is not null) await textures.FetchHeadsAsync(set, read.Built.World, ct);
         var eyes = read is null || set is null ? [] : await ResolveAsync(read.Built, set, [.. kept, .. suggested], ct);
         var picture = (read is null ? kept.FirstOrDefault(view => view.Picture) : WorldViews.PictureOf(read.Built, kept))?.Id;
 

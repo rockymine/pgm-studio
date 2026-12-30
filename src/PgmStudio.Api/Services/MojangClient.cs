@@ -70,12 +70,23 @@ public sealed partial class MojangClient(HttpClient http)
         if (!Uri.TryCreate(url, UriKind.Absolute, out var texture) || texture.Host != "textures.minecraft.net")
             return null;
 
-        using var response = await http.GetAsync(
-            new UriBuilder(texture) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri,
-            HttpCompletionOption.ResponseHeadersRead, ct);
+        var bytes = await PngAsync(new UriBuilder(texture) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri, ct);
+        return bytes is null ? null : (name, bytes);
+    }
+
+    [GeneratedRegex("^[0-9a-f]{20,64}$")]
+    private static partial Regex HashRe();
+
+    /// <summary>The skin PNG <paramref name="hash"/> names on the texture server, or null where it answers none.</summary>
+    public async Task<byte[]?> TextureAsync(string hash, CancellationToken ct) =>
+        HashRe().IsMatch(hash) ? await PngAsync(new Uri($"https://textures.minecraft.net/texture/{hash}"), ct) : null;
+
+    private async Task<byte[]?> PngAsync(Uri address, CancellationToken ct)
+    {
+        using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxSkinBytes) return null;
         var bytes = await response.Content.ReadAsByteArrayAsync(ct);
-        return bytes.Length <= MaxSkinBytes && bytes.AsSpan().StartsWith(PngSignature) ? (name, bytes) : null;
+        return bytes.Length <= MaxSkinBytes && bytes.AsSpan().StartsWith(PngSignature) ? bytes : null;
     }
 
     /// <summary>Insert dashes into a 32-char undashed uuid; leave anything else unchanged.</summary>

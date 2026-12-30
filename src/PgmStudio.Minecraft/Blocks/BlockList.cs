@@ -9,7 +9,7 @@ public static partial class Blocks
 {
     private const Tag Cube = Tag.Full | Tag.StopsSight;
 
-    private static readonly string[] Woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"];
+    internal static readonly string[] Woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"];
 
     private static readonly IReadOnlyList<Row> Rows =
     [

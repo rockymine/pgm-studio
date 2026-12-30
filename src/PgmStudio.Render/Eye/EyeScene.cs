@@ -527,7 +527,7 @@ public sealed class EyeScene
             if (material is not null && axis >= 0 && material.Mesh.Hit(local, ray, travelled, axis,
                     Math.Min(nextX, Math.Min(nextY, nextZ)), joined, ref gathered))
             {
-                if (seen == 0) (seen, seenCell) = (slot, (cellX, cellY, cellZ));
+                if (seen == 0) (seen, seenCell) = (slot, (cellX, cellY - material.Raised, cellZ));
                 if (gathered.Full) break;
             }
 

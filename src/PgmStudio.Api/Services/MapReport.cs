@@ -452,6 +452,7 @@ internal sealed class MapReport(
                 new MapReportPictureDto(picture.Name, picture.Route, null, Untextured(reason))));
             return drawn;
         }
+        await textures.FetchHeadsAsync(set, read.Built.World, ct);
         using (await EyeRenders.TurnAsync(ct))
             foreach (var picture in eyes)
                 drawn.Add(Drawn(picture, () => EyeReadEndpoint.Shot(read.Built, set, picture.Eye!)?.Png,

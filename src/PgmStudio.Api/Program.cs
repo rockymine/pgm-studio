@@ -222,6 +222,7 @@ builder.Services.AddHttpClient<PgmStudio.Api.Services.MojangClient>(c =>
 });
 // The game's own block sprites, for render/eye: read from a jar the operator names, or downloaded once from
 // Mojang when the operator has accepted its EULA (docs/world-scan/read-backs.md).
+builder.Services.AddSingleton<PgmStudio.Api.Services.HeadSkins>();
 builder.Services.AddSingleton<PgmStudio.Api.Services.BlockTextureStore>();
 builder.Services.AddHttpClient(PgmStudio.Api.Services.BlockTextureStore.ClientName, c =>
 {

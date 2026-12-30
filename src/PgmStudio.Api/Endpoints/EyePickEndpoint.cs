@@ -90,6 +90,7 @@ public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArt
         // for a redraw rather than letting a stale picture through.
         var change = await log.LatestAsync(map.Slug, ct);
 
+        await textures.FetchHeadsAsync(set, read.Built.World, ct);
         EyePickDto? answer;
         using (await EyeRenders.TurnAsync(ct))
         {

@@ -24,6 +24,7 @@ internal static class MapPicture
     {
         var (set, reason) = await textures.GetAsync(ct);
         if (set is null) return (null, $"the export has no map.png, and {reason}");
+        await textures.FetchHeadsAsync(set, built.World, ct);
         using (await EyeRenders.TurnAsync(ct))
             return Draw(built, kept, set, Width, Height) is { } png
                 ? (png, null)

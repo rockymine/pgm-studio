@@ -487,6 +487,7 @@ public sealed class NoteReplyEndpoint(
             ["width"] = (anchor.Width ?? 1280).ToString(CultureInfo.InvariantCulture),
             ["height"] = (anchor.Height ?? 720).ToString(CultureInfo.InvariantCulture),
         };
+        await textures.FetchHeadsAsync(set, read.Built.World, ct);
         EyeShot? shot;
         using (await EyeRenders.TurnAsync(ct))
             shot = EyeReadEndpoint.Shot(read.Built, set, EyeAim.Read(word => words.GetValueOrDefault(word)));
