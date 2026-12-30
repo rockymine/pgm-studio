@@ -77,6 +77,9 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
 
     protected override async Task<IDisposable?> TurnAsync(CancellationToken ct) => await EyeRenders.TurnAsync(ct);
 
+    protected override Task PrepareAsync(BuiltRead read, CancellationToken ct) =>
+        textures.FetchHeadsAsync(_textures!, read.Built.World, ct);
+
     protected override string Empty
     {
         get

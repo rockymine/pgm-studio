@@ -917,8 +917,17 @@ what stands beside it, a door half and a double plant read their other half, and
 dust it joins. `BlockNeighbours` answers in the words of the state files.
 
 **The game has no model for chests, signs, banners, heads, water and lava.** Their few boxes are written in
-`HandModels`. A sign has no text, a head no face and a banner no pattern. The end
-portal, a moving piston and a barrier are not drawn. A barrier still stands where a player would.
+`HandModels`. The end portal, a moving piston and a barrier are not drawn. A barrier still stands where a
+player would.
+
+**What a block holds is drawn on it.** A sign shows its lines in the game's own letters and chat colours, a
+banner its dye under its patterns, a head the face of its kind or of its player, and a flower pot its plant.
+`EntitySprites` cuts these from the pack's own pictures. A standing banner and a sign reach into the cell above
+and a wall banner into the one below, where that cell is empty, and a click there picks the block itself.
+
+**A player's skin comes from Mojang's texture server before the drawing starts.** `HeadSkins` keeps what it
+fetched. A head whose skin does not come within five seconds shows the standard player, and is not asked for
+again for ten minutes.
 
 **Water, ice, stained glass, nether portals and slime are seen through.** A ray gathers their colour from
 front to back by each texel's own alpha until nothing more shows. Two equal blocks of glass, water or ice

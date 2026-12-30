@@ -140,6 +140,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
                 "height" => $"{tileWidth * 9 / 16}",
                 _ => null,
             });
+            await textures.FetchHeadsAsync(set, read!.Built.World, ct);
             using var turn = await EyeRenders.TurnAsync(ct);
             return EyeReadEndpoint.Shot(read!.Built, set, aim) is { } shot
                 ? (new DebugImageTile(shot.Png, caption), null)

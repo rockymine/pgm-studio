@@ -51,6 +51,9 @@ internal sealed class PictureReadEndpoint(MapRepository repo, MapReader reader, 
 
     protected override async Task<IDisposable?> TurnAsync(CancellationToken ct) => await EyeRenders.TurnAsync(ct);
 
+    protected override Task PrepareAsync(BuiltRead read, CancellationToken ct) =>
+        textures.FetchHeadsAsync(_textures!, read.Built.World, ct);
+
     protected override string Empty => "the board has no ground to frame, or its picture finds no place to stand";
 
     protected override byte[]? Draw(BuiltRead read) =>

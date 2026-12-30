@@ -43,11 +43,16 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
     /// <param name="id">The block's id.</param>
     /// <param name="data">Its data.</param>
     /// <param name="around">What its neighbours decide, or null.</param>
-    public IReadOnlyList<ModelQuad>? Quads(int id, int data, IReadOnlyDictionary<string, string>? around = null)
+    /// <param name="head">A skull's kind and floor rotation, or null.</param>
+    public IReadOnlyList<ModelQuad>? Quads(int id, int data, IReadOnlyDictionary<string, string>? around = null,
+                                           (int Kind, int Rotation)? head = null)
     {
-        if (HandModels.Of(id, data, around) is { } elements) return [.. elements.SelectMany(element => element.Quads())];
+        if (HandModels.Of(id, data, around, head) is { } elements) return [.. elements.SelectMany(element => element.Quads())];
         return BlockStates.Of(id, data, around) is { } state ? textures.Models.Find(state) : null;
     }
+
+    /// <summary>A sprite of one block's own, in the mean colour where the sprites are flat.</summary>
+    public BlockSprite Own(BlockSprite made) => flat ? new BlockSprite(made.Size, Mean(made.Rgba)) : made;
 
     private readonly Dictionary<(string Name, uint Tint), BlockSprite?> _made = [];
 

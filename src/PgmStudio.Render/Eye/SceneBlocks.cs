@@ -12,7 +12,11 @@ namespace PgmStudio.Render.Eye;
 /// <param name="Kind">What it shares no side with, or 0.</param>
 /// <param name="Top">How high its shared sides reach, from 0 to 1.</param>
 internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untextured, bool Solid, bool Ground, int Kind,
-                               double Top = 1);
+                               double Top = 1)
+{
+    /// <summary>How many cells above its own block this part of it stands.</summary>
+    public int Raised { get; init; }
+}
 
 /// <summary>A world read once for drawing.</summary>
 /// <param name="Cells">Each cell's slot in the materials, 0 for air.</param>
@@ -32,12 +36,15 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
 
         var cells = new ushort[box.Size.Volume];
         var materials = new List<Material> { null! };
-        var index = new Dictionary<(int Id, int Data, uint Tint, string Around), ushort>();
+        var index = new Dictionary<(int Id, int Data, uint Tint, string Around, string Held), ushort>();
+        var reaches = new Dictionary<ushort, (BlockMesh? Over, BlockMesh? Under)>();
+        var spilling = new List<(int At, ushort Slot)>();
         var sprites = new BlockSprites(textures, flat);
 
         foreach (var ((chunkX, chunkZ), chunk) in world.Chunks)
         {
             var square = ColumnRect.FromSize(chunkX, chunkZ, 1, 1).Scaled(16);
+            var tiles = Tiles(chunk);
             for (var sy = 0; sy < chunk.Ids.Length; sy++)
             {
                 if (chunk.Ids[sy] is not { } ids) continue;
@@ -49,49 +56,111 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
                     var column = square.At(i & 255);
                     var ((x, z), y) = (column, sy * 16 + (i >> 8));
                     var (nibble, around) = BlockNeighbours.Of(world, x, y, z, id, data?[i] ?? 0);
-                    var dye = id is Blocks.StandingBanner or Blocks.WallBanner ? BannerColor(chunk, (x, y, z)) : null;
-                    var tint = dye is not null
-                        ? (uint)Blocks.PackedRgb(Blocks.Wool, WoolColors.DamageOf(dye))
-                        : BlockSprites.Tint(id, nibble, world.GetBiome(x, z), x, z);
-                    var key = (id, nibble, tint, around is null ? "" : GameState.KeyOf(around));
+                    var tile = tiles is null ? null : tiles.GetValueOrDefault((x, y, z));
+                    if (tile is not null && id == Blocks.FlowerPot) around = new Dictionary<string, string> { ["contents"] = TileReads.PotContents(tile) };
+                    var tint = BlockSprites.Tint(id, nibble, world.GetBiome(x, z), x, z);
+                    var key = (id, nibble, tint, around is null ? "" : GameState.KeyOf(around), tile is null ? "" : Held(id, tile));
                     if (!index.TryGetValue(key, out var slot))
                     {
                         slot = (ushort)materials.Count;
                         index[key] = slot;
-                        materials.Add(Describe(id, nibble, around, tint, sprites));
+                        var (material, over, under) = Describe(id, nibble, around, tile, tint, sprites, textures);
+                        materials.Add(material);
+                        if (over is not null || under is not null) reaches[slot] = (over, under);
                     }
                     var (localX, localZ) = corner.OffsetTo(column);
-                    cells[box.IndexOf((localX, y, localZ))] = slot;
+                    var cell = box.IndexOf((localX, y, localZ));
+                    cells[cell] = slot;
+                    if (reaches.ContainsKey(slot)) spilling.Add((cell, slot));
                 }
             }
         }
+        Spill(cells, materials, box, reaches, spilling);
         return new SceneBlocks(cells, [.. materials], box, corner);
     }
 
-    private static string? BannerColor(VoxelWorld.ChunkData chunk, BlockPlace at) =>
-        chunk.TileEntities.FirstOrDefault(tile => tile.Get<NbtInt>("x")?.Value == at.X
-            && tile.Get<NbtInt>("y")?.Value == at.Y && tile.Get<NbtInt>("z")?.Value == at.Z)?.Get<NbtInt>("Base") is { } dye
-            ? WoolColors.AtDyeDamage(dye.Value) : null;
+    private static Dictionary<BlockPlace, NbtCompound>? Tiles(VoxelWorld.ChunkData chunk)
+    {
+        if (chunk.TileEntities.Count == 0) return null;
+        var tiles = new Dictionary<BlockPlace, NbtCompound>();
+        foreach (var tile in chunk.TileEntities)
+            if (tile.Get<NbtInt>("x") is { } x && tile.Get<NbtInt>("y") is { } y && tile.Get<NbtInt>("z") is { } z)
+                tiles[(x.Value, y.Value, z.Value)] = tile;
+        return tiles;
+    }
 
-    private static Material Describe(int id, int data, IReadOnlyDictionary<string, string>? around, uint tint,
-                                     BlockSprites sprites)
+    private static string Held(int id, NbtCompound tile) => id switch
+    {
+        Blocks.StandingSign or Blocks.WallSign => string.Join('\n', Enumerable.Range(1, 4)
+            .Select(line => tile.Get<NbtString>($"Text{line}")?.Value)),
+        Blocks.StandingBanner or Blocks.WallBanner =>
+            $"{tile.Get<NbtInt>("Base")?.Value} {tile.Get<NbtList>("Patterns")}",
+        Blocks.MobHead => $"{HeadOf(tile)} {TileReads.SkinHash(tile)}",
+        _ => "",
+    };
+
+    private static (int Kind, int Rotation) HeadOf(NbtCompound tile) =>
+        (tile.Get<NbtByte>("SkullType")?.Value ?? TileReads.PlayerHead, tile.Get<NbtByte>("Rot")?.Value ?? 0);
+
+    private static void Spill(ushort[] cells, List<Material> materials, BlockCuboid box,
+                              Dictionary<ushort, (BlockMesh? Over, BlockMesh? Under)> reaches, List<(int At, ushort Slot)> spilling)
+    {
+        var made = new Dictionary<(ushort Slot, int Raised), ushort>();
+        foreach (var (at, slot) in spilling)
+        {
+            var (over, under) = reaches[slot];
+            foreach (var (mesh, raised) in ((BlockMesh?, int)[])[(over, 1), (under, -1)])
+            {
+                var beside = at + raised * box.Footprint.Area;
+                if (mesh is null || beside < 0 || beside >= cells.Length || cells[beside] != 0) continue;
+                if (!made.TryGetValue((slot, raised), out var part))
+                {
+                    part = (ushort)materials.Count;
+                    made[(slot, raised)] = part;
+                    materials.Add(materials[slot] with { Mesh = mesh, Solid = false, Ground = false, Raised = raised });
+                }
+                cells[beside] = part;
+            }
+        }
+    }
+
+    private static (Material Material, BlockMesh? Over, BlockMesh? Under) Describe(int id, int data,
+        IReadOnlyDictionary<string, string>? around, NbtCompound? tile, uint tint, BlockSprites sprites,
+        BlockTextureSet textures)
     {
         var lookedPast = Blocks.Is(id, data, BlockTag.LookedPast);
         var ground = !lookedPast && id is not (Blocks.Leaves or Blocks.Leaves2);
-        if (id == Blocks.Barrier)
-            return new Material(id, data, BlockMesh.Of([], _ => null), Untextured: false, !lookedPast, ground, Kind: 0);
-        var mesh = sprites.Quads(id, data, around) is { } quads
-            ? BlockMesh.Of(quads, quad => sprites.Get(quad.Texture, quad.Tinted ? tint : 0xFFFFFF), Blends(id))
-            : null;
-        if (mesh is { Empty: false })
-            return new Material(id, data, mesh, Untextured: false, !lookedPast, ground, KindOf(id, data),
-                Blocks.Is(id, BlockTag.Liquid) ? HandModels.Height(data, around) / 16 : 1);
+        Material Plain(BlockMesh mesh, bool untextured = false, int kind = 0, double top = 1) =>
+            new(id, data, mesh, untextured, !lookedPast, ground, kind, top);
+
+        if (id == Blocks.Barrier) return (Plain(BlockMesh.Of([], _ => null)), null, null);
+        if (sprites.Quads(id, data, around, tile is null || id != Blocks.MobHead ? null : HeadOf(tile)) is { } quads)
+        {
+            var own = tile is null ? null : EntitySprites.Of(id, tile, textures)
+                .ToDictionary(made => made.Key, made => sprites.Own(made.Value));
+            BlockSprite? SpriteOf(ModelQuad quad) => own is not null && own.TryGetValue(quad.Texture, out var made)
+                ? made : sprites.Get(quad.Texture, quad.Tinted ? tint : 0xFFFFFF);
+            var mesh = BlockMesh.Of(quads, SpriteOf, Blends(id));
+            if (!mesh.Empty)
+            {
+                BlockMesh? Beyond(int cells)
+                {
+                    if (!quads.Any(quad => quad.Corners.Any(corner => cells > 0 ? corner.Y > 1 + 1e-9 : corner.Y < -1e-9)))
+                        return null;
+                    var shift = new Vec3(0, cells, 0);
+                    return BlockMesh.Of([.. quads.Select(quad => quad with { Corners = [.. quad.Corners.Select(corner => corner - shift)] })],
+                        SpriteOf, Blends(id));
+                }
+
+                var liquid = Blocks.Is(id, BlockTag.Liquid) ? HandModels.Height(data, around) / 16 : 1;
+                return (Plain(mesh, kind: KindOf(id, data), top: liquid), Beyond(1), Beyond(-1));
+            }
+        }
 
         var colour = sprites.Solid((uint)Blocks.PackedRgb(id, data));
         var whole = new ModelElement(new Vec3(0, 0, 0), new Vec3(16, 16, 16),
             ModelElement.Sides.ToDictionary(side => side, side => new ModelFace("")));
-        return new Material(id, data, BlockMesh.Of([.. whole.Quads()], _ => colour), Untextured: true, !lookedPast,
-            ground, Kind: 0);
+        return (Plain(BlockMesh.Of([.. whole.Quads()], _ => colour), untextured: true), null, null);
     }
 
     private static bool Blends(int id) => id is Blocks.Water or Blocks.StationaryWater or Blocks.Ice

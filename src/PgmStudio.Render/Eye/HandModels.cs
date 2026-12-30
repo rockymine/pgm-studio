@@ -9,19 +9,23 @@ public static class HandModels
 {
     /// <summary>The boxes of <paramref name="id"/>:<paramref name="data"/>, or null for a block not listed
     /// here.</summary>
-    public static IReadOnlyList<ModelElement>? Of(int id, int data,
-                                                  IReadOnlyDictionary<string, string>? around = null) => id switch
+    /// <param name="id">The block.</param>
+    /// <param name="data">The data.</param>
+    /// <param name="around">The state words the neighbours add.</param>
+    /// <param name="head">A skull's kind and floor rotation.</param>
+    public static IReadOnlyList<ModelElement>? Of(int id, int data, IReadOnlyDictionary<string, string>? around = null,
+                                                  (int Kind, int Rotation)? head = null) => id switch
     {
         Blocks.Water or Blocks.StationaryWater => [Box(0, 0, 0, 16, Height(data, around), 16, "water_still", tinted: true)],
         Blocks.Lava or Blocks.StationaryLava => [Box(0, 0, 0, 16, Height(data, around), 16, "lava_still")],
         Blocks.Chest => Chest("normal", data),
         Blocks.TrappedChest => Chest("trapped", data),
         Blocks.EnderChest => Chest("ender", data),
-        Blocks.StandingSign => OnPost(data, 8, "planks_oak"),
-        Blocks.WallSign => [Against(data, 2, 4, 12, "planks_oak")],
-        Blocks.StandingBanner => OnPost(data, 3, "wool_colored_white", tinted: true),
-        Blocks.WallBanner => [Against(data, 2, 0, 16, "wool_colored_white", tinted: true)],
-        Blocks.MobHead => [Skull(data)],
+        Blocks.StandingSign => StandingSign(data & 15),
+        Blocks.WallSign => WallSign(Yaw(data)),
+        Blocks.StandingBanner => StandingBanner(data & 15),
+        Blocks.WallBanner => WallBanner(Yaw(data)),
+        Blocks.MobHead => [Head(data, head ?? (TileReads.PlayerHead, 0))],
         _ => null,
     };
 
@@ -42,31 +46,58 @@ public static class HandModels
         return [new ModelElement(new Vec3(1, 0, 1), new Vec3(15, 14, 15), faces)];
     }
 
-    private static ModelElement[] OnPost(int data, double boardLow, string texture, bool tinted = false)
+    private static double Yaw(int data) => (data & 7) switch { 2 => 180, 4 => 90, 5 => 270, _ => 0 };
+
+    private static ModelElement[] StandingSign(int step)
     {
-        var acrossX = (((data & 15) + 2) / 4 & 1) == 0;
+        var yaw = step * 22.5;
         return
         [
-            Box(7, 0, 7, 9, boardLow, 9, texture, tinted),
-            acrossX ? Box(0, boardLow, 7, 16, 16, 9, texture, tinted) : Box(7, boardLow, 0, 9, 16, 16, texture, tinted),
+            Turned(7.33, 0, 7.33, 8.67, 9.33, 8.67, yaw, _ => "sign_stick"),
+            Turned(0, 9.33, 7.33, 16, 17.33, 8.67, yaw, SignSide),
         ];
     }
 
-    private static ModelElement Against(int data, double thickness, double low, double high, string texture,
-                                        bool tinted = false) => (data & 7) switch
-    {
-        2 => Box(0, low, 16 - thickness, 16, high, 16, texture, tinted),
-        3 => Box(0, low, 0, 16, high, thickness, texture, tinted),
-        4 => Box(16 - thickness, low, 0, 16, high, 16, texture, tinted),
-        _ => Box(0, low, 0, thickness, high, 16, texture, tinted),
-    };
+    private static ModelElement[] WallSign(double yaw) => [Turned(0, 4.33, 0.33, 16, 12.33, 1.67, yaw, SignSide)];
 
-    private static ModelElement Skull(int data) => (data & 7) switch
+    private static ModelElement[] StandingBanner(int step)
     {
-        2 => Box(4, 4, 8, 12, 12, 16, "stone"),
-        3 => Box(4, 4, 0, 12, 12, 8, "stone"),
-        4 => Box(8, 4, 4, 16, 12, 12, "stone"),
-        5 => Box(0, 4, 4, 8, 12, 12, "stone"),
-        _ => Box(4, 0, 4, 12, 8, 12, "stone"),
-    };
+        var yaw = step * 22.5;
+        return
+        [
+            Turned(7.33, 0, 7.33, 8.67, 28, 8.67, yaw, _ => "banner_pole"),
+            Turned(1.33, 28, 7.33, 14.67, 29.33, 8.67, yaw, _ => "banner_bar"),
+            Turned(1.33, 2.67, 8.67, 14.67, 29.33, 9.33, yaw, ClothSide),
+        ];
+    }
+
+    private static ModelElement[] WallBanner(double yaw) =>
+    [
+        Turned(1.33, 12.33, 0.33, 14.67, 13.67, 1.67, yaw, _ => "banner_bar"),
+        Turned(1.33, -13, 1.67, 14.67, 13.67, 2.33, yaw, ClothSide),
+    ];
+
+    private static string SignSide(string side) => side == "south" ? "sign_face" : "sign_board";
+
+    private static string ClothSide(string side) => side == "north" ? "banner_back" : "banner_front";
+
+    private static ModelElement Head(int data, (int Kind, int Rotation) head)
+    {
+        var kind = EntitySprites.HeadKind(head.Kind);
+        string Face(string side) => $"head_{kind}_" + side switch
+        {
+            "south" => "front", "north" => "back", "west" => "right", "east" => "left", "up" => "top", _ => "bottom",
+        };
+        return (data & 7) switch
+        {
+            >= 2 and <= 5 => Turned(4, 4, 0, 12, 12, 8, Yaw(data), Face),
+            _ => Turned(4, 0, 4, 12, 8, 12, head.Rotation * 22.5 + 180, Face),
+        };
+    }
+
+    private static ModelElement Turned(double x1, double y1, double z1, double x2, double y2, double z2, double yaw,
+                                       Func<string, string> texture) =>
+        new(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2),
+            ModelElement.Sides.ToDictionary(side => side, side => new ModelFace(texture(side), Uv: [0, 0, 16, 16])),
+            new ModelRotation(new Vec3(8, 8, 8), 'y', -yaw, Rescale: false));
 }

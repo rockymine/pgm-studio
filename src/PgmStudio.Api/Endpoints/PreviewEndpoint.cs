@@ -111,6 +111,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         }
 
         var (set, reason) = await textures.GetAsync(ct);
+        if (set is not null) await textures.FetchHeadsAsync(set, built.World, ct);
         var asked = EyeWords.Any(word => Asked(word) is not null);
         if (asked)
         {

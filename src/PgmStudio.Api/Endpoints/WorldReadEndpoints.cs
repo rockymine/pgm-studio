@@ -193,6 +193,9 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
     /// <summary>Whether this read narrows to a layer.</summary>
     protected virtual bool Layered => false;
 
+    /// <summary>Readies what a picture of <paramref name="read"/> draws with, before it is drawn.</summary>
+    protected virtual Task PrepareAsync(BuiltRead read, CancellationToken ct) => Task.CompletedTask;
+
     protected virtual byte[]? Draw(BuiltRead read) => null;
 
     /// <summary>Whether the read answers as text whatever format is asked for.</summary>
@@ -280,6 +283,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
 
+        await PrepareAsync(read, ct);
         if (wantsText)
         {
             string? text;

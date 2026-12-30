@@ -9,11 +9,7 @@ namespace PgmStudio.Build.Reading;
 public static partial class ContentsCheck
 {
     /// <summary>The pattern codes a banner takes.</summary>
-    public static readonly IReadOnlyList<string> Patterns =
-    [
-        "bs", "ts", "ls", "rs", "cs", "ms", "drs", "dls", "ss", "cr", "sc", "ld", "rud", "lud", "rd", "vh", "vhr", "hh", "hhb",
-        "bl", "br", "tl", "tr", "bt", "tt", "bts", "tts", "mc", "mr", "bo", "cbo", "bri", "gra", "gru", "cre", "sku", "flo", "moj",
-    ];
+    public static readonly IReadOnlyList<string> Patterns = [.. BannerPatterns.All.Select(pattern => pattern.Code)];
 
     private const string Team = "team";
 

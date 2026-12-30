@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Image;
 
 namespace PgmStudio.Render.Eye;
@@ -27,6 +30,11 @@ public sealed class BlockTextureSet
     /// <summary>Where a jar keeps the textures a chest is drawn from.</summary>
     public const string ChestFolder = "assets/minecraft/textures/entity/chest/";
 
+    /// <summary>Where a jar keeps the pictures signs, banners and heads are drawn from.</summary>
+    public const string EntityFolder = "assets/minecraft/textures/entity/";
+
+    private const string FontFile = "assets/minecraft/textures/font/ascii.png";
+
     private static readonly string[] ChestKinds = ["normal", "trapped", "ender"];
 
     /// <summary>How wide a chest texture is at the game's own resolution, in texels.</summary>
@@ -34,11 +42,26 @@ public sealed class BlockTextureSet
 
     private readonly Dictionary<string, BlockSprite> _sprites;
 
-    private BlockTextureSet(Dictionary<string, BlockSprite> sprites, BlockModelSet models) =>
-        (_sprites, Models) = (sprites, models);
+    private BlockTextureSet(Dictionary<string, BlockSprite> sprites, BlockModelSet models,
+                            IReadOnlyDictionary<string, PngImage> pictures)
+    {
+        (_sprites, Models, Pictures) = (sprites, models, pictures);
+        foreach (var (name, sprite) in EntitySprites.Plain(pictures)) _sprites.TryAdd(name, sprite);
+    }
+
+    /// <summary>The pack's pictures of things, by their path under the entity folder, and its letters.</summary>
+    public IReadOnlyDictionary<string, PngImage> Pictures { get; }
+
+    /// <summary>Players' skins by the hash of their picture, added as they are fetched.</summary>
+    public ConcurrentDictionary<string, PngImage> Skins { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The block models the pack holds.</summary>
     public BlockModelSet Models { get; }
+
+    /// <summary>The pictures the heads of <paramref name="world"/> wear that <see cref="Skins"/> lacks.</summary>
+    public IEnumerable<string> SkinsLacking(VoxelWorld world) =>
+        world.Chunks.Values.SelectMany(chunk => chunk.TileEntities)
+            .Select(TileReads.SkinHash).OfType<string>().Distinct().Where(hash => !Skins.ContainsKey(hash));
 
     /// <summary>How many sprites the set holds.</summary>
     public int Count => _sprites.Count;
@@ -51,8 +74,12 @@ public sealed class BlockTextureSet
     {
         using var archive = new ZipArchive(jar, ZipArchiveMode.Read, leaveOpen: true);
         var sprites = new Dictionary<string, BlockSprite>(StringComparer.Ordinal);
+        var pictures = new Dictionary<string, PngImage>(StringComparer.Ordinal);
         foreach (var entry in archive.Entries)
         {
+            if (entry.FullName == FontFile) pictures["font/ascii"] = PngReader.Decode(Bytes(entry));
+            if (entry.FullName.StartsWith(EntityFolder, StringComparison.Ordinal) && Wanted(entry.FullName[EntityFolder.Length..]))
+                pictures[entry.FullName[EntityFolder.Length..^4]] = PngReader.Decode(Bytes(entry));
             if (entry.FullName.StartsWith(ChestFolder, StringComparison.Ordinal)
                 && ChestKinds.FirstOrDefault(kind => entry.FullName == $"{ChestFolder}{kind}.png") is { } chest)
             {
@@ -66,8 +93,13 @@ public sealed class BlockTextureSet
             if (name.Contains('/')) continue;
             sprites[name] = FirstFrame(PngReader.Decode(Bytes(entry)));
         }
-        return new BlockTextureSet(sprites, BlockModelSet.FromJar(archive));
+        return new BlockTextureSet(sprites, BlockModelSet.FromJar(archive), pictures);
     }
+
+    private static bool Wanted(string name) => name.EndsWith(".png", StringComparison.Ordinal)
+        && (name is "sign.png" or "steve.png" or "banner_base.png" or "skeleton/skeleton.png"
+                or "skeleton/wither_skeleton.png" or "zombie/zombie.png" or "creeper/creeper.png"
+            || name.StartsWith("banner/", StringComparison.Ordinal));
 
     private static byte[] Bytes(ZipArchiveEntry entry)
     {
@@ -128,9 +160,11 @@ public sealed class BlockTextureSet
         return new BlockSprite(size, rgba);
     }
 
-    /// <summary>A set built from sprites and models already in hand.</summary>
-    public static BlockTextureSet Of(IReadOnlyDictionary<string, BlockSprite> sprites, BlockModelSet? models = null) =>
-        new(new Dictionary<string, BlockSprite>(sprites, StringComparer.Ordinal), models ?? BlockModelSet.None);
+    /// <summary>A set built from sprites, models and pictures already in hand.</summary>
+    public static BlockTextureSet Of(IReadOnlyDictionary<string, BlockSprite> sprites, BlockModelSet? models = null,
+                                     IReadOnlyDictionary<string, PngImage>? pictures = null) =>
+        new(new Dictionary<string, BlockSprite>(sprites, StringComparer.Ordinal), models ?? BlockModelSet.None,
+            pictures ?? new Dictionary<string, PngImage>());
 
     private static BlockSprite FirstFrame(PngImage image)
     {

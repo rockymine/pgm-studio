@@ -1,19 +1,11 @@
 using System.Security.Cryptography;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// The game's own block sprites, for the reads that draw with them — or the reason there are none.
-///
-/// <para>The sprites are Mojang's, so the studio never ships them. It reads them out of the 1.8.9 client jar,
-/// from one of two places: a jar the operator already has (<c>Textures:Jar</c>), or Mojang's own server, and
-/// only once the operator has said they accept Mojang's EULA (<c>Textures:AcceptMojangEula</c>). A download is
-/// checked against the SHA-1 Mojang's launcher metadata declares for that jar and kept under
-/// <c>Textures:Cache</c>, so it happens once per machine. Nothing it reads is served: what leaves the studio is
-/// a picture drawn with the sprites.</para>
-/// </summary>
-public sealed class BlockTextureStore(IConfiguration configuration, IHttpClientFactory clients,
+/// <summary>The game's own block sprites, or why there are none.</summary>
+public sealed class BlockTextureStore(IConfiguration configuration, IHttpClientFactory clients, HeadSkins heads,
                                       ILogger<BlockTextureStore> log)
 {
     /// <summary>The 1.8.9 client jar, as Mojang's version metadata names it.</summary>
@@ -34,6 +26,9 @@ public sealed class BlockTextureStore(IConfiguration configuration, IHttpClientF
     /// <summary>The sprites a picture is drawn with, or palette colours where the studio has none.</summary>
     public async Task<PictureSprites> ForPicturesAsync(CancellationToken ct) =>
         (await GetAsync(ct)).Set is { } set ? new PictureSprites(set, Identity) : PictureSprites.Flat;
+
+    /// <summary>Fetches into <paramref name="set"/> the skins the heads of <paramref name="world"/> wear.</summary>
+    public Task FetchHeadsAsync(BlockTextureSet set, VoxelWorld world, CancellationToken ct) => heads.FetchAsync(set, world, ct);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private BlockTextureSet? _loaded;
