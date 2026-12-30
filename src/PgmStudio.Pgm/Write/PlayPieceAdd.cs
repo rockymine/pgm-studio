@@ -73,7 +73,7 @@ public static class PlayPieceAdd
             case PieceKinds.WoolRoom:
             {
                 stamp = Next(PieceKinds.WoolRoom, (intent.Wools ?? []).Select(wool => wool.Stamp));
-                var authored = new WoolIntent { Owner = owner, Stamp = stamp, Spawn = new Pt(markerX, 0, markerZ), Protection = [placed] };
+                var authored = new WoolIntent { Owner = owner, Stamp = stamp, Spawn = new WoolSpawnIntent { X = markerX, Z = markerZ }, Protection = [placed] };
                 var images = Orbit(new MapIntent { Wools = [authored] }).Wools ?? [];
                 added = intent with { Wools = [.. intent.Wools ?? [], .. SymmetryExpander.Coloured(intent.Wools ?? [], images, teams)] };
                 break;

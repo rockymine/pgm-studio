@@ -27,7 +27,7 @@ public sealed class CoreIntentWireTests
             {
               "owner": "red",
               "name": "Red Core",
-              "anchor": { "x": 10.5, "y": 12, "z": 20.5 },
+              "x": 10.5, "z": 20.5,
               "lava": 5,
               "lavaHeight": 2,
               "height": { "over": 6 },
@@ -48,7 +48,7 @@ public sealed class CoreIntentWireTests
         var core = Parse();
         await Assert.That(core.Owner).IsEqualTo("red");
         await Assert.That(core.Name).IsEqualTo("Red Core");
-        await Assert.That((core.Anchor.X, core.Anchor.Y, core.Anchor.Z)).IsEqualTo((10.5, 12d, 20.5));
+        await Assert.That((core.Anchor.X, core.Anchor.Y, core.Anchor.Z)).IsEqualTo((10.5, 0d, 20.5));
         await Assert.That(core.Lava).IsEqualTo(5);
         await Assert.That(core.LavaHeight).IsEqualTo(2);
         // and the casing they imply, which is what the stamper fills: an open top gives up the cap course,
@@ -66,7 +66,7 @@ public sealed class CoreIntentWireTests
     [Arguments("destroyables")]
     public async Task A_goal_over_each_column_of_the_ground_is_refused(string slice)
     {
-        var json = "{\"" + slice + "\":[{\"anchor\":{\"x\":0,\"y\":0,\"z\":0},\"height\":{\"each\":0}}]}";
+        var json = "{\"" + slice + "\":[{\"x\":0,\"z\":0,\"height\":{\"each\":0}}]}";
 
         await Assert.That(() => JsonSerializer.Deserialize<MapIntent>(json, Web)).Throws<JsonException>();
     }
@@ -95,7 +95,7 @@ public sealed class CoreIntentWireTests
         // does not exist until the world is built. Emitting a core with no region would scope its goal to
         // nothing, which PGM accepts and then reports as a zero-health objective.
         var intent = JsonSerializer.Deserialize<MapIntent>(
-            """{ "cores": [ { "owner": "blue", "anchor": { "x": 1, "y": 2, "z": 3 }, "box": null } ] }""", Web)!;
+            """{ "cores": [ { "owner": "blue", "x": 1, "z": 3, "box": null } ] }""", Web)!;
         await Assert.That(intent.Cores!.Single().Box).IsNull();
 
         var doc = new Dict();
@@ -111,7 +111,7 @@ public sealed class CoreIntentWireTests
         var intent = JsonSerializer.Deserialize<MapIntent>("""
             {
               "wools": [ { "owner": "red", "color": "blue", "spawn": { "x": 1, "y": 2, "z": 3 } } ],
-              "cores": [ { "owner": "blue", "anchor": { "x": 4, "y": 5, "z": 6 }, "lava": 3, "lavaHeight": 3,
+              "cores": [ { "owner": "blue", "x": 4, "z": 6, "lava": 3, "lavaHeight": 3,
                            "box": { "minX": 0, "minY": 10, "minZ": 0, "maxX": 4, "maxY": 14, "maxZ": 4 } } ]
             }
             """, Web)!;

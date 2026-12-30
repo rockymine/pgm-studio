@@ -42,7 +42,7 @@ public sealed class DressingScopeTests
         var intent = new MapIntent
         {
             Spawns = [new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(8) }],
-            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20), Monuments = [new MonumentIntent { Team = "red", Location = new(6, 9, 6) }] }],
+            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(20, 8, 20)), Monuments = [new MonumentIntent { Team = "red", Location = new(6, 9, 6) }] }],
             Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 8, -20) }],
         };
 
@@ -256,7 +256,7 @@ public sealed class DressingScopeTests
     {
         var wool = new MapIntent
         {
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 8, 0) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(0, 8, 0)) }],
         };
         var approach = DressingScope.Regions(Standing.Stated(wool), RoomShells.BuiltIn)[PlayRegions.DoorApproach];
 

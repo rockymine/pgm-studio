@@ -215,7 +215,7 @@ public sealed class EyeScene
     private Vec3 Offset => new(_corner.X, 0, _corner.Z);
 
     /// <summary>The eye height of a player on the highest ground of a column with room to stand, or null.</summary>
-    public double? EyeAt(int x, int z) => GroundAt(x, z) is { } top ? top + 1 + Sight.EyeHeight : null;
+    public double? EyeAt(int x, int z) => GroundAt(x, z) is { } top ? top + 1 + Player.EyeHeight : null;
 
     /// <summary>The height of the top block a player stands on in a column, or null.</summary>
     public int? GroundAt(int x, int z) => StandingTop(Local((x, z)));
@@ -273,7 +273,7 @@ public sealed class EyeScene
                 var spot = origin + way * distance;
                 var column = Column.Holding(spot.X, spot.Z);
                 if (StandingTop(column) is not { } ground) continue;
-                var eye = column.At(ground + 1 + Sight.EyeHeight);
+                var eye = column.At(ground + 1 + Player.EyeHeight);
                 if (!Sees(eye, way)) continue;
                 var score = -Math.Abs(ground - baseY) * 1.5 - Math.Abs(distance - 10) * 0.4;
                 if (best is null || score > best.Value.Score) best = (score, eye);

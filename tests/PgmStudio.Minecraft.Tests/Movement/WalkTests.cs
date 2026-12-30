@@ -134,7 +134,7 @@ public sealed class WalkTests
 
         var path = Walk.Between(At(walkable, (0, 1)), At(walkable, (1, 1)), walkable)!;
 
-        await Assert.That(path.Cost.GreatestFall).IsLessThanOrEqualTo(Step.MaxSafeFall + 1)
+        await Assert.That(path.Cost.GreatestFall).IsLessThanOrEqualTo(Player.SafeFall + 1)
             .Because("the 13-block fall beside the start is charged 20 blocks of walking, and the stair is 5 or 6");
         await Assert.That(path.Cost.Distance).IsLessThan(10);
     }
@@ -555,8 +555,8 @@ public sealed class WalkTests
     [Test]
     public async Task A_ladder_joins_ground_a_free_rise_does_not()
     {
-        var bare = Walk.Components(Wall(null), Step.MaxWalk);
-        var laddered = Walk.Components(Wall(WalkLift.Climbed(1, 10)), Step.MaxWalk);
+        var bare = Walk.Components(Wall(null), Player.Step);
+        var laddered = Walk.Components(Wall(WalkLift.Climbed(1, 10)), Player.Step);
 
         await Assert.That(bare[new WalkPlace(0, 0, 1)]).IsNotEqualTo(bare[new WalkPlace(1, 0, 11)]);
         await Assert.That(laddered[new WalkPlace(0, 0, 1)]).IsEqualTo(laddered[new WalkPlace(1, 0, 11)]);
@@ -612,10 +612,10 @@ public sealed class WalkTests
         var roofed = Gap(3, clear: new Dictionary<WalkPlace, int> { [pit] = 23 }, more: [pit]);
         var open = Gap(3, more: [pit]);
 
-        await Assert.That(Walk.Components(roofed, Step.MaxWalk)[new WalkPlace(0, 0, 1)])
-            .IsNotEqualTo(Walk.Components(roofed, Step.MaxWalk)[new WalkPlace(12, 0, 1)]);
-        await Assert.That(Walk.Components(open, Step.MaxWalk)[new WalkPlace(0, 0, 1)])
-            .IsEqualTo(Walk.Components(open, Step.MaxWalk)[new WalkPlace(12, 0, 1)]);
+        await Assert.That(Walk.Components(roofed, Player.Step)[new WalkPlace(0, 0, 1)])
+            .IsNotEqualTo(Walk.Components(roofed, Player.Step)[new WalkPlace(12, 0, 1)]);
+        await Assert.That(Walk.Components(open, Player.Step)[new WalkPlace(0, 0, 1)])
+            .IsEqualTo(Walk.Components(open, Player.Step)[new WalkPlace(12, 0, 1)]);
     }
 
     [Test]

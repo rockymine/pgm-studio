@@ -53,7 +53,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var failed = filter.Of(judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Raised(listed: limit)));
         var unjudged = read.Built.Ended is null ? NothingToJudge(judged) : new HashSet<Criterion>();
-        var criteria = CriteriaCatalogue.All
+        var criteria = Listing(judged)
             .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion.Name), unjudged.Contains(criterion)))
             .ToList();
 
@@ -64,6 +64,12 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
         await Send.OkAsync(new CriteriaReadDto(criteria, failed, front, reports), ct);
+    }
+
+    private static IReadOnlyList<Criterion> Listing(IReadOnlyList<Judgement> judged)
+    {
+        var known = CriteriaCatalogue.All.Select(criterion => criterion.Name).ToHashSet();
+        return [.. CriteriaCatalogue.All, .. judged.Select(judgement => judgement.Criterion).Where(criterion => !known.Contains(criterion.Name)).DistinctBy(criterion => criterion.Name)];
     }
 
     private static bool Fails(Judgement judgement) => !judgement.Met && judgement.LiftedBy is null;
@@ -79,13 +85,13 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
     {
         var lines = new List<string>
         {
-            $"{judged.Count(Fails)} of {judged.Count} judgements fail over {CriteriaCatalogue.All.Count} criteria" + (narrowed ? $", {listed.Count} of them asked for" : ""),
+            $"{judged.Count(Fails)} of {judged.Count} judgements fail over {Listing(judged).Count} criteria" + (narrowed ? $", {listed.Count} of them asked for" : ""),
         };
         lines.AddRange(listed.Select(finding => $"  {finding.Line}"));
         lines.AddRange((reports ?? []).Select(report => $"  met {report.Name}: {report.Message}"));
         if (narrowed) return string.Join('\n', lines) + "\n";
         var asked = judged.ToLookup(judgement => judgement.Criterion.Name);
-        foreach (var criterion in CriteriaCatalogue.All.Where(rule => asked.Contains(rule.Name)))
+        foreach (var criterion in Listing(judged).Where(rule => asked.Contains(rule.Name)))
         {
             var failed = asked[criterion.Name].Where(Fails).ToList();
             var lifted = asked[criterion.Name].Count(judgement => judgement.LiftedBy is not null);

@@ -191,7 +191,7 @@ public sealed partial class MapReportTests
             intent = JsonDocument.Parse("""
                 {"meta":{"name":"Storeys","authors":[]},"teams":[{"id":"red","name":"Red","color":"red"}],"maxPlayers":8,
                  "spawns":[{"team":"red","x":-25,"z":-25,"turn":0,"protection":[],"layer":"ground"}],
-                 "wools":[{"owner":"red","color":"red","spawn":{"x":0,"y":24,"z":0},"protection":[],"monuments":[],"layer":"deck"}]}
+                 "wools":[{"owner":"red","color":"red","spawn":{"x":0,"z":0,"height":{"at":24}},"protection":[],"monuments":[],"layer":"deck"}]}
                 """).RootElement,
         });
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());

@@ -17,8 +17,8 @@ public static class RoomFraming
     {
         var footprints = new List<ColumnRect>();
         foreach (var s in intent.Spawns)
-            foreach (var iron in SpawnRoom(s, shells.Spawn?.Style).Iron)
-                if (iron.Placeable)
+            foreach (var (iron, stated) in SpawnRoom(s, shells.Spawn?.Style).Iron.Zip(s.Iron))
+                if (iron.Placeable && stated.Renew)
                     footprints.Add(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size));
         footprints.AddRange(intent.IronCubes.Where(c => c.Renew).Select(c =>
                 ColumnRect.FromSize(c.MinX, c.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan)));
@@ -83,7 +83,7 @@ public static class RoomFraming
         var (markerX, markerZ) = Column.OnHalves(s.Point.X, s.Point.Z);
         return RoomFrames.ResolveRoom(
             ground, s.House?.Room is { } room ? RegionSpan.Blocks(room) : null, style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
-            [.. s.Iron.Select(iron => Column.OnHalves(iron.X, iron.Z))], out raised, style?.Doorway.Width);
+            [.. s.Iron.Select(RoomFrames.IronMarker)], out raised, style?.Doorway.Width);
     }
 
     private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>

@@ -60,6 +60,20 @@ public sealed class DocumentCheckTests
     [Arguments("""{"id":"site not level","for":["house plan"],"most":2,"verdict":"refusal"}""", "verdict")]
     [Arguments("""{"id":"site not level","for":["house"],"most":2}""", "for")]
     [Arguments("""{"id":"goal far from my pond","for":["goal"],"least":10}""", "measure")]
+    [Arguments("""{"id":"wool from spawm","for":["woolRoom"],"least":60}""", "id")]
+    [Arguments("""{"id":"my low ladder","for":["carve"],"measure":"cover","way":"underneath","parts":["ladder"],"least":1}""", "measure")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60}""", null)]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60,"verdict":"decline"}""", "verdict")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"]}""", "least")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"sight","way":"ahead","to":["own spawn"],"least":60}""", "measure")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["enemy spawn"],"least":60}""", null)]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["banana"],"least":60}""", "to")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"only":["house"],"least":60}""", "only")]
+    [Arguments("""{"id":"my road","for":["map"],"measure":"extent","way":"count","at":"missing","to":["fluid"],"only":["path"],"most":3}""", null)]
+    [Arguments("""{"id":"my road","for":["map"],"measure":"extent","way":"count","at":"missing","to":["fluid"],"only":["banana"],"most":3}""", "only")]
+    [Arguments("""{"id":"my road","for":["map"],"measure":"extent","way":"count","at":"missing","to":["fluid"],"without":["banana"],"most":3}""", "without")]
+    [Arguments("""{"id":"my far goal","for":["goal"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60}""", null)]
+    [Arguments("""{"id":"my far goal","for":["goal"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"without":["house"],"least":60}""", "without")]
     [Arguments("""{"id":"way stays open","for":["house"],"most":20,"verdict":"complaint"}""", null)]
     public async Task A_line_on_a_numbered_rule_states_only_what_a_map_may_change(string line, string? refused)
     {
@@ -73,6 +87,21 @@ public sealed class DocumentCheckTests
 
         if (refused is null) await Assert.That(fields).IsEmpty();
         else await Assert.That(fields).Contains(refused);
+    }
+
+    /// <summary>A refused own line gets one message, naming what it stated.</summary>
+    [Test]
+    public async Task A_refused_own_line_is_told_once()
+    {
+        var layout = """
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
+             "dressing":{"placement":[{"id":"far trees","for":["tree"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60}]}}
+            """;
+
+        var told = DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals.ToList();
+
+        await Assert.That(told.Count).IsEqualTo(1);
+        await Assert.That(told[0].Message).Contains("distance fewestBlocksWalk for tree");
     }
 
     /// <summary>What the studio prints for a rule is accepted when a map sends it back, whole or as a lift.</summary>

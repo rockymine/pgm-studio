@@ -17,7 +17,7 @@ public sealed class SymmetryWholeTeamTests
         SymmetryExpander.Expand(stated with { Teams = teams ?? Two, Symmetry = new Fold(mode) });
 
     private static WoolIntent Wool(string color, double x, string owner = "red-team") =>
-        new() { Owner = owner, Color = color, Spawn = new Pt(x, 12, 40) };
+        new() { Owner = owner, Color = color, Spawn = WoolSpawnIntent.At(new Pt(x, 12, 40)) };
 
     private static ControlPointIntent Point(string name, double x) => new() { Name = name, Anchor = new Pt(x, 12, 10) };
 

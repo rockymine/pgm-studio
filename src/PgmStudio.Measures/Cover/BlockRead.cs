@@ -42,6 +42,9 @@ public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
     /// <summary>Whether it stops a player's eye.</summary>
     public bool StopsSight => Blocks.Is(Id, BlockTag.StopsSight);
 
+    /// <summary>Whether it stops a player's hand.</summary>
+    public bool StopsHand => Blocks.StopsHand(Id);
+
     /// <summary>Whether a player cannot walk through it.</summary>
     public bool InTheWay => Blocks.InTheWay(Id);
 

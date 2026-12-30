@@ -160,8 +160,9 @@ public static class ReaderTable
     private static IEnumerable<Piece> Spawns(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
     {
         var room = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style);
-        return room.Iron.Where(iron => iron.Placeable).Select((iron, index) => Cube(
-                new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), iron.MinX, iron.MinZ, iron.Size, spawn.Layer, spawn.Stamp.For(PieceKinds.House)))
+        return room.Iron.Zip(spawn.Iron).Where(cube => cube.First.Placeable).Select((cube, index) => Cube(
+                new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), cube.First.MinX, cube.First.MinZ, cube.First.Size,
+                cube.Second.Layer ?? spawn.Layer, spawn.Stamp.For(PieceKinds.House)))
             .Prepend(RoomPieces.Of(map, spawn));
     });
 

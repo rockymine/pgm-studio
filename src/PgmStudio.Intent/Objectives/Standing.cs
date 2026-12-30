@@ -116,13 +116,13 @@ public sealed class Standing
             ? new Pt(point.X, course + (height?.OverGround ?? 0), point.Z) : point;
 
     /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : wool.Spawn;
+    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : StoodAt(wool.Spawn.Point, wool.Spawn.Height);
 
     /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<RegionRing> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
 
     /// <summary>The ground of a wool room: the stated one, or the default room it was built as.</summary>
-    public IReadOnlyList<RegionRing> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
+    public IReadOnlyList<RegionRing> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn.Point, wool.Stamp);
 
     /// <summary>The ground of every spawn's and every wool's room.</summary>
     public Columns Rooms => Intent.Spawns.SelectMany(ProtectionOf).Concat((Intent.Wools ?? []).SelectMany(ProtectionOf)).Ground();
@@ -150,7 +150,9 @@ public sealed class Standing
     /// <summary>Where each capturing team places a wool: on the built monuments, or on the stated ones.</summary>
     public IReadOnlyList<MonumentIntent> MonumentsOf(WoolIntent wool)
     {
-        if (_log is null || PadIn(wool.Stamp) is null) return wool.Monuments;
+        if (_log is null || PadIn(wool.Stamp) is null)
+            return [.. wool.Monuments.Select(monument => monument.Placed
+                ? monument with { Location = StoodAt(monument.Location, monument.Height) } : monument)];
         var built = new List<MonumentIntent>();
         foreach (var team in Capturers(wool))
         {

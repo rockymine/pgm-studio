@@ -15,8 +15,8 @@
     "holes": []
   },
   "wools": [
-    { "owner": "red",  "color": "red",  "spawn": { "x": -10, "y": 9, "z": 60 },  "protection": [], "monuments": [] },
-    { "owner": "blue", "color": "blue", "spawn": { "x": 10,  "y": 9, "z": -60 }, "protection": [], "monuments": [] }
+    { "owner": "red",  "color": "red",  "spawn": {"x":-10,"z":60,"height":{"at":9}},  "protection": [], "monuments": [] },
+    { "owner": "blue", "color": "blue", "spawn": {"x":10,"z":-60,"height":{"at":9}}, "protection": [], "monuments": [] }
   ],
   "meta": { "name": "Base 2-Island", "authors": [] }
 }

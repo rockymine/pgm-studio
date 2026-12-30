@@ -213,7 +213,7 @@ public sealed class MapExportTests
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
-                    anchor = new { x = 43, y = 12, z = 20 },
+                    x = 43, z = 20,
                 },
             },
             build = new { areas = new[] { new { id = "far", points = new[] { new[] { 0, -20 }, new[] { 40, -20 }, new[] { 40, 0 }, new[] { 0, 0 } } } } },
@@ -247,7 +247,7 @@ public sealed class MapExportTests
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
-                    anchor = new { x = 10, y = 0, z = 10 },
+                    x = 10, z = 10,
                 },
             },
         };
@@ -295,7 +295,7 @@ public sealed class MapExportTests
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "",
-                    anchor = new { x = 10, y = 0, z = 10 },
+                    x = 10, z = 10,
                 },
             },
         };
@@ -346,7 +346,7 @@ public sealed class MapExportTests
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
-                    anchor = new { x = 10, y = 0, z = 10 },
+                    x = 10, z = 10,
                 },
             },
         };

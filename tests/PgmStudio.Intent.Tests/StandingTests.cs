@@ -24,7 +24,7 @@ public sealed class StandingTests
     {
         Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }],
         Spawns = [new SpawnIntent { Team = "blue", Stamp = SpawnPiece, X = -20, Z = -20 }],
-        Wools = [new WoolIntent { Owner = "red", Stamp = WoolPiece, Spawn = new Pt(40, 0, 40) }],
+        Wools = [new WoolIntent { Owner = "red", Stamp = WoolPiece, Spawn = WoolSpawnIntent.At(new Pt(40, 0, 40)) }],
         Destroyables = [Goal],
         ControlPoints = [Point],
     };

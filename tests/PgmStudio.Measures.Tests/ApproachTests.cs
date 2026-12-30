@@ -121,7 +121,7 @@ public sealed class ApproachTests
         var (shortest, fewest) = (Walk(board, aim: WalkAim.Travel), Walk(board));
         static int Steepest(Approach walk) => walk.Places.Zip(walk.Places.Skip(1), (one, next) => next.Y - one.Y).Max();
         await Assert.That(Steepest(shortest)).IsEqualTo(6);
-        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Step.MaxWalk);
+        await Assert.That(Steepest(fewest)).IsLessThanOrEqualTo(Player.Step);
         await Assert.That(fewest.Length).IsGreaterThan(shortest.Length);
     }
 }

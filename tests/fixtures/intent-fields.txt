@@ -25,7 +25,6 @@ ChestMarker.stamp
 ChestMarker.turn
 ChestMarker.x
 ChestMarker.z
-ControlPointIntent.anchor
 ControlPointIntent.captureMode
 ControlPointIntent.captureTime
 ControlPointIntent.id
@@ -36,7 +35,8 @@ ControlPointIntent.shape
 ControlPointIntent.size
 ControlPointIntent.stamp
 ControlPointIntent.stampsOff
-CoreIntent.anchor
+ControlPointIntent.x
+ControlPointIntent.z
 CoreIntent.box
 CoreIntent.height
 CoreIntent.id
@@ -49,7 +49,8 @@ CoreIntent.openTop
 CoreIntent.owner
 CoreIntent.stamp
 CoreIntent.stampsOff
-DestroyableIntent.anchor
+CoreIntent.x
+CoreIntent.z
 DestroyableIntent.box
 DestroyableIntent.core
 DestroyableIntent.height
@@ -64,6 +65,8 @@ DestroyableIntent.size
 DestroyableIntent.stamp
 DestroyableIntent.stampsOff
 DestroyableIntent.style
+DestroyableIntent.x
+DestroyableIntent.z
 FlagIntent.capture
 FlagIntent.carrier
 FlagIntent.carrierHearts
@@ -128,7 +131,6 @@ ModeIntent.after
 ModeIntent.material
 ModeIntent.name
 MonumentIntent.layer
-MonumentIntent.location
 MonumentIntent.team
 ObserverIntent.turn
 ObserverIntent.x
@@ -139,9 +141,6 @@ PieceArea.stampsOff
 PieceId.image
 PieceId.kind
 PieceId.unit
-Pt.x
-Pt.y
-Pt.z
 RedstoneLine.layer
 RedstoneLine.stamp
 RedstoneLine.x1
@@ -233,6 +232,8 @@ WoolIntent.spawn
 WoolIntent.stamp
 WoolIntent.stampsOff
 WoolIntent.supply
+WoolSpawnIntent.x
+WoolSpawnIntent.z
 ZoneIntent.area
 ZoneIntent.break
 ZoneIntent.editMessage

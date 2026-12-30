@@ -12,6 +12,18 @@ namespace PgmStudio.Measures;
 /// <param name="Lifts">Whether nothing is asked.</param>
 public sealed record StatedRule(string Name, IReadOnlyList<string>? For = null, double? Least = null, double? Most = null, string? Verdict = null, bool Lifts = false)
 {
+    /// <summary>The studio rule an own rule reads as, or null for a line on a studio rule.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>What an own rule measures to in place of its model's, or null.</summary>
+    public Other? Against { get; init; }
+
+    /// <summary>The only kinds an own rule of the map counts, or null.</summary>
+    public IReadOnlyList<string>? Only { get; init; }
+
+    /// <summary>The kinds and uses an own rule leaves out, or null.</summary>
+    public IReadOnlyList<string>? Without { get; init; }
+
     /// <summary>Whether the line counts for <paramref name="piece"/>, or for a place with none.</summary>
     public bool Covers(WorldProvenance record, PieceId? piece) =>
         For is null || piece is { } one && Covers(one.Kind, record.Listed(one)?.Use, one.Unit, record.Listed(one)?.Recipe);

@@ -416,6 +416,13 @@ public static class RoomFrames
         return ColumnRect.FromSize(Low(markerX), Low(markerZ), IronSpan, IronSpan);
     }
 
+    /// <summary>The marker an iron cube with its low corner at this block stands for, the middle of the cube.</summary>
+    public static (double X, double Z) IronMarker(IronCube cube)
+    {
+        var columns = ColumnRect.FromSize(cube.MinX, cube.MinZ, IronSpan, IronSpan);
+        return (columns.CentreX, columns.CentreZ);
+    }
+
     /// <summary>Resolve one iron marker into the cube it stamps (WX8), or an unplaceable marker (WX9). The
     /// cube centres on the marker, put back on the block lattice, and stands where it lands: it fits inside
     /// the piece and clear of the room, or it does not. The room never gives an edge up for it and nothing

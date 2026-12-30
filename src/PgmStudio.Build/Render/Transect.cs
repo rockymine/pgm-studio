@@ -73,7 +73,7 @@ public static class Transect
             Counted(StepKind.Fall), events, near);
 
         PieceId? Overhead(Column cell, int? top, int? stood) =>
-            top is { } highest && stood is { } feet && highest - 1 >= feet + PgmStudio.Minecraft.Movement.Walk.Headroom
+            top is { } highest && stood is { } feet && highest - 1 >= feet + PgmStudio.Minecraft.Movement.Player.Height
                 ? provenance.BlockAt(cell.X, highest - 1, cell.Z)?.Piece : null;
     }
 

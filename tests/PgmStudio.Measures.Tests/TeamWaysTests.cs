@@ -28,7 +28,7 @@ public sealed class TeamWaysTests
         [
             new WoolIntent
             {
-                Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = new Pt(woolX, 9, 1.5),
+                Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = WoolSpawnIntent.At(new Pt(woolX, 9, 1.5)),
                 Protection = [new Rectangle(woolX - 2.5, 0, woolX + 1.5, 3)],
             },
         ],

@@ -113,7 +113,7 @@ public sealed class BuilderCreditsTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 11, 0) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 11, 0)) }],
     };
 
     private static Dict Doc() => new() { ["name"] = "m", ["version"] = "1.0.0", ["gamemode"] = new List<object?>() };

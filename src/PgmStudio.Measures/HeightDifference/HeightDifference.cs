@@ -140,7 +140,7 @@ public static class HeightDifference
         for (var foot = GroundFoot(space.Record, column.X, column.Z);
              foot > from && Ground(space.Record, column.X, column.Z, foot.Value) is { } lower;
              foot = GroundFoot(space.Record, column.X, column.Z, foot.Value))
-            if (foot - lower.Standing >= Walk.Headroom) standing = lower.Standing;
+            if (foot - lower.Standing >= Player.Height) standing = lower.Standing;
         return standing;
     }
 
@@ -164,7 +164,7 @@ public static class HeightDifference
         return bridge.Concat(laid is { } own ? [own] : []).Where(Open).Select(course => (int?)course)
             .OrderBy(course => Math.Abs(course!.Value - from)).ThenBy(course => course == laid ? 0 : 1).FirstOrDefault() is { } nearest && nearest != laid ? nearest : null;
 
-        bool Open(int course) => Enumerable.Range(course, Walk.Headroom).All(y => !BlockRead.Of(world, column.X, y, column.Z).InTheWay && !BlockRead.Of(world, column.X, y, column.Z).Is(BlockTag.Liquid));
+        bool Open(int course) => Enumerable.Range(course, Player.Height).All(y => !BlockRead.Of(world, column.X, y, column.Z).InTheWay && !BlockRead.Of(world, column.X, y, column.Z).Is(BlockTag.Liquid));
     }
 
     /// <summary>The course over a column's ground and any floor laid into it, null without a surface.</summary>

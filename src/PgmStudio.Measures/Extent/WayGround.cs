@@ -35,7 +35,7 @@ public static class WayGround
         space.Ground is not { } ground || RegionCount.Land(space) is not { IsEmpty: false } land ? null
         : space.Once(nameof(WayGround), () =>
         {
-            var places = Seated.All(space).DistinctBy(place => place.Seat).ToList();
+            var places = Seated.All(space).Where(place => place.Covers).DistinctBy(place => place.Seat).ToList();
             var fields = places.Select(place => (place.Seat, Costs: Walk.Field(place.Seat, ground))).ToList();
             var ways = fields.SelectMany((from, index) => fields.Skip(index + 1).Select(to => (from: from.Seat, to: to.Seat, Covered: Walk.Corridor(from.Costs, to.Costs, to.Seat, Walk.Detour))))
                 .Where(way => way.Covered.Count > 0).ToList();
@@ -57,7 +57,7 @@ public static class WayGround
         var starts = Seated.All(space).Where(place => place.Role == PlayRole.Start).ToList();
 
         var shared = new List<(Seated, Columns, Columns)>();
-        foreach (var goal in Seated.All(space).Where(place => place.Word == word && place.Image == 0))
+        foreach (var goal in Seated.All(space).Where(place => place.Covers && place.Word == word && place.Image == 0))
         {
             var home = TeamWays.Ground(space, goal.Team).Narrowed(place => !middle.Contains(place.Cell));
             var doors = TeamWays.Round(space, goal.Team, goal.Seat, Neighbours.Four);

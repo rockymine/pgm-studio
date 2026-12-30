@@ -12,14 +12,11 @@ namespace PgmStudio.Minecraft.Movement;
 /// </summary>
 public static class Sight
 {
-    /// <summary>How far over the block a player stands on the eye is: a standing player's eye height.</summary>
-    public const double EyeHeight = 1.62;
-
     /// <summary>The game's default field of view, in degrees across.</summary>
     public const double FieldOfView = 70;
 
     /// <summary>The eye of a player standing in a column, with <paramref name="floorY"/> the course their feet are in.</summary>
-    public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + EyeHeight);
+    public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + Player.EyeHeight);
 
     /// <summary>The first sight-stopping block between <paramref name="eye"/> and the middle of <paramref name="target"/>, or null.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
@@ -35,6 +32,13 @@ public static class Sight
             if (stopsSight(x, y, z)) return (x, y, z);
         }
         return null;
+    }
+
+    /// <summary>Whether a player with the eye at <paramref name="eye"/> can reach <paramref name="block"/>: near enough, with nothing before it.</summary>
+    public static bool Touches(Vec3 eye, BlockPlace block, Func<int, int, int, bool> stopsHand)
+    {
+        var box = BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z);
+        return (box.Nearest(eye) - eye).Length <= Player.Reach && Sees(eye, box, stopsHand);
     }
 
     /// <summary>Whether <paramref name="eye"/> sees <paramref name="target"/> along a clear line.</summary>

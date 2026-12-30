@@ -41,8 +41,8 @@ public static class Cover
         ground.Passable
             .Select(place => (Place: place, Floor: record.BlockAt(place.X, place.Y - 1, place.Z)))
             .Where(standing => standing.Floor is { } floor && StampParts.Within(floor.Part, StampParts.House)
-                && Roof(record, standing.Place.X, standing.Place.Y + Walk.Headroom - 1, standing.Place.Z, held => held.Piece == floor.Piece)?.Course
-                    < standing.Place.Y + Walk.Headroom + RoofReach)
+                && Roof(record, standing.Place.X, standing.Place.Y + Player.Height - 1, standing.Place.Z, held => held.Piece == floor.Piece)?.Course
+                    < standing.Place.Y + Player.Height + RoofReach)
             .GroupBy(standing => standing.Floor!.Value.Piece, standing => standing.Place).ToDictionary(house => house.Key, house => house.ToList());
 
     /// <summary>The faces of block x, y, z whose neighbour inside the world's height is a block <paramref name="matches"/> takes.</summary>
@@ -77,9 +77,9 @@ public static class Cover
     /// <summary>The lowest course of a column where a player stands with room for the whole body, or null.</summary>
     public static int? LowestStanding(IBlockSource world, int x, int z)
     {
-        for (var y = 0; y + Walk.Headroom < VoxelWorld.MaxHeight; y++)
+        for (var y = 0; y + Player.Height < VoxelWorld.MaxHeight; y++)
             if (BlockRead.Of(world, x, y, z) is { IsAir: false } floor && !floor.Is(BlockTag.Liquid | BlockTag.OnGround)
-                && Above(world, x, y, z, over => !over.InTheWay, Walk.Headroom).Count == Walk.Headroom) return y + 1;
+                && Above(world, x, y, z, over => !over.InTheWay, Player.Height).Count == Player.Height) return y + 1;
         return null;
     }
 

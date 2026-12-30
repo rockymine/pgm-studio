@@ -25,7 +25,7 @@ const CASING = { minX: 40, minY: 20, minZ: 40, maxX: 44, maxY: 24, maxZ: 44 };
 function core(owner) {
   return {
     owner, name: "Probe Core",
-    anchor: { x: 42.5, y: 14, z: 42.5 },
+    x: 42.5, z: 42.5,
     height: { over: 6 }, leak: 9, openTop: false,
     box: CASING,
   };
@@ -226,7 +226,7 @@ checks.add("the Score phase raised nothing", featureFaults().length === 0, featu
 // ── a goal stated at a course ───────────────────────────────────────────────────────────────────────
 checks.section("a monument stated at a course shows it, and a new one is kept");
 
-await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", anchor: { x: 42.5, y: 14, z: 42.5 }, height: { at: 14 } }] });
+await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", x: 42.5, z: 42.5, height: { at: 14 } }] });
 await openPhase("Monuments", { canvas: true });
 const courseBox = page.locator(".field:has-text('Base') input");
 checks.add("the Base field shows the course", await courseBox.inputValue() === "14", await courseBox.inputValue());

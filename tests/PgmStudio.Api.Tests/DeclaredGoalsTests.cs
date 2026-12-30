@@ -28,7 +28,7 @@ public sealed class DeclaredGoalsTests
         // A wool stating no colour of its own takes its team's, and a two-word colour slugs with an
         // underscore. Asserted against the generator itself rather than against a copy of its rule.
         var doc = TeamDoc("blue-team", "Light Blue");
-        var wool = new WoolIntent { Owner = "blue-team", Spawn = new Pt(4, 12, 9) };
+        var wool = new WoolIntent { Owner = "blue-team", Spawn = WoolSpawnIntent.At(new Pt(4, 12, 9)) };
 
         var declared = DeclaredGoals.Of(doc, new MapIntent { Wools = [wool] }).Single();
 
@@ -49,7 +49,7 @@ public sealed class DeclaredGoalsTests
                 ["location"] = new Dict { ["x"] = 4.0, ["y"] = 12.0, ["z"] = 9.0 },
             },
         };
-        var intent = new MapIntent { Wools = [new WoolIntent { Owner = "blue-team", Spawn = new Pt(4, 12, 9) }] };
+        var intent = new MapIntent { Wools = [new WoolIntent { Owner = "blue-team", Spawn = WoolSpawnIntent.At(new Pt(4, 12, 9)) }] };
 
         var points = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), new ColumnRect(-64, -64, 64, 64), DeclaredGoals.Of(doc, intent));
 

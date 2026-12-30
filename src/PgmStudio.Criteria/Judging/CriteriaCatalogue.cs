@@ -31,6 +31,7 @@ public static class CriteriaCatalogue
         var asked = criteria.ToHashSet();
         var own = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Layout?.Distances ?? [] : [];
         var losses = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Layout?.Losses ?? [] : [];
+        var added = asked.Contains(PlacedCriteria.PieceOverGround) ? space.Rules?.Where(rule => rule.Model is not null).GroupBy(rule => rule.Name) ?? [] : [];
         return
         [
             .. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion).Where(judgement => !Aloft(space, judgement)).SelectMany(judgement => Lifting(space, judgement)))),
@@ -39,7 +40,27 @@ public static class CriteriaCatalogue
             .. losses.GroupBy(line => line.Name).SelectMany(named => OnceAProp(named.SelectMany(line =>
                 Criteria.Judge.Ask(space, LossCriteria.OfLine(line.Name, line.Piece.Kind, line.Part, line.ToGround, line.Most, line.Declines))
                     .Where(judgement => judgement.Subject.Piece == line.Piece)))),
+            .. added.SelectMany(named => OnceAProp(named.SelectMany(rule => Criteria.Judge.Ask(space, Own(rule))
+                .Where(judgement => ReferenceEquals(named.LastOrDefault(line => line.Covers(space.Record, judgement.Subject.Piece)), rule))))),
         ];
+    }
+
+    private static Criterion Own(StatedRule rule)
+    {
+        var model = All.First(criterion => criterion.Name == rule.Model);
+        var limit = model.Limits[0];
+        return model with
+        {
+            Name = rule.Name, Asks = $"Own rule, read as '{model.Name}' reads.", Alias = null,
+            Subject = model.Subject.Kind switch
+            {
+                SubjectKind.Map => model.Subject with { Only = rule.Only, Without = rule.Without },
+                SubjectKind.Piece => model.Subject with { Without = rule.Without },
+                _ => model.Subject,
+            },
+            Against = rule.Against ?? model.Against, ByKind = rule.Against is null ? model.ByKind : null,
+            Limits = [limit with { Name = rule.Name, Low = rule.Least, High = rule.Most }],
+        };
     }
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in their order.</summary>

@@ -30,12 +30,12 @@
     "wools": [
       { "owner": "red", "color": "red",
         "protection": [ { "points": [[-25, -45], [-10, -45], [-10, -30], [-25, -30]] } ],
-        "spawn": { "x": -17.5, "y": 10, "z": -37.5 },
-        "monuments": [ { "team": "blue", "location": { "x": 12.5, "y": 11, "z": -37.5 } } ] },
+        "spawn": { "x": -17.5, "z": -37.5, "height": { "at": 10 } },
+        "monuments": [ { "team": "blue", "x": 12.5, "z": -37.5, "height": { "at": 11 } } ] },
       { "owner": "blue", "color": "blue",
         "protection": [ { "points": [[10, 30], [25, 30], [25, 45], [10, 45]] } ],
-        "spawn": { "x": 17.5, "y": 10, "z": 37.5 },
-        "monuments": [ { "team": "red", "location": { "x": -12.5, "y": 11, "z": 37.5 } } ] }
+        "spawn": { "x": 17.5, "z": 37.5, "height": { "at": 10 } },
+        "monuments": [ { "team": "red", "x": -12.5, "z": 37.5, "height": { "at": 11 } } ] }
     ]
   }
 }

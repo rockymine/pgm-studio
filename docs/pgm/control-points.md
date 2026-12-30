@@ -437,13 +437,13 @@ An agent authors a capture board by adding one array to the intent it already po
 
 ```json
 "controlPoints": [
-  { "name": "North",  "anchor": { "x": 0, "y": 0, "z": -24 } },
-  { "name": "Middle", "anchor": { "x": 0, "y": 0, "z": 0 } },
-  { "name": "South",  "anchor": { "x": 0, "y": 0, "z": 24 } }
+  { "name": "North",  "x": 0, "z": -24 },
+  { "name": "Middle", "x": 0, "z": 0 },
+  { "name": "South",  "x": 0, "z": 24 }
 ]
 ```
 
-The knobs are `name`, `anchor`, `size`, `shape`, `points`, `captureTime` and `captureMode`, and everything else
+The knobs are `name`, `x`, `z`, `size`, `shape`, `points`, `captureTime` and `captureMode`, and everything else
 PGM will read off the point is §7's convention, written the same on every board. `scoreLimit`
 sits beside them on the intent. A map stating none ends at 250 times what all its points pay a second (`MatchEnd`), so
 a team holding every point wins in 250 seconds whatever their number: 750 on three points paying 1. The corpus ties

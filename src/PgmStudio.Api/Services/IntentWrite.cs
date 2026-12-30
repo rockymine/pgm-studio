@@ -85,6 +85,10 @@ public static class IntentWrite
         var findings = (intent.Spawners ?? []).Select((spawner, at) => (spawner.Height, Field: $"spawners[{at}].height"))
             .Concat((intent.Shops ?? []).Select((shop, at) => (shop.Keeper, at)).Where(shop => shop.Keeper?.X is not null)
                 .Select(shop => (shop.Keeper!.Height, Field: $"shops[{shop.at}].keeper.height")))
+            .Concat((intent.Wools ?? []).SelectMany((wool, at) => wool.Monuments
+                .Select((monument, of) => (monument.Height, monument.Placed, Field: $"wools[{at}].monuments[{of}].height"))
+                .Where(monument => monument.Placed).Select(monument => (monument.Height, monument.Field))
+                .Prepend((wool.Spawn.Height, Field: $"wools[{at}].spawn.height"))))
             .Where(place => place.Height is not Height.Absolute)
             .Select(place => new Finding(RequestRules.Unreadable,
                 $"`{place.Field}` states no `at`, and the map has no drawn ground to stand it on", Field: place.Field))
