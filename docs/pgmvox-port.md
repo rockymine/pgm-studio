@@ -249,7 +249,7 @@ pgmvox's own rule — a thing written twice belongs in the library — with one 
 **A board script finds the studio by a path relative to its own file.** The two repositories are sibling
 checkouts, so a script in `specs/<slug>/` opens with
 `#:project ../../../pgm-studio/src/PgmStudio.Export/PgmStudio.Export.csproj`; there is no machine path to
-configure. A gate beside `pgm-studio-mapgen/tools/boards-check.py` that compiles every script under `specs/`
+configure. A gate beside `pgm-studio-mapgen/tools/check/boards-check.py` that compiles every script under `specs/`
 comes with step 5, since an engine rename can otherwise leave a board uncompilable with nothing saying so.
 
 **The studio's `tools/` gets nothing new.** Map code is not studio code, and a probe stays in a scratchpad.

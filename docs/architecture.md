@@ -349,8 +349,8 @@ older name in a field or a document asks for it and gets the term it now goes by
 `pgm-studio-mapgen` is where agents drive the studio, and its tooling is a reading of how drivable the studio
 is. Almost nothing in that repository is about map craft; most of it is about reaching the pipeline at all.
 
-`tools/drive.py` is the **seventh** driver written against this API, and its own README says what the six
-before it did: they "read the status code and threw the findings away". What it does instead is print every
+`tools/drive.py` is the **seventh** driver written against this API, and the six
+before it read the status code and threw the findings away. What it does instead is print every
 finding the pipeline raises, with its rule id, **at the four places one can appear** — the criteria, the
 compile, the sketch write, the decoration read. That is a client-side assembly of a report the pipeline already
 produces four times and never joins up.
