@@ -45,7 +45,7 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
     /// <param name="around">What its neighbours decide, or null.</param>
     public IReadOnlyList<ModelQuad>? Quads(int id, int data, IReadOnlyDictionary<string, string>? around = null)
     {
-        if (HandModels.Of(id, data) is { } elements) return [.. elements.SelectMany(element => element.Quads())];
+        if (HandModels.Of(id, data, around) is { } elements) return [.. elements.SelectMany(element => element.Quads())];
         return BlockStates.Of(id, data, around) is { } state ? textures.Models.Find(state) : null;
     }
 
@@ -99,14 +99,14 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
         long red = 0, green = 0, blue = 0, count = 0;
         for (var i = 0; i < rgba.Length; i += 4)
         {
-            if (rgba[i + 3] < 128) continue;
+            if (rgba[i + 3] == 0) continue;
             red += rgba[i]; green += rgba[i + 1]; blue += rgba[i + 2]; count++;
         }
         if (count == 0) return rgba;
         var flatRgba = (byte[])rgba.Clone();
         for (var i = 0; i < flatRgba.Length; i += 4)
         {
-            if (flatRgba[i + 3] < 128) continue;
+            if (flatRgba[i + 3] == 0) continue;
             flatRgba[i] = (byte)(red / count); flatRgba[i + 1] = (byte)(green / count); flatRgba[i + 2] = (byte)(blue / count);
         }
         return flatRgba;

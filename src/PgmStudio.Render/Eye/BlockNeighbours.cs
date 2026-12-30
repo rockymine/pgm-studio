@@ -16,7 +16,8 @@ public static class BlockNeighbours
     private static bool Asks(int id, int data) =>
         Blocks.Is(id, BlockTag.Door | BlockTag.Stair | BlockTag.Fence | BlockTag.Pane | BlockTag.FenceGate)
         || id is Blocks.CobblestoneWall or Blocks.IronBars or Blocks.Grass or Blocks.Mycelium or Blocks.Vine
-            or Blocks.PumpkinStem or Blocks.MelonStem or Blocks.Tripwire or Blocks.RedstoneWire
+            or Blocks.PumpkinStem or Blocks.MelonStem or Blocks.Tripwire or Blocks.RedstoneWire or Blocks.Water
+            or Blocks.StationaryWater or Blocks.Lava or Blocks.StationaryLava
         || id == Blocks.Dirt && (data & 3) == 2
         || id == Blocks.DoublePlant && (data & 8) != 0;
 
@@ -65,6 +66,12 @@ public static class BlockNeighbours
             var walled = (alongX ? (Side[])[Side.East, Side.West] : [Side.North, Side.South])
                 .Any(side => Block(Beside(side)).Id == Blocks.CobblestoneWall);
             if (walled) words["in_wall"] = "true";
+        }
+        else if (Blocks.Is(id, BlockTag.Liquid))
+        {
+            var lava = id is Blocks.Lava or Blocks.StationaryLava;
+            if (lava ? Above().Id is Blocks.Lava or Blocks.StationaryLava : Above().Id is Blocks.Water or Blocks.StationaryWater)
+                words["full"] = "true";
         }
         else if (id is Blocks.Grass or Blocks.Mycelium || id == Blocks.Dirt && (data & 3) == 2)
         {

@@ -917,8 +917,14 @@ what stands beside it, a door half and a double plant read their other half, and
 dust it joins. `BlockNeighbours` answers in the words of the state files.
 
 **The game has no model for chests, signs, banners, heads, water and lava.** Their few boxes are written in
-`HandModels`. A sign has no text, a head no face, a banner no pattern, and water and lava are opaque. The end
+`HandModels`. A sign has no text, a head no face and a banner no pattern. The end
 portal, a moving piston and a barrier are not drawn. A barrier still stands where a player would.
+
+**Water, ice, stained glass, nether portals and slime are seen through.** A ray gathers their colour from
+front to back by each texel's own alpha until nothing more shows. Two equal blocks of glass, water or ice
+have no side between them. A source of water or lava stands 14 sixteenths high, lower as it flows, and fills
+its cell under its own kind. The first block a ray meets is the one counted as seen and picked by a click,
+also where it is only half opaque.
 
 **What a camera looks past is stated on the block list.** Plants, rails, signs, carpets and the other blocks
 tagged `LookedPast` are drawn, never stood on, and never in the way of the eye's lines of sight, whatever

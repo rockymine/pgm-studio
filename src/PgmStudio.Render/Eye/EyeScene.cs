@@ -514,21 +514,32 @@ public sealed class EyeScene
         var axis = start > 0 ? EntryAxis(origin, ray, start) : -1;
 
         var at = _box.IndexOf((cellX, cellY, cellZ));
+        var gathered = new RayColour();
+        var (seen, seenCell, kind, top) = (0, default(BlockPlace), 0, 0.0);
         int rowOn = stepZ * _box.Width, courseOn = stepY * _box.Footprint.Area;
         while (travelled - start < FarEnough)
         {
             var slot = _cells[at];
-            if (slot > 0 && axis >= 0 && _materials[slot].Mesh.Hit(origin - new Vec3(cellX, cellY, cellZ), ray, travelled, axis,
-                    Math.Min(nextX, Math.Min(nextY, nextZ))) is { } colour)
-                return (colour, slot, (cellX, cellY, cellZ));
+            var material = slot > 0 ? _materials[slot] : null;
+            var local = origin - new Vec3(cellX, cellY, cellZ);
+            var joined = material is { Kind: not 0 } && material.Kind == kind
+                && (axis == 1 || (local + ray * travelled).Y <= top);
+            if (material is not null && axis >= 0 && material.Mesh.Hit(local, ray, travelled, axis,
+                    Math.Min(nextX, Math.Min(nextY, nextZ)), joined, ref gathered))
+            {
+                if (seen == 0) (seen, seenCell) = (slot, (cellX, cellY, cellZ));
+                if (gathered.Full) break;
+            }
+
+            (kind, top) = (material?.Kind ?? 0, material?.Top ?? 0);
 
             if (nextX < nextY && nextX < nextZ) { cellX += stepX; at += stepX; travelled = nextX; nextX += deltaX; axis = 0; }
             else if (nextY < nextZ) { cellY += stepY; at += courseOn; travelled = nextY; nextY += deltaY; axis = 1; }
             else { cellZ += stepZ; at += rowOn; travelled = nextZ; nextZ += deltaZ; axis = 2; }
-            if (!_box.Contains(cellX, cellY, cellZ))
-                return (SkyRgb, 0, default);
+            if (!_box.Contains(cellX, cellY, cellZ)) break;
         }
-        return (SkyRgb, 0, default);
+
+        return (gathered.Over(SkyRgb), seen, seenCell);
     }
 
     private double? EnterBox(Vec3 origin, Vec3 ray)

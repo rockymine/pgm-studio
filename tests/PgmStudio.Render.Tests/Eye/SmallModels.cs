@@ -27,6 +27,7 @@ internal static class SmallModels
         Cube("stone", "stone", "stone");
         Cube("cobblestone", "cobblestone", "cobblestone");
         Cube("glass", "glass", "glass");
+        Cube("red_stained_glass", "glass_red", "glass_red");
         Cube("gold_block", "gold_block", "gold_block");
         Cube("dirt", "dirt", "dirt");
         Cube("oak_leaves", "leaves_oak", "leaves_oak");
