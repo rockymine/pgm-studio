@@ -183,6 +183,9 @@ export function buildingsOverlap(a, b) {
   return left.some(one => right.some(other => rectsOverlap(one, other)));
 }
 
+/** Whether a placement stands at a place of its own, which an object replacing a standard piece does not. */
+export const isPlaced = (subject) => !(subject?.kind === "object" && subject.for);
+
 /** A piece's position as one point, the middle of what it covers. */
 export function pieceAnchor(subject) {
   if (isMarker(subject)) return [subject.x, subject.z];
@@ -319,7 +322,7 @@ export class DressingDoc {
   setPaint(rules) { this.#paint = rules ?? []; return this; }
 
   /** Everything the canvas draws and picks: the painted outlines, and the pieces over them. */
-  get pieces() { return [...this.#paint.filter(rule => rule.outline?.type && !rule.off).map(asPiece), ...this.#placements]; }
+  get pieces() { return [...this.#paint.filter(rule => rule.outline?.type && !rule.off).map(asPiece), ...this.#placements.filter(isPlaced)]; }
   get isEmpty() { return this.#placements.length === 0; }
 
   byId(id) { return this.pieces.find(piece => piece.id === id) ?? null; }

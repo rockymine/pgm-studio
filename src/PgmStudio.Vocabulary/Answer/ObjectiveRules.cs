@@ -133,7 +133,7 @@ public static class ObjectiveRules
     public const string GoalsShareGround = "OB24";
 
     /// <summary>The game settings state a wool monument on one block, and the world builds it on another.</summary>
-    /// <remarks>Set the <c>location</c> of the monument in <c>monuments</c> to the block the world builds it
+    /// <remarks>Set the x and z of the monument in <c>monuments</c> to the block the world builds it
     /// on.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.World,
         Name = "wool monument built elsewhere", Group = CriteriaGroups.Goals)]

@@ -10,5 +10,5 @@ public static class MarkerRecipe
 {
     /// <summary>A goal's marker in the sky, a box of wool.</summary>
     public static Stamp Build(MarkerSettings marker) =>
-        new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSeat.Size - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);
+        marker.Form is { } form ? form.Build(StampParts.Marker, fromGround: true) : new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSeat.Size - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);
 }

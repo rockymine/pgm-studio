@@ -33,7 +33,7 @@ internal static class PreviewSketch
     {
         var dressing = root["dressing"];
         var pieces = dressing is null ? [] : DressingJson.Deserialize(dressing.ToJsonString()).Pieces;
-        var reach = ColumnRect.Around(pieces.SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
+        var reach = ColumnRect.Around(pieces.Where(piece => piece is not ObjectPiece { Replaces: true }).SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
         foreach (var piece in (dressing?["pieces"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var lost = new List<string>();

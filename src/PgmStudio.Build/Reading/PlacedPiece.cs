@@ -157,9 +157,9 @@ public abstract record RecipedPiece : PlacedPiece, IPointPlacement
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Mirrors { get; init; }
 
-    /// <summary>The id of the spawn or wool without a building whose house it stands for, or null.</summary>
+    /// <summary>The spawn or wool a house stands for, or the standard piece an object takes the place of.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Room { get; init; }
+    public string? For { get; init; }
 
     /// <summary>Its recipe where that is one of blocks, resolved when the document was read.</summary>
     [JsonIgnore] public BlocksRecipe? Blocks { get; init; }
@@ -179,7 +179,19 @@ public sealed record TreePiece : RecipedPiece
 }
 
 /// <summary>One object at its placement, built of a recipe of blocks.</summary>
-public record ObjectPiece : RecipedPiece;
+public record ObjectPiece : RecipedPiece
+{
+    /// <summary>The paint of a standard piece's replacement, a key in <see cref="DressingDoc.Paints"/>; its team tint takes its colour.</summary>
+    [JsonPropertyName("paint")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PaintKey { get; init; }
+
+    /// <summary>The paint <see cref="PaintKey"/> names, resolved when the document was read.</summary>
+    [JsonIgnore] public IReadOnlyList<PaintRuleJson> Paint { get; init; } = [];
+
+    /// <summary>Whether it stands for a standard piece, which places it.</summary>
+    [JsonIgnore] public bool Replaces => For is { } word && StandardPieces.All.Contains(word);
+}
 
 /// <summary>An object a road is led across.</summary>
 public sealed record BridgePiece : ObjectPiece;

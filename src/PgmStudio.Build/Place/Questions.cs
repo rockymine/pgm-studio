@@ -64,7 +64,7 @@ public static class Questions
         var first = seats[0].Ready.Piece;
         var aloft = placed is IPointPlacement { Course: not null };
         var space = new Space(site.Log, site.World, Regions: site.Regions, Surface: aloft ? null : site.GroundFor(placed)) { Rules = asked.Rules };
-        if (placed is RecipedPiece { Blocks: not null, Room: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
+        if (placed is HousePiece { Blocks: not null, For: not null }) space = space with { Regions = BesideItsRooms(site.Log, site.Standing, site.Regions!, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var counting = Counting(site, first, seats.Select(seat => seat.Ready.Piece));
         var ground = site.GroundFor(placed);
         return Decides(asked, Stops(site, counting, [(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), CriteriaCatalogue.With(counting.Rows))],

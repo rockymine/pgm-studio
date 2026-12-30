@@ -76,6 +76,9 @@ public static class PaintRuleReader
     public static IReadOnlyList<PaintRule> OfHouse(IReadOnlyList<PaintRuleJson>? paint, string house) =>
         Listed((paint ?? []).Where(rule => rule is null || HousePaintFields.OnItsHouse(rule)), rule => HousePaintFields.Named(rule, house).Masks);
 
+    /// <summary>The rules of a standard piece's replacement that are switched on, in order.</summary>
+    public static IReadOnlyList<PaintRule> OfForm(IReadOnlyList<PaintRuleJson> paint) => Listed(paint.Where(rule => rule is null || HousePaintFields.OnItsHouse(rule)), rule => rule.Masks);
+
     /// <summary>The rules of a theme that are switched on, in order.</summary>
     public static IReadOnlyList<PaintRule> OfTheme(TerrainTheme theme) => Listed(theme.Paint, rule => rule.Masks);
 

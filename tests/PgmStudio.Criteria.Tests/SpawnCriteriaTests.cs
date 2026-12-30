@@ -46,6 +46,22 @@ public sealed class SpawnCriteriaTests
     }
 
     [Test]
+    [Arguments(2.0, true)]
+    [Arguments(2.5, false)]
+    public async Task A_point_on_a_grid_line_is_not_clear_where_a_block_stands_on_any_block_it_covers(double x, bool fails)
+    {
+        var spawn = new PieceId(PieceKinds.Spawn, "grid", 0);
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 4, 0, 9, spawn);
+        record.Lay(1, 2, 10, 10, new PieceId(PieceKinds.IronCube, "cube", 0));
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Stamp = spawn, X = x, Z = 2.5, Height = new Height.Absolute(10) }] };
+
+        var faults = Failing.Of(new Space(record, Standing: Standing.Stated(intent)), [SpawnCriteria.SpawnPointClear]);
+
+        await Assert.That(faults.Any()).IsEqualTo(fails);
+    }
+
+    [Test]
     public async Task A_spawn_facing_its_way_out_passes_and_one_facing_its_back_wall_fails()
     {
         var facing = new PieceId(PieceKinds.Spawn, "facing", 0);

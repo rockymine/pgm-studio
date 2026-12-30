@@ -11,7 +11,7 @@ public static class PadRecipe
 {
     /// <summary>A pad of one course, in its material or else in wool of its colour.</summary>
     public static Stamp Build(PadSettings pad, BlockState? material) =>
-        new([PadOf(StampParts.Pad, pad.Size, material ?? TeamColours.Dyed(Blocks.Wool, pad.Color!))]);
+        pad.Form is { } form ? form.Build(StampParts.Pad, top: 0) : new([PadOf(StampParts.Pad, pad.Size, material ?? TeamColours.Dyed(Blocks.Wool, pad.Color!))]);
 
     /// <summary>One course of <paramref name="block"/>, <paramref name="size"/> blocks square, as the part <paramref name="name"/>.</summary>
     public static StampPart PadOf(string name, int size, BlockState block) =>
