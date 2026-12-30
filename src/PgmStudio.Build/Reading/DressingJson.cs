@@ -259,14 +259,14 @@ public static class DressingJson
     private static void CheckStated(PlacedPiece piece, bool ofBlocks, string subject)
     {
         if (piece is not RecipedPiece stated) return;
+        if ((ofBlocks || stated is not HousePiece) && (stated.StatedX is null || stated.StatedZ is null))
+            throw new DressingParseException(subject, stated.StatedX is null ? "x" : "z", "is not stated, and a placed piece stands at `x` and `z`");
         if (ofBlocks)
         {
             if (stated is not HousePiece house) return;
             var drawn = house.Wings.Count > 0 ? "wings" : house.Front is not null ? "front" : house.PaintKey is not null ? "paint" : null;
             if (drawn is not null)
                 throw new DressingParseException(subject, drawn, "is stated, and a house built of blocks states no `wings`, `front` or `paint`");
-            if (house is not { StatedX: not null, StatedZ: not null })
-                throw new DressingParseException(subject, house.StatedX is null ? "x" : "z", "is not stated, and a house built of blocks stands at `x` and `z`");
             return;
         }
         if (stated.Mirrors is not null)
@@ -276,6 +276,8 @@ public static class DressingJson
         if (stated is not HousePiece placed) return;
         var field = placed.StatedX is not null ? "x" : placed.StatedZ is not null ? "z"
             : placed.Height is not null ? "height" : placed.Turn != 0 ? "turn" : null;
+        if (field is null && placed.Wings.Count == 0)
+            throw new DressingParseException(subject, "wings", "is not stated, and a house is drawn as wings or names a recipe of blocks");
         if (field is null) return;
         if (placed.Wings.Count == 0)
             throw new DressingParseException(subject, "recipe", "names no recipe of blocks, and only a house built of one stands at `x` and `z`");

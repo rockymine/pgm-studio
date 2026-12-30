@@ -118,11 +118,13 @@ public sealed class HousePieceTests
     }
 
     [Test]
-    public async Task Wings_stated_as_null_are_no_wings()
+    [Arguments("""{"kind":"house","id":"hall","seed":1,"wings":null}""")]
+    [Arguments("""{"kind":"house","id":"hall"}""")]
+    public async Task A_house_with_nothing_to_build_is_refused_at_the_door(string piece)
     {
-        var house = (HousePiece)DressingJson.Deserialize("""{"pieces":[{"kind":"house","id":"hall","seed":1,"wings":null}]}""").Pieces.Single();
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize($$"""{"pieces":[{{piece}}]}"""));
 
-        await Assert.That(house.Check().Single().Key).IsEqualTo(HousePieceRules.NoWings);
+        await Assert.That(refused.Message).Contains("wings");
     }
 
     [Test]

@@ -69,7 +69,7 @@ public sealed class MapSourceTests
 
     /// <summary>An intent the store refuses is refused before the map it would replace is touched, and by a dry run.</summary>
     [Test]
-    [Arguments("""{"spawns":[{"id":"a","team":"red"},{"id":"a","team":"blue"}]}""", 409, RequestRules.Taken)]
+    [Arguments("""{"spawns":[{"id":"a","team":"red","x":0,"z":0},{"id":"a","team":"blue","x":0,"z":0}]}""", 409, RequestRules.Taken)]
     [Arguments("""{"wools":[{"owner":"red","color":"red","monuments":[{"team":"blue"},{"team":"blue"}]}]}""", 422, ObjectiveRules.OneMonumentPerTeam)]
     public async Task An_intent_that_cannot_be_stored_leaves_the_map_it_would_replace(string intent, int status, string rule)
     {
@@ -100,8 +100,8 @@ public sealed class MapSourceTests
     [Arguments("intent", """{"redstoneLines":null}""", "intent.redstoneLines")]
     [Arguments("intent", """{"spawns":[{"team":"red","point":{"x":1,"y":9,"z":1}}]}""", "intent.spawns[0].point")]
     [Arguments("intent", """{"observer":{"yaw":90}}""", "intent.observer.yaw")]
-    [Arguments("intent", """{"observer":{"signHolders":[{"facing":"east"}]}}""", "intent.observer.signHolders[0].facing")]
-    [Arguments("intent", """{"observer":{"signHolders":[{"x":1,"z":1,"turn":45}]}}""", "intent.observer.signHolders[0].turn")]
+    [Arguments("intent", """{"observer":{"x":0,"z":0,"signHolders":[{"x":1,"z":1,"facing":"east"}]}}""", "intent.observer.signHolders[0].facing")]
+    [Arguments("intent", """{"observer":{"x":0,"z":0,"signHolders":[{"x":1,"z":1,"turn":45}]}}""", "intent.observer.signHolders[0].turn")]
     [Arguments("intent", """{"flags":[{"posts":[{"at":{"x":1,"y":9,"z":1}}]}]}""", "intent.flags[0].posts[0].at")]
     [Arguments("refinement", """{"shops":[{"id":"s","keeper":{"at":{"x":1,"y":9,"z":1}}}]}""", "refinement.shops[0].keeper.at")]
     [Arguments("refinement", """{"spawners":[{"id":"m","x":1,"z":1,"at":{"x":1,"y":9,"z":1}}]}""", "refinement.spawners[0].at")]

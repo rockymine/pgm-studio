@@ -151,7 +151,7 @@ public sealed class DressingJsonTests
     public async Task A_nested_materials_kind_also_reads_out_of_order()
     {
         var doc = DressingJson.Deserialize(
-            """{"pieces":[{"id":"p1","kind":"boulder","recipe":"rock"}],"recipes":{"rock":{"rock":{"id":13,"data":0,"kind":"solid"},"kind":"boulder"}}}""");
+            """{"pieces":[{"id":"p1","kind":"boulder","x":0,"z":0,"recipe":"rock"}],"recipes":{"rock":{"rock":{"id":13,"data":0,"kind":"solid"},"kind":"boulder"}}}""");
         await Assert.That(((BoulderPiece)doc.Pieces[0]).Style.Rock).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
     }
 
@@ -427,13 +427,24 @@ public sealed class DressingJsonTests
     public async Task Every_refusal_carries_the_export_gates_rule_id()
         => await Assert.That(DressingRules.UnreadableField).IsEqualTo("DR-DOC");
 
+    [Test]
+    [Arguments("""{"kind":"tree","id":"p1","z":0}""", "`x`")]
+    [Arguments("""{"kind":"boulder","id":"p1","x":0}""", "`z`")]
+    [Arguments("""{"kind":"chest","id":"p1","z":0}""", "'x'")]
+    [Arguments("""{"kind":"cloud","id":"p1","x":0}""", "'z'")]
+    public async Task A_piece_without_its_place_is_refused(string piece, string axis)
+    {
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize($$"""{"pieces":[{{piece}}]}"""));
+        await Assert.That(refused.Message).Contains(axis);
+    }
+
     /// <summary>A chest's contents are read as stated and refused where the game could not hold them.</summary>
     [Test]
-    [Arguments("""{"kind":"chest","id":"c","items":[{"item":"bow","slot":3},{"item":"arrow","slot":3}]}""", "items[1].slot")]
-    [Arguments("""{"kind":"chest","id":"c","items":[{"item":"bow","slot":27}]}""", "items[0].slot")]
-    [Arguments("""{"kind":"chest","id":"c","items":[{"item":"arrow","count":65}]}""", "items[0].count")]
-    [Arguments("""{"kind":"chest","id":"c","items":[{"item":""}]}""", "items[0].item")]
-    [Arguments("""{"kind":"chest","id":"c","items":[{"item":"bow","enchantments":[{"name":"vorpal"}]}]}""", "items[0].enchantments[0].name")]
+    [Arguments("""{"kind":"chest","id":"c","x":0,"z":0,"items":[{"item":"bow","slot":3},{"item":"arrow","slot":3}]}""", "items[1].slot")]
+    [Arguments("""{"kind":"chest","id":"c","x":0,"z":0,"items":[{"item":"bow","slot":27}]}""", "items[0].slot")]
+    [Arguments("""{"kind":"chest","id":"c","x":0,"z":0,"items":[{"item":"arrow","count":65}]}""", "items[0].count")]
+    [Arguments("""{"kind":"chest","id":"c","x":0,"z":0,"items":[{"item":""}]}""", "items[0].item")]
+    [Arguments("""{"kind":"chest","id":"c","x":0,"z":0,"items":[{"item":"bow","enchantments":[{"name":"vorpal"}]}]}""", "items[0].enchantments[0].name")]
     public async Task A_chest_the_game_could_not_hold_is_refused_naming_the_field(string piece, string field)
     {
         var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize($$"""{"pieces":[{{piece}}]}"""));
