@@ -169,7 +169,7 @@ public sealed class MapStateAndFindingsTests
     {
         var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent(
             "{\"teams\":[{\"id\":\"red\",\"name\":\"Red\",\"color\":\"red\"}],\"spawns\":[{\"team\":\"red\","
-            + "\"point\":{\"x\":-10,\"y\":12,\"z\":-10},\"protection\":[{\"points\":[[-20,-20],[0,-20],[0,0],[-20,0]]}],"
+            + "\"x\":-10,\"z\":-10,\"protection\":[{\"points\":[[-20,-20],[0,-20],[0,0],[-20,0]]}],"
             + "\"id\":\"spawn-red\"}]}", Encoding.UTF8, "application/json"));
         await Assert.That(stated.IsSuccessStatusCode).IsTrue();
     }

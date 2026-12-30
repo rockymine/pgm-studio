@@ -279,7 +279,7 @@ public sealed class WorldReadEndpointTests
 
         var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
             {"teams":[{"id":"red","name":"Red","color":"red"}],
-             "spawns":[{"team":"red","point":{"x":-19,"y":6,"z":-19},"yaw":0,"protection":[{"points":[[-25,-25],[-15,-25],[-15,-15],[-25,-15]]}]}],
+             "spawns":[{"team":"red","x":-19,"z":-19,"turn":0,"protection":[{"points":[[-25,-25],[-15,-25],[-15,-15],[-25,-15]]}]}],
              "destroyables":[{"owner":"red","name":"reds monument","style":"pillar-1","materials":"obsidian","anchor":{"x":-19,"y":18,"z":-19}}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(stated.IsSuccessStatusCode).IsTrue().Because(await stated.Content.ReadAsStringAsync());
@@ -462,7 +462,7 @@ public sealed class WorldReadEndpointTests
         intent["flags"] = new JsonArray(new JsonObject
         {
             ["team"] = "red",
-            ["posts"] = new JsonArray(new JsonObject { ["at"] = new JsonObject { ["x"] = 10.5, ["z"] = 30.5 } }),
+            ["posts"] = new JsonArray(new JsonObject { ["x"] = 10.5, ["z"] = 30.5 }),
         });
         var slug = $"goals-{Guid.NewGuid():N}";
         var put = await client.PutAsJsonAsync($"/api/map/{slug}/source", new { layout = compiled.GetProperty("layout"), intent });

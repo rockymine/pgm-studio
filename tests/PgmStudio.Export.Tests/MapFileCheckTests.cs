@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -24,10 +25,10 @@ public sealed class MapFileCheckTests
         Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new Rectangle(90, 40, 110, 60)] },
-            new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new Rectangle(-110, -60, -90, -40)] },
+            new SpawnIntent { Team = "red-team", X = 100, Z = 50, Height = new Height.Absolute(12), Protection = [new Rectangle(90, 40, 110, 60)] },
+            new SpawnIntent { Team = "blue-team", X = -100, Z = -50, Height = new Height.Absolute(12), Protection = [new Rectangle(-110, -60, -90, -40)] },
         ],
-        Observer = new ObserverIntent { Point = new(0, 60, 0) },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(60) },
         Build = new BuildIntent { MaxHeight = 30, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)] },
         Wools =
         [

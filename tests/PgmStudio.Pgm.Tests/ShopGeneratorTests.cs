@@ -37,7 +37,7 @@ public sealed class ShopGeneratorTests
     // A spawn facing +z (yaw 0) at the origin, in a 20 x 20 room: wide enough that nothing is clamped.
     private static SpawnIntent Spawn(string team, double x, double z, double yaw = 0) => new()
     {
-        Team = team, Point = new Pt(x, 64, z), Yaw = yaw,
+        Team = team, X = x, Z = z, Height = new Height.Absolute(64), Turn = yaw,
         Protection = [new Rectangle(x - 10, z - 10, x + 10, z + 10)],
     };
 
@@ -228,7 +228,7 @@ public sealed class ShopGeneratorTests
     {
         var narrow = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 64, 0), Yaw = 0, House = RoomHouse.Over(new Rectangle(-2, -4, 2, 4)) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(64), Turn = 0, House = RoomHouse.Over(new Rectangle(-2, -4, 2, 4)) }],
             Shops = [Shop()],
         };
         var at = (Dict)At(Keepers(Generate(narrow)), 0)["location"]!;

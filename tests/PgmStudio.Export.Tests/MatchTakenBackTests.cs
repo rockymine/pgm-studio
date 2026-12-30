@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Xml.Linq;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -18,7 +19,7 @@ public sealed class MatchTakenBackTests
     [Test]
     public async Task A_time_limit_a_respawn_lives_and_rage_can_be_taken_back()
     {
-        var spawns = new List<SpawnIntent> { new() { Team = "red", Point = new Pt(0, 8, 0) } };
+        var spawns = new List<SpawnIntent> { new() { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8) } };
         var doc = new Dictionary<string, object?>();
         var stated = Root(new MapIntent
         {

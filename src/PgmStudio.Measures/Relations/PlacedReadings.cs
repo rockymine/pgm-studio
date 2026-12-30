@@ -149,7 +149,7 @@ internal static class PlacedReadings
             || Ways.Out(space, seat, subject.Word!) is not { Count: > 0 } doors) return null;
         var point = space.Standing!.PointOf(spawn);
         var turned = doors.Min(door => new Column(door.X, door.Z).Centre is var centre
-            ? Math.Abs(Heading.Wrap(spawn.Yaw - Heading.YawTo(point.X, point.Z, centre[0], centre[1]))) : 0);
+            ? Math.Abs(Heading.Wrap(spawn.Turn - Heading.YawTo(point.X, point.Z, centre[0], centre[1]))) : 0);
         return
         [
             new(Value: turned, Where: [(seat.X, seat.Y - 1, seat.Z), .. doors.Select(door => (door.X, door.Y - 1, door.Z))],

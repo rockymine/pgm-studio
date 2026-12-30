@@ -17,6 +17,7 @@ public static class GroundOperations
     {
         Lay(site.World, site.Log, site.Map.Pieces.Select(piece => piece.Settings).OfType<ILaysGround>().SelectMany(piece => piece.Moves));
         site.Terrain = TerrainBuilder.Read(site.World, site.Log, site.Ground.Columns, site.Ground.PieceLayers);
+        site.Standing.Ground = site.Terrain.Ground;
         site.Standing.MeasuredCeiling = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(site.Terrain.Ground.Values)), VoxelWorld.MaxHeight - 1);
     }
 

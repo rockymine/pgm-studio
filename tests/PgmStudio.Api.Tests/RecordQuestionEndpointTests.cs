@@ -61,7 +61,7 @@ public sealed class RecordQuestionEndpointTests
         var slug = await FinishedAsync(client);
         var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
             {"meta":{"name":"Named"},"teams":[{"id":"red","name":"Red","color":"red"}],
-             "spawns":[{"id":"spawn-red","team":"red","point":{"x":25,"y":10,"z":25},
+             "spawns":[{"id":"spawn-red","team":"red","x":25,"z":25,
                         "protection":[{"points":[[20,20],[30,20],[30,30],[20,30]]}],"house":{"wings":[{"corners":[[22,22],[27,27]]}]}}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());

@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Xml.Linq;
 using PgmStudio.Export;
 using PgmStudio.Geom;
@@ -11,7 +12,7 @@ namespace PgmStudio.Export.Tests;
 /// <summary>A map that states starting points is played by everyone against everyone.</summary>
 public sealed class StartsMapXmlTests
 {
-    private static List<StartIntent> Two => [new() { Point = new Pt(2.5, 8, 2.5), Yaw = 20 }, new() { Point = new Pt(30.5, 8, 2.5), Yaw = 90 }];
+    private static List<StartIntent> Two => [new() { X = 2.5, Z = 2.5, Height = new Height.Absolute(8), Turn = 20 }, new() { X = 30.5, Z = 2.5, Height = new Height.Absolute(8), Turn = 90 }];
 
     private static XElement Root(MapIntent intent, Dictionary<string, object?>? doc = null)
     {
@@ -53,7 +54,7 @@ public sealed class StartsMapXmlTests
         var teams = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 8, 0) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8) }],
         };
         var doc = new Dictionary<string, object?>();
         Root(teams, doc);
@@ -87,7 +88,7 @@ public sealed class StartsMapXmlTests
 
         var centred = SymmetryExpander.Expand(new MapIntent
         {
-            Starts = [new StartIntent { Point = new Pt(0.5, 8, 0.5) }], Symmetry = new Fold(FoldMode.Rot90, CentreX: 0.5, CentreZ: 0.5),
+            Starts = [new StartIntent { X = 0.5, Z = 0.5, Height = new Height.Absolute(8) }], Symmetry = new Fold(FoldMode.Rot90, CentreX: 0.5, CentreZ: 0.5),
         });
         await Assert.That(centred.Starts!.Count).IsEqualTo(1);
     }

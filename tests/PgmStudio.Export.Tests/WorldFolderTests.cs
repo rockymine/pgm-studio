@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
 using PgmStudio.Intent;
@@ -19,8 +20,8 @@ public sealed class WorldFolderTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
         ],
     };
 

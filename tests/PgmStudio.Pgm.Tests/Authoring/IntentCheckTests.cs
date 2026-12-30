@@ -21,7 +21,7 @@ public sealed class IntentCheckTests
     private static SpawnIntent Spawn(int image, double minX, double pointX) => new()
     {
         Id = image == 0 ? "spawn-red" : "spawn-blue", Team = image == 0 ? "red" : "blue", Stamp = Stamp("spawn", image),
-        Protection = [new Rectangle(minX, 25, minX + 24, 35)], Point = new Pt(pointX, 12, 30),
+        Protection = [new Rectangle(minX, 25, minX + 24, 35)], X = pointX, Z = 30, Height = new Height.Absolute(12),
         House = RoomHouse.Over(new Rectangle(minX + 2, 26, minX + 12, 34)),
     };
 

@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Pgm;
@@ -33,7 +34,7 @@ public sealed class TerraformWaterWorldTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 11, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(11), Turn = 0 }],
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(20, 11, 0) }],
     };
 

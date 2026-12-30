@@ -333,7 +333,7 @@ public sealed class DestroyableWorldTests
     private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-20, 9, 0) }, new SpawnIntent { Team = "blue", Point = new Pt(20, 9, 0), Yaw = 180 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(9) }, new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(9), Turn = 180 }],
         Destroyables = [.. destroyables],
     };
 

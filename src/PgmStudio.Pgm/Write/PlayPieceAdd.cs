@@ -64,8 +64,8 @@ public static class PlayPieceAdd
                 var facing = Facing(cx, cz, symmetry);
                 var authored = new SpawnIntent
                 {
-                    Team = owner, Stamp = stamp, Point = new Pt(markerX, 0, markerZ), Protection = [placed],
-                    Yaw = facing.Yaw(), Doors = [StatedDoor.Centred(facing)],
+                    Team = owner, Stamp = stamp, X = markerX, Z = markerZ, Protection = [placed],
+                    Turn = facing.Yaw(), Doors = [StatedDoor.Centred(facing)],
                 };
                 added = intent with { Spawns = [.. intent.Spawns, .. Orbit(new MapIntent { Spawns = [authored] }).Spawns] };
                 break;
@@ -157,7 +157,7 @@ public static class PlayPieceAdd
             case PieceKinds.Observer:
                 if (intent.Observer is not null)
                     return Refuse(RequestRules.Unreadable, "kind", "the map has an observer already, and moving it is what places it");
-                added = intent with { Observer = new ObserverIntent { Point = new Pt(cx, 0, cz) } };
+                added = intent with { Observer = new ObserverIntent { X = cx, Z = cz } };
                 return (PlayIds.Assign(added), PlayIds.Observer, Findings.None);
             default:
                 return Refuse(RequestRules.Unreadable, "kind", $"'{kind}' is not a play piece the sketch places");

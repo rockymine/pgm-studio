@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Builder;
@@ -26,7 +27,7 @@ public sealed class MapWalkTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(2), Turn = 0 }],
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 2, 0) }],
     };
 
@@ -80,7 +81,7 @@ public sealed class MapWalkTests
         var intent = Intent() with
         {
             Wools = [],
-            Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { At = new Pt(0.5, 1, 0.5) }] }],
+            Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { X = 0.5, Z = 0.5, Height = new Height.Absolute(1) }] }],
             Build = new BuildIntent { Mode = BuildModes.Void },
         };
         var built = WorldBuilder.Build(OnePlate, intent);
@@ -108,7 +109,7 @@ public sealed class MapWalkTests
     [Test]
     public async Task A_crown_lost_to_a_house_is_reported_once_by_the_build_and_not_again_by_the_walk()
     {
-        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [] };
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }], Wools = [] };
         var built = WorldBuilder.Build(TreeIntoHouse, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
@@ -136,7 +137,7 @@ public sealed class MapWalkTests
     [Test]
     public async Task The_ground_pieces_cover_is_the_same_on_the_drawn_board_and_on_the_built_map()
     {
-        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
         var built = WorldBuilder.Build(Dressed, intent);
         var drawn = PlacedPieces.Covered(Dressed, intent.Symmetry!, PieceKinds.PlacedOnGround);
 
@@ -161,7 +162,7 @@ public sealed class MapWalkTests
     [Test]
     public async Task An_object_drawn_out_of_layers_covers_its_ground_on_the_drawn_board_as_on_the_built_map()
     {
-        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
         var laid = Columns.Of(Subject.Columns(WorldBuilder.Build(Shed, intent).Provenance, PieceKinds.Object));
         var ways = WayGround.Between(BoardReading.Space(Shed, intent)!)!;
 
@@ -178,7 +179,7 @@ public sealed class MapWalkTests
     {
         var intent = Intent() with
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180),
+            Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180),
             Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 11, 0) }],
         };
         var built = WorldBuilder.Build(Dressed, intent);

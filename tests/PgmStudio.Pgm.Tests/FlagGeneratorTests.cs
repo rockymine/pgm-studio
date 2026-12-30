@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -22,9 +23,9 @@ public sealed class FlagGeneratorTests
         CarrierHearts = hearts,
         Posts =
         [
-            new FlagPostIntent { Name = "Mid", At = new Pt(0.5, 9, 0.5) },
-            new FlagPostIntent { Name = "East", At = new Pt(24.5, 14, 0.5), Yaw = -90 },
-            new FlagPostIntent { Name = "West", At = new Pt(-23.5, 14, 0.5), Yaw = 90 },
+            new FlagPostIntent { Name = "Mid", X = 0.5, Z = 0.5, Height = new Height.Absolute(9) },
+            new FlagPostIntent { Name = "East", X = 24.5, Z = 0.5, Height = new Height.Absolute(14), Turn = -90 },
+            new FlagPostIntent { Name = "West", X = -23.5, Z = 0.5, Height = new Height.Absolute(14), Turn = 90 },
         ],
     };
 
@@ -118,7 +119,7 @@ public sealed class FlagGeneratorTests
             Symmetry = new Fold(FoldMode.Rot180),
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
             // The centre of a rot_180 about (0, 0) is the point (0, 0) itself.
-            Flags = [Hill() with { Posts = [new FlagPostIntent { Name = "Mid", At = new Pt(0, 9, 0) }, Hill().Posts[1]] }],
+            Flags = [Hill() with { Posts = [new FlagPostIntent { Name = "Mid", X = 0, Z = 0, Height = new Height.Absolute(9) }, Hill().Posts[1]] }],
         };
 
         var posts = SymmetryExpander.Expand(intent).Flags!.Single().Posts;
@@ -126,7 +127,7 @@ public sealed class FlagGeneratorTests
         await Assert.That(posts.Count).IsEqualTo(3);
         var image = posts[2];
         await Assert.That((image.At.X, image.At.Z)).IsEqualTo((-24.5, -0.5));
-        await Assert.That(image.Yaw).IsEqualTo(90.0);
+        await Assert.That(image.Turn).IsEqualTo(90.0);
     }
 
     private static readonly TeamDef[] Teams =
@@ -138,7 +139,7 @@ public sealed class FlagGeneratorTests
     private static FlagIntent Base(string team, double x) => new()
     {
         Team = team,
-        Posts = [new FlagPostIntent { Name = "Base", At = new Pt(x + 0.5, 12, 0.5) }],
+        Posts = [new FlagPostIntent { Name = "Base", X = x + 0.5, Z = 0.5, Height = new Height.Absolute(12) }],
     };
 
     [Test]

@@ -22,7 +22,7 @@ public sealed class SpawnPadImageTests
     {
         SpawnIntent Spawn(string team, int image) => new()
         {
-            Team = team, Stamp = new PieceId(PieceKinds.Spawn, "spawn-1", image), Protection = [fold.Image(Ground, image)], Point = Image(fold, x, z, image),
+            Team = team, Stamp = new PieceId(PieceKinds.Spawn, "spawn-1", image), Protection = [fold.Image(Ground, image)], X = Image(fold, x, z, image).X, Z = Image(fold, x, z, image).Z,
         };
         WoolIntent Wool(string owner, int image) => new()
         {

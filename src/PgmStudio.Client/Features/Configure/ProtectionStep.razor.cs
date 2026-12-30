@@ -16,7 +16,7 @@ using Ctx = AuthoringContext;
 public partial class ProtectionStep
 {
     // Key is the spawn's stem (SpawnNames), which tells a team's spawns apart.
-    private sealed class Spawn { public string Team = "", Key = ""; public double X, Y, Z; }
+    private sealed class Spawn { public string Team = "", Key = ""; public double X, Z; }
 
     private readonly List<Spawn> spawns = new();
     private readonly Dictionary<string, List<Rectangle>> stored = new();
@@ -52,8 +52,7 @@ public partial class ProtectionStep
         var stems = SpawnNames.Stems(entries.Select(entry => Ctx.S(entry, "team")));
         foreach (var (s, key) in entries.Zip(stems))
         {
-            var pt = s["point"] as JsonObject;
-            spawns.Add(new Spawn { Team = Ctx.S(s, "team"), Key = key, X = Ctx.D(pt, "x"), Y = Ctx.D(pt, "y"), Z = Ctx.D(pt, "z") });
+            spawns.Add(new Spawn { Team = Ctx.S(s, "team"), Key = key, X = Ctx.D(s, "x"), Z = Ctx.D(s, "z") });
             var rects = Ctx.BoundsOf(s["protection"]);
             if (rects.Count == 0) continue;
             if (AuthoredSpawn is null) foreach (var rect in rects) Draw(key, rect);
@@ -70,15 +69,13 @@ public partial class ProtectionStep
         if (AuthoredSpawn is { } drawnSpawn) stored.Remove(drawnSpawn);
         foreach (var (key, rects) in stored) ghosts.TryAdd(key, rects);
 
-        // Only the protection union is this step's; the point, the yaw and the plan's `piece` / `iron` ride
-        // through on the entry each spawn is rewritten onto (IntentSlice).
         var carry = IntentSlice.SpawnCarrier(Wizard.Intent);
 
         Wizard.Intent["spawns"] = new JsonArray(spawns.Select(s =>
         {
             var o = carry(s.Key);
             o["team"] = s.Team;
-            o["point"] = new JsonObject { ["x"] = s.X, ["y"] = s.Y, ["z"] = s.Z };
+            (o["x"], o["z"]) = (s.X, s.Z);
             o["protection"] = Ctx.RegionOver(o["protection"], s.Key == AuthoredSpawn ? DrawnOf(s.Key) : ghosts.GetValueOrDefault(s.Key) ?? []);
             return (JsonNode)o;
         }).ToArray());

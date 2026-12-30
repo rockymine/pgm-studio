@@ -13,12 +13,12 @@ public sealed class TeamWaysTests
 
     private static readonly SpawnIntent RedSpawn = new()
     {
-        Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), Point = new Pt(1.5, 9, 2.5), Protection = [new Rectangle(0, 0, 4, 5)],
+        Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), X = 1.5, Z = 2.5, Height = new Height.Absolute(9), Protection = [new Rectangle(0, 0, 4, 5)],
     };
 
     private static readonly SpawnIntent BlueSpawn = new()
     {
-        Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "1", 0), Point = new Pt(39.5, 9, 2.5), Protection = [new Rectangle(37, 0, 41, 5)],
+        Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "1", 0), X = 39.5, Z = 2.5, Height = new Height.Absolute(9), Protection = [new Rectangle(37, 0, 41, 5)],
     };
 
     private static MapIntent Intent(double woolX = 30.5) => new()
@@ -68,7 +68,7 @@ public sealed class TeamWaysTests
     [Test]
     public async Task A_wool_behind_the_enemy_spawn_is_closed_to_the_team_that_captures_it()
     {
-        var spawn = BlueSpawn with { Point = new Pt(20.5, 9, 2.5), Protection = [new Rectangle(18, 0, 22, 5)] };
+        var spawn = BlueSpawn with { X = 20.5, Z = 2.5, Height = new Height.Absolute(9), Protection = [new Rectangle(18, 0, 22, 5)] };
         var space = Over(Intent() with { Spawns = [RedSpawn, spawn] });
 
         await Assert.That(Way(space, "red", PieceKinds.WoolRoom).Cause).IsEqualTo(WalkCauses.Closed);
@@ -131,7 +131,7 @@ public sealed class TeamWaysTests
     [Test]
     public async Task On_a_map_nobody_builds_on_a_way_that_needs_a_block_is_no_way()
     {
-        var flag = new FlagIntent { Name = "middle", Posts = [new FlagPostIntent { Stamp = new PieceId(PieceKinds.FlagPost, "0", 0), At = new Pt(20.5, 11, 2.5) }] };
+        var flag = new FlagIntent { Name = "middle", Posts = [new FlagPostIntent { Stamp = new PieceId(PieceKinds.FlagPost, "0", 0), X = 20.5, Z = 2.5, Height = new Height.Absolute(11) }] };
         var intent = new MapIntent { Spawns = [RedSpawn, BlueSpawn], Flags = [flag], Build = new BuildIntent() };
 
         await Assert.That(Way(Over(intent, height: x => x is < 18 or > 22 ? 9 : 10), "red", PieceKinds.FlagPost).Cause).IsNull();
@@ -145,7 +145,7 @@ public sealed class TeamWaysTests
     [Arguments(12, WalkCauses.NoGround)]
     public async Task On_a_map_nobody_builds_on_a_closed_zone_is_the_cause_only_where_players_could_walk_through_it(int step, string cause)
     {
-        var flag = new FlagIntent { Name = "middle", Posts = [new FlagPostIntent { Stamp = new PieceId(PieceKinds.FlagPost, "0", 0), At = new Pt(25.5, step, 2.5) }] };
+        var flag = new FlagIntent { Name = "middle", Posts = [new FlagPostIntent { Stamp = new PieceId(PieceKinds.FlagPost, "0", 0), X = 25.5, Z = 2.5, Height = new Height.Absolute((int)(step)) }] };
         var zone = new ZoneIntent { Id = "bar", Area = [new Rectangle(12, 0, 14, 5)], Enter = ZoneEntries.Nobody };
         var intent = new MapIntent { Spawns = [RedSpawn, BlueSpawn], Flags = [flag], Zones = [zone], Build = new BuildIntent() };
 

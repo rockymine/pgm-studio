@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
@@ -37,8 +38,8 @@ public sealed class GoalFixtureTests
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(0, 13, -10), Yaw = 0 },
-                new SpawnIntent { Team = "blue", Point = new Pt(20, 13, 80), Yaw = 180 },
+                new SpawnIntent { Team = "red", X = 0, Z = -10, Height = new Height.Absolute(13), Turn = 0 },
+                new SpawnIntent { Team = "blue", X = 20, Z = 80, Height = new Height.Absolute(13), Turn = 180 },
             ],
             Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, monumentZ) }],
         };

@@ -205,7 +205,7 @@ public sealed class SharedReadingsTests
     {
         var record = new WorldProvenance();
         record.Lay(x, 0, 9, 9, Chest);
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 9, 0.5) }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(9) }] };
 
         await Assert.That(Relations.ReachableOnFoot(new Space(record, Ground: Bridged(), Standing: Standing.Stated(intent)), Chest).Holds).IsEqualTo(onFoot);
     }

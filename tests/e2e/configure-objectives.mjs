@@ -148,7 +148,7 @@ checks.section("a flag-only map shows its flag and reaches Export");
 // No banner stands at the seed world's (0, 9, 0), so the flag's start reads as one PGM would not load.
 const flag = {
   name: "Probe Flag", color: "yellow", pointsRate: 1, carrier: "lowered", carrierHearts: 6,
-  posts: [{ name: "Mid", at: { x: 0.5, y: 9, z: 0.5 } }],
+  posts: [{ name: "Mid", x: 0.5, z: 0.5, height: { at: 9 } }],
 };
 await arrange({ wools: [], flags: [flag] });
 
@@ -160,6 +160,18 @@ const flagPhase = await page.textContent(".workspace");
 checks.add("the stored flag is listed", flagPhase.includes("Probe Flag"));
 checks.add("a start with no banner under it says so", flagPhase.includes("Start · no banner"));
 checks.add("the Flags phase raised nothing", featureFaults().length === 0, featureFaults().join(" | "));
+
+// An edit on the step keeps each post's height as it was stated, and states none where none was.
+await arrange({ wools: [], flags: [{ ...flag, posts: [{ name: "Mid", x: 0.5, z: 0.5, height: { over: 2 } }, { name: "Far", x: 4.5, z: 4.5 }] }] });
+await openPhase("Flags", { canvas: true });
+const kept = page.waitForResponse(r => r.url().includes("/intent") && r.request().method() === "PUT", { timeout: 20000 });
+const nameBox = page.locator(".field:has-text('Name') input").first();
+await nameBox.fill("Kept Flag");
+await nameBox.blur();
+await kept;
+const posts = (await api(`/map/${seed.mapSlug}/intent`)).flags[0].posts;
+checks.add("an edit keeps each post's height", posts[0].height?.over === 2 && !posts[1].height, JSON.stringify(posts));
+checks.add("the edit raised nothing", featureFaults().length === 0, featureFaults().join(" | "));
 
 await openPhase("Export");
 const flagExport = await page.textContent(".nav-rail .nav-btn.active .nav-btn-caption");

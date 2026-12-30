@@ -33,15 +33,11 @@
       },
       "reflected": false,
       "team": "red",
-      "point": {
-        "x": 20,
-        "y": 11,
-        "z": 50
-      },
+      "x":20,"z":50,
       "protection": [
         { "points": [[5, 45], [25, 45], [25, 55], [5, 55]] }
       ],
-      "yaw": 90,
+      "turn": 90,
       "doors": [
         {
           "edge": "west"
@@ -67,15 +63,11 @@
       },
       "reflected": false,
       "team": "blue",
-      "point": {
-        "x": -50,
-        "y": 11,
-        "z": 20
-      },
+      "x":-50,"z":20,
       "protection": [
         { "points": [[-55, 5], [-45, 5], [-45, 25], [-55, 25]] }
       ],
-      "yaw": 180,
+      "turn": 180,
       "doors": [
         {
           "edge": "north"
@@ -101,15 +93,11 @@
       },
       "reflected": false,
       "team": "yellow",
-      "point": {
-        "x": -20,
-        "y": 11,
-        "z": -50
-      },
+      "x":-20,"z":-50,
       "protection": [
         { "points": [[-25, -55], [-5, -55], [-5, -45], [-25, -45]] }
       ],
-      "yaw": 270,
+      "turn": 270,
       "doors": [
         {
           "edge": "east"
@@ -135,15 +123,11 @@
       },
       "reflected": false,
       "team": "green",
-      "point": {
-        "x": 50,
-        "y": 11,
-        "z": -20
-      },
+      "x":50,"z":-20,
       "protection": [
         { "points": [[45, -25], [55, -25], [55, -5], [45, -5]] }
       ],
-      "yaw": 0,
+      "turn": 0,
       "doors": [
         {
           "edge": "south"
@@ -162,12 +146,8 @@
     }
   ],
   "observer": {
-    "point": {
-      "x": 0,
-      "y": 24,
-      "z": 0
-    },
-    "yaw": 0
+    "x":0,"z":0,"height":{"at":24},
+    "turn": 0
   },
   "build": {
     "areas": [

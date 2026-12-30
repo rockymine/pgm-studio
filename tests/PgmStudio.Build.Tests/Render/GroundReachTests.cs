@@ -15,7 +15,7 @@ public sealed class GroundReachTests
     private static Space Board(VoxelWorld world, IEnumerable<Column>? granted = null, bool spawn = true)
     {
         var spans = WorldColumns.Of(world).SelectMany(column => column.Runs.Select(run => (column.X, column.Z, run.YBottom, run.YTopCourse)));
-        var intent = new MapIntent { Spawns = spawn ? [new SpawnIntent { Id = "red", Team = "red", Point = new Pt(0.5, 6, 0.5) }] : [] };
+        var intent = new MapIntent { Spawns = spawn ? [new SpawnIntent { Id = "red", Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(6) }] : [] };
         return new Space(new WorldProvenance(), world, WalkGround.OfBuilt(spans, [], granted ?? []), Standing: Standing.Stated(intent));
     }
 

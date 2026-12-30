@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -13,8 +14,8 @@ public sealed class PlayPieceNamesTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-10, 1, 0), Protection = [PieceArea.Rectangle(-14, -4, -6, 4)] },
-            new SpawnIntent { Id = "spawn-blue", Team = "blue", Point = new Pt(10, 1, 0), Protection = [PieceArea.Rectangle(6, -4, 14, 4)] },
+            new SpawnIntent { Id = "spawn-red", Team = "red", X = -10, Z = 0, Height = new Height.Absolute(1), Protection = [PieceArea.Rectangle(-14, -4, -6, 4)] },
+            new SpawnIntent { Id = "spawn-blue", Team = "blue", X = 10, Z = 0, Height = new Height.Absolute(1), Protection = [PieceArea.Rectangle(6, -4, 14, 4)] },
         ],
         Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 20) }],
     };

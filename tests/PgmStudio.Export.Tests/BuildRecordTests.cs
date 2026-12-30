@@ -35,15 +35,15 @@ public sealed class BuildRecordTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 4, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 4, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(4), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(4), Turn = 180 },
         ],
         Wools =
         [
             new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
             new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 4, 10), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
-        Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30), Turn = 0 },
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
 
@@ -60,7 +60,7 @@ public sealed class BuildRecordTests
     private static readonly Lazy<List<(string Name, VoxelWorld World, WorldProvenance Record)>> Built = new(() =>
     {
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var flag = new FlagIntent { Name = "Flag", Color = "yellow", Posts = [new FlagPostIntent { Name = "Hill", At = new Pt(-20.5, 0, 25.5) }] };
+        var flag = new FlagIntent { Name = "Flag", Color = "yellow", Posts = [new FlagPostIntent { Name = "Hill", X = -20.5, Z = 25.5 }] };
         var boards = Boards().Select(layout => (Name: Path.GetFileName(layout), Layout: File.ReadAllText(layout),
                 Intent: JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(layout.Replace(".layout.json", ".intent.json")), web)!))
             .Append((Name: "flag", Layout, Intent: Intent() with { Flags = [flag] }));
@@ -190,10 +190,10 @@ public sealed class BuildRecordTests
     {
         var stored = Intent() with
         {
-            Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-20, 4, 0), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", X = -20, Z = 0, Height = new Height.Absolute(4), Turn = 0 }],
             Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] }],
             Destroyables = [new DestroyableIntent { Id = "monument-red", Owner = "red", Anchor = new Pt(-20, 4, -20) }],
-            Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(-30.5, 0, 0.5) }] }],
+            Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = -30.5, Z = 0.5 }] }],
         };
         var played = stored.Played();
         var record = WorldBuilder.Build(Layout, stored).Provenance;

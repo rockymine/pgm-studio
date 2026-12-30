@@ -61,7 +61,7 @@ public sealed class PreflightsTests
             intent = JsonDocument.Parse("""
                 {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
                  "teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
-                 "spawns":[{"team":"red","point":{"x":-26,"y":13,"z":0},"yaw":0}],
+                 "spawns":[{"team":"red","x":-26,"z":0,"turn":0}],
                  "controlPoints":[{"name":"East Barrow","anchor":{"x":16,"y":0,"z":0}}]}
                 """).RootElement,
             name = "One Side",
@@ -76,7 +76,7 @@ public sealed class PreflightsTests
     /// <summary>Two islands with a wool on one and its capturing team, with the wool's monument, over the void.</summary>
     private const string OverVoid = """
         {"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
-         "spawns":[{"team":"red","point":{"x":-20,"y":13,"z":60},"yaw":0}],
+         "spawns":[{"team":"red","x":-20,"z":60,"turn":0}],
          "wools":[{"owner":"blue","color":"blue","spawn":{"x":20,"y":13,"z":0}}]}
         """;
 

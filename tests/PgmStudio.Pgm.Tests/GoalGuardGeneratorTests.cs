@@ -18,7 +18,7 @@ public sealed class GoalGuardGeneratorTests
     {
         Build = new BuildIntent { Mode = mode, Materials = ["leaves"] },
         ControlPoints = [new ControlPointIntent { Name = "Hill", Stamp = Hill }],
-        Flags = [new FlagIntent { Posts = [new FlagPostIntent { At = new Pt(20.5, 10, 20.5) }] }],
+        Flags = [new FlagIntent { Posts = [new FlagPostIntent { X = 20.5, Z = 20.5, Height = new Height.Absolute(10) }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red", Box = new BlockCuboid(40, 10, 40, 43, 13, 42) }],
     };
 

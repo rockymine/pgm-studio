@@ -34,7 +34,7 @@ public sealed class TeamTerritoryTests
     [Test]
     public async Task A_spawn_owns_its_island_and_anchorless_land_is_neutral()
     {
-        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5) }]);   // in island 1
+        var intent = TwoTeams([new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1) }]);   // in island 1
         var owners = TeamTerritory.Assign(TwoIslands(), intent);
         await Assert.That(owners["1"]).IsEqualTo("red");
         await Assert.That(owners["2"]).IsEqualTo(TeamTerritory.Neutral);
@@ -44,7 +44,7 @@ public sealed class TeamTerritoryTests
     public async Task A_wool_owner_takes_an_island_with_no_spawn()
     {
         var intent = TwoTeams(
-            [new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5) }],
+            [new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1) }],
             [new WoolIntent { Owner = "blue", Spawn = new Pt(52, 1, 2) }]);   // in island 2
         var owners = TeamTerritory.Assign(TwoIslands(), intent);
         await Assert.That(owners["1"]).IsEqualTo("red");
@@ -54,7 +54,7 @@ public sealed class TeamTerritoryTests
     [Test]
     public async Task A_stored_island_team_wins_over_the_anchor()
     {
-        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5) }]);
+        var intent = TwoTeams([new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1) }]);
         intent.IslandTeams["1"] = "blue";       // manual override (configure)
         intent.IslandTeams["2"] = "red";
         var owners = TeamTerritory.Assign(TwoIslands(), intent);
@@ -65,7 +65,7 @@ public sealed class TeamTerritoryTests
     [Test]
     public async Task DamageAt_gives_the_team_nibble_and_neutral_off_team()
     {
-        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5) }]);
+        var intent = TwoTeams([new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1) }]);
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent);
         await Assert.That(dmg(5, 5)).IsEqualTo(14);    // red wool/clay damage, island 1
         await Assert.That(dmg(52, 2)).IsEqualTo(-1);   // neutral island 2
@@ -75,8 +75,8 @@ public sealed class TeamTerritoryTests
     // ── a thing on ground of no single team ──────────────────────────────────────────────────────────
     private static MapIntent SharedIsland() => TwoTeams(
     [
-        new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1), Stamp = new PieceId("spawn", "0", 0) },
-        new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8), Stamp = new PieceId("spawn", "0", 1) },
+        new SpawnIntent { Team = "red", X = 1, Z = 1, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 0) },
+        new SpawnIntent { Team = "blue", X = 8, Z = 8, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 1) },
     ]);
 
     /// <summary>On an island both teams enter, a thing's layer wears the team of the image that drew it, whichever
@@ -100,8 +100,8 @@ public sealed class TeamTerritoryTests
         var plate = (from x in Enumerable.Range(-10, 20) from z in Enumerable.Range(-4, 8) select new Column(x, z)).ToList();
         var intent = TwoTeams(
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-7, 1, 0), Stamp = new PieceId("spawn", "0", 0) },
-            new SpawnIntent { Team = "blue", Point = new Pt(7, 1, 0), Stamp = new PieceId("spawn", "0", 1) },
+            new SpawnIntent { Team = "red", X = -7, Z = 0, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", X = 7, Z = 0, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 1) },
         ]);
         var dmg = TeamTerritory.DamageAt(plate, intent);
 
@@ -116,8 +116,8 @@ public sealed class TeamTerritoryTests
         var plate = (from x in Enumerable.Range(-5, 11) from z in Enumerable.Range(0, 3) select new Column(x, z)).ToList();
         var intent = TwoTeams(
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-3.5, 1, 1.5), Stamp = new PieceId("spawn", "0", 0) },
-            new SpawnIntent { Team = "blue", Point = new Pt(4.5, 1, 1.5), Stamp = new PieceId("spawn", "0", 1) },
+            new SpawnIntent { Team = "red", X = -3.5, Z = 1.5, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", X = 4.5, Z = 1.5, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 1) },
         ]);
         var dmg = TeamTerritory.DamageAt(plate, intent);
 
@@ -132,8 +132,8 @@ public sealed class TeamTerritoryTests
     {
         var intent = TwoTeams(
         [
-            new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new PieceId("spawn", "0", 0) },
-            new SpawnIntent { Team = "blue", Point = new Pt(60, 1, 2), Stamp = new PieceId("spawn", "0", 1) },
+            new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 0) },
+            new SpawnIntent { Team = "blue", X = 60, Z = 2, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 1) },
         ]);
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent, new HashSet<string> { "tower" }, null);
 
@@ -146,7 +146,7 @@ public sealed class TeamTerritoryTests
     [Test]
     public async Task A_piece_on_one_teams_island_wears_that_team()
     {
-        var intent = TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(5, 1, 5), Stamp = new PieceId("spawn", "0", 0) }]);
+        var intent = TwoTeams([new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1), Stamp = new PieceId("spawn", "0", 0) }]);
         var images = new Dictionary<(string, int, int), int> { [("tower", 2, 2)] = 1 };
         var dmg = TeamTerritory.DamageAt(TwoIslands(), intent, new HashSet<string> { "tower" }, images);
 
@@ -166,7 +166,7 @@ public sealed class TeamTerritoryTests
             var inside = footprint.First(cell =>
                 Polygon.Contains(island.Rings[0], cell.X + 0.5, cell.Z + 0.5));
             var owners = TeamTerritory.Assign(footprint,
-                TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(inside.X, 1, inside.Z) }]));
+                TwoTeams([new SpawnIntent { Team = "red", X = inside.X, Z = inside.Z, Height = new Height.Absolute(1) }]));
 
             await Assert.That(owners.Single(owner => owner.Value == "red").Key).IsEqualTo(island.Id.ToString());
         }

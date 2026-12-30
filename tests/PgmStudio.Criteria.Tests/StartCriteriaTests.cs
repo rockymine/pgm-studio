@@ -19,7 +19,7 @@ public sealed class StartCriteriaTests
             Enumerable.Range(0, 41).Concat(Enumerable.Range(60, 21)).SelectMany(x => Enumerable.Range(0, 5).Select(z => new WalkPlace(x, z, 10))));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 81, 5),
             Clear: places.ToDictionary(place => place, _ => 3));
-        var intent = new MapIntent { Starts = [.. starts.Select(point => new StartIntent { Point = point })] };
+        var intent = new MapIntent { Starts = [.. starts.Select(point => new StartIntent { X = point.X, Z = point.Z, Height = new PgmStudio.World.Height.Absolute((int)point.Y) })] };
         return new Space(record, Ground: ground, Standing: Standing.Stated(intent));
     }
 

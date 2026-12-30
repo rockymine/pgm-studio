@@ -54,6 +54,9 @@ public partial class ConfigureTool : IDisposable
     private ConfigurePhase[] phases = ConfigurePhases.All;
     private bool fromSketch;
 
+    /// <summary>Whether the map's ground is drawn in the Sketch tool, which then sets where a spawn stands.</summary>
+    public bool FromSketch => fromSketch;
+
     private ConfigurePhase Phase => phases[phaseIndex];
     private int LastStep => Math.Max(0, Phase.Steps.Length - 1);
     private bool AtStart => phaseIndex == 0 && step == 0;

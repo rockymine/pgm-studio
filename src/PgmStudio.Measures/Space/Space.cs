@@ -132,7 +132,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         [
             .. Goals.Select(goal => Drawn ? At(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, AnchorOf(goal.Goal)) : new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
             .. Stated.Spawns.Select(spawn => At(Room(spawn.Stamp), PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
-            .. (Stated.Starts ?? []).Select((start, index) => At(new PieceId(PieceKinds.Start, $"{index}", 0), PieceKinds.Start, "", PlayRole.Start, start.Point)),
+            .. (Stated.Starts ?? []).Select((start, index) => At(new PieceId(PieceKinds.Start, $"{index}", 0), PieceKinds.Start, "", PlayRole.Start, Standing!.PointOf(start))),
             .. (Stated.Wools ?? []).Select(wool => At(Room(wool.Stamp), PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
             .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
                 Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : point.Anchor)),

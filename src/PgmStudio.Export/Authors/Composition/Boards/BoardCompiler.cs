@@ -29,7 +29,7 @@ internal static class BoardCompiler
             MaxPlayers = plan.MaxPlayers,
             Spawns = [.. spawns.Select(spawn => spawn.Room)],
             Wools = [.. wools.Select(wool => wool.Room)],
-            Observer = new ObserverIntent { Point = new Pt(0, plan.Surface + 15, 0), Yaw = 0 },
+            Observer = new ObserverIntent { Height = new Height.Absolute(plan.Surface + 15) },
             Build = new BuildIntent { Areas = [.. Zones(plan, board).Select(zone => (PieceArea)(Rectangle)zone)], Holes = [] },
             Meta = new MetaIntent { Name = plan.Name },
             RedstoneLines = structures.RedstoneLines,
@@ -50,14 +50,15 @@ internal static class BoardCompiler
         var rect = board[spawn.RectId];
         var (dx, dz) = SpawnFacings.Direction(spawn.Facing);
         var doors = Turned(RoomDoors.ForSpawn(board.Openings(rect), spawn.Facing), board.Fold, image);
+        var marker = Place(rect.Rect, spawn.At, plan.Surface).Image(board.Fold, image);
         return (new SpawnIntent
         {
             Team = Teams[image].Id,
             Stamp = Stamp(PieceKinds.Spawn, spawn.Id, index, image),
             Reflected = board.Fold.Reflects(image),
-            Point = Place(rect.Rect, spawn.At, plan.Surface).Image(board.Fold, image),
+            X = marker.X, Z = marker.Z,
             Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
-            Yaw = board.Fold.YawImage(Heading.YawTo(0, 0, dx, dz), image),
+            Turn = board.Fold.YawImage(Heading.YawTo(0, 0, dx, dz), image),
             Doors = [.. doors.Select(StatedDoor.Centred)],
         }, doors);
     }

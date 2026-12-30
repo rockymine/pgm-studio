@@ -23,7 +23,7 @@ public sealed class PlayPieceMoveTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red",
-                Point = new Pt(5, 12, 5),
+                X = 5, Z = 5, Height = new Height.Absolute(12),
                 Protection = [new Rectangle(0, 0, 10, 10)],
                 House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
                 Iron = [new Pt(1, 12, 1)],
@@ -54,12 +54,12 @@ public sealed class PlayPieceMoveTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "home", 0),
-                Point = new Pt(5, 12, 5), Protection = [new Rectangle(0, 0, 10, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
+                X = 5, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 10, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
             },
             new SpawnIntent
             {
                 Id = "spawn-blue", Team = "blue", Stamp = new PieceId("spawn", "home", 1),
-                Point = new Pt(95, 12, 5), Protection = [new Rectangle(90, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
+                X = 95, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(90, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
             },
         ],
     };
@@ -349,7 +349,7 @@ public sealed class PlayPieceMoveTests
             Spawns =
             [
                 board.Spawns[0],
-                board.Spawns[1] with { Point = new Pt(95, 12, 95), Protection = [new Rectangle(90, 90, 100, 100)], House = RoomHouse.Over(new Rectangle(92, 92, 98, 98)) },
+                board.Spawns[1] with { X = 95, Z = 95, Height = new Height.Absolute(12), Protection = [new Rectangle(90, 90, 100, 100)], House = RoomHouse.Over(new Rectangle(92, 92, 98, 98)) },
             ],
         };
         var (moved, refused) = PlayPieceMove.Apply(board, "spawn-blue", null, new Rectangle(88, 91, 98, 101));
@@ -394,7 +394,7 @@ public sealed class PlayPieceMoveTests
         [
             new SpawnIntent
             {
-                Id = "spawn-red", Team = "red", Point = new Pt(2, 12, 3), Yaw = 180, Doors = [new StatedDoor("north")],
+                Id = "spawn-red", Team = "red", X = 2, Z = 3, Height = new Height.Absolute(12), Turn = 180, Doors = [new StatedDoor("north")],
                 Protection = [new Rectangle(0, 0, 10, 6)], House = RoomHouse.Over(new Rectangle(1, 1, 5, 5)), Iron = [new Pt(9, 12, 5)],
             },
         ],
@@ -414,7 +414,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That((spawn.Point.X, spawn.Point.Z)).IsEqualTo((5.0, 0.0));
         await Assert.That(spawn.House?.Room).IsEqualTo(new Rectangle(3, -1, 7, 3));
         await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "east" });
-        await Assert.That(spawn.Yaw).IsEqualTo(270);
+        await Assert.That(spawn.Turn).IsEqualTo(270);
     }
 
     [Test]
@@ -429,7 +429,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That(now.Point).IsEqualTo(was.Point);
         await Assert.That(now.House?.Room).IsEqualTo(was.House?.Room);
         await Assert.That(now.Doors).IsEquivalentTo(was.Doors);
-        await Assert.That(now.Yaw).IsEqualTo(was.Yaw);
+        await Assert.That(now.Turn).IsEqualTo(was.Turn);
     }
 
     /// <summary>A region whose sides differ by an odd number of blocks has no turn about its middle that stays
@@ -508,7 +508,7 @@ public sealed class PlayPieceMoveTests
                          new IronCube(92, 5, true, new PieceId(PieceKinds.IronCube, "0", 1), "iron-2")],
             Walls = [new WallStructure([[41, 10], [41, 18]], 20, Stamp: new PieceId("wall", "0", 0), Id: "wall-1"),
                      new WallStructure([[59, 10], [59, 18]], 20, Stamp: new PieceId("wall", "0", 1), Id: "wall-2")],
-        Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5) },
+        Observer = new ObserverIntent { X = 50.5, Z = 50.5, Height = new Height.Absolute(30) },
     };
 
     private static readonly Fold MirrorX = new(FoldMode.MirrorX, 50, 50);
@@ -572,11 +572,11 @@ public sealed class PlayPieceMoveTests
     [Test]
     public async Task The_sign_holders_of_the_observer_move_with_it()
     {
-        var stated = Fanned() with { Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5), SignHolders = [new SignHolder(new Pt(50, 31, 48), EdgeWords.South)] } };
+        var stated = Fanned() with { Observer = new ObserverIntent { X = 50.5, Z = 50.5, Height = new Height.Absolute(30), SignHolders = [new SignHolder { X = 50, Z = 48, Height = new PgmStudio.World.Height.Absolute(31) }] } };
 
         var (moved, _) = PlayPieceMove.Apply(stated, PlayIds.Observer, null, new Rectangle(53, 47, 54, 48));
 
-        await Assert.That(moved!.Observer!.SignHolders).IsEquivalentTo([new SignHolder(new Pt(53, 31, 45), EdgeWords.South)]);
+        await Assert.That(moved!.Observer!.SignHolders).IsEquivalentTo([new SignHolder { X = 53, Z = 45, Height = new PgmStudio.World.Height.Absolute(31) }]);
     }
 
     [Test]

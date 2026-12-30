@@ -131,8 +131,9 @@ public static class PlayPieceMove
         if (id == PlayIds.Observer && intent.Observer is { } observer)
         {
             if (BlockStep(part, PlayPieces.Observer(observer), placed, out var step) is { } stopped) return (null, stopped);
-            var holders = observer.SignHolders?.Select(holder => holder with { Point = holder.Point + step }).ToList();
-            return (intent with { Observer = observer with { Point = observer.Point + step, SignHolders = holders } }, Findings.None);
+            var holders = observer.SignHolders?.Select(holder => holder.Point + step is var at ? holder with { X = at.X, Z = at.Z } : holder).ToList();
+            var watched = observer.Point + step;
+            return (intent with { Observer = observer with { X = watched.X, Z = watched.Z, SignHolders = holders } }, Findings.None);
         }
 
         return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no play piece with the id '{id}'", id);
@@ -145,7 +146,7 @@ public static class PlayPieceMove
         {
             if (BlockStep(part, PlayPieces.Marker(intent.Spawns[spawnAt].Point), placed, out var step) is { } stopped) return (null, stopped);
             var spawns = Orbit(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone, step,
-                (entry, by) => entry with { Point = entry.Point + by });
+                (entry, by) => entry.Point + by is var at ? entry with { X = at.X, Z = at.Z } : entry);
             return Seated(intent with { Spawns = spawns }, Carried(intent.Spawns, spawns)
                 .Select(entry => (entry.Id, entry.Point, entry.Protection, entry.House?.Room)));
         }
@@ -303,12 +304,12 @@ public static class PlayPieceMove
         {
             var handed = Handed(quarters, symmetry, step);
             var carry = PieceCarry.Quarters(entry.Protection.Count > 0 ? entry.Protection[0].Bounds : new Rectangle(0, 0, 1, 1), handed);
-            return entry with { Doors = carry.Of(entry.Doors), Yaw = TurnedYaw(entry.Yaw, handed) };
+            return entry with { Doors = carry.Of(entry.Doors), Turn = TurnedYaw(entry.Turn, handed) };
         });
         return (intent with { Spawns = spawns }, Findings.None);
     }
 
-    private static double TurnedYaw(double yaw, int quarters) => Heading.FullTurn(yaw + 90 * quarters);
+    private static double TurnedYaw(double turn, int quarters) => Heading.FullTurn(turn + 90 * quarters);
 
     private static int Handed(int quarters, Fold symmetry, int step) => symmetry.Reflects(step) ? -quarters : quarters;
 
@@ -317,7 +318,7 @@ public static class PlayPieceMove
         var carry = PieceCarry.Quarters(TurnedAbout(spawn.Protection, spawn.Raised(), building), quarters);
         return building && spawn.Raised() is { } house
             ? spawn with { House = carry.Of(house), Doors = carry.Of(spawn.Doors) }
-            : carry.Of(spawn) with { Yaw = TurnedYaw(spawn.Yaw, quarters) };
+            : carry.Of(spawn) with { Turn = TurnedYaw(spawn.Turn, quarters) };
     }
 
     private static WoolIntent TurnWool(WoolIntent wool, bool building, int quarters)

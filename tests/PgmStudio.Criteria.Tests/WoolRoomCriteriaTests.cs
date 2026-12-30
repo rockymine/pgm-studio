@@ -22,7 +22,7 @@ public sealed class WoolRoomCriteriaTests
         record.LayRect(0, 0, 4, 4, 10, 13, Corner);
         record.LayRect(14, 2, 18, 6, 10, 13, Inland);
         var strip = Enumerable.Range(0, 5).Select(z => new WalkPlace(-1, z, 10)).ToHashSet();
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-0.5, 10, 2.5) }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = -0.5, Z = 2.5, Height = new Height.Absolute(10) }] };
 
         var faults = Failing.Of(new Space(record, new VoxelWorld(), new WalkGround(strip, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 32, 12)), Standing: Standing.Stated(intent)), WoolRoomCriteria.All);
 

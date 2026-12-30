@@ -48,14 +48,14 @@ public sealed class ExportGateChainTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(2), Turn = 0 }],
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 2, 0) }],
     };
 
     /// <summary><see cref="Intent"/> with the capturing team's spawn, and the wool monument beside it, over the void.</summary>
     private static MapIntent MonumentOffTheBoard() => Intent() with
     {
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 60), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 60, Height = new Height.Absolute(2), Turn = 0 }],
     };
 
     /// <summary><see cref="Intent"/> with a monument and a third team, which the check of the stored documents refuses.</summary>
@@ -316,8 +316,8 @@ public sealed class ExportGateChainTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(-30.5, 2, 0.5), Yaw = 270, Protection = [new Rectangle(-36, -5, -25, 6)] },
-            new SpawnIntent { Id = "spawn-blue", Team = "blue", Point = new Pt(30.5, 2, 0.5), Yaw = 90, Protection = [new Rectangle(25, -5, 36, 6)] },
+            new SpawnIntent { Id = "spawn-red", Team = "red", X = -30.5, Z = 0.5, Height = new Height.Absolute(2), Turn = 270, Protection = [new Rectangle(-36, -5, -25, 6)] },
+            new SpawnIntent { Id = "spawn-blue", Team = "blue", X = 30.5, Z = 0.5, Height = new Height.Absolute(2), Turn = 90, Protection = [new Rectangle(25, -5, 36, 6)] },
         ],
         Wools =
         [
@@ -336,8 +336,8 @@ public sealed class ExportGateChainTests
     private static MapIntent FlagIntent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 0), Yaw = 0 }],
-        Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "East", At = new Pt(40.5, 0, 0.5) }] }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(2), Turn = 0 }],
+        Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "East", X = 40.5, Z = 0.5 }] }],
     };
 
     /// <summary>A flag post is a goal the walk has to reach, so a post standing where nobody can walk refuses

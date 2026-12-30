@@ -72,13 +72,16 @@
             <Field Label="Location">
               <div class="ctrl-row">
                 <CoordField Prefix="X"><NumberField Value="sel.X" ValueChanged="@(v => SetCoord(sel, "x", v))" Step="0.5" CssClass="coord-input" /></CoordField>
-                <CoordField Prefix="Y"><NumberField Value="sel.Y" ValueChanged="@(v => SetCoord(sel, "y", v))" Step="0.5" CssClass="coord-input" /></CoordField>
+                @if (HeightUseful(sel))
+                {
+                  <CoordField Prefix="Y"><NumberField Value="sel.Y" ValueChanged="@(v => SetCoord(sel, "y", v))" Step="0.5" CssClass="coord-input" /></CoordField>
+                }
                 <CoordField Prefix="Z"><NumberField Value="sel.Z" ValueChanged="@(v => SetCoord(sel, "z", v))" Step="0.5" CssClass="coord-input" /></CoordField>
               </div>
             </Field>
             <Field Label="Facing" Unit="°">
               <div class="ctrl-row">
-                <CoordField Prefix="°"><NumberField Value="sel.Yaw" ValueChanged="@(v => SetCoord(sel, "yaw", v))" Step="any" CssClass="coord-input" /></CoordField>
+                <CoordField Prefix="°"><NumberField Value="sel.Turn" ValueChanged="@(v => SetCoord(sel, "turn", v))" Step="any" CssClass="coord-input" /></CoordField>
               </div>
             </Field>
             <SliceView Slug="@Slug" Node="@SpawnNode(sel)" OnYChanged="@(y => SetY(sel, y))" SeatOnFloor="true" />

@@ -41,7 +41,7 @@ public sealed class DressingScopeTests
     {
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(8) }],
             Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20), Monuments = [new MonumentIntent { Team = "red", Location = new(6, 9, 6) }] }],
             Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 8, -20) }],
         };
@@ -59,7 +59,7 @@ public sealed class DressingScopeTests
     public async Task A_seal_is_a_goal_pieces_keep_off_and_none_a_house_keeps_off()
     {
         DestroyableIntent Goal(int at, bool seal) => new() { Owner = "red", Name = $"Monument {at}", Anchor = new Pt(at, 8, at), Seal = seal };
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }], Destroyables = [Goal(-20, seal: true), Goal(40, seal: false)] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(8) }], Destroyables = [Goal(-20, seal: true), Goal(40, seal: false)] };
 
         var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
 
@@ -193,7 +193,7 @@ public sealed class DressingScopeTests
     {
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 8, -60), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = 0, Z = -60, Height = new Height.Absolute(8), Turn = 0 }],
             Destroyables =
             [
                 new DestroyableIntent
@@ -219,8 +219,8 @@ public sealed class DressingScopeTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(0, 8, -60), Yaw = 0 },
-                new SpawnIntent { Team = "blue", Point = new Pt(0, 8, 60), Yaw = 180 },
+                new SpawnIntent { Team = "red", X = 0, Z = -60, Height = new Height.Absolute(8), Turn = 0 },
+                new SpawnIntent { Team = "blue", X = 0, Z = 60, Height = new Height.Absolute(8), Turn = 180 },
             ],
             ControlPoints =
             [
@@ -238,7 +238,7 @@ public sealed class DressingScopeTests
     // ([-5,5] on both axes) — so the approach lane is that face's width, twenty blocks out: z 6..25.
     private static MapIntent SpawnFacingPosZ => new()
     {
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0, 8, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(8), Turn = 0 }],
     };
 
     [Test]

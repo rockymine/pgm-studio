@@ -91,6 +91,13 @@ public static class StatedIntent
                     $"the chest {at} states a `turn` of {intent.Chests[at].Turn}, which is 0, 90, 180 or 270",
                     Field: $"{prefix}chests[{at}].turn"));
         if (refused.Count > 0) return new Refusal(400, "not a chest", refused);
+        var holders = intent.Observer?.SignHolders ?? [];
+        for (var at = 0; at < holders.Count; at++)
+            if (holders[at].Turn is not (0 or 90 or 180 or 270))
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"sign holder {at} states a `turn` of {holders[at].Turn}, which is 0, 90, 180 or 270",
+                    Field: $"{prefix}observer.signHolders[{at}].turn"));
+        if (refused.Count > 0) return new Refusal(400, "not a sign holder", refused);
         var walls = intent.Walls;
         for (var at = 0; at < walls.Count; at++)
             if (walls[at].Points is not { Length: >= 2 } corners || corners.Any(corner => corner is not { Length: 2 }))
