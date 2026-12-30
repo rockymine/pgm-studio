@@ -14,11 +14,12 @@ namespace PgmStudio.Tests;
 /// same tables is one round trip of DML over rows that have already gone, and costs about two
 /// milliseconds.</para>
 ///
-/// <para>The migrations still have to run <b>once</b>, and a schema that has been damaged on purpose has to
-/// be noticed, so <see cref="ResetAsync"/> reads the applied version before it empties anything and rebuilds
-/// where that is not the newest version this build knows. One check covers all three cases it needs to: a
-/// database that has never been migrated, one left behind by an older build, and the migration tests
-/// themselves, which delete a version row to prove the startup guard catches a database that is behind.</para>
+/// <para>The migrations still have to run <b>once</b>, and a schema that is not the newest one has to be
+/// noticed, so <see cref="ResetAsync"/> reads the applied version before it empties anything. A schema that is
+/// behind, as a migration test leaves it, is emptied and migrated up from where it stands. It is dropped and
+/// migrated from nothing where it has no ledger, where it is ahead of this build, or where migrating up
+/// fails. No migration puts a row in an empty database, which is what lets the two ways end in the same
+/// state.</para>
 ///
 /// <para>Shared by the two test projects that touch a database rather than written out in each, because what
 /// they would be duplicating is not the schema shape but the <em>meaning</em> of a reset — and two copies of
@@ -32,26 +33,51 @@ internal static class TestSchema
     /// next reset looking at a database that had never been migrated.</summary>
     private static string[]? cachedTables;
 
-    /// <summary>Empty every table, having first made sure the schema is the one this build defines.</summary>
+    /// <summary>Empty every table of the schema this build defines, migrating or rebuilding it first where
+    /// it is not that schema.</summary>
     public static async Task ResetAsync(string connectionString)
     {
-        if (await IsBehindAsync(connectionString))
+        var applied = await AppliedVersionAsync(connectionString);
+        var latest = SchemaMigrator.LatestKnownVersion();
+        if (applied == latest)
         {
-            await RebuildAsync(connectionString);
+            await using var current = new MySqlConnection(connectionString);
+            await current.OpenAsync();
+            cachedTables ??= await TablesAsync(current, includeVersionInfo: false);
+            await EmptyAsync(current, cachedTables);
             return;
         }
 
-        await using var conn = new MySqlConnection(connectionString);
-        await conn.OpenAsync();
-        cachedTables ??= await TablesAsync(conn, includeVersionInfo: false);
-        if (cachedTables.Length == 0) return;
+        if (applied < latest)
+        {
+            try
+            {
+                await using (var behind = new MySqlConnection(connectionString))
+                {
+                    await behind.OpenAsync();
+                    await EmptyAsync(behind, await TablesAsync(behind, includeVersionInfo: false));
+                }
+                SchemaMigrator.MigrateUp(connectionString);
+                cachedTables = null;
+                return;
+            }
+            // The ledger does not match the tables, so the schema is rebuilt.
+            catch (Exception) { }
+        }
+
+        await RebuildAsync(connectionString);
+    }
+
+    private static async Task EmptyAsync(MySqlConnection conn, string[] tables)
+    {
+        if (tables.Length == 0) return;
 
         // One round trip: the foreign keys off, a delete per table, the foreign keys back on. They are
         // turned off rather than the deletes being ordered parent-last, since an order that is right today
         // is one migration away from being wrong and nothing would report it but a failing unrelated test.
         await ExecuteAsync(conn,
             "SET FOREIGN_KEY_CHECKS=0; "
-            + string.Concat(cachedTables.Select(table => $"DELETE FROM `{table}`; "))
+            + string.Concat(tables.Select(table => $"DELETE FROM `{table}`; "))
             + "SET FOREIGN_KEY_CHECKS=1");
     }
 
@@ -86,26 +112,24 @@ internal static class TestSchema
         await ExecuteAsync(conn, sql);
     }
 
-    /// <summary>Whether the schema is behind the migrations this build defines — including the case where it
-    /// has no ledger at all, which is what a database nobody has migrated looks like. Asked of the ledger
-    /// directly rather than through the migration runner, because it is asked before every reset and the
-    /// runner builds a container and scans an assembly to answer it.</summary>
-    private static async Task<bool> IsBehindAsync(string connectionString)
+    /// <summary>The newest version the ledger records, or null where the database has no ledger or an empty
+    /// one. Asked of the ledger directly rather than through the migration runner, because it is asked before
+    /// every reset and the runner builds a container and scans an assembly to answer it.</summary>
+    private static async Task<long?> AppliedVersionAsync(string connectionString)
     {
         try
         {
             await using var conn = new MySqlConnection(connectionString);
             await conn.OpenAsync();
             await using var cmd = new MySqlCommand("SELECT MAX(Version) FROM VersionInfo", conn);
-            return await cmd.ExecuteScalarAsync() is not long applied
-                   || applied != SchemaMigrator.LatestKnownVersion();
+            return await cmd.ExecuteScalarAsync() is long applied ? applied : null;
         }
         // A missing ledger is the answer to the question — that database has never been migrated. Anything
         // else is the server saying it cannot serve, and rebuilding on it would report a failure to connect
         // as a failure to migrate, which is a long way from where the fault is.
         catch (MySqlException missing) when (missing.ErrorCode == MySqlErrorCode.NoSuchTable)
         {
-            return true;
+            return null;
         }
     }
 

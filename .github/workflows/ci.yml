@@ -1,10 +1,11 @@
 # The gates a contributor runs locally, on every pull request and every push to main.
 #
-# Three jobs run side by side, and each builds the solution for itself.
+# Four jobs run side by side, and each builds the solution for itself.
 #
-# `checks` is everything that needs no database: the test projects that stand alone, the JS suite, the census, the
-# file-based tool scripts, the comment rules over the comments a change touches, and the checker's gates over where
-# code lives and how it is shared.
+# `checks-rest` is what needs no database, apart from the Export tests: the other test projects that stand alone, the
+# JS suite, the census, the file-based tool scripts, the comment rules over the comments a change touches, and the
+# checker's gates over where code lives and how it is shared.
+# `export` runs the Export tests, the longest of those projects. `checks` passes once both have.
 # `database` runs the three database test projects side by side (tools/db-tests.sh).
 # `browser` runs the full browser sweep in three lanes, with Mojang's EULA accepted so the In game phase has block
 # textures to draw with. `database-and-browser` passes once both have.
@@ -27,7 +28,7 @@ env:
   DOTNET_NOLOGO: "1"
 
 jobs:
-  checks:
+  checks-rest:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -43,7 +44,7 @@ jobs:
           DOTNET_gcServer: "1"
         run: |
           failed=0
-          for project in Vocabulary Fields Geom Intent Pgm Analysis Minecraft Measures Build Criteria Export Render CodeCheck; do
+          for project in Vocabulary Fields Geom Intent Pgm Analysis Minecraft Measures Build Criteria Render CodeCheck; do
             echo "::group::PgmStudio.$project.Tests"
             dotnet run --no-build --project "tests/PgmStudio.$project.Tests" || failed=1
             echo "::endgroup::"
@@ -74,6 +75,31 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed "$BASE"
+
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/build
+
+      - name: Export tests
+        env:
+          DOTNET_gcServer: "1"
+        run: dotnet run --no-build --project tests/PgmStudio.Export.Tests
+
+  # The name pgmstudio.de waits for beside `database-and-browser` (tools/deploy/autodeploy.sh). It runs even where a
+  # job before it failed, so that a failure is reported as a failed check rather than a skipped one.
+  checks:
+    needs: [checks-rest, export]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - if: needs.checks-rest.result != 'success' || needs.export.result != 'success'
+        run: exit 1
+      - run: echo "every check that needs no database passed"
 
   database:
     runs-on: ubuntu-24.04

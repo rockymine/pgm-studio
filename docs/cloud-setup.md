@@ -78,6 +78,10 @@ FLUSH PRIVILEGES;
 SQL
 ```
 
+**The tests run faster against a second server whose data is in memory.** `./tools/test-db.sh` starts it on port
+3307 and leaves the server with the stored maps alone. Set `PGM_STUDIO_TEST_PORT=3307` for `./tools/db-tests.sh`,
+or the `PGM_STUDIO_TEST_DB` line the script prints for one test project. `Data` takes under half the time there.
+
 ## Telling the app about the DB
 Both the API and the `PgmStudio.Import` migrator resolve the **same** connection string, in this order:
 1. **`PGM_STUDIO_DB`** env var — the explicit override, highest precedence.
