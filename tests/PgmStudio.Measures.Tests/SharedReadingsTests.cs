@@ -97,6 +97,31 @@ public sealed class SharedReadingsTests
         await Assert.That(RoomFloor.Under(record, (2, 2))).IsEqualTo(new ColumnRect(0, 0, 5, 5));
     }
 
+    [Test]
+    public async Task A_way_ends_at_the_seat_or_at_each_place_that_reaches_a_block()
+    {
+        var places = Enumerable.Range(0, 9).Select(x => new WalkPlace(x, 0, 1)).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 9, 1));
+        var space = new Space(new WorldProvenance(), new VoxelWorld(), ground);
+        var spawn = new Seated("s", PieceKinds.Spawn, PieceKinds.Spawn, "red", PlayRole.Start, 0, new WalkPlace(0, 0, 1));
+        var goal = spawn with { Reached = [(8, 1, 0)] };
+
+        await Assert.That(spawn.Ends(space)).IsEquivalentTo([new WalkPlace(0, 0, 1)]);
+        await Assert.That(goal.Ends(space).Min(place => place.X)).IsEqualTo(4);
+    }
+
+    [Test]
+    public async Task Glass_stops_the_hand_though_an_eye_passes_it()
+    {
+        var places = Enumerable.Range(0, 7).Select(x => new WalkPlace(x, 0, 1)).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 9, 1));
+        var world = new VoxelWorld();
+        foreach (var course in Enumerable.Range(0, 5)) world.SetBlock(7, course, 0, Blocks.GlassPane, 0);
+        var goal = new Seated("g", PieceKinds.Destroyable, PlayRegions.Goal, "red", PlayRole.Goal, 0, new WalkPlace(8, 0, 1)) { Reached = [(8, 1, 0)] };
+
+        await Assert.That(goal.Ends(new Space(new WorldProvenance(), world, ground))).IsEmpty();
+    }
+
     // Ground of courses 0..3 at x 0, 0..9 at x 1, a chest on the floor of the world at x 2 and nothing past it, killed at course 5.
     private static Space Killed()
     {

@@ -23,6 +23,10 @@ public readonly record struct BlockCuboid
     public static BlockCuboid FromLast(int minX, int minY, int minZ, int lastX, int lastY, int lastZ) =>
         new(minX, minY, minZ, lastX + 1, lastY + 1, lastZ + 1);
 
+    /// <summary>The point of the volume nearest <paramref name="point"/>, the point itself where it lies inside.</summary>
+    public Vec3 Nearest(Vec3 point) =>
+        new(Math.Clamp(point.X, MinX, MaxX), Math.Clamp(point.Y, MinY, MaxY), Math.Clamp(point.Z, MinZ, MaxZ));
+
     /// <summary>Its west edge, the first block.</summary>
     public int MinX { get; init; }
 

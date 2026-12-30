@@ -12,6 +12,20 @@ public sealed class SightTests
     private static readonly Vec3 Eye = Sight.EyeAt(0, 63, 0);
 
     [Test]
+    [Arguments(4, 63, true)]
+    [Arguments(6, 63, false)]
+    [Arguments(2, 65, true)]
+    public async Task A_block_is_touched_within_the_players_reach_of_the_eye(int x, int y, bool touched) =>
+        await Assert.That(Sight.Touches(Eye, (x, y, 0), (_, _, _) => false)).IsEqualTo(touched);
+
+    [Test]
+    public async Task A_block_behind_another_is_not_touched()
+    {
+        bool Wall(int x, int y, int z) => x == 2;
+        await Assert.That(Sight.Touches(Eye, (4, 63, 0), Wall)).IsFalse();
+    }
+
+    [Test]
     public async Task An_empty_world_hides_nothing()
     {
         await Assert.That(Sight.Sees(Eye, Goal, (_, _, _) => false)).IsTrue();

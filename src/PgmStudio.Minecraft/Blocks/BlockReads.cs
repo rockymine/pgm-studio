@@ -91,6 +91,9 @@ public static partial class Blocks
     /// <summary>Whether a player on foot is stopped by the block; water stops one, for it is swum.</summary>
     public static bool InTheWay(int id) => id != Air && !Is(id, BlockTag.Passed);
 
+    /// <summary>Whether a player's hand stops at the block: every block with a shape to click, glass and panes too.</summary>
+    public static bool StopsHand(int id) => id != Air && id != Fire && !Is(id, BlockTag.Liquid);
+
     /// <summary>Whether a block covers the ground and a player walks through it: a plant or a snow layer, no vine.</summary>
     public static bool IsGroundCover(int id) => id == SnowLayer || (Is(id, BlockTag.Growing) && Is(id, BlockTag.Passed) && !Is(id, BlockTag.Climbable));
 

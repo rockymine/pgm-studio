@@ -14,4 +14,7 @@ public static class Sightline
 
     /// <summary>The question whether the block at x, y, z stops a player's eye.</summary>
     public static Func<int, int, int, bool> Stops(IBlockSource world) => (x, y, z) => BlockRead.Of(world, x, y, z).StopsSight;
+
+    /// <summary>The question whether the block at x, y, z stops a player's hand.</summary>
+    public static Func<int, int, int, bool> StopsHand(IBlockSource world) => (x, y, z) => BlockRead.Of(world, x, y, z).StopsHand;
 }
