@@ -18,7 +18,15 @@ public static class GoalLibrary
     /// <summary>Every recipe by name, in the order the goal page offers them.</summary>
     public static IReadOnlyList<(string Name, IReadOnlyList<StatedPart> Parts)> All => Stock.Value;
 
+    /// <summary>The names of the recipes without lava, which monuments take.</summary>
+    public static IReadOnlyList<string> Monuments => [.. All.Where(entry => !Lava(entry.Parts)).Select(entry => entry.Name)];
+
+    /// <summary>The names of the recipes with lava, which cores take.</summary>
+    public static IReadOnlyList<string> Cores => [.. All.Where(entry => Lava(entry.Parts)).Select(entry => entry.Name)];
+
     /// <summary>The parts of the recipe <paramref name="name"/> names, or null.</summary>
     public static IReadOnlyList<StatedPart>? Find(string? name) =>
         All.FirstOrDefault(entry => entry.Name == name).Parts;
+
+    private static bool Lava(IReadOnlyList<StatedPart> parts) => new GoalRecipe(parts).Lava > 0;
 }

@@ -56,9 +56,9 @@ public static class PlayPieceSettings
             }
             Func<DestroyableIntent, DestroyableIntent>? set = key switch
             {
-                PieceSettings.Recipe when stated is null => goal => goal with { Recipe = ObjectiveDefaults.Recipe, Materials = null, Shape = null },
+                PieceSettings.Recipe when stated is null => goal => goal with { Recipe = ObjectiveDefaults.Recipe, Materials = null, Shape = null, Box = null },
                 PieceSettings.Recipe when Text(stated).Length > 0 =>
-                    goal => goal with { Recipe = Text(stated), Materials = null, Shape = null },
+                    goal => goal with { Recipe = Text(stated), Materials = null, Shape = null, Box = null },
                 PieceSettings.Materials when stated is null || Text(stated).Length == 0 => goal => goal with { Materials = null },
                 PieceSettings.Materials when CountedBlocks.Reads(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
@@ -85,8 +85,8 @@ public static class PlayPieceSettings
             }
             Func<CoreIntent, CoreIntent>? set = key switch
             {
-                PieceSettings.Recipe when stated is null => core => core with { Recipe = ObjectiveDefaults.CoreRecipe, Shape = null },
-                PieceSettings.Recipe when Text(stated).Length > 0 => core => core with { Recipe = Text(stated), Shape = null },
+                PieceSettings.Recipe when stated is null => core => core with { Recipe = ObjectiveDefaults.CoreRecipe, Shape = null, Box = null },
+                PieceSettings.Recipe when Text(stated).Length > 0 => core => core with { Recipe = Text(stated), Shape = null, Box = null },
                 PieceSettings.Height when Raised(stated, ObjectiveDefaults.CoreOver) is { } height =>
                     core => core with { Height = height, Box = null },
                 PieceSettings.Leak when Blocks(stated, ObjectiveDefaults.CoreLeak) is { } leak => core => core with { Leak = leak },

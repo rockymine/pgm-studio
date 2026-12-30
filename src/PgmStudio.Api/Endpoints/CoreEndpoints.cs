@@ -44,7 +44,7 @@ public sealed class CoreSuggestionsEndpoint(MapRepository repo, PgmDb db)
 
         await Send.OkAsync(new CoreSuggestionsDto(
             new CoreDefaultsDto(ObjectiveDefaults.CoreRecipe, new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak,
-                [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => name.StartsWith("core-"))]),
+                GoalLibrary.Cores),
             [.. cores.Select(core => new CoreSuggestionDto(
                 new SuggestedBoxDto(core.Casing.MinX, core.Casing.MinY, core.Casing.MinZ,
                     core.Casing.MaxX, core.Casing.MaxY, core.Casing.MaxZ),

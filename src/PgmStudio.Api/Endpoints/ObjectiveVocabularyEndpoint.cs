@@ -13,11 +13,11 @@ public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<Objecti
 
     public override Task HandleAsync(CancellationToken ct) => Send.OkAsync(new ObjectiveVocabularyDto(
         new DestroyableVocabularyDto(
-            [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => !name.StartsWith("core-"))], DestroyableMaterials.All,
+            GoalLibrary.Monuments, DestroyableMaterials.All,
             ObjectiveDefaults.Recipe, ObjectiveDefaults.Materials,
             new GoalHeightDto(ObjectiveDefaults.DestroyableOver)),
         new CoreVocabularyDto(
-            [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => name.StartsWith("core-"))], ObjectiveDefaults.CoreRecipe,
+            GoalLibrary.Cores, ObjectiveDefaults.CoreRecipe,
             new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak),
         new WoolVocabularyDto(
             [.. WoolColors.All.Select(c => new WoolColorDto(c, WoolColors.Label(c), WoolColors.Swatch[c]))],

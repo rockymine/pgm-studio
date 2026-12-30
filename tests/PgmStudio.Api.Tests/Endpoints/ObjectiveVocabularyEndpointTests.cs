@@ -51,7 +51,7 @@ public sealed class ObjectiveVocabularyEndpointTests
     {
         var destroyable = (await GetAsync()).GetProperty("destroyable");
         var recipes = destroyable.GetProperty("recipes").EnumerateArray().Select(s => s.GetString()!).ToList();
-        await Assert.That(recipes).IsEquivalentTo(GoalLibrary.All.Select(recipe => recipe.Name).Where(name => !name.StartsWith("core-")).ToList());
+        await Assert.That(recipes).IsEquivalentTo(GoalLibrary.Monuments);
 
         // A picker's default has to be one of its own options, or the select renders with nothing chosen.
         await Assert.That(recipes).Contains(destroyable.GetProperty("recipe").GetString()!);

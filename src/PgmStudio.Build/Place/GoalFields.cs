@@ -1,5 +1,6 @@
 using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Intent;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
@@ -26,6 +27,8 @@ public static class GoalFields
                     $"core '{entry.core.GoalName}'", [entry.core.Stamp.Unit])), MustState: true),
         new FieldRow<MapIntent, double?>("intent", "cores[].recipe", "count of lava", ObjectiveRules.CoreWithoutLava, Severity.Refusal,
             new NumberIn("blocks", Least: 1), intent => Cored<double?>(intent, core => core.Shape!.Lava)),
+        new FieldRow<MapIntent, double?>("intent", "cores[].recipe", "count of obsidian", ObjectiveRules.CoreWithoutObsidian, Severity.Refusal,
+            new NumberIn("blocks", Least: 1), intent => Cored<double?>(intent, core => core.Shape!.Count(Blocks.Obsidian))),
         new FieldRow<MapIntent, double?>("intent", "cores[].recipe", "count of lava open to a side or below", ObjectiveRules.CoreLavaOpen, Severity.Refusal,
             new NumberIn("blocks", Most: 0), intent => Cored<double?>(intent, core => core.Shape!.OpenLava)),
     ];

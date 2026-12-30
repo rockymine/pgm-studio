@@ -409,8 +409,9 @@ modal lava volume, 46). Obsidian is effectively universal.
 other shape in `dressing.recipes`, a rounded one included. Lava blocks are stationary lava and every other
 block is casing, so the region is the box round the recipe.
 
-**The studio checks that the lava is held.** A core holding no lava is refused (`OB64`), and so is one with a
-lava block open at a side or the bottom (`OB65`). An open top is allowed, and a diagonal gap holds.
+**The studio checks that the lava is held.** A core holding no lava is refused (`OB64`), one holding no obsidian
+is refused (`OB66`), and so is one with a lava block open at a side or the bottom (`OB65`). An open top is
+allowed, and a diagonal gap holds.
 
 **The top is capped, not open.** 65% of cores enclose the lava fully (its top layer sits 1 below the casing
 rim), 24% cap it 2 below, and only 11% expose it flush with the rim. The open-top variant is real but is a

@@ -277,4 +277,12 @@ public sealed class CoreWorldTests
 
         await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.CoreWithoutLava)).IsTrue();
     }
+
+    [Test]
+    public async Task A_core_without_obsidian_is_refused()
+    {
+        var built = Cored([.. Rounded.Select(block => block.Id == Blocks.Obsidian ? (block.X, block.Y, block.Z, Blocks.Bedrock) : block)]);
+
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.CoreWithoutObsidian)).IsTrue();
+    }
 }

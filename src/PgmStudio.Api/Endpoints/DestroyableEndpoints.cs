@@ -45,7 +45,7 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
                 ObjectiveDefaults.Recipe,
                 ObjectiveDefaults.Materials,
                 new GoalHeightDto(ObjectiveDefaults.DestroyableOver),
-                [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => !name.StartsWith("core-"))],
+                GoalLibrary.Monuments,
                 DestroyableMaterials.All),
             [.. destroyables.Select(d => new DestroyableSuggestionDto(
                 new SuggestedBoxDto(d.Structure.MinX, d.Structure.MinY, d.Structure.MinZ,

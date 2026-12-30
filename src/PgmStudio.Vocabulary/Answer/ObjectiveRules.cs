@@ -26,8 +26,8 @@ public static class ObjectiveRules
     public const string UnknownColor = "PL14";
 
     /// <summary>The lava footprint or the lava height of a core is not between 2 and 5 blocks.</summary>
-    /// <remarks>Set the <c>lava</c> and the <c>lavaHeight</c> of the core in <c>placements.cores</c> to between 2
-    /// and 5 blocks.</remarks>
+    /// <remarks>Set the <c>recipe</c> of the core in <c>cores</c> to one whose lava is between 2 and 5 blocks each
+    /// way.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Style)]
     public const string Casing = "DC1";
 
@@ -227,8 +227,15 @@ public static class ObjectiveRules
         Name = "core with open lava", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string CoreLavaOpen = "OB65";
 
+    /// <summary>A core's recipe has no obsidian.</summary>
+    /// <remarks>Either add blocks of obsidian to <c>dressing.recipes</c> of the layout, or set the <c>recipe</c> of the
+    /// core in <c>cores</c> to <c>core-5</c>.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
+        Name = "core without obsidian", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+    public const string CoreWithoutObsidian = "OB66";
+
     /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
-    /// <remarks>Either set the <c>size</c> of the monument in <c>destroyables</c> to at most 4 blocks on each
+    /// <remarks>Either set the <c>recipe</c> of the monument in <c>destroyables</c> to one at most 4 blocks on each
     /// side, or set its <c>seal</c> to <c>true</c> where it barricades the way to a wool.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string LargerThanThePresets = "OB48";

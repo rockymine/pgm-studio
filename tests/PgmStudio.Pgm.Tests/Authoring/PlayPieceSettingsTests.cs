@@ -90,6 +90,25 @@ public sealed class PlayPieceSettingsTests
     }
 
     [Test]
+    [Arguments("core-red", "core-7")]
+    [Arguments("monument-red", "pillar-2")]
+    public async Task A_goals_stated_recipe_takes_the_place_of_its_box(string id, string recipe)
+    {
+        var board = Board();
+        var box = PgmStudio.Geom.BlockCuboid.FromLast(0, 0, 0, 1, 1, 1);
+        board = board with
+        {
+            Cores = [.. board.Cores!.Select(core => core with { Box = box })],
+            Destroyables = [.. board.Destroyables!.Select(goal => goal with { Box = box })],
+        };
+
+        var (set, _) = PlayPieceSettings.Apply(board, id == "core-red" ? id : board.Destroyables![0].Id, PieceSettings.Recipe,
+            new PieceValue(Text: recipe), alone: true);
+
+        await Assert.That(id == "core-red" ? set!.Cores![0].Box : set!.Destroyables![0].Box).IsNull();
+    }
+
+    [Test]
     public async Task A_goals_height_stated_as_a_number_is_refused()
     {
         var (set, why) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Number: 9));
