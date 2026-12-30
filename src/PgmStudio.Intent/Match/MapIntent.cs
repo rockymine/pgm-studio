@@ -480,7 +480,7 @@ public sealed record ObserverIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SignHolder>? SignHolders { get; init; }
 
-    /// <summary>A head under the authors' signs: its picture's hash on Minecraft's texture server.</summary>
+    /// <summary>A head atop the block of the authors' sign: its picture's hash on Minecraft's server.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Head { get; init; }
 }

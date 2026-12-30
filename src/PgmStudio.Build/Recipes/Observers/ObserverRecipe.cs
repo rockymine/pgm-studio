@@ -70,7 +70,7 @@ public static class ObserverRecipe
     private static StampPart Head(string picture)
     {
         var at = new Column(Holder.MinX, Holder.MinZ).Shifted(1, 0);
-        return new StampPart(StampParts.Head, [new LaidBlock(at.X, 1, at.Z, Blocks.MobHead, 1)],
+        return new StampPart(StampParts.Skull, [new LaidBlock(at.X, 1, at.Z, Blocks.MobHead, 1)],
             [BlockTiles.Skull(at.X, 1, at.Z, picture, turn: 180)]);
     }
 

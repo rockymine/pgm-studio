@@ -17,7 +17,7 @@ public static class FormOperations
     private static Finding? LostToHolders(ReadyPiece built)
     {
         var parts = built.Stamp.Parts.OfType<StampPart>().ToList();
-        var holders = parts.Where(part => part.Name is StampParts.Holders or StampParts.Signs)
+        var holders = parts.Where(part => part.Name is StampParts.Holders or StampParts.Signs or StampParts.Skull)
             .SelectMany(part => part.Blocks).Select(block => (block.X, block.Y, block.Z)).ToHashSet();
         var lost = parts.Where(part => part.Name == StampParts.Body).SelectMany(part => part.Blocks)
             .Where(block => holders.Contains((block.X, block.Y, block.Z))).Select(block => built.Piece.Placement.Frame.ToMap(new Column(block.X, block.Z))).ToList();

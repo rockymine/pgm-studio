@@ -160,6 +160,22 @@ public sealed class StandardPiecesWorldTests
     }
 
     [Test]
+    public async Task An_observer_recipe_loses_a_block_to_the_head_and_is_told()
+    {
+        var roofed = new BlocksRecipe { Parts = [new StatedPart("floor", [[0, 0, 0, Blocks.Planks, 0]]),
+            new StatedPart("roof", [.. Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Where(z => x != 0 || z != 0).Select(z => new[] { x, 2, z, Blocks.Planks, 0 }))])] };
+        var board = Board();
+        var intent = board.Intent();
+        var layout = board.Layout();
+        layout.Dressing = JsonDocument.Parse(DressingJson.Serialize(new DressingDoc { Pieces = [Own(StandardPieces.Observer, roofed)], Recipes = [] })).RootElement;
+
+        var built = MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Standard Pieces", ["version"] = "1.0.0" }, layout.ToJson(),
+            intent with { Observer = intent.Observer! with { Head = "925c3eb1503bffe5f7437d71e0019a8d78ecdd8eb70227de6936f298ff340cec" } }, overrideRefusals: true);
+
+        await Assert.That((built.Remarks ?? []).Count(finding => finding.Message.StartsWith("observer recipe loses"))).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task A_paint_of_an_observer_recipe_leaves_the_signs_and_the_platform()
     {
         var piece = Own(StandardPieces.Observer, Mat) with { PaintKey = "paint" };
