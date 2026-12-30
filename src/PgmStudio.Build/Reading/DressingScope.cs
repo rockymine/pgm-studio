@@ -133,8 +133,7 @@ public static class DressingScope
         }
         foreach (var core in intent.Cores ?? [])
         {
-            var (width, depth) = ObjectiveFootprint.Core(core.Size);
-            rects.Add(Ground(standing.BoxOf(core), core.Anchor, width, depth));
+            rects.Add(standing.BoxOf(core)?.Footprint ?? core.Footprint);
         }
         foreach (var point in intent.ControlPoints ?? [])
         {

@@ -97,27 +97,10 @@
 }
 else if (Kind == "core")
 {
-  @* A core is chosen, not designed: the author states the lava and the casing follows, so a casing with nothing
-     in it cannot be typed. The readout is the obsidian those two imply. *@
-  <Field Label="Lava footprint" Unit="blocks">
-    <ChildContent>
-      <Select Slim="false" Options="LavaOptions" Value="@CoreLava.ToString()"
-              ValueChanged="@(value => SetNumber(PieceSettings.Lava, Num(value, CoreLava), Vocabulary.Core.Lava))" />
-    </ChildContent>
+  <Field Label="Design">
+    <Select Slim="false" Options="CoreRecipeOptions" Value="@CoreRecipe"
+            ValueChanged="@(value => SetText(PieceSettings.Recipe, value, Vocabulary.Core.Recipe))" />
   </Field>
-  <Field Label="Lava height" Unit="blocks">
-    <ChildContent>
-      <Select Slim="false" Options="LavaHeightOptions" Value="@CoreLavaHeight.ToString()"
-              ValueChanged="@(value => SetNumber(PieceSettings.LavaHeight, Num(value, CoreLavaHeight), Vocabulary.Core.LavaHeight))" />
-    </ChildContent>
-  </Field>
-  <Field Label="Casing" Note="@(CoreOpenTop ? "Lava flush with the rim." : "A lid over the lava.")">
-    <div class="filter-group-options">
-      <Chip Active="@(!CoreOpenTop)" OnClick="@(() => Set(PieceSettings.OpenTop, null))">Capped</Chip>
-      <Chip Active="@CoreOpenTop" OnClick="@(() => Set(PieceSettings.OpenTop, true))">Open</Chip>
-    </div>
-  </Field>
-  <Readout>@CoreCasingReadout</Readout>
   @if (Values.At is { } course)
   {
     <Field Label="Base" Unit="world y" Note="Where its lowest block stands.">

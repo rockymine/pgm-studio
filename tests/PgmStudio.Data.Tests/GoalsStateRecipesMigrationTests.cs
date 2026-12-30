@@ -3,7 +3,7 @@ using PgmStudio.Migrations;
 
 namespace PgmStudio.Data.Tests;
 
-/// <summary>Migration 169 carries each monument's shape to a recipe of blocks, written into the layout.</summary>
+/// <summary>Migrations 169 and 170 carry each monument's and core's shape to a recipe of blocks, written into the layout.</summary>
 [NotInParallel("data-db")]
 public sealed class GoalsStateRecipesMigrationTests
 {
@@ -67,10 +67,27 @@ public sealed class GoalsStateRecipesMigrationTests
         await Assert.That(recipes["pillar-2-2"]!["parts"]![0]!["blocks"]!.AsArray().Count).IsEqualTo(2);
     }
 
-    private static async Task<(JsonNode Intent, JsonNode Layout)> Carried(string intent, string drawn = Layout)
+    [Test]
+    [Arguments("\"lava\":3,\"lavaHeight\":3", "core-5", 125, 27)]
+    [Arguments("\"lava\":3,\"lavaHeight\":3,\"openTop\":true", "core-5-open", 100, 27)]
+    [Arguments("\"lava\":2,\"lavaHeight\":4", "core-4x6x4", 96, 16)]
+    [Arguments("\"lava\":1,\"lavaHeight\":1,\"openTop\":false", "core-3x3x3", 27, 1)]
+    public async Task A_core_names_the_recipe_it_was_built_as(string stated, string recipe, int blocks, int lava)
+    {
+        var (intent, layout) = await Carried($$"""{"cores":[{"owner":"red","x":10,"z":4,"leak":5,{{stated}}}]}""", from: 169);
+
+        var core = intent["cores"]![0]!.AsObject();
+        await Assert.That(core["recipe"]!.GetValue<string>()).IsEqualTo(recipe);
+        await Assert.That(core.ContainsKey("lava") || core.ContainsKey("lavaHeight") || core.ContainsKey("openTop")).IsFalse();
+        var ids = layout["dressing"]!["recipes"]![recipe]!["parts"]!.AsArray()
+            .SelectMany(part => part!["blocks"]!.AsArray()).Select(row => row![3]!.GetValue<int>()).ToList();
+        await Assert.That((ids.Count, ids.Count(id => id == 11))).IsEqualTo((blocks, lava));
+    }
+
+    private static async Task<(JsonNode Intent, JsonNode Layout)> Carried(string intent, string drawn = Layout, int from = 168)
     {
         await TestDb.ResetSchemaAsync();
-        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 168);
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, from);
         try
         {
             long intentId, layoutId;
@@ -79,7 +96,7 @@ public sealed class GoalsStateRecipesMigrationTests
                 intentId = StoredDocumentRows.Artifact(db, "board", "map_intent_json", intent);
                 layoutId = StoredDocumentRows.Beside(db, intentId, "sketch_layout_json", drawn);
             }
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 169);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, from + 1);
             await using (var db = TestDb.Connect())
                 return (JsonNode.Parse(StoredDocumentRows.Data(db, intentId))!, JsonNode.Parse(StoredDocumentRows.Data(db, layoutId))!);
         }

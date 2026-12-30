@@ -7,7 +7,7 @@ namespace PgmStudio.Client.Components;
 /// <summary>What an objective states, each null where it states nothing and takes the default.</summary>
 public sealed record ObjectiveFieldValues(
     string? Name = null, string? Color = null, string? Recipe = null, string? Materials = null, int? Height = null, int? At = null,
-    int? Lava = null, int? LavaHeight = null, bool? OpenTop = null, int? Leak = null, string? Shape = null,
+    int? Leak = null, string? Shape = null,
     int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null, int? MarkerOver = null, int? MarkerAt = null);
 
 /// <summary>One setting an author changed: its <see cref="PieceSettings"/> key, and the value, null where it goes
@@ -55,22 +55,9 @@ public partial class ObjectiveFields
     private int PointSeconds => Values.CaptureSeconds ?? Vocabulary.ControlPoint.CaptureSeconds;
     private string PointMode => Values.CaptureMode ?? Vocabulary.ControlPoint.CaptureMode;
 
-    private int CoreLava => Values.Lava ?? Vocabulary.Core.Lava;
-    private int CoreLavaHeight => Values.LavaHeight ?? Vocabulary.Core.LavaHeight;
+    private string CoreRecipe => Values.Recipe ?? Vocabulary.Core.Recipe;
     private int CoreHeight => Values.Height ?? Vocabulary.Core.Height.Over ?? 0;
     private int CoreLeak => Values.Leak ?? Vocabulary.Core.Leak;
-    private bool CoreOpenTop => Values.OpenTop ?? Vocabulary.Core.OpenTop;
-
-    /// <summary>The obsidian the two stated numbers imply, so the author reads the structure they are building
-    /// rather than the interior alone.</summary>
-    private string CoreCasingReadout
-    {
-        get
-        {
-            var (size, height) = CoreCasing.Of(CoreLava, CoreLavaHeight, CoreOpenTop);
-            return $"{size}×{size}×{height} of obsidian around {CoreLava}×{CoreLava}×{CoreLavaHeight} of lava.";
-        }
-    }
 
     private string CoreDigReadout => CoreDigDepth > 0
         ? $"Leaking it means breaking the casing and digging {CoreDigDepth} block{(CoreDigDepth == 1 ? "" : "s")} out of the ground below it."
@@ -103,11 +90,8 @@ public partial class ObjectiveFields
             .. Vocabulary.Destroyable.MaterialChoices.Append(DestroyableMaterials).Where(material => material.Length > 0).Distinct()
                 .Select(material => new SelectOption(material, material))];
 
-    private IReadOnlyList<SelectOption> LavaOptions
-        => [.. Vocabulary.Core.LavaRange.Select(size => new SelectOption(size.ToString(), $"{size} × {size}"))];
-
-    private IReadOnlyList<SelectOption> LavaHeightOptions
-        => [.. Vocabulary.Core.LavaHeightRange.Select(height => new SelectOption(height.ToString(), height.ToString()))];
+    private IReadOnlyList<SelectOption> CoreRecipeOptions
+        => [.. Vocabulary.Core.Recipes.Append(CoreRecipe).Distinct().Select(name => new SelectOption(name, name))];
 
     /// <summary>The swatch beside the picker: the stated dye's own colour, or the neutral the auto option stands
     /// for, since no one colour is what "auto" resolves to.</summary>

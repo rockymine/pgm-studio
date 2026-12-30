@@ -1,7 +1,6 @@
 @namespace PgmStudio.Client.Features.Configure
 
-@* Cores · casing: what each core's structure is, read off the world that holds it or the plan that will
-   build it, and the one attribute that lives only in the XML — how far the lava must fall to count. *@
+@* Cores · casing: what each core's structure is, and the one attribute that lives only in the XML — how far the lava must fall to count. *@
 
 <Workspace>
 
@@ -16,7 +15,7 @@
             <ListRow Compact Selected="selected == index" @key="index" OnClick="() => Select(index)">
               <span class="geo-type-icon" style="--icon-tint: @TeamHex(core.Owner)"><i data-lucide="flame"></i></span>
               <span class="list-label">@(string.IsNullOrEmpty(core.Name) ? "Core" : core.Name)</span>
-              <Badge Kind="dim">@core.Size × @core.Height</Badge>
+              <Badge Kind="dim">@core.Recipe</Badge>
             </ListRow>
           }
         </div>
@@ -39,10 +38,8 @@
           </DetailHeader>
           <div class="section-body">
 
-            <Field Label="Casing" Note="@(sel.OpenTop ? "Lava flush with the rim." : "A lid over the lava.")">
-              <ChildContent>
-                <div class="field-value">@sel.Size×@sel.Size×@sel.Height of obsidian around @sel.Lava×@sel.Lava×@sel.LavaHeight of lava.</div>
-              </ChildContent>
+            <Field Label="Design">
+              <div class="field-value">@sel.Recipe</div>
             </Field>
             @if (sel.At is { } course)
             {

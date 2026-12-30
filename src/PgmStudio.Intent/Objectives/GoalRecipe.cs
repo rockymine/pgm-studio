@@ -37,6 +37,24 @@ public sealed record GoalRecipe(IReadOnlyList<StatedPart> Parts, Turn Turn = Tur
 
     private IEnumerable<(int Id, int Data)> Held => Cells.Select(row => (row.Id, row.Data));
 
+    /// <summary>The lava blocks in the turned frame's extent, empty without lava.</summary>
+    public BlockCuboid? LavaBounds
+    {
+        get
+        {
+            var lava = Cells.Where(row => HeldLava.IsLava(row.Id)).Select(row => (Turn.Direction(row.At.X, row.At.Z), row.At.Y)).ToList();
+            return lava.Count == 0 ? null
+                : BlockCuboid.FromLast(lava.Min(cell => cell.Item1.Dx), lava.Min(cell => cell.Y), lava.Min(cell => cell.Item1.Dz),
+                    lava.Max(cell => cell.Item1.Dx), lava.Max(cell => cell.Y), lava.Max(cell => cell.Item1.Dz));
+        }
+    }
+
+    /// <summary>The number of lava blocks.</summary>
+    public int Lava => Cells.Count(row => HeldLava.IsLava(row.Id));
+
+    /// <summary>The lava blocks with a side or the bottom open.</summary>
+    public int OpenLava => HeldLava.Open([.. Cells.Select(row => (row.At, row.Id))]);
+
     /// <summary>The recipe turned further by <paramref name="turn"/>.</summary>
     public GoalRecipe Turned(Turn turn) => this with { Turn = Turn.Then(turn) };
 }

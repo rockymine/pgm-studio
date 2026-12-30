@@ -84,7 +84,7 @@ public sealed class CoreWorldTests
     [Test]
     public async Task Open_top_lifts_the_lava_to_the_rim()
     {
-        var (world, standing) = Build(Marker with { OpenTop = true });
+        var (world, standing) = Build(Marker with { Recipe = "core-5-open" });
         var box = standing.BoxOf(standing.Intent.Cores![0])!.Value;
         var midX = (box.MinX + box.LastX) / 2;
         var midZ = (box.MinZ + box.LastZ) / 2;
@@ -190,16 +190,10 @@ public sealed class CoreWorldTests
     /// gets the modal core rather than a casing of no size: a <c>&lt;core&gt;</c>
     /// over a region holding nothing is a goal at zero health, and the export answers 200 for it.</summary>
     [Test]
-    public async Task A_core_built_by_hand_casts_the_casing_its_schema_documents()
+    public async Task A_core_built_by_hand_floats_and_leaks_by_the_defaults()
     {
         var core = new CoreIntent { Owner = "red-team", Anchor = new Pt(0, 12, 0) };
 
-        await Assert.That(core.Lava).IsEqualTo(ObjectiveDefaults.CoreLava);
-        await Assert.That(core.LavaHeight).IsEqualTo(ObjectiveDefaults.CoreLavaHeight);
-        // and the casing those two imply, which is the 5×5×5 obsidian DC1 names.
-        await Assert.That(core.Size).IsEqualTo(5);
-        await Assert.That(core.CasingHeight).IsEqualTo(5);
-        await Assert.That(core.Shell).IsEqualTo(ObjectiveDefaults.CoreShell);
         await Assert.That(core.Height.OverGround).IsEqualTo(ObjectiveDefaults.CoreOver);
         await Assert.That(core.Leak).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }
@@ -213,5 +207,74 @@ public sealed class CoreWorldTests
 
         await Assert.That(destroyable.Counted).IsEqualTo(ObjectiveDefaults.Materials);
         await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableOver);
+    }
+
+    // ── a recipe of any shape ──────────────────────────────────────────────────────
+
+    // A 4x4x4 casing round 2x2x2 of lava, without its eight corner blocks.
+    private static readonly (int X, int Y, int Z, int Id)[] Rounded =
+    [
+        .. from x in Enumerable.Range(-1, 4) from y in Enumerable.Range(0, 4) from z in Enumerable.Range(-1, 4)
+           where !(x is -1 or 2 && y is 0 or 3 && z is -1 or 2)
+           select (x, y, z, x is 0 or 1 && y is 1 or 2 && z is 0 or 1 ? Blocks.StationaryLava : Blocks.Obsidian),
+    ];
+
+    private static BuiltWorld Cored(params (int X, int Y, int Z, int Id)[] blocks)
+    {
+        var layout = DestroyableWorldTests.Flat(("own", blocks.Select(block => new[] { block.X, block.Y, block.Z, block.Id, 0 })));
+        var red = new CoreIntent
+        {
+            Id = "red", Owner = "red", Recipe = "own", Height = new Height.Absolute(14), Anchor = new Pt(10, 14, 5),
+            Stamp = new PieceId("core", "own", 0),
+        };
+        var intent = DestroyableWorldTests.OnFlat() with { Cores = [red], Symmetry = new Fold(FoldMode.MirrorX) };
+        return WorldBuilder.Build(layout, intent.Played());
+    }
+
+    [Test]
+    public async Task A_core_without_its_corners_stands_block_for_block_and_so_does_its_copy()
+    {
+        var built = Cored(Rounded);
+
+        await Assert.That(built.Declines.Where(f => f.Refuses)).IsEmpty();
+        var fold = built.Intent.Symmetry!;
+        foreach (var goal in built.Intent.Cores!)
+        {
+            var origin = ObjectiveFootprint.AnchorCell(goal.Anchor);
+            var turn = fold.ImageTurn(goal.Stamp.Image);
+            foreach (var (x, y, z, id) in Rounded)
+            {
+                var (dx, dz) = turn.Direction(x, z);
+                await Assert.That(built.World.GetBlock(origin.X + dx, 14 + y, origin.Z + dz).Id).IsEqualTo(id);
+            }
+            var (ox, oz) = turn.Direction(-1, -1);
+            await Assert.That(built.World.GetBlock(origin.X + ox, 14, origin.Z + oz).Id).IsEqualTo(Blocks.Air);
+            await Assert.That(built.Standing.BoxOf(goal)!.Value.Size).IsEqualTo(new BlockSize(4, 4, 4));
+        }
+        await Assert.That(built.Intent.Cores!.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task A_core_with_lava_open_on_top_stands()
+    {
+        var built = Cored([.. Rounded.Where(block => !(block.Y == 3 && block.X is 0 or 1 && block.Z is 0 or 1))]);
+
+        await Assert.That(built.Declines.Where(f => f.Refuses)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_core_with_lava_open_to_a_side_is_refused()
+    {
+        var built = Cored([.. Rounded.Where(block => (block.X, block.Y, block.Z) != (-1, 1, 0))]);
+
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.CoreLavaOpen)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_core_without_lava_is_refused()
+    {
+        var built = Cored([(0, 0, 0, Blocks.Obsidian)]);
+
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.CoreWithoutLava)).IsTrue();
     }
 }

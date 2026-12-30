@@ -73,9 +73,10 @@ public static class StatedPieces
         }
         foreach (var core in (intent.Cores ?? []).Where(core => IntentCheck.Authored(core.Stamp)))
         {
-            var lava = new StatedRect(LayoutRoles.CoreLava, ColumnRect.FromSize(0, 0, core.Lava, core.Lava), Name: core.Id, Top: core.LavaHeight);
+            if (core.Shape?.LavaBounds is not { } held) continue;
+            var lava = new StatedRect(LayoutRoles.CoreLava, ColumnRect.FromSize(0, 0, held.Width, held.Depth), Name: core.Id, Top: held.Height);
             yield return lava;
-            yield return lava with { Role = LayoutRoles.GoalBody, Foot = core.Height.OverGround ?? 0, Top = (core.Height.OverGround ?? 0) + core.LavaHeight };
+            yield return lava with { Role = LayoutRoles.GoalBody, Foot = core.Height.OverGround ?? 0, Top = (core.Height.OverGround ?? 0) + held.Height };
         }
     }
 

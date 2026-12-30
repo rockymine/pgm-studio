@@ -270,12 +270,6 @@ internal static class BoardCompiler
                 });
             }
 
-        if (recipes.Count > 0)
-            layout.Dressing = JsonSerializer.SerializeToElement(new JsonObject
-            {
-                ["recipes"] = new JsonObject(recipes.Select(held => KeyValuePair.Create(held.Key, (JsonNode?)held.Value.DeepClone()))),
-            });
-
         // cores: the destroyable's fan with the casing's own knobs. Order-2 only, for the same reason (OB14).
         var cores = new List<CoreIntent>();
         for (var k = 0; k < order && order == 2; k++)
@@ -283,24 +277,26 @@ internal static class BoardCompiler
             {
                 var c = plan.Placements.Cores[i];
                 if (ResolveGoalAnchor(plan, d, c.Piece, c.At) is not { } anchor) continue;
-                var casing = ObjectiveDefaults.CoreCasing(
-                    c.Lava ?? ObjectiveDefaults.CoreLava,
-                    c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
-                    c.OpenTop ?? false).Size;
+                var recipe = LegacyGoals.Core(c.Lava ?? 3, c.LavaHeight ?? 3, c.OpenTop ?? false);
+                if (recipe is not null) recipes[recipe.Name] = recipe.Stated;
                 cores.Add(new CoreIntent
                 {
                     Owner = teams[k].Id,
                     Stamp = Stamp("core", c.Id, i, k),
                     Name = c.Name ?? "",                 // empty is correct: PGM names a core itself
-                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage(ObjectiveFootprint.Core(casing), d.Fold, k),
+                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage((1, 1), d.Fold, k),
                     Layer = c.Layer,
-                    Lava = c.Lava ?? ObjectiveDefaults.CoreLava,
-                    LavaHeight = c.LavaHeight ?? ObjectiveDefaults.CoreLavaHeight,
-                    OpenTop = c.OpenTop ?? false,
+                    Recipe = recipe?.Name,
                     Height = new Height.Area(c.Float ?? ObjectiveDefaults.CoreOver),
                     Leak = c.Leak ?? ObjectiveDefaults.CoreLeak,
                 });
             }
+
+        if (recipes.Count > 0)
+            layout.Dressing = JsonSerializer.SerializeToElement(new JsonObject
+            {
+                ["recipes"] = new JsonObject(recipes.Select(held => KeyValuePair.Create(held.Key, (JsonNode?)held.Value.DeepClone()))),
+            });
 
         // No MaxHeight: the ceiling is measured off the terrain the world build produces, not asserted from
         // plan space, so this leaves it unset for WorldBuilder to fill (BuildCeiling).

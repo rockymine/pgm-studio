@@ -62,9 +62,7 @@ public partial class SketchTool
                 else
                     pieceSettings = new ObjectiveFieldValues(
                         Text(entry, "name"), Text(entry, "color"), Text(entry, "recipe"), Text(entry, "materials"),
-                        Height(entry, "over"), Height(entry, "at"), Number(entry, "lava"), Number(entry, "lavaHeight"),
-                        entry.TryGetProperty("openTop", out var open) && open.ValueKind == JsonValueKind.True,
-                        Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
+                        Height(entry, "over"), Height(entry, "at"), Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
                         Seconds(Text(entry, "captureTime")), Text(entry, "captureMode"),
                         Height(entry, "over", "markerHeight"), Height(entry, "at", "markerHeight"));
             }

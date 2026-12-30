@@ -34,12 +34,9 @@ ControlPointIntent.z
 CoreIntent.box
 CoreIntent.height
 CoreIntent.id
-CoreIntent.lava
-CoreIntent.lavaHeight
 CoreIntent.layer
 CoreIntent.leak
 CoreIntent.name
-CoreIntent.openTop
 CoreIntent.owner
 CoreIntent.stamp
 CoreIntent.stampsOff

@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
@@ -147,7 +148,7 @@ public sealed class BuildCeilingTests
                 new CoreIntent
                 {
                     Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
-                    Lava = 3, LavaHeight = 5,
+                    Shape = TestBoard.Cored(3, 5),
                     Height = new Height.Area(ObjectiveDefaults.MaxOver), Leak = ObjectiveDefaults.CoreLeak,
                 },
             ],
@@ -225,7 +226,7 @@ public sealed class BuildCeilingTests
                     new CoreIntent
                     {
                         Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
-                        Lava = lava, LavaHeight = height, OpenTop = open,
+                        Shape = TestBoard.Cored(lava, height, open),
                         Height = new Height.Area(ObjectiveDefaults.MaxOver), Leak = ObjectiveDefaults.CoreLeak,
                     },
                 ],

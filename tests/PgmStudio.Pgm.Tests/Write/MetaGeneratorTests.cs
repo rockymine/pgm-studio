@@ -18,7 +18,7 @@ public sealed class MetaGeneratorTests
         new() { Owner = owner, Name = name, Materials = "obsidian", Anchor = new Pt(0, 8, 0), Height = new Height.Area(4) };
 
     private static CoreIntent Core(string owner = "red", string name = "") =>
-        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = 5 };
+        new() { Owner = owner, Name = name, Anchor = new Pt(0, 8, 0), Recipe = "core-5", Height = new Height.Area(6), Leak = 5 };
 
     // doc["gamemode"] is a list, one id per element — never a single joined string (PGM parses
     // <gamemode> as a repeated element and cannot resolve several ids written into one).

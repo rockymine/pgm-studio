@@ -10,12 +10,12 @@ public static class ObjectiveRules
         Name = "no goal", Group = CriteriaGroups.Goals)]
     public const string NoObjective = "PL3";
 
-    /// <summary>A monument has no recipe of blocks, or names one that does not exist.</summary>
-    /// <remarks>Set the <c>recipe</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>, <c>pillar-2</c>,
-    /// <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or the name of a recipe of blocks in
-    /// <c>dressing.recipes</c> of the layout.</remarks>
+    /// <summary>A goal has no recipe of blocks, or names one that does not exist.</summary>
+    /// <remarks>Set the <c>recipe</c> of the goal in <c>destroyables</c> or <c>cores</c> to a library recipe such as
+    /// <c>pillar-3</c> or <c>core-5</c>, or to the name of a recipe of blocks in <c>dressing.recipes</c> of the
+    /// layout.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
-        Name = "unknown monument recipe", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+        Name = "unknown goal recipe", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string UnknownStyle = "PL10";
 
     /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
@@ -213,11 +213,19 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalUnderARoof = "OB51";
 
-    /// <summary>A core's lava has a side under 1 block.</summary>
-    /// <remarks>Set the core's <c>lava</c> and <c>lavaHeight</c> to at least 1 block.</remarks>
+    /// <summary>A core's recipe has no lava.</summary>
+    /// <remarks>Either add lava to the core's recipe in <c>dressing.recipes</c> of the layout, or set the core's
+    /// <c>recipe</c> in <c>cores</c> to <c>core-5</c>.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
-        Name = "core lava without a side", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
-    public const string SizeWithoutSide = "OB46";
+        Name = "core without lava", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+    public const string CoreWithoutLava = "OB64";
+
+    /// <summary>A core's lava has a side or the bottom open.</summary>
+    /// <remarks>Add blocks of obsidian to the core's recipe in <c>dressing.recipes</c> of the layout, until every
+    /// side and the bottom of the lava is closed.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
+        Name = "core with open lava", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+    public const string CoreLavaOpen = "OB65";
 
     /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
     /// <remarks>Either set the <c>size</c> of the monument in <c>destroyables</c> to at most 4 blocks on each

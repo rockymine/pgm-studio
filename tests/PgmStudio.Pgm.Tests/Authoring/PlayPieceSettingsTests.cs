@@ -30,8 +30,8 @@ public sealed class PlayPieceSettingsTests
             new DestroyableIntent { Id = "destroyable-red", Owner = "red", Name = "Red Monument", Stamp = new PieceId("destroyable", "0", 0) },
             new DestroyableIntent { Id = "destroyable-blue", Owner = "blue", Name = "Blue Monument", Stamp = new PieceId("destroyable", "0", 1) },
         ],
-        Cores = [new CoreIntent { Id = "core-red", Owner = "red", Stamp = new PieceId("core", "0", 0) },
-                 new CoreIntent { Id = "core-blue", Owner = "blue", Stamp = new PieceId("core", "0", 1) }],
+        Cores = [new CoreIntent { Id = "core-red", Recipe = "core-5", Owner = "red", Stamp = new PieceId("core", "0", 0) },
+                 new CoreIntent { Id = "core-blue", Recipe = "core-5", Owner = "blue", Stamp = new PieceId("core", "0", 1) }],
     };
 
     [Test]
@@ -47,9 +47,9 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task Alone_sets_a_shared_setting_on_the_named_image_only()
     {
-        var (set, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Lava, new PieceValue(Number: 4), alone: true);
+        var (set, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Recipe, new PieceValue(Text: "core-7"), alone: true);
 
-        await Assert.That(set!.Cores!.Select(core => core.Lava)).IsEquivalentTo(new[] { 4, ObjectiveDefaults.CoreLava });
+        await Assert.That(set!.Cores!.Select(core => core.Recipe!)).IsEquivalentTo(new[] { "core-7", "core-5" });
     }
 
     [Test]
@@ -120,8 +120,8 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task A_setting_the_kind_lacks_or_a_value_out_of_range_is_refused()
     {
-        var (wrong, why) = PlayPieceSettings.Apply(Board(), "wool-red", PieceSettings.Lava, new PieceValue(Number: 3));
-        var (range, which) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Lava, new PieceValue(Number: 40));
+        var (wrong, why) = PlayPieceSettings.Apply(Board(), "wool-red", PieceSettings.Leak, new PieceValue(Number: 3));
+        var (range, which) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Leak, new PieceValue(Number: -1));
         var (missing, none) = PlayPieceSettings.Apply(Board(), "nothing", PieceSettings.Name, new PieceValue(Text: "x"));
 
         await Assert.That(wrong).IsNull();

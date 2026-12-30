@@ -25,15 +25,6 @@ public static class PieceSettings
     /// <summary>How high the sky marker of a goal or wool hangs.</summary>
     public const string MarkerHeight = "markerHeight";
 
-    /// <summary>A core's lava footprint, width and depth.</summary>
-    public const string Lava = "lava";
-
-    /// <summary>A core's lava height, in layers.</summary>
-    public const string LavaHeight = "lavaHeight";
-
-    /// <summary>Whether a core's lava is flush with its rim.</summary>
-    public const string OpenTop = "openTop";
-
     /// <summary>How far a core's lava falls before it counts.</summary>
     public const string Leak = "leak";
 
@@ -55,6 +46,6 @@ public static class PieceSettings
     /// <summary>Every setting: the piece's own, then a switch per stamp (<see cref="StampSwitches"/>), each set with a
     /// flag, true for on.</summary>
     public static readonly string[] All =
-        [Name, Color, Recipe, Materials, Height, MarkerHeight, Lava, LavaHeight, OpenTop, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
+        [Name, Color, Recipe, Materials, Height, MarkerHeight, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
          .. StampSwitches.All];
 }

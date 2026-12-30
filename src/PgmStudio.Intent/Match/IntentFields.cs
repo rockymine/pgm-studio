@@ -21,10 +21,6 @@ public static class IntentFields
             ObjectiveRules.NoObjective, Severity.Complaint, HasObjective),
         new FieldRow<MapIntent, string?>(Document, "wools[].color", "colour", ObjectiveRules.UnknownColor, Severity.Refusal,
             new WordOf(WoolColors.All, WoolColors.IsColor), intent => Wools(intent, "color", wool => wool.Color)),
-        new FieldRow<MapIntent, double?>(Document, "cores[].lava", "lava footprint", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
-            new NumberIn("blocks", Least: 1), intent => Cores(intent, "lava", core => core.Lava)),
-        new FieldRow<MapIntent, double?>(Document, "cores[].lavaHeight", "lava height", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
-            new NumberIn("blocks", Least: 1), intent => Cores(intent, "lavaHeight", core => core.LavaHeight)),
         new FieldRow<MapIntent, object?>(Document, "walls[]", "wool to stand before", LayoutRules.WallWithoutWool, Severity.Complaint,
             new AnyValue(), intent => intent.Walls.Select((wall, at) => (wall, at))
                 .Where(entry => IntentCheck.Authored(entry.wall.Stamp))
@@ -70,8 +66,4 @@ public static class IntentFields
         (intent.Destroyables ?? []).Select((goal, at) => (goal, at))
             .Where(entry => IntentCheck.Authored(entry.goal.Stamp) && of?.Invoke(entry.goal) != false)
             .Select(entry => new FieldPlace<TValue>($"destroyables[{entry.at}].{field}", read(entry.goal), $"monument '{entry.goal.Id}'", [entry.goal.Id]));
-
-    private static IEnumerable<FieldPlace<double?>> Cores(MapIntent intent, string field, Func<CoreIntent, double?> read) =>
-        (intent.Cores ?? []).Select((core, at) => (core, at)).Where(entry => IntentCheck.Authored(entry.core.Stamp))
-            .Select(entry => new FieldPlace<double?>($"cores[{entry.at}].{field}", read(entry.core), $"core '{entry.core.Id}'", [entry.core.Id]));
 }

@@ -44,11 +44,11 @@ public sealed record CoreSuggestionsDto(
     IReadOnlyList<CoreSuggestionDto> Cores);
 
 /// <summary>What a core is where nothing is stated.</summary>
-/// <param name="Lava">The lava's footprint, in blocks.</param>
-/// <param name="LavaHeight">Courses of lava inside the casing.</param>
+/// <param name="Recipe">The recipe a hand-placed core starts as.</param>
 /// <param name="Height">How high it stands.</param>
 /// <param name="Leak">How far its lava must fall to count as leaked.</param>
-public sealed record CoreDefaultsDto(int Lava, int LavaHeight, GoalHeightDto Height, int Leak);
+/// <param name="Recipes">The library recipes on offer.</param>
+public sealed record CoreDefaultsDto(string Recipe, GoalHeightDto Height, int Leak, IReadOnlyList<string> Recipes);
 
 /// <summary>
 /// One detected core casing, its sizes read off the box that was found.

@@ -86,11 +86,7 @@ public static class PlayPieces
     public static Rectangle Destroyable(DestroyableIntent goal) => goal.Footprint;
 
     /// <summary>A core's footprint, the same way.</summary>
-    public static Rectangle Core(CoreIntent core)
-    {
-        var (width, depth) = ObjectiveFootprint.Core(core.Size);
-        return ObjectiveFootprint.Centred(core.Anchor.X, core.Anchor.Z, width, depth);
-    }
+    public static Rectangle Core(CoreIntent core) => core.Footprint;
 
     /// <summary>A control point's pad, its size a side, centred on the block its anchor stands in.</summary>
     public static Rectangle ControlPoint(ControlPointIntent point) =>

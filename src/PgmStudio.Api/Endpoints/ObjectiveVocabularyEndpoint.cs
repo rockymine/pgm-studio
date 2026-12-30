@@ -13,16 +13,12 @@ public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<Objecti
 
     public override Task HandleAsync(CancellationToken ct) => Send.OkAsync(new ObjectiveVocabularyDto(
         new DestroyableVocabularyDto(
-            [.. GoalLibrary.All.Select(entry => entry.Name)], DestroyableMaterials.All,
+            [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => !name.StartsWith("core-"))], DestroyableMaterials.All,
             ObjectiveDefaults.Recipe, ObjectiveDefaults.Materials,
             new GoalHeightDto(ObjectiveDefaults.DestroyableOver)),
         new CoreVocabularyDto(
-            ObjectiveDefaults.CoreLava, ObjectiveDefaults.CoreLavaHeight,
-            [.. Enumerable.Range(ObjectiveDefaults.MinCoreLava,
-                ObjectiveDefaults.MaxCoreLava - ObjectiveDefaults.MinCoreLava + 1)],
-            [.. Enumerable.Range(ObjectiveDefaults.MinCoreLavaHeight,
-                ObjectiveDefaults.MaxCoreLavaHeight - ObjectiveDefaults.MinCoreLavaHeight + 1)],
-            new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak, OpenTop: false),
+            [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => name.StartsWith("core-"))], ObjectiveDefaults.CoreRecipe,
+            new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak),
         new WoolVocabularyDto(
             [.. WoolColors.All.Select(c => new WoolColorDto(c, WoolColors.Label(c), WoolColors.Swatch[c]))],
             Auto: "auto"),

@@ -43,8 +43,8 @@ public sealed class CoreSuggestionsEndpoint(MapRepository repo, PgmDb db)
             cores = [.. cores.Where(core => core.Casing.Intersects(box))];
 
         await Send.OkAsync(new CoreSuggestionsDto(
-            new CoreDefaultsDto(ObjectiveDefaults.CoreLava, ObjectiveDefaults.CoreLavaHeight,
-                new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak),
+            new CoreDefaultsDto(ObjectiveDefaults.CoreRecipe, new GoalHeightDto(ObjectiveDefaults.CoreOver), ObjectiveDefaults.CoreLeak,
+                [.. GoalLibrary.All.Select(entry => entry.Name).Where(name => name.StartsWith("core-"))]),
             [.. cores.Select(core => new CoreSuggestionDto(
                 new SuggestedBoxDto(core.Casing.MinX, core.Casing.MinY, core.Casing.MinZ,
                     core.Casing.MaxX, core.Casing.MaxY, core.Casing.MaxZ),

@@ -4,10 +4,10 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
 
-/// <summary>The checked material of the monuments that are built.</summary>
+/// <summary>The checked recipes of the monuments and cores that are built.</summary>
 public static class GoalFields
 {
-    /// <summary>The recipe, the material, and how much of it may be obsidian.</summary>
+    /// <summary>A monument's recipe and material, a core's recipe and its lava.</summary>
     public static IReadOnlyList<FieldRow<MapIntent>> Rows { get; } =
     [
         new FieldRow<MapIntent, object?>("intent", "destroyables[].recipe", "recipe", ObjectiveRules.UnknownStyle, Severity.Refusal,
@@ -19,7 +19,20 @@ public static class GoalFields
             new NumberIn("blocks", Least: 1), intent => Monuments<double?>(intent, goal => goal.CountedInRecipe)),
         new FieldRow<MapIntent, double?>("intent", "destroyables[].materials", "size in obsidian", ObjectiveRules.StyleMaterial, Severity.Complaint,
             new NumberIn("blocks", Most: DestroyableBlocks.ObsidianLimit), intent => Monuments<double?>(intent, goal => DestroyableBlocks.InObsidian(goal))),
+        new FieldRow<MapIntent, object?>("intent", "cores[].recipe", "recipe", ObjectiveRules.UnknownStyle, Severity.Refusal,
+            new AnyValue(), intent => (intent.Cores ?? []).Select((core, at) => (core, at))
+                .Where(entry => entry.core.Box is null && IntentCheck.Authored(entry.core.Stamp))
+                .Select(entry => new FieldPlace<object?>($"cores[{entry.at}].recipe", entry.core.Shape,
+                    $"core '{entry.core.GoalName}'", [entry.core.Stamp.Unit])), MustState: true),
+        new FieldRow<MapIntent, double?>("intent", "cores[].recipe", "count of lava", ObjectiveRules.CoreWithoutLava, Severity.Refusal,
+            new NumberIn("blocks", Least: 1), intent => Cored<double?>(intent, core => core.Shape!.Lava)),
+        new FieldRow<MapIntent, double?>("intent", "cores[].recipe", "count of lava open to a side or below", ObjectiveRules.CoreLavaOpen, Severity.Refusal,
+            new NumberIn("blocks", Most: 0), intent => Cored<double?>(intent, core => core.Shape!.OpenLava)),
     ];
+
+    private static IEnumerable<FieldPlace<TValue>> Cored<TValue>(MapIntent intent, Func<CoreIntent, TValue> read) =>
+        (intent.Cores ?? []).Where(core => core.Shape is not null)
+            .Select(core => new FieldPlace<TValue>("cores[].recipe", read(core), $"core '{core.GoalName}'", [core.Stamp.Unit]));
 
     private static IEnumerable<FieldPlace<TValue>> Monuments<TValue>(MapIntent intent, Func<DestroyableIntent, TValue> read) =>
         (intent.Destroyables ?? []).Where(goal => goal.Shape is not null)

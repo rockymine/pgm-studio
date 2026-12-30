@@ -71,17 +71,13 @@ public sealed record GoalHeightDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? At = null);
 
 /// <summary>What an unauthored core is.</summary>
-/// <param name="Lava">The lava's own footprint in blocks.</param>
-/// <param name="LavaHeight">Courses of lava inside the casing.</param>
-/// <param name="LavaRange">The footprints on offer, low to high.</param>
-/// <param name="LavaHeightRange">The heights on offer, low to high.</param>
+/// <param name="Recipes">The library recipes on offer.</param>
+/// <param name="Recipe">The one a hand-placed core starts as.</param>
 /// <param name="Height">How high the casing stands.</param>
 /// <param name="Leak">Blocks the lava falls below the casing to leak.</param>
-/// <param name="OpenTop">Whether the casing is left without a cap.</param>
 public sealed record CoreVocabularyDto(
-    int Lava, int LavaHeight,
-    IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,
-    GoalHeightDto Height, int Leak, bool OpenTop);
+    IReadOnlyList<string> Recipes, string Recipe,
+    GoalHeightDto Height, int Leak);
 
 /// <summary>The dyes a wool goal may be, and the word for leaving it unstated.</summary>
 /// <param name="Colors">The sixteen dyes, in the order a picker reads them.</param>

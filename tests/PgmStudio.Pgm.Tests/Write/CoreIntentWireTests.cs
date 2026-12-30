@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.World;
 using System.Text.Json;
 using PgmStudio.Intent;
@@ -28,11 +29,9 @@ public sealed class CoreIntentWireTests
               "owner": "red",
               "name": "Red Core",
               "x": 10.5, "z": 20.5,
-              "lava": 5,
-              "lavaHeight": 2,
+              "recipe": "core-7",
               "height": { "over": 6 },
               "leak": 9,
-              "openTop": true,
               "box": { "minX": 8, "minY": 18, "minZ": 18, "maxX": 15, "maxY": 22, "maxZ": 25 }
             }
           ]
@@ -49,14 +48,10 @@ public sealed class CoreIntentWireTests
         await Assert.That(core.Owner).IsEqualTo("red");
         await Assert.That(core.Name).IsEqualTo("Red Core");
         await Assert.That((core.Anchor.X, core.Anchor.Y, core.Anchor.Z)).IsEqualTo((10.5, 0d, 20.5));
-        await Assert.That(core.Lava).IsEqualTo(5);
-        await Assert.That(core.LavaHeight).IsEqualTo(2);
-        // and the casing they imply, which is what the stamper fills: an open top gives up the cap course,
-        // so two courses of lava stand under three of obsidian rather than four.
-        await Assert.That((core.Size, core.CasingHeight, core.Shell)).IsEqualTo((7, 3, 1));
+        await Assert.That(core.Recipe).IsEqualTo("core-7");
+        await Assert.That(core.Extent).IsEqualTo(new BlockSize(7, 7, 7));
         await Assert.That(core.Height.OverGround).IsEqualTo(6);
         await Assert.That(core.Leak).IsEqualTo(9);
-        await Assert.That(core.OpenTop).IsTrue();
         // leak 9 over float 6 — capturing this core means digging four blocks out from under it (DC2).
         await Assert.That(core.DigDepth).IsEqualTo(4);
     }

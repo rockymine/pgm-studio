@@ -64,8 +64,8 @@ public sealed class SymmetryExpanderCarryTests
         }],
         Cores = [new CoreIntent
         {
-            Owner = "red-team", Anchor = new Pt(40, 12, 40), Lava = 3, LavaHeight = 3,
-            OpenTop = true, Height = new Height.Area(6), Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
+            Owner = "red-team", Anchor = new Pt(40, 12, 40), Recipe = "core-5-open",
+            Height = new Height.Area(6), Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
         }],
         Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", X = 0.5, Z = 30.5, Height = new Height.Absolute(12) }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2) }],
@@ -154,12 +154,8 @@ public sealed class SymmetryExpanderCarryTests
         await Assert.That(cores.Select(core => core.Owner)).IsEquivalentTo(new[] { "red-team", "blue-team" });
 
         var mirrored = cores.Single(core => core.Owner == "blue-team");
-        await Assert.That(mirrored.Lava).IsEqualTo(3);
-        await Assert.That(mirrored.LavaHeight).IsEqualTo(3);
-        // and the casing those carry: 3 lava walled both sides, open, so its floor is the only obsidian
-        // course over the interior.
-        await Assert.That((mirrored.Size, mirrored.CasingHeight, mirrored.Shell)).IsEqualTo((5, 4, 1));
-        await Assert.That(mirrored.OpenTop).IsTrue();
+        await Assert.That(mirrored.Recipe).IsEqualTo("core-5-open");
+        await Assert.That(mirrored.Extent).IsEqualTo(new BlockSize(5, 4, 5));
         await Assert.That(mirrored.Height.OverGround).IsEqualTo(6);
         await Assert.That(mirrored.Leak).IsEqualTo(9);
         await Assert.That(mirrored.DigDepth).IsEqualTo(4);
@@ -167,8 +163,7 @@ public sealed class SymmetryExpanderCarryTests
         // rot_180 about the origin turns the casing's cells: what the copy stamps and what it is scoped by are
         // the cell images of the authored ones.
         var authored = Full().Cores![0];
-        await Assert.That(Footprint(mirrored.Anchor, mirrored.Size, mirrored.Size))
-            .IsEqualTo(CellImage(Footprint(authored.Anchor, authored.Size, authored.Size)));
+        await Assert.That(mirrored.Footprint).IsEqualTo(CellImage(authored.Footprint));
         await Assert.That(mirrored.Box).IsEqualTo(CellImage(authored.Box!.Value));
     }
 
@@ -226,11 +221,11 @@ public sealed class SymmetryExpanderCarryTests
     {
         // Author overrides win: a map whose second core was corrected by hand keeps the correction.
         var intent = Full();
-        var mine = intent.Cores![0] with { Owner = "blue-team", Lava = 2, Anchor = new Pt(-1, 12, -1) };
+        var mine = intent.Cores![0] with { Owner = "blue-team", Recipe = "core-4", Anchor = new Pt(-1, 12, -1) };
         var expanded = SymmetryExpander.Expand(intent with { Cores = [.. intent.Cores, mine] });
 
         await Assert.That(expanded.Cores!.Count).IsEqualTo(2);
-        await Assert.That(expanded.Cores.Single(core => core.Owner == "blue-team").Lava).IsEqualTo(2);
+        await Assert.That(expanded.Cores.Single(core => core.Owner == "blue-team").Recipe).IsEqualTo("core-4");
     }
 
     [Test]

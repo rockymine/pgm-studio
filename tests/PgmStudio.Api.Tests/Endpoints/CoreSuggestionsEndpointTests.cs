@@ -114,8 +114,7 @@ public sealed class CoreSuggestionsEndpointTests
         await Assert.That(body.GetProperty("cores").GetArrayLength()).IsEqualTo(0);
 
         var defaults = body.GetProperty("defaults");
-        await Assert.That(defaults.GetProperty("lava").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLava);
-        await Assert.That(defaults.GetProperty("lavaHeight").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLavaHeight);
+        await Assert.That(defaults.GetProperty("recipe").GetString()).IsEqualTo(ObjectiveDefaults.CoreRecipe);
         await Assert.That(defaults.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreOver);
         await Assert.That(defaults.GetProperty("leak").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }

@@ -30,12 +30,8 @@ public sealed class ObjectiveVocabularyEndpointTests
     public async Task The_core_defaults_are_the_generators_own()
     {
         var core = (await GetAsync()).GetProperty("core");
-        await Assert.That(core.GetProperty("lava").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLava);
-        await Assert.That(core.GetProperty("lavaHeight").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLavaHeight);
-        // The offered footprints and heights travel with the defaults: a core is chosen from them, so a
-        // client that had to invent the list would be inventing the vocabulary.
-        await Assert.That(core.GetProperty("lavaRange").GetArrayLength()).IsEqualTo(4);
-        await Assert.That(core.GetProperty("lavaHeightRange").GetArrayLength()).IsEqualTo(4);
+        await Assert.That(core.GetProperty("recipe").GetString()).IsEqualTo(ObjectiveDefaults.CoreRecipe);
+        await Assert.That(core.GetProperty("recipes").GetArrayLength()).IsEqualTo(5);
         await Assert.That(core.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreOver);
         await Assert.That(core.GetProperty("leak").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLeak);
         // A capped casing is the norm; open-top is the minority style, so it is a flag rather than a default.
