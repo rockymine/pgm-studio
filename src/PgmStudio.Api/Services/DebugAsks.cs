@@ -30,7 +30,7 @@ internal static class DebugAsks
         new("grid", "`1` draws the block grid. Absent leaves it off."),
         new("steps", "Draws the way every spawn walks to every goal, each step coloured by one measurement: "
             + "`sight` green where an eye facing ahead sees the goal and red where it does not, `roof` where the "
-            + "way runs under a roof, `grade` by how steep it is, `breadth` by how much ground is across it, "
+            + "way runs under a roof, `grade` by how steep it is, "
             + "`width` by the widest free square through it with 3 open blocks over it. Goals are outlined.",
             DebugBoards.Measures),
         new("highlight", "Tints block rectangles, `x0,z0,x1,z1` each with both corners included, several joined by `;`."),

@@ -17,14 +17,12 @@ public sealed record Approach(Placed From, IReadOnlyList<WalkPlace> Places, int 
 /// <param name="Roofed">Whether something solid stands over it.</param>
 /// <param name="Width">The widest free square through it, at most <see cref="WayStations.WidestRead"/> blocks.</param>
 /// <param name="Grade">The slope of the stretch ahead in degrees, negative where it falls.</param>
-/// <param name="Breadth">The ground across the way, in blocks.</param>
-public sealed record WayStation(Glance Glance, bool Roofed, int Width, int Grade, int Breadth);
+public sealed record WayStation(Glance Glance, bool Roofed, int Width, int Grade);
 
 /// <summary>A way read at each of its places.</summary>
 /// <param name="Each">Its places in order, at least one.</param>
 /// <param name="Climb">Its steepest climb, or null.</param>
-/// <param name="Narrowest">Its narrowest stretch, or null.</param>
-public sealed record WayStations(IReadOnlyList<WayStation> Each, WalkClimb? Climb, WalkNarrow? Narrowest)
+public sealed record WayStations(IReadOnlyList<WayStation> Each, WalkClimb? Climb)
 {
     /// <summary>The share of its places under a roof.</summary>
     public double Roofed => (double)Each.Count(station => station.Roofed) / Each.Count;
@@ -49,11 +47,11 @@ public sealed record WayStations(IReadOnlyList<WayStation> Each, WalkClimb? Clim
     public static WayStations Of(Space space, Sought sought, IReadOnlyList<WalkPlace> places)
     {
         var (world, ground) = (space.World!, sought.Ground);
-        var (grades, breadths) = (WalkGrade.Grades(places, ground.BlocksPerCell), places.Select((_, index) => WalkGrade.Breadth(places, index, ground)).ToList());
+        var grades = WalkGrade.Grades(places, ground.BlocksPerCell);
         return new WayStations(
         [
             .. Sight.Along(places, ground.BlocksPerCell, sought.Box, Sightline.Stops(world)).Select((glance, index) =>
-                new WayStation(glance, !ground.UnderSky(glance.Place), WalkWidth.Across(ground, glance.Place, ClearHigh, WidestRead), grades[index], breadths[index])),
-        ], WalkGrade.Steepest(places, ground.BlocksPerCell), WalkGrade.Narrowest(places, breadths, ground.BlocksPerCell));
+                new WayStation(glance, !ground.UnderSky(glance.Place), WalkWidth.Across(ground, glance.Place, ClearHigh, WidestRead), grades[index])),
+        ], WalkGrade.Steepest(places, ground.BlocksPerCell));
     }
 }

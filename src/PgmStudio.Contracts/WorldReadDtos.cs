@@ -149,13 +149,6 @@ public sealed record WalkPinchDto(int[] At, int Width, string? Piece);
 /// <param name="To">Where it ends, as <c>[x, y, z]</c>.</param>
 public sealed record WalkClimbDto(int Degrees, int[] From, int[] To);
 
-/// <summary>The narrowest stretch of a way: the stretch of run whose broadest point is the narrowest.</summary>
-/// <param name="Breadth">The most ground across the way anywhere in the stretch, in blocks, as a station's
-/// <c>breadth</c> counts it.</param>
-/// <param name="From">Where the stretch starts, as <c>[x, y, z]</c>.</param>
-/// <param name="To">Where it ends, as <c>[x, y, z]</c>.</param>
-public sealed record WalkNarrowDto(int Breadth, int[] From, int[] To);
-
 /// <summary>How one goal is found (<c>GET /api/map/{slug}/goals</c>); without a seat nothing else is measured.</summary>
 /// <param name="Kind"><c>monument</c>, <c>core</c>, <c>wool room</c>, <c>control point</c> or <c>flag</c>.</param>
 /// <param name="Name">The goal's own name.</param>
@@ -190,8 +183,7 @@ public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] B
 public sealed record RoomFaceDto(string Side, double Share, bool OnVoid);
 
 /// <summary>One way into the ground round a goal.</summary>
-/// <param name="Width">How many columns its doorway holds, counted along the edge of the goal's ground where a
-/// player steps in; a station's <c>breadth</c> measures the ground across a way instead.</param>
+/// <param name="Width">Columns of its doorway along the edge of the goal's ground.</param>
 /// <param name="Middle">The location in its middle, as <c>[x, y, z]</c>.</param>
 /// <param name="Bridged">Whether a player has to build to cross it.</param>
 public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
@@ -209,11 +201,10 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="Width">Narrowest free square over 8 blocks from the ends, or null.</param>
 /// <param name="TightAt">Where it is, as <c>[x, y, z]</c>, or null.</param>
 /// <param name="Climb">Steepest climb, shaped as the walk read's; null where none.</param>
-/// <param name="Narrowest">The way's narrowest stretch, read off its stations' breadths.</param>
 /// <param name="Stations">Every station in order; null unless asked for with <c>stations</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
     double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy, int? Width,
-    int[]? TightAt, WalkClimbDto? Climb, WalkNarrowDto? Narrowest, IReadOnlyList<GoalStationDto>? Stations = null);
+    int[]? TightAt, WalkClimbDto? Climb, IReadOnlyList<GoalStationDto>? Stations = null);
 
 /// <summary>One station of a team's way to a goal: a place the way stands on, in the shape the walk read's
 /// <c>places</c> take.</summary>
@@ -225,9 +216,8 @@ public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int L
 /// <param name="Roofed">Whether something solid stands over the location.</param>
 /// <param name="Width">Widest free square through it, 3 blocks open, 0 to 8.</param>
 /// <param name="Grade">Degrees of the stretch ahead, negative where it falls.</param>
-/// <param name="Breadth">Blocks of ground across the way, square to its heading.</param>
 public sealed record GoalStationDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
-    bool Roofed, int Width, int Grade, int Breadth);
+    bool Roofed, int Width, int Grade);
 
 /// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
 /// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>

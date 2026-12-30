@@ -90,9 +90,6 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
         if (Rise() is { } rise)
             yield return $"  ground within {SeatRise.Margin} blocks of the box lies {rise.Rise} under the seat (median), "
                 + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Step.OneBlockClimb} under it, {Percent(rise.VoidShare)} void, {rise.Platform} columns a walk from it";
-        foreach (var (walk, stations) in Ways)
-            if (stations.Narrowest is { } narrow)
-                yield return $"  team '{Team(walk)}' way narrowest {narrow.Breadth} blocks across over {WalkGrade.Span} blocks from {At(narrow.From)} to {At(narrow.To)}";
         if (Faces() is { } faces)
             yield return $"  faces on the void within {Extent.FaceReach} blocks: " + string.Join(", ", faces.Select(face => $"{face.Side.Word()} {Math.Round(face.Share * 100)}%"));
     }
@@ -100,13 +97,12 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
     private GoalJourneyDto Journey(Approach walk, WayStations met, bool stations) => new(Team(walk), Attacks(walk), WalkReads.Spot(walk.Places[0]), walk.Length,
         walk.SeenAhead is { } ahead ? Share(ahead) : null, walk.SeenAround is { } around ? Share(around) : null, Share(met.Roofed), met.SkySwitches,
         LaidBy(walk.Hiders), met.Tightest?.Width, met.Tightest is { } tight ? WalkReads.Spot(tight.Glance.Place) : null, WalkReads.Climb(met.Climb),
-        met.Narrowest is { } narrow ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
         stations ? OnTheWire(met.Each) : null);
 
     private static List<GoalStationDto> OnTheWire(IReadOnlyList<WayStation> stations) =>
     [
         .. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Glance.Place), Math.Round(station.Glance.Along, 4), Math.Round(station.Glance.Facing, 1),
-            station.Glance.Ahead, station.Glance.Blocker is null, station.Roofed, station.Width, station.Grade, station.Breadth)),
+            station.Glance.Ahead, station.Glance.Blocker is null, station.Roofed, station.Width, station.Grade)),
     ];
 
     private bool Attacks(Approach walk) => !string.Equals(walk.From.Team, owner, StringComparison.OrdinalIgnoreCase);

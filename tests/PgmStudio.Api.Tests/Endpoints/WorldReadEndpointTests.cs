@@ -177,7 +177,7 @@ public sealed class WorldReadEndpointTests
         await Assert.That(layeredSvg).Contains("fill='#ff8c00'");
         await Assert.That(layeredSvg.Contains("font-weight='bold' text-anchor='middle'")).IsFalse();
 
-        foreach (var measure in (string[])["sight", "roof", "grade", "breadth", "width"])
+        foreach (var measure in (string[])["sight", "roof", "grade", "width"])
         {
             var stepped = await client.GetAsync($"/api/map/{slug}/render/debug?steps={measure}&grid=1");
             await Assert.That(stepped.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(measure);
