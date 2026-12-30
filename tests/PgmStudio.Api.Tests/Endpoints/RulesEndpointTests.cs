@@ -316,4 +316,37 @@ public sealed class RulesEndpointTests
         await Assert.That(declared.Where(rule => !answered.Contains(rule.Key) && !NothingRaises.Contains(rule.Key))
             .Select(rule => $"{rule.Key} declared at {rule.Value}")).IsEmpty();
     }
+
+    [Test]
+    public async Task A_kind_of_piece_answers_its_rules_and_no_rule_of_another_kind()
+    {
+        var names = (await RulesAsync("?for=boulder")).Select(rule => rule.Name).ToList();
+
+        await Assert.That(names).Contains("boulder stands out");
+        await Assert.That(names).Contains("piece keeps its blocks");
+        await Assert.That(names).Contains("piece on ground");
+        await Assert.That(names).DoesNotContain("tree on soil");
+        await Assert.That(names).DoesNotContain("house entered");
+        await Assert.That(names).DoesNotContain("path level across");
+    }
+
+    [Test]
+    public async Task A_house_use_answers_the_rules_of_a_house_too()
+    {
+        var names = (await RulesAsync("?for=woolRoom")).Select(rule => rule.Name).ToList();
+
+        await Assert.That(names).Contains("wool door marked");
+        await Assert.That(names).Contains("house entered");
+        await Assert.That(names).DoesNotContain("spawn walks out");
+    }
+
+    [Test]
+    public async Task A_word_that_is_no_kind_is_refused_with_the_kinds()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var resp = await client.GetAsync("/api/rules?for=unpossible");
+
+        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await resp.Content.ReadAsStringAsync()).Contains("boulder");
+    }
 }

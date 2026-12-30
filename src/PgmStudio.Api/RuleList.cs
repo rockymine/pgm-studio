@@ -7,6 +7,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Criteria;
 using PgmStudio.Export;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 
@@ -32,6 +33,29 @@ public static class RuleList
     /// <summary>Every rule as this studio answers it, with the level a setting states.</summary>
     public static IEnumerable<RuleDto> Rows => Unleveled.Select(row =>
         RulePolicy.LevelOf(row.Rule) is { } level ? row with { Level = level.Level, LevelSource = level.Source } : row);
+
+    private static readonly IReadOnlyDictionary<string, Criterion> ByName = CriteriaCatalogue.All.ToDictionary(rule => rule.Name, StringComparer.Ordinal);
+
+    /// <summary>Every word <c>?for=</c> takes: each piece kind, and each word a criterion judges.</summary>
+    public static IReadOnlyList<string> KindWords { get; } =
+        [.. PieceKinds.All.Concat(CriteriaCatalogue.All.SelectMany(Judged)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    /// <summary>Whether <paramref name="row"/> judges pieces of <paramref name="kind"/>; a rule without a criterion judges none.</summary>
+    public static bool Judges(RuleDto row, string kind)
+    {
+        if (!ByName.TryGetValue(row.Name, out var rule) || rule.Subject.Without?.Contains(kind) == true) return false;
+        var judged = Judged(rule);
+        return judged.Contains(kind)
+            || (PieceKinds.HouseUses.Contains(kind) && judged.Contains(PieceKinds.House))
+            || (judged.Contains(PlacementRules.AnyPiece) && PieceKinds.All.Contains(kind) && !PieceKinds.OfTheGround.Contains(kind));
+    }
+
+    private static IReadOnlyList<string> Judged(Criterion rule) => rule.Subject switch
+    {
+        { Kind: SubjectKind.Piece, Word: null, Only: null, Part: StampParts.House } => [PieceKinds.House],
+        { Kind: SubjectKind.Map, Only: { } counted } => counted,
+        _ => PlacementRules.ForOf(rule),
+    };
 
     private static RuleDto Row(RuleDoc rule)
     {

@@ -17,6 +17,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         Get("/rules");
         Description(b => b.AlsoText().Reads(
             new QueryWord("rule", "The rules of one name, `everything reached`, or of one id, `WL12`; criteria split from one rule share its id."),
+            new QueryWord("for", "Only the criteria that judge this kind of piece, or this word of a rule, such as `goal`.", [.. RuleList.KindWords]),
             new QueryWord("group", "Only the rules about this.", CriteriaGroups.All),
             new QueryWord("family", "Only the rules whose id has these letters: `WL`, `SR`."),
             new QueryWord("category", "Only the rules a caller answers the same way.",
@@ -36,6 +37,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         if (!Word<RuleCategory>("category", out var category)) { await Mistyped("category", Enum.GetNames<RuleCategory>(), ct); return; }
         if (!OneOf("group", CriteriaGroups.All, out var group)) { await Mistyped("group", CriteriaGroups.All, ct); return; }
         if (!OneOf("measure", Measures, out var measure)) { await Mistyped("measure", Measures, ct); return; }
+        if (!OneOf("for", RuleList.KindWords, out var kind)) { await Mistyped("for", RuleList.KindWords, ct); return; }
 
         var concerns = new List<RuleConcern>();
         foreach (var asked in HttpContext.Request.Query["concerns"])
@@ -54,6 +56,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
                 .Where(row => family is null || Same(row.Family, family))
                 .Where(row => rule is null || Same(row.Rule, rule) || Same(row.Name, rule))
                 .Where(row => group is null || row.Group == group)
+                .Where(row => kind is null || RuleList.Judges(row, kind))
                 .Where(row => category is null || row.Category == category)
                 .Where(row => concerns.All(concern => row.Concerns?.Contains(concern) ?? false))
                 .Where(row => measure is null || (row.Criterion is { Limits.Count: > 0 } criterion && criterion.Measure?.Spoken() == measure)),
