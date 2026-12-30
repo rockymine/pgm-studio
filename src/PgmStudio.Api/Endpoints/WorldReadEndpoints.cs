@@ -922,6 +922,12 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             new QueryWord("from", "Where the journey starts, as `x,z`, or `x,z,y` to pick which storey of a "
                                + "stacked column is meant. Snapped onto the nearest ground."),
             new QueryWord("to", "Where it ends, as `x,z`, or `x,z,y`."),
+            new QueryWord("via", "Places to pass in order, apart by `;`. Each of `from`, `to` and `via` may also be a piece id or a word: "
+                               + "`spawn`, `wool`, `monument`, `core`, `hill`, `flag`, `score box`, `spawner` or `goal`, after `own` or `enemy` "
+                               + "for one team's. A word takes the nearest by walk."),
+            new QueryWord("wide", "The blocks across the way must have, 1 to 8, 1 where absent. No width is asked within 8 blocks of its "
+                               + "ends. Where none is wide enough, the widest is answered with its narrowest place.", Min: 1, Max: 8),
+            new QueryWord("high", "The open blocks over the way, 2 to 8, 2 where absent.", Min: 2, Max: 8),
             new QueryWord("aim", "Which route to take: `travel` is the shortest, `reach` the one asking for "
                                + "the fewest placed blocks, `comfort` the least edge-hugging of the routes "
                                + $"within {Walk.Detour} blocks of the shortest, `careful` the shortest once drops and falls past a block and "
@@ -951,27 +957,32 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         var shared = space.Ground!;
         var ground = WalkReads.For(space, WalkReads.Team(Query<string?>("team", isRequired: false), space));
         var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
-        var from = WalkReads.Seat(Query<string?>("from", isRequired: false), shared);
-        var to = WalkReads.Seat(Query<string?>("to", isRequired: false), shared);
-        if (from is null || to is null)
+        var asked = WalkAsk.Of(space, shared, WalkReads.Team(Query<string?>("team", isRequired: false), space),
+            Query<string?>("from", isRequired: false), Query<string?>("via", isRequired: false), Query<string?>("to", isRequired: false),
+            Query<int?>("wide", isRequired: false), Query<int?>("high", isRequired: false));
+        if (asked.Refused is { } refused)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "nowhere to walk between",
-                [new Vocabulary.Finding(RequestRules.NothingToRead,
-                    "the request states no `from` and `to` within 24 blocks of ground")], ct);
+            await Refusals.WriteAsync(HttpContext, 422, "nowhere to walk between", [refused], ct);
             return;
         }
 
-        var path = Walk.Between(from.Value, to.Value, ground, aim);
+        var (from, to) = (asked.From[0].Start, asked.To[0].Start);
+        var way = asked.Plain ? null : WayFound.Between(space, ground, asked.From, asked.Via, asked.To, asked.Wide, asked.High, asked.Aim(aim));
+        var broken = way?.Broken(BuiltWalk.Seals(read.Built).ToHashSet()) ?? 0;
+        var path = asked.Plain ? Walk.Between(from, to, ground, aim) : way?.Path;
+        if (way is not null) (from, to) = (way.Path.Places[0], way.Path.Places[^1]);
         var name = $"{aim}".ToLowerInvariant();
         var besideRadius = Query<int?>("beside", isRequired: false) is { } askedBeside
             ? Math.Clamp(askedBeside, 0, 6) : 0;
 
         if (path is null)
         {
-            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, [], null);
+            var why = asked.High > Player.Height
+                ? asked.Unmet(WayFound.Between(space, ground, asked.From, asked.Via, asked.To, 1, Player.Height, asked.Aim(aim)) is not null) : null;
+            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, [], null) { Why = why };
             if (TextAnswer.Wanted(HttpContext))
             {
-                await TextAnswer.WriteAsync(HttpContext, WalkProfile.RenderUnreachable(from.Value, to.Value, name), ct);
+                await TextAnswer.WriteAsync(HttpContext, WalkProfile.RenderUnreachable(from, to, name) + (why is null ? "" : $"  {why}\n"), ct);
                 return;
             }
             await Send.OkAsync(unreached, ct);
@@ -984,7 +995,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         if (TextAnswer.Wanted(HttpContext))
         {
             await TextAnswer.WriteAsync(HttpContext,
-                WalkProfile.Render(from.Value, to.Value, name, path, profile, beside, read.Built.Provenance), ct);
+                WalkProfile.Render(from, to, name, path, profile, beside, read.Built.Provenance) + (way is null ? "" : WalkAsk.Line(way, asked.Wide, broken)), ct);
             return;
         }
 
@@ -994,7 +1005,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Difference, step.Word))],
             profile.Up, profile.Down, profile.GreatestDifference,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
-                near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)), ct);
+                near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)) { Way = way is null ? null : WalkAsk.Dto(way, asked.Wide, broken) }, ct);
     }
 }
 

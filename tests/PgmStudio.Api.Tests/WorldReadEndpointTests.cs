@@ -551,6 +551,32 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task A_walk_asked_wide_of_one_and_high_of_two_answers_as_without_them()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var plain = await client.GetStringAsync($"/api/map/{slug}/walk?from=-25,-25&to=25,-25");
+        var stated = await client.GetStringAsync($"/api/map/{slug}/walk?from=-25,-25&to=25,-25&wide=1&high=2");
+
+        await Assert.That(stated).IsEqualTo(plain);
+    }
+
+    [Test]
+    public async Task A_walk_asked_wide_says_how_wide_it_found_and_one_naming_nothing_is_refused_by_field()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var read = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/walk?from=-8,-8&to=8,8&wide=4");
+        var refused = await client.GetAsync($"/api/map/{slug}/walk?from=own wool&to=8,8");
+
+        await Assert.That(read.GetProperty("way").GetProperty("found").GetInt32()).IsEqualTo(4);
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await refused.Content.ReadAsStringAsync()).Contains("\"team\"");
+    }
+
+    [Test]
     public async Task The_theme_census_counts_every_ground_cell_once()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
