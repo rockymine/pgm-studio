@@ -94,6 +94,7 @@ public sealed class KitIntentTests
 
     [Test]
     [Arguments("stone_pickaxe", "stone pickaxe")]
+    [Arguments("gold_pickaxe", "gold pickaxe")]
     [Arguments("iron_sword", null)]
     public async Task The_long_match_names_the_pickaxe_of_the_stated_kit(string material, string? tool)
     {
@@ -139,6 +140,15 @@ public sealed class KitIntentTests
     }
 
     [Test]
+    public async Task A_duration_PGM_cannot_read_is_refused_in_the_written_file()
+    {
+        var kit = Archer with { Effects = [new KitEffectIntent("speed", "2 seconds")] };
+
+        await Assert.That(LoadCheck.Of(new FinishedMap(Xml(With(kit)))).Where(finding => finding.Message.Contains("2 seconds"))).IsNotEmpty();
+        await Assert.That(LoadCheck.Of(new FinishedMap(Xml(With(Archer)))).Where(finding => finding.Message.Contains("10s"))).IsEmpty();
+    }
+
+    [Test]
     [Arguments("""{"id":"spawn kit"}""", "kits[0].id")]
     [Arguments("""{"id":"a","items":[{"material":"stone swrod"}]}""", "kits[0].items[0].material")]
     [Arguments("""{"id":"a","items":[{"material":"bow","enchantments":[{"name":"powr"}]}]}""", "kits[0].items[0].enchantments[].name")]
@@ -147,6 +157,7 @@ public sealed class KitIntentTests
     [Arguments("""{"id":"a","boots":{"material":"iron boot"}}""", "kits[0].boots.material")]
     [Arguments("""{"id":"a","effects":[{"type":"resistence"}]}""", "kits[0].effects[0].type")]
     [Arguments("""{"id":"a","gameMode":"adventur"}""", "kits[0].gameMode")]
+    [Arguments("""{"id":"a","maxHealth":0}""", "kits[0].maxHealth")]
     public async Task What_PGM_cannot_read_is_refused_at_its_field(string kit, string field)
     {
         var stated = JsonSerializer.Deserialize<KitIntent>(kit, JsonSerializerOptions.Web)!;

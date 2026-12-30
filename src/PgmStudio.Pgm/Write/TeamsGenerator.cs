@@ -76,9 +76,7 @@ public static class TeamsGenerator
         {
             ["id"] = kit.Id, ["clear"] = kit.Clear,
             ["items"] = kit.Items.Select(item => { var stack = Stack(item); stack["slot"] = item.Slot; return stack; }).ToList<object?>(),
-            ["armor"] = new[] { ("helmet", kit.Helmet), ("chestplate", kit.Chestplate), ("leggings", kit.Leggings), ("boots", kit.Boots) }
-                .Where(piece => piece.Item2 is not null)
-                .Select(piece => { var worn = Stack(piece.Item2!); worn["slot_name"] = piece.Item1; return worn; }).ToList<object?>(),
+            ["armor"] = kit.Worn.Select(piece => { var worn = Stack(piece.Item); worn["slot_name"] = piece.Slot; return worn; }).ToList<object?>(),
             ["effects"] = kit.Effects.Select(effect => Effect(effect.Type, effect.Duration, effect.Amplifier)).ToList<object?>(),
         };
         if (kit.MaxHealth is { } health) written["max_health"] = health;

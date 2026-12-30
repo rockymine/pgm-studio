@@ -108,10 +108,7 @@ public static class MapFileCheck
         if (!map.Authored || map.Intent is not { Kits: { Count: > 0 } kits } intent) yield break;
 
         foreach (var (kit, at) in kits.Select((kit, at) => (kit, at)))
-            foreach (var (piece, name) in new[]
-                     {
-                         (kit.Helmet, "helmet"), (kit.Chestplate, "chestplate"), (kit.Leggings, "leggings"), (kit.Boots, "boots"),
-                     })
+            foreach (var (name, piece) in kit.Worn)
                 if (piece is { TeamColor: true } && !piece.Material.Trim().StartsWith("leather", StringComparison.OrdinalIgnoreCase))
                     yield return new Finding(KitRules.ColourWithoutEffect,
                         $"kit '{kit.Id}' states `teamColor` on {piece.Material}, and only leather takes a colour",

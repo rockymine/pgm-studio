@@ -16,6 +16,9 @@ public static class KitFields
             new TextThat("an id of its own in letters, digits, `-` and `_`", id => id.Length > 0 && id.All(sign => char.IsAsciiLetterOrDigit(sign) || sign is '-' or '_')),
             intent => KitsOf(intent).Select(entry => new FieldPlace<string?>($"{entry.Where}.id",
                 intent.Kits!.Count(kit => kit.Id == entry.Kit.Id) > 1 ? $"{entry.Kit.Id} twice" : entry.Kit.Id, $"kit '{entry.Kit.Id}'", [entry.Kit.Id])), MustState: true),
+        new FieldRow<MapIntent, double?>(Document, "kits[].maxHealth", "max health", RequestRules.Unreadable, Severity.Refusal,
+            new NumberIn("half hearts", Least: 0, Above: true),
+            intent => KitsOf(intent).Select(entry => new FieldPlace<double?>($"{entry.Where}.maxHealth", entry.Kit.MaxHealth, $"kit '{entry.Kit.Id}'", [entry.Kit.Id]))),
         Of("material", "material", new TextThat("a block or an item of Minecraft 1.8", Items.Is), item => [item.Material]),
         Of("enchantments[].name", "enchantment", new WordOf(Enchantments.Names, name => Enchantments.IdOf(name) is not null), item => item.Enchantments.Select(one => one.Name)),
         OfNumber("amount", "amount", new NumberIn("items", 1, 64), item => item.Amount),
@@ -40,8 +43,7 @@ public static class KitFields
 
     private static IEnumerable<(string Kit, KitItemIntent Stack, string Where)> Stacks(MapIntent intent) =>
         from entry in KitsOf(intent)
-        from stack in entry.Kit.Items.Select((item, at) => ((KitItemIntent?)item, $"items[{at}]"))
-            .Concat([(entry.Kit.Helmet, "helmet"), (entry.Kit.Chestplate, "chestplate"), (entry.Kit.Leggings, "leggings"), (entry.Kit.Boots, "boots")])
-        where stack.Item1 is not null
-        select (entry.Kit.Id, stack.Item1, $"{entry.Where}.{stack.Item2}");
+        from stack in entry.Kit.Items.Select((item, at) => (Item: item, Slot: $"items[{at}]"))
+            .Concat(entry.Kit.Worn.Select(piece => (piece.Item, piece.Slot)))
+        select (entry.Kit.Id, stack.Item, $"{entry.Where}.{stack.Slot}");
 }

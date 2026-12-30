@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Intent;
@@ -25,6 +26,13 @@ public sealed record KitIntent
 
     /// <summary>What is worn on the feet, or null for nothing.</summary>
     public KitItemIntent? Boots { get; init; }
+
+    /// <summary>The armour pieces the kit states, each with the name of its slot.</summary>
+    [JsonIgnore]
+    public IEnumerable<(string Slot, KitItemIntent Item)> Worn =>
+        from piece in new[] { ("helmet", Helmet), ("chestplate", Chestplate), ("leggings", Leggings), ("boots", Boots) }
+        where piece.Item2 is not null
+        select (piece.Item1, piece.Item2);
 
     /// <summary>The potion effects given with it.</summary>
     public List<KitEffectIntent> Effects { get; init; } = [];
