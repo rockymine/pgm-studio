@@ -180,7 +180,7 @@ public sealed class StatedHeightWorldTests
 
         await Assert.That(observer.Height).IsEqualTo(new Height.Area(2));
         await Assert.That(JsonSerializer.Serialize(new ObserverIntent(), options)).DoesNotContain("height");
-        await Assert.That(JsonSerializer.Deserialize<ObserverIntent>("""{"height":null}""", options)!.Height).IsNull();
+        await Assert.That(JsonSerializer.Deserialize<ObserverIntent>("""{"x":0,"z":0,"height":null}""", options)!.Height).IsNull();
         await Assert.That(JsonSerializer.Deserialize<DestroyableIntent>("""{"markerHeight":null}""", options)!.MarkerHeight).IsNull();
         await Assert.That(() => JsonSerializer.Deserialize<DestroyableIntent>("""{"height":null}""", options)).Throws<JsonException>();
         await Assert.That(() => JsonSerializer.Deserialize<ObserverIntent>("""{"height":{"each":2}}""", options)).Throws<JsonException>();

@@ -17,7 +17,7 @@ public sealed class MapIntentJsonTests
         const string json = """
         {
           "spawns": [
-            { "team": "red-team", "point": { "x": 0, "y": 8, "z": 0 },
+            { "team": "red-team", "x": 0, "z": 0, "point": { "x": 0, "y": 8, "z": 0 },
               "protection": [ { "points": [[0, 0], [10, 0], [10, 10], [0, 10]] }, { "points": [[10, 0], [20, 0], [20, 5], [10, 5]] } ] }
           ],
           "wools": [
@@ -43,7 +43,7 @@ public sealed class MapIntentJsonTests
     {
         const string json = """
         {
-          "spawns": [ { "team": "red-team", "point": { "x": 0, "y": 8, "z": 0 } } ],
+          "spawns": [ { "team": "red-team", "x": 0, "z": 0, "point": { "x": 0, "y": 8, "z": 0 } } ],
           "wools": [ { "owner": "red-team", "color": "red", "spawn": { "x": 5, "y": 10, "z": 5 } } ]
         }
         """;

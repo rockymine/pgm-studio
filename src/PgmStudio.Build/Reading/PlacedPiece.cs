@@ -191,9 +191,11 @@ public sealed record ChestPiece : PlacedPiece, IPointPlacement
     public uint Seed { get; init; }
 
     /// <inheritdoc/>
+    [JsonRequired]
     public int X { get; init; }
 
     /// <inheritdoc/>
+    [JsonRequired]
     public int Z { get; init; }
 
     /// <inheritdoc/>
@@ -259,9 +261,11 @@ public sealed record CloudPiece : PlacedPiece, IPointPlacement
     public uint Seed { get; init; }
 
     /// <inheritdoc/>
+    [JsonRequired]
     public int X { get; init; }
 
     /// <inheritdoc/>
+    [JsonRequired]
     public int Z { get; init; }
 
     /// <inheritdoc/>

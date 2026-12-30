@@ -238,7 +238,7 @@ public readonly record struct WallStructure(
 /// <param name="Layer">The layer it stands on, <c>enclosure &lt;id&gt;</c> for a hall.</param>
 /// <param name="Height">The course it stands on; null is the ground.</param>
 [method: JsonConstructor]
-public readonly record struct ChestMarker(int X, int Z, int Turn = 0, PieceId Stamp = default, string Id = "", string? Layer = null,
+public readonly record struct ChestMarker([property: JsonRequired] int X, [property: JsonRequired] int Z, int Turn = 0, PieceId Stamp = default, string Id = "", string? Layer = null,
     [property: JsonConverter(typeof(OptionalHeightJson)), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Height? Height = null)
 {
     /// <summary>The side its lid opens toward.</summary>
@@ -397,9 +397,11 @@ public sealed record SpawnIntent
     public string Team { get; init; } = "";
 
     /// <summary>Where it stands along x, west to east.</summary>
+    [JsonRequired]
     public double X { get; init; }
 
     /// <summary>Where it stands along z, north to south.</summary>
+    [JsonRequired]
     public double Z { get; init; }
 
     /// <summary>Its course where the map has no sketch, which else the spawn's pad sets.</summary>
@@ -446,9 +448,11 @@ public sealed record SpawnIntent
 public sealed record ObserverIntent
 {
     /// <summary>Where it stands along x, west to east.</summary>
+    [JsonRequired]
     public double X { get; init; }
 
     /// <summary>Where it stands along z, north to south.</summary>
+    [JsonRequired]
     public double Z { get; init; }
 
     /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
@@ -471,9 +475,11 @@ public sealed record ObserverIntent
 public sealed record SignHolder
 {
     /// <summary>The middle of the edge between blocks and signs along x.</summary>
+    [JsonRequired]
     public double X { get; init; }
 
     /// <summary>Where it stands along z, north to south.</summary>
+    [JsonRequired]
     public double Z { get; init; }
 
     /// <summary>Its course, <c>at</c> or <c>over</c> the usual one; none is one above the pad's floor.</summary>
@@ -1100,9 +1106,11 @@ public sealed record FlagPostIntent
     public string Name { get; init; } = "";
 
     /// <summary>Where it stands along x, west to east.</summary>
+    [JsonRequired]
     public double X { get; init; }
 
     /// <summary>Where it stands along z, north to south.</summary>
+    [JsonRequired]
     public double Z { get; init; }
 
     /// <summary>Its course where the map has no sketch, which else the ground sets.</summary>
@@ -1249,9 +1257,11 @@ public sealed record ShopkeeperIntent
 public sealed record StartIntent
 {
     /// <summary>Where it stands along x, west to east.</summary>
+    [JsonRequired]
     public double X { get; init; }
 
     /// <summary>Where it stands along z, north to south.</summary>
+    [JsonRequired]
     public double Z { get; init; }
 
     /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
