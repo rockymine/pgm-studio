@@ -91,7 +91,7 @@ public static class GroundReach
         while (left.Count > 0)
         {
             var start = left.First();
-            var patch = Walk.Reached(start, ground, Step.MaxWalk, Step.MaxWalk,
+            var patch = Walk.Reached(start, ground, Player.Step, Player.Step,
                 place => left.Contains(place) && reached.ContainsKey(place) == reached.ContainsKey(start));
             left.ExceptWith(patch);
             patches.Add(patch);

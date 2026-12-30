@@ -17,7 +17,7 @@ public static class PathCriteria
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
     public static readonly Criterion PathWalkedAlong = Criterion.Complaint("path walked along", CriteriaGroups.Ground,
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Path), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
-        Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
+        Limit.Most(nameof(Player.Step), Player.Step, MeasureUnit.Blocks));
 
     /// <summary>No water or lava keeps a block of a road, unless something stands over it.</summary>
     public static readonly Criterion RoadStaysDry = Criterion.Complaint("road stays dry", CriteriaGroups.Ground,

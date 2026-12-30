@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria;
 public static class HeightCriteria
 {
     /// <summary>The least height a door leaves, in blocks.</summary>
-    public const int LeastDoorHeight = Walk.Headroom;
+    public const int LeastDoorHeight = Player.Height;
 
     /// <summary>A monument or core is raised at most 12 blocks over the ground.</summary>
     public static readonly Criterion GoalNotRaisedTooHigh = Criterion.Complaint("goal not raised too high", CriteriaGroups.Goals,
@@ -101,5 +101,5 @@ public static class HeightCriteria
 
     private static Criterion LevelWithGround(string name, string asks, string room) =>
         Criterion.Complaint(name, CriteriaGroups.Goals, asks, Subject.Each(room, StampParts.HouseFoundation), OverTheGroundBeside,
-            Limit.Most("floor over ground", Step.MaxWalk, MeasureUnit.Blocks)) with { Alias = RoomFrameRules.StructureOnAPlinth };
+            Limit.Most("floor over ground", Player.Step, MeasureUnit.Blocks)) with { Alias = RoomFrameRules.StructureOnAPlinth };
 }

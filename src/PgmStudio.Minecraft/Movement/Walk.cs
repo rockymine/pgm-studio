@@ -80,7 +80,7 @@ public sealed record WalkGround(
 
     /// <summary>Whether a player gets up from <paramref name="leave"/> to <paramref name="arrive"/> by placing or breaking blocks.</summary>
     public bool Climbs(int leave, int arrive, Column cell) =>
-        Ceiling is not { } ceiling || arrive - leave <= Step.MaxWalk || arrive <= ceiling + Step.MaxWalk
+        Ceiling is not { } ceiling || arrive - leave <= Player.Step || arrive <= ceiling + Player.Step
         || Enumerable.Range(leave, arrive - leave).All(course => Stands(cell, course) && Breakable?.Invoke(cell.X, course, cell.Z) != false);
 
     private bool Stands(Column cell, int course) =>
@@ -149,7 +149,7 @@ public sealed record WalkGround(
     /// under the clearance of the lower of the two places it joins — <see cref="Steps"/> for a step taken off
     /// or onto a lift, where the heights moved between are not the places' own.</summary>
     public bool Fits(int leave, int arrive, WalkPlace from, WalkPlace to)
-        => (long)Math.Abs(leave - arrive) + Walk.Headroom <= ClearAbove(from.Y <= to.Y ? from : to);
+        => (long)Math.Abs(leave - arrive) + Player.Height <= ClearAbove(from.Y <= to.Y ? from : to);
 
     /// <summary>The lift a place stands on, or null where its cell has none that holds it.</summary>
     public WalkLift? LiftAt(WalkPlace place)
@@ -266,7 +266,7 @@ public sealed record WalkGround(
 
         var open = granted.Where(cell => !floor.ContainsKey(cell)).ToHashSet();
         var all = floor.Keys.Concat(open).ToHashSet();
-        var bridgeable = Levelled(open, ceiling is { } limit ? floor.Where(entry => entry.Value <= limit + Step.MaxWalk).ToDictionary() : floor);
+        var bridgeable = Levelled(open, ceiling is { } limit ? floor.Where(entry => entry.Value <= limit + Player.Step).ToDictionary() : floor);
         if (ceiling is { } top) bridgeable = [.. bridgeable.Select(place => place.Y > top ? place with { Y = top } : place)];
         return new WalkGround(solid.Ground, bridgeable,
             all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(all), 1, water, solid.Clear, solid.Lifts)
@@ -410,12 +410,6 @@ public static class Walk
     /// <summary>How many blocks of walking a careful walk charges each block a player places.</summary>
     public const int CarefulBlock = 30;
 
-    /// <summary>How many clear blocks a surface needs over it before a player can stand there. A surface
-    /// without them is a floor under something — a house's ground course, a ledge under an overhang — and a
-    /// column offers one <see cref="WalkPlace"/> for each surface that has them. A walled cell without this
-    /// test reads at the floor inside the wall, and a route walks through the house for nothing.</summary>
-    public const int Headroom = 2;
-
     /// <summary>What swimming multiplies a distance by. You cross water freely and slowly.</summary>
     public const int WaterSlowdown = 2;
 
@@ -452,8 +446,8 @@ public static class Walk
         foreach (var (_, top) in spans.OrderBy(span => span.TopCourse))
         {
             var stand = top + 1;
-            if (stand + Headroom > VoxelWorld.MaxHeight) continue;
-            if (solid.Any(span => span.Floor <= stand + Headroom - 1 && stand <= span.TopCourse)) continue;
+            if (stand + Player.Height > VoxelWorld.MaxHeight) continue;
+            if (solid.Any(span => span.Floor <= stand + Player.Height - 1 && stand <= span.TopCourse)) continue;
 
             // The lowest solid floor at or above this surface is its ceiling; nothing above it is sky.
             var ceiling = solid.Select(span => span.Floor)
@@ -522,7 +516,7 @@ public static class Walk
     /// <summary>Whether a jump is tried from a place at all: on ground that takes them, from the rim of a gap,
     /// with room over it to leave the ground.</summary>
     private static bool Leaps(WalkPlace place, WalkGround ground)
-        => ground.Jumps && ground.Rims.Contains(place) && ground.ClearAbove(place) >= Jump.Headroom;
+        => ground.Jumps && ground.Rims.Contains(place) && ground.ClearAbove(place) >= Player.JumpHeadroom;
 
     /// <summary>A running jump from ground to ground across a gap, or null where it is not one: landing at most
     /// a block higher and inside the sprint jump's reach for that rise (<see cref="Jump.Clears"/>), over
@@ -537,7 +531,7 @@ public static class Walk
         if (rise > 1 || !ground.Ground.Contains(from) || !ground.Ground.Contains(to) || !Jump.Clears(offset.Gap, rise))
             return null;
         var low = Math.Min(from.Y, to.Y) - 1;
-        var body = Math.Max(from.Y, to.Y) + Jump.Headroom;
+        var body = Math.Max(from.Y, to.Y) + Player.JumpHeadroom;
         foreach (var (dx, dz) in offset.Over)
         {
             var cell = from.Cell.Shifted(dx, dz);
@@ -564,11 +558,6 @@ public static class Walk
         return Leaps(from, ground) && JumpOffsets.TryGetValue((dx, dz), out var offset) ? Leap(from, to, offset, ground) : null;
     }
 
-    /// <summary>The step from one place to a neighbouring one, or null where it does not fit under the
-    /// clearance. Off a lift a player leaves from any height on it, and onto one arrives at any height on it
-    /// and climbs to the place: of those, the step taken is the one placing fewest blocks, then falling least
-    /// past <see cref="Step.MaxSafeFall"/>, then climbing least. Where neither place is on a lift it is the plain
-    /// step between their own heights.</summary>
     private static WalkStep? Priced(WalkPlace from, WalkPlace to, bool diagonal, WalkGround ground)
     {
         var flat = (diagonal ? Diagonal : Straight) * (ground.Water?.Contains(to.Cell) == true ? WaterSlowdown : 1);
@@ -586,33 +575,23 @@ public static class Walk
         for (var height = leaveLow; height <= leaveHigh; height++)
         {
             // Arrive inside the free band where the lift allows it, nearest the place; else at its nearer end.
-            var arrive = enterHigh < height - Step.MaxSafeFall ? enterHigh
-                : enterLow > height + Step.MaxWalk ? enterLow
-                : Math.Clamp(to.Y, Math.Max(enterLow, height - Step.MaxSafeFall), Math.Min(enterHigh, height + Step.MaxWalk));
+            var arrive = enterHigh < height - Player.SafeFall ? enterHigh
+                : enterLow > height + Player.Step ? enterLow
+                : Math.Clamp(to.Y, Math.Max(enterLow, height - Player.SafeFall), Math.Min(enterHigh, height + Player.Step));
             if (!ground.Fits(height, arrive, from, to) || !ground.Climbs(height, arrive, to.Cell)) continue;
 
             var climbed = Math.Abs(height - from.Y) + Math.Abs(arrive - to.Y);
             var step = new WalkStep(to, diagonal, flat + climbed * Straight,
                 Math.Max(0, arrive - height), Math.Max(0, height - arrive));
-            var key = (step.Blocks, step.Fall > Step.MaxSafeFall ? step.Fall : 0, climbed);
+            var key = (step.Blocks, step.Fall > Player.SafeFall ? step.Fall : 0, climbed);
             if (best is null || key.CompareTo(bestKey) < 0) (best, bestKey) = (step, key);
         }
         return best;
     }
 
-    /// <summary>Which places can reach each other, as a place → component id map with ids from 1. Two places
-    /// share an id exactly when a route runs between them, so a deck and the gallery under it are one component
-    /// only where something joins them. <para>The flood is over the same edges <see cref="Between"/> solves
-    /// across, which is what stops a connectivity verdict and a distance disagreeing about whether there is a
-    /// way.</para>
-    /// <para><paramref name="rise"/> is what separates two questions a board is asked. Unbounded — the default —
-    /// a step is any the clearance admits, however high, because a player carries blocks and pays for the climb:
-    /// that is whether anyone <b>can</b> get there, which is what a gate refusing an unreachable objective means.
-    /// Bounded to <see cref="Step.MaxWalk"/> it is whether the ground itself <b>joins</b>, since a rise the player
-    /// has to build is a way nobody drew. The bound applies to a fall too: a cliff a player can only drop off is
-    /// not a connection between the two sides of it.</para>
-    /// <para><b>rise</b> — The tallest step between two places, up or down, that counts as joining
-    /// them.</para></summary>
+    /// <summary>The component of each place, from 1: places that a way joins share one.</summary>
+    /// <param name="ground">The walked ground.</param>
+    /// <param name="rise">The tallest step up or down that joins two places.</param>
     public static Dictionary<WalkPlace, int> Components(WalkGround ground, int rise = int.MaxValue)
     {
         var labels = new Dictionary<WalkPlace, int>();
@@ -759,7 +738,7 @@ public static class Walk
         public Tally Then(WalkPlace from, WalkPlace to, WalkGround ground)
         {
             var step = StepBetween(from, to, ground);
-            var (falls, greatest) = step.Fall > Step.MaxSafeFall
+            var (falls, greatest) = step.Fall > Player.SafeFall
                 ? (Falls + 1, Math.Max(GreatestFall, step.Fall))
                 : (Falls, GreatestFall);
             return new Tally(Hundredths + step.Hundredths, Blocks + StandingBlocks(to, ground) + step.Blocks,
