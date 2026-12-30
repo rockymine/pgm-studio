@@ -51,6 +51,11 @@ public sealed record WayNarrow(WalkPlace At, int Width, PieceId? Piece)
 /// <param name="Narrowest">Where it is narrower than asked, or null.</param>
 public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found, int MostAtOnce, int Bridged, WayNarrow? Narrowest)
 {
+    /// <summary>The blocks of <paramref name="seals"/> a player breaks to walk the way, a gap one wide and a player high.</summary>
+    public int Broken(IReadOnlySet<BlockPlace> seals) =>
+        Path.Places.SelectMany(place => Enumerable.Range(place.Y, Player.Height).Select(course => new BlockPlace(place.X, course, place.Z)))
+            .Where(seals.Contains).Distinct().Count();
+
     /// <summary>The way from one of <paramref name="froms"/> past each of <paramref name="via"/> to one of <paramref name="tos"/>.</summary>
     /// <param name="space">The built map.</param>
     /// <param name="ground">The ground open to who walks it.</param>

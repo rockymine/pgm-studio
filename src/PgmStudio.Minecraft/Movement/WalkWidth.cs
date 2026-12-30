@@ -70,6 +70,7 @@ public static class WalkWidth
         return ground.Narrowed(place => free.Contains(place) || Loose(place)) with
         {
             Jumps = false,
+            Breakable = null,
             Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to),
         };
     }

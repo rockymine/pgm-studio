@@ -968,6 +968,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         var (from, to) = (asked.From[0].Start, asked.To[0].Start);
         var way = asked.Plain ? null : WayFound.Between(space, ground, asked.From, asked.Via, asked.To, asked.Wide, asked.High, asked.Aim(aim));
+        var broken = way?.Broken(BuiltWalk.Seals(read.Built).ToHashSet()) ?? 0;
         var path = asked.Plain ? Walk.Between(from, to, ground, aim) : way?.Path;
         if (way is not null) (from, to) = (way.Path.Places[0], way.Path.Places[^1]);
         var name = $"{aim}".ToLowerInvariant();
@@ -992,7 +993,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         if (TextAnswer.Wanted(HttpContext))
         {
             await TextAnswer.WriteAsync(HttpContext,
-                WalkProfile.Render(from, to, name, path, profile, beside, read.Built.Provenance) + (way is null ? "" : WalkAsk.Line(way, asked.Wide)), ct);
+                WalkProfile.Render(from, to, name, path, profile, beside, read.Built.Provenance) + (way is null ? "" : WalkAsk.Line(way, asked.Wide, broken)), ct);
             return;
         }
 
@@ -1002,7 +1003,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Difference, step.Word))],
             profile.Up, profile.Down, profile.GreatestDifference,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
-                near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)) { Way = way is null ? null : WalkAsk.Dto(way, asked.Wide) }, ct);
+                near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)) { Way = way is null ? null : WalkAsk.Dto(way, asked.Wide, broken) }, ct);
     }
 }
 

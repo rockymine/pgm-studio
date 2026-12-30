@@ -31,7 +31,7 @@ public static class BuiltWalk
             ? null
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Use == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
-                .Select(block => block.At).Where(at => zones.BreakableAt(at.Column)).Concat(Monuments(built)).ToHashSet();
+                .Select(block => block.At).Where(at => zones.BreakableAt(at.Column)).Concat(Seals(built)).ToHashSet();
         var (ground, placements, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
@@ -49,10 +49,11 @@ public static class BuiltWalk
         return (walk, zones.SealedVoid(), GoalEdits.Check(doc!, zones));
     }
 
-    private static IEnumerable<BlockPlace> Monuments(BuiltWorld built)
+    /// <summary>The blocks of every seal of a built board that a player can break.</summary>
+    public static IEnumerable<BlockPlace> Seals(BuiltWorld built)
     {
         foreach (var destroyable in built.Intent.Destroyables ?? [])
             if (destroyable.Seal && built.Standing.BoxOf(destroyable) is { } box)
-                foreach (var block in BlockRead.Among(built.World, box.Blocks(), block => !block.IsAir)) yield return block.At;
+                foreach (var block in BlockRead.Among(built.World, box.Blocks(), block => !block.IsAir && block.Id != Blocks.Bedrock)) yield return block.At;
     }
 }

@@ -128,8 +128,9 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int F
 /// <param name="Found">The blocks across found.</param>
 /// <param name="MostAtOnce">The largest number of blocks a player places at a spot.</param>
 /// <param name="Bridged">How many blocks span empty space.</param>
+/// <param name="Broken">The blocks of seals broken to walk it.</param>
 /// <param name="Narrowest">The pinch, or null where it is wide enough.</param>
-public sealed record WalkWayDto(string From, string To, string Ends, int Wide, int Found, int MostAtOnce, int Bridged, WalkPinchDto? Narrowest);
+public sealed record WalkWayDto(string From, string To, string Ends, int Wide, int Found, int MostAtOnce, int Bridged, int Broken, WalkPinchDto? Narrowest);
 
 /// <summary>The narrowest place of a way.</summary>
 /// <param name="At">Where, as <c>[x, y, z]</c>.</param>

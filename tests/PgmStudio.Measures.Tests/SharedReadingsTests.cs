@@ -111,6 +111,17 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
+    public async Task A_way_through_a_seal_counts_the_players_gap_of_its_blocks()
+    {
+        var places = Enumerable.Range(0, 5).Select(x => new WalkPlace(x, 0, 1)).ToList();
+        var stop = WayStop.At("a", places[0]);
+        var way = new WayFound(new WalkPath(places, new WalkCost()), stop, stop, 1, 0, 0, null);
+        HashSet<BlockPlace> seal = [.. from y in Enumerable.Range(1, 3) from z in Enumerable.Range(0, 2) select new BlockPlace(2, y, z)];
+
+        await Assert.That(way.Broken(seal)).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task Glass_stops_the_hand_though_an_eye_passes_it()
     {
         var places = Enumerable.Range(0, 7).Select(x => new WalkPlace(x, 0, 1)).ToHashSet();

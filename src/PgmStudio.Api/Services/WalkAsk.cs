@@ -63,13 +63,14 @@ internal sealed record WalkAsk(IReadOnlyList<WayStop> From, IReadOnlyList<IReadO
     private static string Ends(WayFound way) =>
         way.To.Reached && way.Path.Places[^1] is var last ? $"reached from {last.X},{last.Y},{last.Z}" : "gone to";
 
-    public static WalkWayDto Dto(WayFound way, int wide) =>
-        new(way.From.Name, way.To.Name, Ends(way), wide, way.Found, way.MostAtOnce, way.Bridged,
+    public static WalkWayDto Dto(WayFound way, int wide, int broken) =>
+        new(way.From.Name, way.To.Name, Ends(way), wide, way.Found, way.MostAtOnce, way.Bridged, broken,
             way.Narrowest is { } narrow ? new WalkPinchDto(WalkReads.Spot(narrow.At), narrow.Width,
                 narrow.Piece is { } piece ? $"{piece.Kind} {piece.Unit}" : null) : null);
 
-    public static string Line(WayFound way, int wide) =>
+    public static string Line(WayFound way, int wide, int broken) =>
         $"  {way.From.Name} to {way.To.Name}, {Ends(way)}: {way.Found} of {wide} wide, at most {way.MostAtOnce} blocks placed at one place, {way.Bridged} bridged"
+        + (broken > 0 ? $", through the seal, {broken} blocks to break" : "")
         + (way.Narrowest is { } narrow ? $"; narrowest {narrow.Width} wide at {narrow.At.X},{narrow.At.Y},{narrow.At.Z}"
             + (narrow.Piece is { } piece ? $" beside {piece.Kind} {piece.Unit}" : "") : "") + "\n";
 }
