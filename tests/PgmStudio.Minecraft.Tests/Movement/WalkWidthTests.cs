@@ -65,6 +65,15 @@ public sealed class WalkWidthTests
     }
 
     [Test]
+    public async Task The_width_of_a_place_is_the_widest_free_square_through_it()
+    {
+        var ground = Ground((x, z) => x == 20 && z is not (3 or 4) ? null : 1);
+
+        await Assert.That(WalkWidth.Across(ground, new WalkPlace(20, 3, 1), Player.Height, 8)).IsEqualTo(2);
+        await Assert.That(WalkWidth.Across(ground, new WalkPlace(5, 3, 1), Player.Height, 8)).IsEqualTo(8);
+    }
+
+    [Test]
     public async Task A_bridge_across_the_void_is_as_wide_as_asked_whatever_levels_it_takes()
     {
         var places = new HashSet<WalkPlace>([new(0, 0, 1), new(1, 0, 1), new(0, 1, 6), new(1, 1, 6)]);

@@ -50,7 +50,6 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
     /// <param name="stations">Whether every place of each way is listed.</param>
     public GoalReadDto Dto(bool stations)
     {
-        var crowd = Crowded();
         var rise = Rise();
         return new GoalReadDto(kind, name, Defender(), [Box.MinX, Box.MinY, Box.MinZ, Box.MaxX, Box.MaxY, Box.MaxZ],
             sought is { Seat: var seat } ? WalkReads.Spot(seat) : null, sought?.Outlook.SkyWalk,
@@ -59,11 +58,11 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
             [.. Ways.Select(way => Journey(way.Walk, way.Stations, stations))],
             [.. In().Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
             Faces()?.Select(face => new RoomFaceDto(face.Side.Word(), face.Share, Extent.OnTheVoid(face.Share))).ToList(),
-            stations ? OnTheWire(ToSky()?.Each ?? []) : null, crowd is null ? null : Share(crowd.Share), LaidBy(crowd?.Blocks ?? []),
+            stations ? OnTheWire(ToSky()?.Each ?? []) : null, ReachedFrom(),
             rise?.Rise, rise is null ? null : Share(rise.FallenShare), rise is null ? null : Share(rise.VoidShare), rise?.Platform);
     }
 
-    /// <summary>The answer as lines of text, each number with the build step whose blocks roof, hide or crowd the goal.</summary>
+    /// <summary>The answer as lines of text, each number with the build step whose blocks roof or hide the goal.</summary>
     public IEnumerable<string> Lines()
     {
         yield return $"{kind} '{name}' of {(owner.Length == 0 ? "nobody" : $"team '{Defender()}'")}, box ({Box.MinX}, {Box.MinY}, {Box.MinZ}) to ({Box.LastX}, {Box.LastY}, {Box.LastZ})";
@@ -83,30 +82,27 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
             yield return $"  team '{Team(walk)}' {(Attacks(walk) ? "attacks" : "defends")}, {walk.Length} blocks from {At(walk.Places[0])}: "
                 + $"seen turning round {Along(walk.SeenAround)}, seen ahead {Along(walk.SeenAhead)}; roofed {Percent(stations.Roofed)} of the way, "
                 + $"{stations.SkySwitches} sky switches; {WalkGrade.Describe(stations.Climb)}" + Most("; hidden", walk.Hiders);
-        if (Crowded() is { } crowd)
-            yield return $"  within {Crowd.Reach} blocks of the box: {Percent(crowd.Share)} of {crowd.Space} blocks of space hold a block" + Most(",", crowd.Blocks);
+        if (ReachedFrom() is { } places)
+            yield return $"  reached from {places} places";
         foreach (var (walk, stations) in Ways)
-            yield return $"  team '{Team(walk)}' way crowded {Percent(stations.Crowded)} on average, most at {At(stations.MostCrowded.Glance.Place)} with {Percent(stations.MostCrowded.Crowded)}";
+            if (stations.Tightest is { } tight)
+                yield return $"  team '{Team(walk)}' way {tight.Width} blocks free at its narrowest, at {At(tight.Glance.Place)}";
         if (Rise() is { } rise)
             yield return $"  ground within {SeatRise.Margin} blocks of the box lies {rise.Rise} under the seat (median), "
                 + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Step.OneBlockClimb} under it, {Percent(rise.VoidShare)} void, {rise.Platform} columns a walk from it";
-        foreach (var (walk, stations) in Ways)
-            if (stations.Narrowest is { } narrow)
-                yield return $"  team '{Team(walk)}' way narrowest {narrow.Breadth} blocks across over {WalkGrade.Span} blocks from {At(narrow.From)} to {At(narrow.To)}";
         if (Faces() is { } faces)
             yield return $"  faces on the void within {Extent.FaceReach} blocks: " + string.Join(", ", faces.Select(face => $"{face.Side.Word()} {Math.Round(face.Share * 100)}%"));
     }
 
     private GoalJourneyDto Journey(Approach walk, WayStations met, bool stations) => new(Team(walk), Attacks(walk), WalkReads.Spot(walk.Places[0]), walk.Length,
         walk.SeenAhead is { } ahead ? Share(ahead) : null, walk.SeenAround is { } around ? Share(around) : null, Share(met.Roofed), met.SkySwitches,
-        LaidBy(walk.Hiders), Share(met.Crowded), WalkReads.Spot(met.MostCrowded.Glance.Place), WalkReads.Climb(met.Climb),
-        met.Narrowest is { } narrow ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
+        LaidBy(walk.Hiders), met.Tightest?.Width, met.Tightest is { } tight ? WalkReads.Spot(tight.Glance.Place) : null, WalkReads.Climb(met.Climb),
         stations ? OnTheWire(met.Each) : null);
 
     private static List<GoalStationDto> OnTheWire(IReadOnlyList<WayStation> stations) =>
     [
         .. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Glance.Place), Math.Round(station.Glance.Along, 4), Math.Round(station.Glance.Facing, 1),
-            station.Glance.Ahead, station.Glance.Blocker is null, station.Roofed, Share(station.Crowded), station.Grade, station.Breadth)),
+            station.Glance.Ahead, station.Glance.Blocker is null, station.Roofed, station.Width, station.Grade)),
     ];
 
     private bool Attacks(Approach walk) => !string.Equals(walk.From.Team, owner, StringComparison.OrdinalIgnoreCase);
@@ -122,7 +118,8 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
 
     private SeatRise? Rise() => sought is null ? null : SeatRise.Of(Box, sought.Seat, sought.Ground);
 
-    private Crowd? Crowded() => sought is null ? null : Crowd.Round(space.World!, Box, sought.Seat);
+    private int? ReachedFrom() => kind is "monument" or "core" && Seated.BlocksOf(space, subject) is { } blocks
+        ? Seated.Reaching(space, blocks)?.Count : null;
 
     private WayStations? ToSky() => sought is { Outlook.Sky: { } sky } && Walk.Between(sought.Seat, sky, sought.Ground, WalkReads.Fieldable(aim)) is { } way
         ? WayStations.Of(space, sought, way.Places) : null;
