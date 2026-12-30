@@ -2746,10 +2746,23 @@ a stated recipe is its label and its number of blocks.
 | Field | Takes | Says |
 |---|---|---|
 | `label` | `house`, `tree`, `boulder`, `object` or `bridge`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it. A `bridge` is an object a road is led across: it may stand on and beside a road, keeps none of its blocks, and a player walks on its top |
-| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name, and a road may end at a part named `door` of an `object` |
+| `parts` | a list of `{name, blocks, contents}` | what it is built of; the record keeps each block under its part's name, and a road may end at a part named `door` of an `object` |
 | `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
+
+**A block says what it holds in `contents`.** Each entry of a part's `contents` states `at`, the `[x, y, z]` of a block of that part, and what that block holds. The field has to fit the block, and anything else is refused.
+
+| Block | Takes | Says |
+|---|---|---|
+| sign | `lines`: up to four `{text, color, bold, italic}` | its text; `color` is a chat colour or `team` |
+| head | `head`, and `turn` on the floor | the hash of a picture on Minecraft's texture server; `turn` is degrees clockwise with 0 north, in steps of 22.5 |
+| banner | `color` and `patterns` of `{pattern, color}` | the cloth in a dye or `team`, and Minecraft's pattern codes |
+| chest | `items`, as a chest piece states them | its stacks |
+
+A copy on another side turns a floor head with its block, and a mirrored copy mirrors a banner's one-sided patterns. `team` is the colour of the team whose land the block stands on; on land of no team the cloth is white and the text has no colour.
+
+A sign line wider than the 90 pixels a sign holds is complained of (`WE297`). A block that something later takes loses what it held. The text of `POST /api/preview?format=text` lists what every block holds.
 
 **A stated recipe that states `mirrors: false` stands once.** The placement says it, with the word and the meaning a
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,

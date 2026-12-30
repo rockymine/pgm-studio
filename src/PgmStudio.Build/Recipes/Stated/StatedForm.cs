@@ -19,11 +19,16 @@ public sealed record StatedForm(BlocksRecipe Recipe, IReadOnlyList<PaintRuleJson
     public Stamp Build(string name, int top = int.MaxValue, bool fromGround = false)
     {
         var laid = StatedRecipe.Laid(Recipe.Blocks).ToList();
-        if (fromGround && laid.Count > 0 && laid.Min(block => block.Y) is var low) laid = [.. laid.Select(block => block with { Y = block.Y - low })];
+        var contents = Recipe.Parts.SelectMany(part => part.Contents ?? []).ToList();
+        if (fromGround && laid.Count > 0 && laid.Min(block => block.Y) is var low)
+        {
+            laid = [.. laid.Select(block => block with { Y = block.Y - low })];
+            contents = [.. contents.Select(held => held.Place is { } at ? held with { At = [at.X, at.Y - low, at.Z] } : held)];
+        }
         var over = laid.Where(block => block.Y > top).ToList();
         return new([
-            StatedRecipe.Part(name, laid.Where(block => block.Y <= top)),
-            .. over.Count > 0 ? [StatedRecipe.Part(StampParts.Body, over) with { Masks = Placer.Into(Writes.Yield) }] : Array.Empty<StampPart>(),
+            StatedRecipe.Part(name, laid.Where(block => block.Y <= top), contents),
+            .. over.Count > 0 ? [StatedRecipe.Part(StampParts.Body, over, contents) with { Masks = Placer.Into(Writes.Yield) }] : Array.Empty<StampPart>(),
         ]);
     }
 }

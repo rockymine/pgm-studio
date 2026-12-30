@@ -118,6 +118,9 @@ public static class BlockGeometry
         _ => Turned(data, bits, 6, RailBends, turn),
     };
 
+    /// <summary>A floor head's rotation, 0 north and clockwise in sixteenths, once turned.</summary>
+    public static int TurnedSkull(int rotation, Turn turn) => (TurnedStep((rotation + 8) & 15, turn) + 8) & 15;
+
     private static int TurnedStep(int data, Turn turn)
     {
         var south = 4 * Array.IndexOf(Quarters, turn.Direction(0, 1));

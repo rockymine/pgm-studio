@@ -43,6 +43,9 @@ public sealed record BuiltWorld(
     /// <summary>What the map's lines state of the rules, or null.</summary>
     public IReadOnlyList<StatedRule>? Rules { get; init; }
 
+    /// <summary>The places whose tile took the colour of a team's land.</summary>
+    public IReadOnlySet<BlockPlace> TeamColoured { get; init; } = new HashSet<BlockPlace>();
+
     /// <summary>The intent it was built from, as its author stated it.</summary>
     public MapIntent Intent => Standing.Intent;
 

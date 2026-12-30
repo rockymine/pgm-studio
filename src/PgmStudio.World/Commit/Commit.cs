@@ -32,6 +32,7 @@ public static class Commit
         if (!Fits(record, piece, laid.Concat(coloured).SelectMany(part => part.Blocks))) return false;
 
         var step = Step(record, operation, piece, laid, coloured) with { Move = move };
+        foreach (var block in laid.SelectMany(part => part.Blocks)) world.DropTileEntity(block.X, block.Y, block.Z);
         foreach (var block in laid.Concat(coloured).SelectMany(part => part.Blocks)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
         if (step.Laid.Count > 0 || step.Coloured.Count > 0 || step.Removed.Count > 0) record.AddStep(step);
         Clear(world, record, step, parent);

@@ -55,5 +55,5 @@ public static class StandardForms
     /// <summary>A library recipe as laid, its wool and its blocks swapped where given.</summary>
     public static Stamp Laid(string name, BlockState? wool = null, BlockState? material = null) =>
         new([.. Stock.Value[name].Parts.Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Cells).Select(block =>
-            (material ?? (block.Id == Blocks.Wool ? wool : null)) is { } as_ ? block with { Id = as_.Id, Data = as_.Data } : block)))]);
+            (material ?? (block.Id == Blocks.Wool ? wool : null)) is { } as_ ? block with { Id = as_.Id, Data = as_.Data } : block), part.Contents))]);
 }
