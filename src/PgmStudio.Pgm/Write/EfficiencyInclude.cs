@@ -19,10 +19,12 @@ public static class EfficiencyInclude
         var goals = map.Destroyables.Select(goal => (goal.Owner, goal.RegionId)).Concat(map.Cores.Select(core => (core.Owner, core.RegionId))).ToList();
         var taken = map.Teams.Select(team => goals.Where(goal => goal.Owner != team.Id).Select(goal => goal.RegionId).ToList()).ToList();
         if (goals.Count == 0 || taken.Any(regions => regions.Count > MaxGoals)) return;
+        var tool = SpawnKit.Of(intent) is { } kit ? DestroyKitPairing.PickaxeOf(kit) : DestroyKitPairing.RequiredPickaxe(intent);
+        if (tool is null) return;
 
         if (!map.Includes.Contains(LongMatchEndings.EfficiencyVariables)) map.Includes.Add(LongMatchEndings.EfficiencyVariables);
         map.Constants["eff.modes-preset"] = Preset;
-        map.Constants["eff.efficiency-tool"] = DestroyKitPairing.RequiredPickaxe(intent);
+        map.Constants["eff.efficiency-tool"] = tool;
         for (var team = 0; team < map.Teams.Count; team++)
         {
             map.Constants[$"eff.team-{team + 1}"] = map.Teams[team].Id;

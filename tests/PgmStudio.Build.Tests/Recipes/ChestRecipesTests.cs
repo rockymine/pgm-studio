@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Chests;
@@ -18,7 +19,7 @@ public sealed class ChestRecipesTests
         var contents = BlockTiles.Stacks(
         [
             new ChestItem { Item = "arrow", Count = 32 },
-            new ChestItem { Item = "minecraft:bow", Slot = 0, Enchantments = [new ChestEnchantment { Name = "power", Level = 1 }] },
+            new ChestItem { Item = "minecraft:bow", Slot = 0, Enchantments = [new Enchantment("power")] },
             new ChestItem { Item = "golden_apple", Count = 2, Slot = 4 },
             new ChestItem { Item = "stone", Count = 16 },
         ]).ToList();

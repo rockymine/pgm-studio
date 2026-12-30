@@ -67,6 +67,10 @@ public sealed record MapIntent
     /// <summary>Stated generators that drop items on a clock; none fans, empty mints nothing.</summary>
     public List<SpawnerIntent>? Spawners { get; init; }
 
+    /// <summary>The map's kits; <see cref="SpawnKit.Id"/> is the spawn kit, others are named by zones and shops.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<KitIntent>? Kits { get; init; }
+
     /// <summary>The score that ends the match, null for the default of <see cref="MatchEnd"/> and zero for none.</summary>
     public int? ScoreLimit { get; init; }
 

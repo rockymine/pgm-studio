@@ -598,7 +598,7 @@ that does not parse are refused, because no world comes out of either. An export
 what a refusal found answers the refusals it overrode.
 
 **The XML carries rules no step authors** (`MapStandards`), written at export and never stored: `itemkeep` is
-the spawn kit's loadout, `toolrepair` its tools, hunger is off, and `itemremove` is the kit's armour plus the
+the spawn kit's loadout (the studio's or the one `kits` states, `new-map-authoring.md` §5d), `toolrepair` its tools, hunger is off, and `itemremove` is the kit's armour plus the
 **clutter the world breaks into**. The world scan records every block id the world holds
 (`world_blocks_json`), and the export reads each through `Blocks.NonBuildingDrops`: a block that does not fill its cube — a
 flower, a button, a torch, a fence, a stair — drops itself and is removed, and so is every item that is not a

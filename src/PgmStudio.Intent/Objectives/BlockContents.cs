@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Intent;
 
@@ -64,15 +65,5 @@ public sealed record ChestItem
     public int Damage { get; init; }
 
     /// <summary>The enchantments the stack carries.</summary>
-    public IReadOnlyList<ChestEnchantment> Enchantments { get; init; } = [];
-}
-
-/// <summary>An enchantment on a chest's stack: by PGM's name or the game's number, and its level.</summary>
-public sealed record ChestEnchantment
-{
-    /// <summary>PGM's enchantment name or the game's number.</summary>
-    public string Name { get; init; } = "";
-
-    /// <summary>The enchantment's level.</summary>
-    public int Level { get; init; } = 1;
+    public IReadOnlyList<Enchantment> Enchantments { get; init; } = [];
 }

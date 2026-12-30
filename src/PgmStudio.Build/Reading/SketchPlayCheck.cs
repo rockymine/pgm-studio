@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
@@ -13,6 +14,7 @@ public static class SketchPlayCheck
         return new Findings([
             .. IntentCheck.Check(intent),
             .. StatedPieces.Check(intent, rules),
+            .. FieldCheck.Of(KitFields.Rows, intent),
             .. SketchBoardCheck.Check(layoutJson, intent),
             .. SketchSeamCheck.Check(layoutJson, intent),
         ]);

@@ -34,6 +34,7 @@ public static class WoolGenerator
     private const string SpawnDelay = "1.5s";
     private const string WoolroomsFilter = "woolrooms-filter";
     private const string ChestFilter = "chest-filter";
+    private const string KitFilterStem = "__wr-kit-";
 
     // The synthetic leaf/compound filters that make up the shared woolrooms-filter (all start with "__" so
     // the serializer inlines them).
@@ -130,7 +131,7 @@ public static class WoolGenerator
         SubtractMonumentsFromSpawns(doc, monumentBlockIds);   // independent of rooms — monuments exist either way
 
         if (roomsByOwner.Count == 0) return;
-        EnsureWoolroomsFilter(doc);
+        EnsureWoolroomsFilter(doc, intent);
         // Named, not synthetic: the chest-deny rules below reference it by id from inside a filter expression,
         // where an inlined "__" filter would have nowhere to be inlined to.
         EnsureFilter(doc, ChestFilter, new Dict { ["type"] = "material", ["material"] = "chest" });
@@ -226,7 +227,7 @@ public static class WoolGenerator
     // of the table: a door made of something this filter does not name cannot be broken, so a cage would be
     // stamped with an entrance nobody can open. One row, read by the stamper for its block and by this for
     // its material, is what stops the two from ever disagreeing.
-    private static void EnsureWoolroomsFilter(Dict doc)
+    private static void EnsureWoolroomsFilter(Dict doc, MapIntent intent)
     {
         if (DocAccess.Filters(doc).ContainsKey(WoolroomsFilter)) return;
         void Mat(string id, string material) => EnsureFilter(doc, id, new Dict { ["type"] = "material", ["material"] = material });
@@ -237,8 +238,8 @@ public static class WoolGenerator
             Mat(choice.FilterId!, choice.Block);
             entrance.Add(choice.FilterId);
         }
-        Mat("__wr-wood", "wood");
-        Mat("__wr-clay", "stained clay");
+        var blocks = KitFilters(intent).ToList();
+        foreach (var (id, material) in blocks) Mat(id, material);
         Mat("__wr-water", "water");
         Mat("__wr-swater", "stationary water");
         EnsureFilter(doc, "__wr-water-any", new Dict { ["type"] = "any", ["children"] = new List<object?> { "__wr-water", "__wr-swater" } });
@@ -247,9 +248,17 @@ public static class WoolGenerator
         EnsureFilter(doc, WoolroomsFilter, new Dict
         {
             ["type"] = "any",
-            ["children"] = new List<object?>(entrance) { "__wr-wood", "__wr-clay", "__wr-water-all" },
+            ["children"] = new List<object?>([.. entrance, .. blocks.Select(block => (object?)block.Id), "__wr-water-all"]),
         });
     }
+
+    private static IEnumerable<(string Id, string Material)> KitFilters(MapIntent intent) =>
+        SpawnKit.Of(intent) is null
+            ? [("__wr-wood", "wood"), ("__wr-clay", "stained clay")]
+            : SpawnKit.Blocks(intent, null)
+                .Select(stack => stack.TeamColour ? stack.Material.Split(':')[0] : stack.Material)
+                .Distinct()
+                .Select((material, at) => ($"{KitFilterStem}{at + 1}", material));
 
     private static void EnsureFilter(Dict doc, string id, Dict payload)
     {
@@ -293,7 +302,8 @@ public static class WoolGenerator
         regions.Remove("woolrooms");
         filters.Remove(WoolroomsFilter);
         filters.Remove(ChestFilter);
-        foreach (var syn in WoolroomsSynthetics) filters.Remove(syn);
+        foreach (var syn in WoolroomsSynthetics.Concat(filters.Keys.Where(id => id.StartsWith(KitFilterStem, StringComparison.Ordinal))).ToList())
+            filters.Remove(syn);
         foreach (var o in owners)
         {
             regions.Remove($"{o}s-woolrooms");

@@ -67,6 +67,36 @@ public sealed class MapFileCheckTests
         await Assert.That(found.Any(finding => finding.Message.Contains("no monument for green"))).IsTrue();
     }
 
+    private static List<Finding> OfKit(MapIntent intent, KitIntent kit)
+    {
+        var stated = intent with { Kits = [kit] };
+        return [.. MapFileCheck.Kits(new ComposedMap(Generated(stated), Standing.Stated(stated), Authored: true))];
+    }
+
+    [Test]
+    public async Task A_colour_on_armour_that_is_not_leather_is_complained_of()
+    {
+        var kit = new KitIntent
+        {
+            Id = SpawnKit.Id,
+            Helmet = new KitItemIntent { Material = "iron helmet", TeamColor = true },
+            Boots = new KitItemIntent { Material = "leather boots", TeamColor = true },
+        };
+
+        await Assert.That(OfKit(FullIntent(), kit).Select(finding => finding.Field!)).IsEquivalentTo(new[] { "kits[0].helmet.teamColor" });
+    }
+
+    [Test]
+    public async Task A_rage_kit_needs_a_weapon_that_kills_at_once()
+    {
+        var sword = new KitItemIntent { Material = "iron sword", Enchantments = [new Enchantment("sharpness")] };
+        var intent = FullIntent() with { Rage = true };
+
+        await Assert.That(OfKit(intent, new KitIntent { Id = SpawnKit.Id, Items = [new KitItemIntent { Material = "bow" }] }).Single().Rule)
+            .IsEqualTo(KitRules.RageWithoutWeapon);
+        await Assert.That(OfKit(intent, new KitIntent { Id = SpawnKit.Id, Items = [sword] })).IsEmpty();
+    }
+
     [Test]
     public async Task Each_include_the_map_names_is_complained_of_once()
     {

@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -31,7 +32,7 @@ public static class MapFileCheck
     public static Findings Of(ComposedMap map) => new(
     [
         .. Gamemodes(map), .. Flags(map), .. IsAMap(map), .. WoolMonuments(map),
-        .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map), .. Heights(map),
+        .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map), .. Heights(map), .. Kits(map),
     ]);
 
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
@@ -99,6 +100,40 @@ public static class MapFileCheck
             $"`{field}` is not stated, and there is no ground to stand it on", Severity.Complaint, Field: field);
         static Finding Unused(string field) => new(ExportRules.HeightUnused,
             $"`{field}` is stated, and the ground it is built on sets its height", Severity.Complaint, Field: field);
+    }
+
+    /// <summary>What a stated kit of an authored map leaves without effect or without what the long match needs.</summary>
+    public static IEnumerable<Finding> Kits(ComposedMap map)
+    {
+        if (!map.Authored || map.Intent is not { Kits: { Count: > 0 } kits } intent) yield break;
+
+        foreach (var (kit, at) in kits.Select((kit, at) => (kit, at)))
+            foreach (var (piece, name) in new[]
+                     {
+                         (kit.Helmet, "helmet"), (kit.Chestplate, "chestplate"), (kit.Leggings, "leggings"), (kit.Boots, "boots"),
+                     })
+                if (piece is { TeamColor: true } && !piece.Material.Trim().StartsWith("leather", StringComparison.OrdinalIgnoreCase))
+                    yield return new Finding(KitRules.ColourWithoutEffect,
+                        $"kit '{kit.Id}' states `teamColor` on {piece.Material}, and only leather takes a colour",
+                        Severity.Complaint, Field: $"kits[{at}].{name}.teamColor", Subjects: [kit.Id]);
+
+        if (SpawnKit.Of(intent) is not { } spawn) yield break;
+
+        if ((intent.Rage ?? map.Doc.GetValueOrDefault("rage") is true) && !spawn.Items.Any(KillsAtOnce))
+            yield return new Finding(KitRules.RageWithoutWeapon,
+                "the map has rage, and no weapon of the spawn kit has sharpness, and no bow has power",
+                Severity.Complaint, Field: "kits", Subjects: [spawn.Id]);
+
+        var goals = (intent.Destroyables?.Count ?? 0) + (intent.Cores?.Count ?? 0);
+        if (DestroyKitPairing.PickaxeOf(spawn) is null && goals > 0 && intent.LongMatch == LongMatchEndings.EfficiencyVariables)
+            yield return new Finding(KitRules.LongMatchWithoutPickaxe,
+                $"the spawn kit has no pickaxe for the long match of `{LongMatchEndings.EfficiencyVariables}`",
+                Severity.Complaint, Field: "longMatch", Subjects: [spawn.Id]);
+
+        static bool KillsAtOnce(KitItemIntent item) =>
+            item.Enchantments.Select(one => Enchantments.IdOf(one.Name)).Any(id =>
+                id == Enchantments.IdOf("sharpness")
+                || (id == Enchantments.IdOf("power") && item.Material.Split(':')[0].Trim().Equals("bow", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>A map states its build ceiling (<see cref="XmlFields.BuildCeiling"/>), asked whatever its origin.</summary>

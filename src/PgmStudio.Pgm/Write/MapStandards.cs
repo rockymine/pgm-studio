@@ -1,3 +1,4 @@
+using PgmStudio.World;
 
 namespace PgmStudio.Pgm.Authoring;
 
@@ -43,7 +44,8 @@ public static class MapStandards
     /// <param name="clutter">Drops no kit hands out, added to <c>itemremove</c>.</param>
     public static void Apply(MapXml m, IReadOnlyCollection<string>? clutter)
     {
-        if (m.Kits.FirstOrDefault() is { } kit)
+        var spawned = m.Spawns.Select(spawn => spawn.Kit).FirstOrDefault(id => id.Length > 0);
+        if ((m.Kits.FirstOrDefault(kit => kit.Id == spawned) ?? m.Kits.FirstOrDefault()) is { } kit)
         {
             // The spawn kit's build blocks are the stacked items (wood, the team-coloured accent block);
             // tools/weapons/consumables come as a single item. Keep the WHOLE loadout on death — single items
@@ -51,9 +53,9 @@ public static class MapStandards
             // blocks is prevented by the block-drops chance=0 rule below, not by removing them on death (which
             // would leave players without building material). Only the team armour is dropped — the kit
             // re-applies it — so <itemremove> is just the armour (+ the terrain drops added later).
-            var keep = kit.Items.Where(i => i.Item.Amount <= 1).Select(i => i.Item.Material)
+            var keep = kit.Items.Where(i => !BuiltWith.Is(i.Item.Material)).Select(i => i.Item.Material)
                 .Where(s => s.Length > 0 && !(m.Rage && s == "arrow")).ToList();
-            var blocks = kit.Items.Where(i => i.Item.Amount > 1).Select(i => i.Item.Material).Where(s => s.Length > 0).Distinct().ToList();
+            var blocks = kit.Items.Where(i => BuiltWith.Is(i.Item.Material)).Select(i => i.Item.Material).Distinct().ToList();
             m.ItemKeep = keep.Concat(blocks).Distinct().ToList();
             m.ToolRepair = keep.Where(IsTool).Distinct().ToList();
             m.ItemRemove = kit.Armor.Select(a => a.Item.Material).Concat(m.Rage ? ["arrow"] : [])
@@ -72,7 +74,7 @@ public static class MapStandards
             // team-coloured block) on top of the golden-apple include. Amounts match the corpus norm
             // (~24 blocks across ~2 items: a neutral block at 16, a team-coloured one at 8).
             var rewardItems = kit.Items
-                .Where(i => i.Item.Amount > 1 && i.Item.Material.Length > 0)
+                .Where(i => BuiltWith.Is(i.Item.Material))
                 .Select(i => new ItemSpec
                 {
                     Material = i.Item.Material, Damage = i.Item.Damage, TeamColor = i.Item.TeamColor,

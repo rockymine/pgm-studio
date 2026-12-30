@@ -50,6 +50,7 @@ public static class MiningTiers
     {
         var words = Normalize(itemMaterial).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length != 2 || words[1] != "pickaxe") return null;
+        if (words[0] is "gold" or "golden") return "wood";
         return Rank(words[0]) >= 0 ? words[0] : null;
     }
 
