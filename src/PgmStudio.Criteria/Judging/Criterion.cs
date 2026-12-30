@@ -46,6 +46,9 @@ public sealed record Criterion(
     /// <summary>What a kind is measured to in place of <see cref="Against"/>, or null.</summary>
     public IReadOnlyDictionary<string, Other>? ByKind { get; init; }
 
+    /// <summary>The ways it asks about, or null where it judges no way.</summary>
+    public WayQuestion? Ways { get; init; }
+
     /// <summary>What a piece of <paramref name="kind"/> is measured to.</summary>
     public Other? AgainstOf(string? kind) => kind is not null && ByKind?.GetValueOrDefault(kind) is { } own ? own : Against;
 

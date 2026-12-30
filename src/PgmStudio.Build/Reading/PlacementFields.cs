@@ -41,7 +41,13 @@ internal static class PlacementFields
             line => PlacementRules.SaidByMasks(line.Id) && StatesNumberOrReading(line) ? ["stated"] : []),
         Own("measure", "word", "a reading a studio rule prints for the same `for`, as `GET /api/rules` states it"),
         Own("value", "word", "`value`, where the reading takes several"),
-        OwnWords("to", line => line.To, printed => printed.To),
+        OwnWords("to", line => Way(line) ? null : line.To, printed => printed.From is null ? printed.To : null),
+        WayWords("from", line => line.From, ids: false),
+        WayWords("to", line => line.To, ids: false),
+        WayWords("via", line => line.Via, ids: true),
+        Said("from", "word", "left out: only a rule of the ways reads where a way starts, goes or is high",
+            line => PlacementRules.OwnOf(line) is not null && !Way(line) && (line.From ?? line.Via) is { } said ? said : []),
+        Said("high", "number", "2 to 8, on a rule of the ways", line => line.High is { } high && (high is < 2 or > 8 || (PlacementRules.OwnOf(line) is not null && !Way(line))) ? [Text(high)] : []),
         OwnWords("only", line => line.Only, printed => [.. printed.Only ?? [], .. printed.Without ?? []]),
         OwnWords("without", line => line.Without, printed => [.. printed.Only ?? [], .. printed.Without ?? []]),
         Said("only", "word", "left out: `for` says which pieces",
@@ -105,6 +111,17 @@ internal static class PlacementFields
                     .Select(word => new FieldPlace<string?>($"{entry.Where}.{field}", word ?? "null", entry.Named, entry.Subjects))) : []);
     }
 
+    private static bool Way(PlacementRuleJson line) => PlacementRules.OwnOf(line) is { Ways: not null };
+
+    private static string WayList => string.Join(", ", Seated.Words.Select(word => $"`{word}`"));
+
+    private static FieldRow<SketchLayout> WayWords(string field, Func<PlacementRuleJson, IReadOnlyList<string>?> read, bool ids) =>
+        new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.{field}", "word", SketchRules.NamesNothing, Severity.Refusal,
+            new TextThat($"`own` or `enemy` if wanted, then one of {WayList}{(ids ? ", or the id of a piece" : "")}", _ => false),
+            layout => Named(layout) is var named ? Read(layout).Where(entry => Way(entry.Line))
+                .SelectMany(entry => (read(entry.Line) ?? []).Where(word => word is null || !(Seated.Words.Contains(WayQuestion.Named(word).Word) || (ids && named.Contains(word))))
+                    .Select(word => new FieldPlace<string?>($"{entry.Where}.{field}", word ?? "null", entry.Named, entry.Subjects))) : []);
+
     private static Criterion? Ruled(PlacementRuleJson line) =>
         line.Masks is { Count: > 0 } || (PlacementRules.AsksNothing(line) && PlacementRules.Named.Contains(line.Id)) ? null : PlacementRules.RuledBy(line.Id);
 
@@ -146,7 +163,7 @@ internal static class PlacementFields
     [
         Same("measure", line => line.Measure), Same("way", line => line.Way), Same("value", line => line.Value), Same("at", line => line.At),
         Same("to", line => line.To), Same("over", line => line.Over), Same("only", line => line.Only), Same("without", line => line.Without),
-        Same("parts", line => line.Parts),
+        Same("parts", line => line.Parts), Same("from", line => line.From), Same("via", line => line.Via), Same("high", line => line.High),
     ];
 
     private static FieldRow<SketchLayout> Same(string field, Func<PlacementRuleJson, object?> read) =>

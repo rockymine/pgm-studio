@@ -66,6 +66,16 @@ public sealed class TeamWaysTests
     }
 
     [Test]
+    public async Task A_way_to_a_teams_own_closed_room_ends_at_the_edge()
+    {
+        var space = Over(Intent());
+        var own = WayStop.Named(space, "wool", Whose.Own, "blue").Single();
+
+        await Assert.That(own.Ends.All(TeamWays.Ground(space, "blue").Passable.Contains)).IsTrue();
+        await Assert.That(TeamWays.Closed(space, "blue").Any(area => area.Contains(own.Start.X, own.Start.Z))).IsFalse();
+    }
+
+    [Test]
     public async Task A_wool_behind_the_enemy_spawn_is_closed_to_the_team_that_captures_it()
     {
         var spawn = BlueSpawn with { X = 20.5, Z = 2.5, Height = new Height.Absolute(9), Protection = [new Rectangle(18, 0, 22, 5)] };

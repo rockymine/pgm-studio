@@ -52,6 +52,15 @@ public sealed class PlacementRuleJson
     /// <summary>The pieces or places measured to, each a word, its part after it and whose before it.</summary>
     [JsonPropertyName("to"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? To { get; set; }
 
+    /// <summary>What a way starts at: words such as `spawn` or `own wool`; only a rule of the ways reads it.</summary>
+    [JsonPropertyName("from"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? From { get; set; }
+
+    /// <summary>What a way passes, in order: words or ids of pieces.</summary>
+    [JsonPropertyName("via"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Via { get; set; }
+
+    /// <summary>The open blocks over a way.</summary>
+    [JsonPropertyName("high"), JsonPropertyOrder(2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? High { get; set; }
+
     /// <summary>The reading the measure is divided by, or absent.</summary>
     [JsonPropertyName("over"), JsonPropertyOrder(3), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public MeasureReadingJson? Over { get; set; }
 
@@ -264,6 +273,13 @@ public static class PlacementRules
         line.Only = subject.Kind == SubjectKind.Map && subject.Only is { } counted ? [.. counted] : null;
         line.Without = subject.Without is { } left ? [.. left] : null;
         line.Over = row.Over is { } over ? ReadingOf(over.Reads, over.Against) : null;
+        if (row.Ways is { } ways)
+        {
+            line.From = [.. ways.From];
+            line.To = [.. ways.To];
+            line.Via = ways.Via is { } passed ? [.. passed] : null;
+            line.High = ways.High;
+        }
         line.Least = limit.Low;
         line.Most = limit.High;
         line.Verdict = Verdicts.Of(row.Verdict);
@@ -292,7 +308,7 @@ public static class PlacementRules
     /// <summary>Whether a line states a part of what a rule reads.</summary>
     public static bool StatesAReading(PlacementRuleJson line) =>
         line.Measure is not null || line.Way is not null || line.Value is not null || line.At is not null || line.To is not null || line.Over is not null
-        || line.Only is not null || line.Without is not null;
+        || line.Only is not null || line.Without is not null || line.From is not null || line.Via is not null || line.High is not null;
 
     /// <summary>What the map's lines state of the rules that take no masks, in their order, or null.</summary>
     /// <param name="map">The map's lines.</param>
@@ -318,11 +334,13 @@ public static class PlacementRules
             .OrderByDescending(model => Written(line.To) == Written(model.Printed!.To)).ToList();
         if (models.Count == 0) return null;
         var (found, said) = models[0];
-        var to = line.To is null || Written(line.To) == Written(said!.To) ? null : line.To;
+        var ways = found.Ways is not { } asked ? null
+            : new WayQuestion(line.From ?? asked.From, line.To ?? asked.To, line.Via ?? asked.Via, line.High ?? asked.High, asked.Wide);
+        var to = ways is not null || line.To is null || Written(line.To) == Written(said!.To) ? null : line.To;
         var narrowed = onMap || ForOf(found).All(line.For.Contains) ? null : line.For;
         return new StatedRule(line.Id, narrowed, line.Least, line.Most, line.Verdict ?? Vocabulary.Verdicts.Complaint)
         {
-            Model = found.Name, Only = line.Only, Without = line.Without,
+            Model = found.Name, Ways = ways, Only = line.Only, Without = line.Without,
             Against = to is null ? null : to is [var one] ? Meant(one) : Other.AnyOf(to.SelectMany(word => Other.Called(word).Subjects).ToList()),
         };
     }

@@ -2,6 +2,11 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Movement;
 
+/// <summary>Where a way of one width and height may go.</summary>
+/// <param name="Free">The places in a free square.</param>
+/// <param name="Ridges">The narrow tops that drop on both sides.</param>
+public sealed record WalkShape(HashSet<WalkPlace> Free, HashSet<WalkPlace> Ridges);
+
 /// <summary>Which places a way may pass when it must be wide and high.</summary>
 public static class WalkWidth
 {
@@ -57,23 +62,29 @@ public static class WalkWidth
     private static bool Drops(WalkGround ground, WalkPlace place, Side side) =>
         Enumerable.Range(1, RidgeReach).Any(steps => ground.Nearest(place.Cell.Toward(side, steps), place.Y) is { } below && below.Y <= place.Y - RidgeDrop);
 
-    /// <summary>The ground a way <paramref name="wide"/> across and <paramref name="high"/> open may take.</summary>
-    /// <param name="ground">The walked ground.</param>
-    /// <param name="wide">The blocks across.</param>
-    /// <param name="high">The open blocks over each place.</param>
-    /// <param name="ends">The places within <see cref="Allowed"/> of which no width is asked.</param>
-    public static WalkGround Narrowed(WalkGround ground, int wide, int high, IReadOnlyCollection<WalkPlace> ends)
+    /// <summary>The places of <paramref name="ground"/> a way <paramref name="wide"/> across passes and those it climbs.</summary>
+    public static WalkShape Shape(WalkGround ground, int wide, int high)
+    {
+        var free = Free(ground, wide, high);
+        return new WalkShape(free, ground.Ground.Where(place => !free.Contains(place) && ground.ClearAbove(place) >= high && Ridge(ground, place)).ToHashSet());
+    }
+
+    /// <summary>The ground a way of that width and height may take.</summary>
+    public static WalkGround Narrowed(WalkGround ground, int wide, int high, IReadOnlyCollection<WalkPlace> ends) =>
+        wide <= 1 && high <= Player.Height ? ground : Narrowed(ground, Shape(ground, wide, high), wide, high, ends);
+
+    /// <summary>The same ground for places already shaped by <see cref="Shape"/>.</summary>
+    public static WalkGround Narrowed(WalkGround ground, WalkShape shape, int wide, int high, IReadOnlyCollection<WalkPlace> ends)
     {
         if (wide <= 1 && high <= Player.Height) return ground;
-        var free = Free(ground, wide, high);
-        var ridges = ground.Ground.Where(place => !free.Contains(place) && ground.ClearAbove(place) >= high && Ridge(ground, place)).ToHashSet();
         bool Near(WalkPlace place) => ends.Any(end => end.Cell.StepsTo(place.Cell) <= Allowed);
-        bool Loose(WalkPlace place) => ridges.Contains(place) || Near(place);
-        return ground.Narrowed(place => free.Contains(place) || Loose(place)) with
+        bool Loose(WalkPlace place) => shape.Ridges.Contains(place) || Near(place);
+        return ground.Narrowed(place => shape.Free.Contains(place) || Loose(place)) with
         {
             Jumps = false,
             Breakable = null,
-            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to) && ground.Ground.Contains(from) && ground.Ground.Contains(to),
+            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to)
+                && ground.Ground.Contains(from) && ground.Ground.Contains(to),
         };
     }
 }

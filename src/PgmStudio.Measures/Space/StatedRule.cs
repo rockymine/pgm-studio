@@ -18,6 +18,9 @@ public sealed record StatedRule(string Name, IReadOnlyList<string>? For = null, 
     /// <summary>What an own rule measures to in place of its model's, or null.</summary>
     public Other? Against { get; init; }
 
+    /// <summary>The ways an own rule asks in place of its model's, or null.</summary>
+    public WayQuestion? Ways { get; init; }
+
     /// <summary>The only kinds an own rule of the map counts, or null.</summary>
     public IReadOnlyList<string>? Only { get; init; }
 

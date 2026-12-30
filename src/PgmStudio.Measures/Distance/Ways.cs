@@ -8,6 +8,14 @@ namespace PgmStudio.Measures;
 /// <summary>The walks between the goals, spawns and wools of a map.</summary>
 public static class Ways
 {
+    /// <summary>The width of each way the studio's rules ask.</summary>
+    public static IEnumerable<Reading>? Widths(Space space, Subject subject, Other? against, int broken) =>
+        WayQuestion.Studio.Widths(space, subject, against, broken);
+
+    /// <summary>The most blocks placed at one place of each way the studio's rules ask.</summary>
+    public static IEnumerable<Reading>? Climbs(Space space, Subject subject, Other? against, int broken) =>
+        WayQuestion.Studio.Climbs(space, subject, against, broken);
+
     /// <summary>Everything placed that a player walks to from <paramref name="from"/>, nearest first, placing blocks where needed.</summary>
     public static IReadOnlyList<(Placed To, WalkCost Cost)> From(Space space, Placed from) =>
         space.Once($"{nameof(Ways)} {from.Subject}", () =>

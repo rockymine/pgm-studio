@@ -13,7 +13,7 @@ public static class CriteriaCatalogue
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. SurfaceCriteria.All, .. SlopeCriteria.All, .. PlacementCriteria.All,
         .. PlacedCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
-        .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
+        .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All, .. WayCriteria.All,
         .. LayoutCriteria.All,
         .. GoalBlockCriteria.All, .. GoalGroundCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All, .. PlayCriteria.All,
     ];
@@ -58,6 +58,7 @@ public static class CriteriaCatalogue
                 SubjectKind.Piece => model.Subject with { Without = rule.Without },
                 _ => model.Subject,
             },
+            Ways = rule.Ways ?? model.Ways,
             Against = rule.Against ?? model.Against, ByKind = rule.Against is null ? model.ByKind : null,
             Limits = [limit with { Name = rule.Name, Low = rule.Least, High = rule.Most }],
         };

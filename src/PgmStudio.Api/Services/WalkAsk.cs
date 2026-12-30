@@ -57,7 +57,7 @@ internal sealed record WalkAsk(IReadOnlyList<WayStop> From, IReadOnlyList<IReadO
         if (seated.Count > 0) return (seated, null);
         var piece = space.Record.Pieces.FirstOrDefault(held => held.Id.Unit == token);
         return piece is not null && Extent.Box(space.Record, new Subject(piece.Id)) is { } box && Walk.SeatBy(box, shared) is { } seat
-            ? ([WayStop.At(token, seat)], null) : ([], $"'{token}' is no coordinate, word or piece of the map");
+            ? ([WayStop.At(token, seat)], null) : ([], $"'{token}' is no coordinate, piece of the map or word: {string.Join(", ", Seated.Words)}, with own or enemy before it");
     }
 
     private static string Ends(WayFound way) =>
