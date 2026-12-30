@@ -107,8 +107,6 @@ public static class TeamsGenerator
         Id = SpawnKitId,
         // Empty what the last life left behind before handing out the kit.
         Clear = true,
-        // Slot layout follows docs/pgm/template.xml: hotbar 0–3 = tools/weapons, 4–5 = build blocks,
-        // 7–8 = water bucket + golden apple; the utility items sit in the inventory row (28–30).
         Items =
         [
             .. new[]
@@ -116,7 +114,6 @@ public static class TeamsGenerator
                 Item(0, "iron sword", unbreakable: true, enchantment: rage ? "sharpness" : null),
                 Item(1, "bow", unbreakable: true, enchantment: rage ? "power" : "infinity"),
                 rage ? null : Item(8, "golden apple"),
-                // one arrow: the infinity bow makes it endless
                 Item(28, "arrow"),
             }.OfType<KitItemIntent>().Concat(buildHalf).OrderBy(item => item.Slot),
         ],
