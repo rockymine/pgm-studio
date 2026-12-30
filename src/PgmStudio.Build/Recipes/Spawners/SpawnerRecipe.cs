@@ -14,6 +14,6 @@ public static class SpawnerRecipe
 {
     /// <summary>The pad at its frame's y 0 and the drop one over it.</summary>
     public static Stamp Build(SpawnerSettings spawner, BlockState? material) =>
-        new([.. material is { } block ? [PadRecipe.PadOf(StampParts.Pad, spawner.Size, block)] : Array.Empty<StampPart>(),
+        new([.. material is { } block ? PadRecipe.Build(new PadSettings(spawner.Size), block).Parts : Array.Empty<StampPart>(),
              StampPart.Of(StampParts.Drop, [(0, 1, 0)], Blocks.Air)]);
 }

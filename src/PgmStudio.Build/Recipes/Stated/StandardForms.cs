@@ -4,8 +4,6 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Recipes.Markers;
-using PgmStudio.Build.Recipes.Pads;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
@@ -32,20 +30,30 @@ public static class StandardForms
         },
     ];
 
+    private const string Resource = "library/standard-pieces.json";
+
+    private static readonly Lazy<IReadOnlyDictionary<string, BlocksRecipe>> Stock = new(() =>
+    {
+        using var stream = typeof(StandardForms).Assembly.GetManifestResourceStream(Resource)!;
+        return JsonSerializer.Deserialize<Dictionary<string, BlocksRecipe>>(stream, JsonSerializerOptions.Web)!;
+    });
+
     /// <summary>Each standard piece and its form.</summary>
     public static IReadOnlyList<StandardForm> All =>
     [
-        new(StandardPieces.GoalMarker, RecipeOf(MarkerRecipe.Build(new MarkerSettings(White))), TeamColour),
-        new(StandardPieces.Observer, new BlocksRecipe
-        {
-            Parts = [new StatedPart(StampParts.Floor, [.. from x in new[] { -1, 0 } from z in new[] { -1, 0 } select new[] { x, 0, z, Blocks.Bedrock, 0 }])],
-        }, []),
-        new(StandardPieces.SpawnPoint, RecipeOf(PadRecipe.Build(new PadSettings(SpawnPad.Centred, White), null)), TeamColour),
+        new(StandardPieces.GoalMarker, Stock.Value[Marker(MarkerSeat.Size, MarkerSeat.Size)], TeamColour),
+        new(StandardPieces.Observer, Stock.Value[StandardPieces.Observer], []),
+        new(StandardPieces.SpawnPoint, Stock.Value[Pad(SpawnPad.Centred)], TeamColour),
     ];
 
-    private static BlocksRecipe RecipeOf(Stamp built) => new()
-    {
-        Parts = [.. built.Parts.OfType<StampPart>().Select(part => new StatedPart(part.Name,
-            [.. part.Blocks.Select(block => new[] { block.X, block.Y, block.Z, block.Id, block.Data })]))],
-    };
+    /// <summary>The library's name for the marker over <paramref name="width"/> by <paramref name="depth"/> columns.</summary>
+    public static string Marker(int width, int depth) => $"{StandardPieces.GoalMarker} {width}x{depth}";
+
+    /// <summary>The library's name for the pad <paramref name="size"/> blocks square.</summary>
+    public static string Pad(int size) => $"{StandardPieces.SpawnPoint} {size}";
+
+    /// <summary>A library recipe as laid, its wool and its blocks swapped where given.</summary>
+    public static Stamp Laid(string name, BlockState? wool = null, BlockState? material = null) =>
+        new([.. Stock.Value[name].Parts.Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Cells).Select(block =>
+            (material ?? (block.Id == Blocks.Wool ? wool : null)) is { } as_ ? block with { Id = as_.Id, Data = as_.Data } : block)))]);
 }
