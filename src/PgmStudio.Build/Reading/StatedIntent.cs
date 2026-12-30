@@ -85,6 +85,14 @@ public static class StatedIntent
                     $"the keeper of shop {at} states one of `x` and `z` and takes both or neither",
                     Field: $"{prefix}shops[{at}].keeper"));
         if (refused.Count > 0) return new Refusal(400, "not a keeper", refused);
+        var wools = intent.Wools ?? [];
+        for (var at = 0; at < wools.Count; at++)
+            for (var seat = 0; seat < wools[at].Monuments.Count; seat++)
+                if ((wools[at].Monuments[seat].X is null) != (wools[at].Monuments[seat].Z is null))
+                    refused.Add(new Finding(RequestRules.Unreadable,
+                        $"monument {seat} of wool {at} states one of `x` and `z` and takes both or neither",
+                        Field: $"{prefix}wools[{at}].monuments[{seat}]"));
+        if (refused.Count > 0) return new Refusal(400, "not a monument", refused);
         for (var at = 0; at < intent.Chests.Count; at++)
             if (intent.Chests[at].Turn is not (0 or 90 or 180 or 270))
                 refused.Add(new Finding(RequestRules.Unreadable,

@@ -51,7 +51,6 @@ public sealed class M0165_GoalsAndWoolsStatePlace : Migration
         }
     }
 
-    // The cube a stored marker stood for: a copy's is the image of the one the drawn side's marker stands for.
     private static string Cube(JsonSpan iron, Fold fold, int image)
     {
         var (x, z) = (Number(iron, "x"), Number(iron, "z"));
@@ -82,7 +81,6 @@ public sealed class M0165_GoalsAndWoolsStatePlace : Migration
         Placed(monument, "location", room ? null : At(Number(point, "y")), edits);
     }
 
-    // States the x and z of a stored point on its holder, or on itself where it stays an object of its own.
     private static void Placed(JsonSpan holder, string member, string? height, JsonEdits edits, bool wrapped = false)
     {
         if (holder.Member(member) is not { Value.IsObject: true } point) return;

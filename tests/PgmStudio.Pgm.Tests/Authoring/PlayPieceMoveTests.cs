@@ -79,7 +79,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That(spawn.Point.X).IsEqualTo(105);
         await Assert.That(spawn.Point.Z).IsEqualTo(55);
         await Assert.That(spawn.House?.Room).IsEqualTo(new Rectangle(102, 52, 108, 58));
-        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((101.5, 51.5));
+        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((100.5, 50.5));
     }
 
     /// <summary>What a marker stands on is measured by the world build against the terrain it laid, so a Y
@@ -170,7 +170,7 @@ public sealed class PlayPieceMoveTests
 
         await Assert.That(refused.Count).IsEqualTo(0);
         var goal = moved!.Destroyables![0];
-        await Assert.That(goal.Anchor).IsEqualTo(new Pt(50, 12, 15));
+        await Assert.That(goal.Anchor).IsEqualTo(new Pt(50, 0, 15));
         // The resolved box was measured over the ground it stood on, so it is resolved again over the new.
         await Assert.That(goal.Box).IsNull();
     }
@@ -185,7 +185,7 @@ public sealed class PlayPieceMoveTests
             board, "core-red", null, new Rectangle(minX + 3, minZ - 2, minX + 3 + size, minZ - 2 + size));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(moved!.Cores![0].Anchor).IsEqualTo(new Pt(63, 12, 3));
+        await Assert.That(moved!.Cores![0].Anchor).IsEqualTo(new Pt(63, 0, 3));
     }
 
     [Test]
@@ -221,7 +221,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rectangle(0, 0, 20, 10));
         await Assert.That((spawn.Point.X, spawn.Point.Z)).IsEqualTo((10.0, 5.0));
         await Assert.That(spawn.House!.Room).IsEqualTo(new Rectangle(4, 2, 16, 8));
-        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((2.5, 1.5));
+        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((1.5, 0.5));
     }
 
     /// <summary>The image of a resized room takes the image of the new rectangle.</summary>

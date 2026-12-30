@@ -53,7 +53,6 @@ public partial class WoolMonumentsStep
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
         foreach (var kv in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[kv.Key] = kv.Value;
         wools = W.ParseWools(Wizard.Intent);
-        // A monument that states no course is read where the ground is.
         foreach (var m in wools.SelectMany(w => w.Monuments).Where(m => m.Placed && m.Height is null))
             if (await ColumnFloor.RestingYAsync(Http, Slug, m.X, m.Z) is { } floor) m.Y = floor;
         selectedColor = wools.FirstOrDefault()?.Color;

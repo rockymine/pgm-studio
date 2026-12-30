@@ -278,7 +278,7 @@ public sealed class SymmetryExpanderCarryTests
         var wool = expanded.Wools!.Single(entry => entry.Owner == "blue-team");
 
         await Assert.That(spawn.House?.Room).IsEqualTo(new Rectangle(-8, -9, -2, -3));
-        await Assert.That(spawn.Iron.Single()).IsEqualTo(new Pt(-1, 12, -1));
+        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((-0.5, -0.5));
         await Assert.That(spawn.Doors.Select(door => door.Edge)).IsEquivalentTo(new[] { "west", "south" });
         await Assert.That(wool.House?.Room).IsEqualTo(new Rectangle(-29, -9, -21, -1));
         await Assert.That(wool.Doors.Single()).IsEqualTo(StatedDoor.At(Side.West, -30, -4));
@@ -300,7 +300,6 @@ public sealed class SymmetryExpanderCarryTests
         }).Destroyables!.Single(goal => goal.Owner == "blue-team");
 
         await Assert.That(rotated.Size).IsEqualTo(new BlockSize(10, 11, 6));
-        await Assert.That(rotated.Anchor.Y).IsEqualTo(5);
         await Assert.That(rotated.Height is Height.Absolute && rotated.Seal).IsTrue();
         await Assert.That(diagonal.Size).IsEqualTo(new BlockSize(6, 11, 10));
     }

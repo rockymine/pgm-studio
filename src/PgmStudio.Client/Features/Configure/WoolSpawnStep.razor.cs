@@ -61,7 +61,6 @@ public partial class WoolSpawnStep
         wools = W.ParseWools(Wizard.Intent);
         selectedColor = wools.FirstOrDefault()?.Color;
 
-        // A spawn that states no course is drawn where the ground is.
         foreach (var w in wools.Where(w => w.SpawnHeight is null))
             if (await ColumnFloor.RestingYAsync(Http, Slug, w.SpawnX, w.SpawnZ) is { } floor) w.SpawnY = floor;
 
@@ -111,7 +110,6 @@ public partial class WoolSpawnStep
 
     private bool FromChest(W.Wool w) => w.Supply == WoolSupplies.Chest;
 
-    /// <summary>The wool is taken from <paramref name="chest"/>: its location is the chest's block.</summary>
     private void UseChest(W.Wool w, WoolSourceDto chest)
     {
         w.Supply = WoolSupplies.Chest;

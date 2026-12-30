@@ -70,7 +70,7 @@ public sealed class SpawnIronImageTests
             new Rectangle(ground.MinX + 4, ground.MinZ + 6, ground.MaxX + 4, ground.MaxZ + 6));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(CubeOf(moved!.Spawns[0])).IsEqualTo(RoomFrames.IronCube(4, 76));
-        await Assert.That(CubeOf(moved.Spawns[1])).IsEqualTo(RoomFrames.IronCube(-4, -76));
+        await Assert.That(CubeOf(moved!.Spawns[0])).IsEqualTo(ColumnRect.FromSize(2, 75, 3, 3));
+        await Assert.That(CubeOf(moved.Spawns[1])).IsEqualTo(ColumnRect.FromSize(-5, -78, 3, 3));
     }
 }

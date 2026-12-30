@@ -19,7 +19,7 @@ public static class WoolAuthoring
     {
         public string Team = "";
         public double X, Y, Z;
-        // False for a monument that states no column and takes a seat in the spawn.
+        /// <summary>False for a monument seated in its spawn, which states no column.</summary>
         public bool Placed = true;
         public JsonNode? Height;
     }
@@ -101,8 +101,7 @@ public static class WoolAuthoring
         }).ToArray());
     }
 
-    /// <summary>The height a column takes where its course is <paramref name="y"/>: none on a sketched map that
-    /// stated none, whose ground and rooms set it.</summary>
+    /// <summary>The height to state at course <paramref name="y"/>; a sketched map that stated none keeps none.</summary>
     public static JsonNode? HeightAt(JsonNode? stated, bool sketched, double y) =>
         sketched && stated?["at"] is null ? stated?.DeepClone() : new JsonObject { ["at"] = (int)Math.Floor(y) };
 

@@ -507,11 +507,11 @@ public sealed record SignHolder
 /// <summary>Where a wool is dispensed.</summary>
 public sealed record WoolSpawnIntent
 {
-    /// <summary>East–west position.</summary>
+    /// <summary>East-west position.</summary>
     [JsonRequired]
     public double X { get; init; }
 
-    /// <summary>North–south position.</summary>
+    /// <summary>North-south position.</summary>
     [JsonRequired]
     public double Z { get; init; }
 
@@ -525,7 +525,7 @@ public sealed record WoolSpawnIntent
     public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 
     /// <summary>A spawn at this point, standing at its course.</summary>
-    public static WoolSpawnIntent At(Pt at) => new() { X = at.X, Z = at.Z, Height = new Height.Absolute((int)Math.Floor(at.Y)) };
+    public static WoolSpawnIntent At(Pt at) => new() { X = at.X, Z = at.Z, Height = new Height.Absolute(Column.BlockHolding(at.X, at.Y, at.Z).Y) };
 
     /// <summary>The same spawn moved to the column of <paramref name="at"/>.</summary>
     public WoolSpawnIntent Moved(Pt at) => this with { X = at.X, Z = at.Z };
@@ -583,8 +583,7 @@ public sealed record WoolIntent
     /// door, so no side of it is opened wider than the rest.</summary>
     public RoomHouse? House { get; init; }
 
-    /// <summary>The house the room is raised as: <see cref="House"/> where it states a wing, else
-    /// <see cref="RoomHouse.Default"/>, which opens no side wider than the rest.</summary>
+    /// <summary><see cref="House"/> where it states a wing, else the default room.</summary>
     public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [], Spawn.Point);
 
     /// <summary>The doors the room opens through, already fanned; empty takes one, on the side meeting the most ground.</summary>
@@ -749,12 +748,11 @@ public sealed record MonumentIntent
     /// <summary>The team that captures the wool here, by id.</summary>
     public string Team { get; init; } = "";
 
-    /// <summary>East–west block the wool is placed on; leave both x and z out to take a seat in the spawn
-    /// house.</summary>
+    /// <summary>East-west block the wool is placed on; without x and z it sits in the spawn house.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? X { get; init; }
 
-    /// <summary>North–south block the wool is placed on.</summary>
+    /// <summary>North-south block the wool is placed on.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Z { get; init; }
 
@@ -774,7 +772,7 @@ public sealed record MonumentIntent
         get => Placed ? new Pt(X!.Value, (Height as Height.Absolute)?.Y ?? 0, Z!.Value) : default;
         init => (X, Z, Height) = value == default
             ? ((double?)null, (double?)null, (Height?)null)
-            : (value.X, value.Z, new Height.Absolute((int)Math.Floor(value.Y)));
+            : (value.X, value.Z, new Height.Absolute(Column.BlockHolding(value.X, value.Y, value.Z).Y));
     }
 }
 
@@ -845,11 +843,11 @@ public sealed record DestroyableIntent
     /// so absent is closed.</summary>
     public bool Seal { get; init; }
 
-    /// <summary>East–west column of the marker the structure is centred on.</summary>
+    /// <summary>East-west column of the marker the structure is centred on.</summary>
     [JsonRequired]
     public double X { get; init; }
 
-    /// <summary>North–south column of that marker.</summary>
+    /// <summary>North-south column of that marker.</summary>
     [JsonRequired]
     public double Z { get; init; }
 
@@ -899,11 +897,11 @@ public sealed record CoreIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>East–west column of the marker the casing is centred on.</summary>
+    /// <summary>East-west column of the marker the casing is centred on.</summary>
     [JsonRequired]
     public double X { get; init; }
 
-    /// <summary>North–south column of that marker.</summary>
+    /// <summary>North-south column of that marker.</summary>
     [JsonRequired]
     public double Z { get; init; }
 
@@ -973,11 +971,11 @@ public sealed record ControlPointIntent
     /// unnamed point is left unnamed rather than given a name the author never chose.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>East–west column of the marker the pad is centred on.</summary>
+    /// <summary>East-west column of the marker the pad is centred on.</summary>
     [JsonRequired]
     public double X { get; init; }
 
-    /// <summary>North–south column of that marker.</summary>
+    /// <summary>North-south column of that marker.</summary>
     [JsonRequired]
     public double Z { get; init; }
 
