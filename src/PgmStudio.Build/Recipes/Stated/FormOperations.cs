@@ -22,8 +22,8 @@ public static class FormOperations
         var lost = parts.Where(part => part.Name == StampParts.Body).SelectMany(part => part.Blocks)
             .Where(block => holders.Contains((block.X, block.Y, block.Z))).Select(block => built.Piece.Placement.Frame.ToMap(new Column(block.X, block.Z))).ToList();
         return lost.Count == 0 ? null
-            : new(DressingRules.GroundTaken, $"observer recipe loses {Wording.Count(lost.Count, "block", "blocks")} to the sign holders, "
-                + $"first at ({lost[0].X}, {lost[0].Z})", Severity.Complaint, Subjects: [PieceKinds.Observer]);
+            : new(DressingRules.UnderSign, $"observer recipe loses {Wording.Count(lost.Count, "block", "blocks")} to the sign holders, "
+                + $"first at ({lost[0].X}, {lost[0].Z})", Severity.Complaint, Subjects: [PieceKinds.Observer]) { Name = "observer block under a sign" };
     }
 
     /// <summary>Lays the paint of each copy's recipe, where it has one.</summary>

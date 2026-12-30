@@ -156,7 +156,7 @@ public sealed class StandardPiecesWorldTests
 
         await Assert.That(BlocksOf(floored, PieceKinds.Observer).Count(block => block.Id == Blocks.Stone)).IsEqualTo(0);
         await Assert.That(BlocksOf(bare, PieceKinds.Observer).Count(block => block.Id == Blocks.Stone)).IsGreaterThan(0).And.IsLessThan(BlocksOf(Export(), PieceKinds.Observer).Count(block => block.Id == Blocks.Stone));
-        await Assert.That((floored.Remarks ?? []).Count(finding => finding.Rule == DressingRules.GroundTaken && finding.Message.StartsWith("observer recipe loses"))).IsEqualTo(1);
+        await Assert.That((floored.Remarks ?? []).Count(finding => finding.Rule == DressingRules.UnderSign && finding.Message.StartsWith("observer recipe loses"))).IsEqualTo(1);
     }
 
     [Test]
