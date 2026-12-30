@@ -175,6 +175,16 @@ public sealed class GoalRecipesTests
         });
     }
 
+    /// <summary>The checks read a monument by its body and its core, whatever the recipe calls its parts.</summary>
+    [Test]
+    public async Task Bedrock_is_the_core_and_every_other_block_the_body()
+    {
+        StatedPart[] parts = [new("rim", [[0, 0, 0, Blocks.Obsidian, 0], [0, 1, 0, Blocks.Bedrock, 0]]), new("top", [[0, 2, 0, Blocks.Obsidian, 0]])];
+        var laid = DestroyableRecipe.Build(new DestroyableSettings(parts)).Walk(Goal).ToDictionary(entry => entry.Part.Name, entry => entry.Part.Blocks.Count);
+
+        await Assert.That((laid[StampParts.Body], laid[StampParts.Core])).IsEqualTo((2, 1));
+    }
+
     // ── the core (DC1) ──────────────────────────────────────────────────────────────
     [Test]
     public async Task A_core_is_a_shell_of_its_material_around_lava()

@@ -9,11 +9,18 @@ namespace PgmStudio.Build.Recipes.Destroyables;
 /// <summary>What a monument is laid from.</summary>
 public static class DestroyableRecipe
 {
-    /// <summary>A monument: the parts of its recipe as they are stated, over a plate where it floats.</summary>
-    public static Stamp Build(DestroyableSettings goal) => new([
-        .. goal.Parts.Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Cells))),
-        .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
-    ]);
+    /// <summary>A monument: the blocks of its recipe, the bedrock as its core and the rest as its body, over a plate
+    /// where it floats.</summary>
+    public static Stamp Build(DestroyableSettings goal)
+    {
+        var cells = goal.Parts.SelectMany(part => part.Cells).ToList();
+        var bedrock = cells.ToLookup(cell => cell.Id == Blocks.Bedrock);
+        return new([
+            .. new[] { (Name: StampParts.Body, Held: bedrock[false]), (Name: StampParts.Core, Held: bedrock[true]) }
+                .Where(part => part.Held.Any()).Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Held))),
+            .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
+        ]);
+    }
 
     /// <summary>The bedrock plate buried under a goal, on course <paramref name="y"/> of its stamp.</summary>
     public static StampPart Plate(int y) =>
