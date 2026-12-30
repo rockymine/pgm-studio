@@ -53,6 +53,8 @@ public static class LoadTable
         .. Row("spawns/spawn", "team", Team),
         .. Row("spawns/spawn", "kit", Kit),
 
+        .. Row("kits/kit/effect", "duration", Duration),
+
         .. Row("wools/wool", "team", Team, must: true),
         .. Row("wools/wool", "color", Dye, must: true),
         .. Row("wools/wool", "location", Vector, must: true),

@@ -12,10 +12,10 @@ using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Recipes.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Lay;
-using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
@@ -1033,7 +1033,7 @@ public sealed class DecoratorTests
 
     private static readonly ChestItem[] ABowAndArrows =
     [
-        new() { Item = "bow", Enchantments = [new ChestEnchantment { Name = "power", Level = 1 }] },
+        new() { Item = "bow", Enchantments = [new Enchantment("power")] },
         new() { Item = "arrow", Count = 32 },
     ];
 

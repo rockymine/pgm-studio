@@ -1,0 +1,25 @@
+{
+  "summary": "The spawn kit the studio writes, stated as a map states its own under kits",
+  "shape": "KitIntent",
+  "body": {
+    "id": "spawn-kit",
+    "items": [
+      {"slot": 0, "material": "iron sword", "unbreakable": true},
+      {"slot": 1, "material": "bow", "unbreakable": true, "enchantments": [{"name": "infinity"}]},
+      {"slot": 2, "material": "iron pickaxe", "unbreakable": true, "enchantments": [{"name": "efficiency"}]},
+      {"slot": 3, "material": "iron axe", "unbreakable": true, "enchantments": [{"name": "efficiency"}]},
+      {"slot": 4, "material": "wood", "amount": 64},
+      {"slot": 5, "material": "stained clay", "amount": 32, "teamColor": true},
+      {"slot": 7, "material": "water bucket"},
+      {"slot": 8, "material": "golden apple"},
+      {"slot": 28, "material": "arrow"},
+      {"slot": 29, "material": "shears", "unbreakable": true},
+      {"slot": 30, "material": "iron spade", "unbreakable": true}
+    ],
+    "helmet": {"material": "leather helmet", "unbreakable": true, "enchantments": [{"name": "projectile_protection"}], "teamColor": true},
+    "chestplate": {"material": "leather chestplate", "unbreakable": true, "enchantments": [{"name": "projectile_protection"}], "teamColor": true},
+    "leggings": {"material": "chainmail leggings", "unbreakable": true, "enchantments": [{"name": "projectile_protection"}]},
+    "boots": {"material": "leather boots", "unbreakable": true, "enchantments": [{"name": "projectile_protection"}], "teamColor": true},
+    "effects": [{"type": "damage resistance", "duration": "5s", "amplifier": 100}]
+  }
+}

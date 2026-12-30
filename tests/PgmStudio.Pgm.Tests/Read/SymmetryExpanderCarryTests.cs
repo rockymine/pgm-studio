@@ -83,6 +83,7 @@ public sealed class SymmetryExpanderCarryTests
                 Items = [new ShopItemIntent { Material = "wood", Amount = 32, Payments = [new ShopPaymentIntent(1, "gold nugget")] }],
             }],
         }],
+        Kits = [new KitIntent { Id = SpawnKit.Id }],
         Spawners = [new SpawnerIntent
         {
             Id = "mid", X = 0, Z = 0, Height = new Height.Absolute(12), Drops = [new SpawnerDrop("emerald")],

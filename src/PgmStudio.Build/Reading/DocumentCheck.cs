@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
@@ -11,7 +12,7 @@ public static class DocumentCheck
     public static Findings Play(MapDocuments documents) => documents switch
     {
         { Intent: { } intent, LayoutJson: { } layout } => SketchPlayCheck.Check(layout, intent),
-        { Intent: { } intent } => IntentCheck.Check(intent).And(StatedPieces.Check(intent)),
+        { Intent: { } intent } => IntentCheck.Check(intent).And(StatedPieces.Check(intent)).And(FieldCheck.Of(KitFields.Rows, intent)),
         _ => Findings.None,
     };
 

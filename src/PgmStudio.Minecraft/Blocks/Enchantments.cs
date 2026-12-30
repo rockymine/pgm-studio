@@ -5,6 +5,9 @@ namespace PgmStudio.Minecraft.Palette;
 /// <summary>The enchantments of the game and their 1.8 numbers.</summary>
 public static class Enchantments
 {
+    /// <summary>Every name an enchantment is read by.</summary>
+    public static IReadOnlyCollection<string> Names => Ids.Keys;
+
     /// <summary>The number of an enchantment stated by its PGM name, Bukkit name or number, or null for another name.</summary>
     public static int? IdOf(string name)
     {

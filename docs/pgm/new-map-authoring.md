@@ -326,6 +326,21 @@ is a block placed. The kill reward is derived from the kit's stacks (`MapStandar
 kill pays 16 of each material, and the only blocks in play are the ones the board hands out. Of the 190 corpus
 conquest maps with a kit, 143 give a bow, about 30 a pickaxe and 12 a water bucket.
 
+## 5d. A map may state its kits
+
+**`kits` states the kits of a map, and the one with id `spawn-kit` takes the place of the studio's.** Every other
+kit is given by a zone (`kit`) or a shop (`action`). The example `studio-spawn-kit` states the studio's own.
+
+A kit states `items`, the four armour pieces, `effects`, `maxHealth` and `gameMode`. A `material` carries its
+data after a colon (`wood:5`).
+
+**What a stated spawn kit changes elsewhere follows its stacks.** The blocks of it that a player builds with are
+the blocks a wool room takes, the measures count, and a kill pays. The include that ends a long match names its
+pickaxe, and is left out where it has none.
+
+A kit PGM cannot read is refused at its field. A `teamColor` on armour that is not leather, a rage map whose
+spawn kit has no weapon that kills at once, and a long match without a pickaxe draw complaints.
+
 ## 6. What validation proves
 
 Three checks, each answering a different question.

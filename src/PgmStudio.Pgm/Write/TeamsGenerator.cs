@@ -25,7 +25,7 @@ public static class TeamsGenerator
     /// <summary>The message on the one rule protecting every spawn's blocks, which is how a later slice finds it.</summary>
     public const string BlockProtectionMessage = "You may not block/break spawns!";
     // One fixed spawn kit for now — the author never sees or picks it (the "Standard" preset below).
-    private const string SpawnKitId = "spawn-kit";
+    private const string SpawnKitId = SpawnKit.Id;
 
     public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
@@ -65,8 +65,37 @@ public static class TeamsGenerator
     {
         var kits = DocAccess.EnsureList(doc, "kits");
         kits.Clear();
-        if (intent.Spawns.Count > 0 || intent.IsFreeForAll)
+        kits.AddRange((intent.Kits ?? []).Select(Stated));
+        if ((intent.Spawns.Count > 0 || intent.IsFreeForAll) && SpawnKit.Of(intent) is null)
             kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true));
+    }
+
+    private static Dict Stated(KitIntent kit)
+    {
+        var written = new Dict
+        {
+            ["id"] = kit.Id, ["clear"] = kit.Clear,
+            ["items"] = kit.Items.Select(item => { var stack = Stack(item); stack["slot"] = item.Slot; return stack; }).ToList<object?>(),
+            ["armor"] = kit.Worn.Select(piece => { var worn = Stack(piece.Item); worn["slot_name"] = piece.Slot; return worn; }).ToList<object?>(),
+            ["effects"] = kit.Effects.Select(effect => Effect(effect.Type, effect.Duration, effect.Amplifier)).ToList<object?>(),
+        };
+        if (kit.MaxHealth is { } health) written["max_health"] = health;
+        if (kit.GameMode is { } mode) written["carried_elements"] = new List<object?> { $"<game-mode>{mode}</game-mode>" };
+        return written;
+    }
+
+    private static Dict Stack(KitItemIntent item)
+    {
+        var (material, damage) = Named(item.Material);
+        var stack = new Dict { ["material"] = material };
+        if (item.Amount != 1) stack["amount"] = item.Amount;
+        if (damage != 0) stack["damage"] = damage;
+        if (item.Unbreakable) stack["unbreakable"] = true;
+        if (item.TeamColor) stack["team_color"] = true;
+        if (item.Locked) stack["locked"] = true;
+        if (item.Name.Length > 0) stack["name"] = item.Name;
+        if (item.Enchantments.Count > 0) stack["enchantments"] = string.Join(",", item.Enchantments.Select(enchantment => $"{enchantment.Name}:{Math.Max(1, enchantment.Level)}"));
+        return stack;
     }
 
     private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf, bool rage) => new()

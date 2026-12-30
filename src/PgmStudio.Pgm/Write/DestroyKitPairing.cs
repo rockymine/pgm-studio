@@ -33,4 +33,11 @@ public static class DestroyKitPairing
             tier = MiningTiers.Higher(tier, "diamond");
         return $"{tier} pickaxe";
     }
+
+    /// <summary>The strongest pickaxe a kit carries, by the name it states with spaces for underscores, or null for none.</summary>
+    public static string? PickaxeOf(KitIntent kit) =>
+        kit.Items.Select(item => item.Material.Split(':')[0].Trim().Replace('_', ' '))
+            .Select(material => (Material: material, Tier: MiningTiers.TierOfPickaxe(material)))
+            .Where(held => held.Tier is not null).OrderByDescending(held => MiningTiers.Rank(held.Tier!))
+            .Select(held => held.Material).FirstOrDefault();
 }
