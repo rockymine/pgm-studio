@@ -30,6 +30,25 @@ public readonly record struct Vec3(double X, double Y, double Z)
         return new(x, Y, z);
     }
 
+    /// <summary>Turned about an axis through the origin, right-handed, by degrees.</summary>
+    /// <param name="axis">The axis: <c>x</c>, <c>y</c> or <c>z</c>.</param>
+    /// <param name="degrees">The angle of the turn.</param>
+    /// <param name="stretched">Whether the other two axes grow to keep the reach.</param>
+    public Vec3 Rotated(char axis, double degrees, bool stretched = false)
+    {
+        var angle = degrees * Math.PI / 180;
+        var (cos, sin) = (Math.Cos(angle), Math.Sin(angle));
+        var turned = axis switch
+        {
+            'x' => new Vec3(X, Y * cos - Z * sin, Y * sin + Z * cos),
+            'y' => new Vec3(X * cos + Z * sin, Y, Z * cos - X * sin),
+            _ => new Vec3(X * cos - Y * sin, X * sin + Y * cos, Z),
+        };
+        if (!stretched) return turned;
+        var grown = 1 / Math.Abs(cos);
+        return turned.Scaled(new Vec3(axis == 'x' ? 1 : grown, axis == 'y' ? 1 : grown, axis == 'z' ? 1 : grown));
+    }
+
     /// <summary>How far this reaches along a direction of unit length.</summary>
     public double Dot(Vec3 along) => X * along.X + Y * along.Y + Z * along.Z;
 

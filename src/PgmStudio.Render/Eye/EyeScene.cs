@@ -1,4 +1,3 @@
-using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -33,26 +32,7 @@ public sealed record EyePicture(int Width, int Height, byte[] Rgb, IReadOnlyList
     public byte[] Png() => PngWriter.Encode(Width, Height, Rgb);
 }
 
-/// <summary>
-/// A built world seen from a player's eye, drawn with the game's own block sprites.
-///
-/// <para>Every other read draws a block as one colour, which is the right answer for a plan and the wrong
-/// one for a finish: two noisy blocks of one colour are one calm grey in a flat picture and static on the
-/// ground, and the sprite is what a player looks at. This draws the sprite, in perspective, at the height a
-/// player's eye stands — and <c>flat</c> draws the same frame with every sprite replaced by its own mean, so
-/// the difference texture makes is itself a picture.</para>
-///
-/// <para>A ray is walked cell by cell through a dense copy of the world. A cube shows the sprite of the face
-/// the ray entered through, shaded by which way that face points; a plant is two crossed quads; a texel
-/// with no alpha lets the ray through, which is what makes leaves and glass read as they do. A slab, a
-/// stair, a fence, a pane, a wall or a chest fills only the boxes <see cref="BlockShape"/> names for it, a
-/// fence, a pane or a wall reaching out to the neighbours it meets, and a chest wearing its front on the side
-/// it looks toward. A torch is crossed quads like a plant; a carpet, a wire, a ladder, a vine, a lily pad, a
-/// rail and a pressure plate are sheets, and a door, a trapdoor, a sign, a button, a lever and a flower pot are
-/// boards and boxes of their own, all drawn but neither stood on nor in the way of a line of sight. A hopper,
-/// a cauldron, an anvil, a bed, a cake, a snow layer and the like are boxes with body to them. Far ground fades into the sky,
-/// and a block no sprite is named for is drawn in its palette colour and counted as such.</para>
-/// </summary>
+/// <summary>A built world as a player's eye sees it, in the game's shapes.</summary>
 public sealed class EyeScene
 {
     private const int SkyRgb = 0x9EC0F2;
@@ -71,13 +51,6 @@ public sealed class EyeScene
     private readonly Column _corner;
     private readonly IReadOnlyDictionary<Column, CourseSet> _floating;
 
-    /// <summary>How one block is drawn. <paramref name="Solid"/> is whether it stands in the way — a cube or a
-    /// shape with body to it, not a plant or a sheet — and <paramref name="Ground"/> whether it is solid ground
-    /// a player stands on rather than a tree's crown.</summary>
-    private sealed record Material(int Id, int Data, FaceForm Form, BlockSprite? Top, BlockSprite? Side,
-                                   bool Untextured, bool Solid, bool Ground, CellBox[]? Boxes, Grain Grain,
-                                   BlockSprite? Front = null, Side Facing = Side.North);
-
     private EyeScene(ushort[] cells, Material[] materials, BlockCuboid box, Column corner,
                      IReadOnlyDictionary<Column, CourseSet>? floating)
     {
@@ -91,121 +64,8 @@ public sealed class EyeScene
     public static EyeScene Of(VoxelWorld world, BlockTextureSet textures, bool flat = false,
                               IReadOnlyDictionary<Column, CourseSet>? floating = null)
     {
-        if (world.ChunkBounds is not { } bounds) return new EyeScene([], [null!], default, default, floating);
-        var topSection = world.Chunks.Values.Max(chunk => Array.FindLastIndex(chunk.Ids, section => section is not null));
-        var corner = new Column(bounds.MinX, bounds.MinZ);
-        var box = new BlockCuboid(0, 0, 0, bounds.Width, Math.Min(VoxelWorld.MaxHeight, (topSection + 1) * 16 + 16), bounds.Depth);
-
-        var cells = new ushort[box.Size.Volume];
-        var materials = new List<Material> { null! };
-        var index = new Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort>();
-        var sprites = new BlockSprites(textures, flat);
-        var joining = new List<BlockPlace>();
-
-        foreach (var ((chunkX, chunkZ), chunk) in world.Chunks)
-        {
-            var square = ColumnRect.FromSize(chunkX, chunkZ, 1, 1).Scaled(16);
-            for (var sy = 0; sy < chunk.Ids.Length; sy++)
-            {
-                if (chunk.Ids[sy] is not { } ids) continue;
-                var data = chunk.Data[sy];
-                for (var i = 0; i < 4096; i++)
-                {
-                    int id = ids[i];
-                    if (id == 0) continue;
-                    var column = square.At(i & 255);
-                    var ((x, z), y) = (column, sy * 16 + (i >> 8));
-                    int nibble = data?[i] ?? 0;
-                    if (Blocks.Is(id, BlockTag.Door))
-                    {
-                        var (otherId, otherData) = world.GetBlock(x, y + ((nibble & 8) != 0 ? -1 : 1), z);
-                        nibble = BlockShape.DoorData(nibble, otherId == id ? otherData : 0);
-                    }
-                    var faces = id == 175 && (nibble & 8) != 0
-                        ? BlockFaces.UpperHalf(world.GetBlock(x, y - 1, z).Data)
-                        : id is Blocks.StandingBanner or Blocks.WallBanner && BannerColor(chunk, (x, y, z)) is { } dye
-                            ? BlockFaces.Banner(dye)
-                            : BlockFaces.Of(id, nibble);
-                    if (faces is { Form: FaceForm.Hidden }) continue;
-                    var tint = Tint(faces, id, nibble, world.GetBiome(x, z), x, z);
-                    if (!index.TryGetValue((id, nibble, tint, Joins.None), out var slot))
-                    {
-                        slot = (ushort)materials.Count;
-                        index[(id, nibble, tint, Joins.None)] = slot;
-                        materials.Add(Describe(id, nibble, faces, tint, sprites));
-                    }
-                    var (localX, localZ) = corner.OffsetTo(column);
-                    cells[box.IndexOf((localX, y, localZ))] = slot;
-                    if (BlockShape.Joining(id) != JoinKind.None) joining.Add((localX, y, localZ));
-                }
-            }
-        }
-        Join(cells, materials, index, joining, box);
-        return new EyeScene(cells, [.. materials], box, corner, floating);
-    }
-
-    private static void Join(ushort[] cells, List<Material> materials,
-        Dictionary<(int Id, int Data, uint Tint, Joins Joins), ushort> index, List<BlockPlace> joining,
-        BlockCuboid box)
-    {
-        Material? Neighbour(BlockPlace of, Side side) =>
-            of.Column.Toward(side) is var at && box.Contains(at.X, of.Y, at.Z)
-                && cells[box.IndexOf((at.X, of.Y, at.Z))] is var slot and > 0 ? materials[slot] : null;
-
-        var tints = index.ToDictionary(entry => entry.Value, entry => entry.Key.Tint);
-        var updates = new List<(int Cell, ushort Slot)>();
-        foreach (var block in joining)
-        {
-            var at = box.IndexOf(block);
-            var material = materials[cells[at]];
-            var kind = BlockShape.Joining(material.Id);
-            var joins = kind != JoinKind.Stair ? Joins.None
-                : BlockShape.StairCorner(material.Data, side => Neighbour(block, side) is { } next
-                    && BlockShape.Joining(next.Id) == JoinKind.Stair ? next.Data : null);
-            foreach (var (join, side) in (ReadOnlySpan<(Joins, Side)>)
-                     [(Joins.North, Side.North), (Joins.South, Side.South), (Joins.West, Side.West), (Joins.East, Side.East)])
-                if (kind != JoinKind.Stair && Neighbour(block, side) is { } neighbour
-                    && BlockShape.Meets(kind, neighbour.Id, neighbour is { Form: FaceForm.Cube, Boxes: null }))
-                    joins |= join;
-            if (joins == Joins.None) continue;
-            var key = (material.Id, material.Data, tints[cells[at]], joins);
-            if (!index.TryGetValue(key, out var slot))
-            {
-                slot = (ushort)materials.Count;
-                index[key] = slot;
-                materials.Add(material with { Boxes = BlockShape.Of(material.Id, material.Data, joins) });
-            }
-            updates.Add((at, slot));
-        }
-        foreach (var (cell, slot) in updates) cells[cell] = slot;
-    }
-
-    private static string? BannerColor(VoxelWorld.ChunkData chunk, BlockPlace at) =>
-        chunk.TileEntities.FirstOrDefault(tile => tile.Get<NbtInt>("x")?.Value == at.X
-            && tile.Get<NbtInt>("y")?.Value == at.Y && tile.Get<NbtInt>("z")?.Value == at.Z)?.Get<NbtInt>("Base") is { } dye
-            ? WoolColors.AtDyeDamage(dye.Value) : null;
-
-    private static uint Tint(BlockFaces? faces, int id, int data, byte biome, int x, int z) =>
-        BlockSprites.Tint(faces, id, data, biome, x, z);
-
-    private static Material Describe(int id, int data, BlockFaces? faces, uint tint, BlockSprites sprites)
-    {
-        var boxes = BlockShape.Of(id, data);
-        var sheet = BlockShape.Sheet(boxes);
-        var detail = sheet || BlockShape.Detail(id);
-        var ground = faces is not { Form: FaceForm.Cross } && !detail && id is not (Blocks.Leaves or Blocks.Leaves2);
-        if (faces is { } known && sprites.Get(known.Top, tint) is { } top)
-        {
-            var side = known.Form == FaceForm.Cross ? top
-                : sprites.Get(known.Side, known.SideOverlay is null ? tint : 0xFFFFFF, known.SideOverlay, tint) ?? top;
-            var front = known.Front is { } named ? sprites.Get(named, tint) : null;
-            return new Material(id, data, known.Form, top, side, Untextured: false,
-                                Solid: known.Form == FaceForm.Cube && !detail, ground, boxes, known.Grain, front,
-                                known.Facing);
-        }
-        var colour = sprites.Solid((uint)Blocks.PackedRgb(id, data));
-        return new Material(id, data, FaceForm.Cube, colour, colour, Untextured: true, Solid: !detail, ground, boxes,
-                            Grain.Up);
+        var read = SceneBlocks.Of(world, textures, flat);
+        return new EyeScene(read.Cells, read.Materials, read.Box, read.Corner, floating);
     }
 
     private Column Local(Column onMap) => _corner.OffsetTo(onMap);
@@ -284,7 +144,7 @@ public sealed class EyeScene
                 for (var distance = closest; distance <= furthest; distance++)
                 {
                     var eye = origin + way * distance + new Vec3(0.5, topY + lift, 0.5);
-                    if (At(Column.BlockHolding(eye.X, eye.Y, eye.Z)) is not null || !Sees(eye, way)) continue;
+                    if (At(Column.BlockHolding(eye.X, eye.Y, eye.Z)) is { Noticed: true } || !Sees(eye, way)) continue;
                     var score = -Math.Abs(distance - 10) * 0.4;
                     if (best is null || score > best.Value.Score) best = (score, eye);
                 }
@@ -385,7 +245,7 @@ public sealed class EyeScene
             foreach (var lift in (double[])[-1.0, 0.0, 0.6])
             {
                 var ahead = eye - way * step;
-                if (At(Column.BlockHolding(ahead.X, ahead.Y + lift, ahead.Z)) is not null) return true;
+                if (At(Column.BlockHolding(ahead.X, ahead.Y + lift, ahead.Z)) is { Noticed: true }) return true;
             }
         return false;
     }
@@ -655,7 +515,7 @@ public sealed class EyeScene
         while (travelled - start < FarEnough)
         {
             var slot = _cells[at];
-            if (slot > 0 && axis >= 0 && Hit(_materials[slot], origin, ray, travelled, axis, new Vec3(cellX, cellY, cellZ),
+            if (slot > 0 && axis >= 0 && _materials[slot].Mesh.Hit(origin - new Vec3(cellX, cellY, cellZ), ray, travelled, axis,
                     Math.Min(nextX, Math.Min(nextY, nextZ))) is { } colour)
                 return (colour, slot, (cellX, cellY, cellZ));
 
@@ -694,110 +554,4 @@ public sealed class EyeScene
         double fx = Off(point.X), fy = Off(point.Y), fz = Off(point.Z);
         return fx <= fy && fx <= fz ? 0 : fy <= fz ? 1 : 2;
     }
-
-    private static int? Hit(Material material, Vec3 origin, Vec3 ray,
-        double entered, int axis, Vec3 cell, double leaves)
-    {
-        if (material.Form == FaceForm.Cross) return Plant(material, origin, ray, entered, leaves, cell);
-        if (material.Boxes is { } boxes) return Shaped(material, boxes, origin, ray, entered, axis, leaves, cell);
-
-        var point = origin + ray * entered - cell;
-        var (sprite, u, v, shade) = Face(material, axis, point, ray);
-        if (sprite is null) return null;
-        var texel = sprite.At(u, v);
-        if (texel >> 24 < 128) return null;
-        return Shade(texel, shade);
-    }
-
-    private static int? Shaped(Material material, CellBox[] boxes, Vec3 origin,
-        Vec3 ray, double entered, int axis, double leaves, Vec3 cell)
-    {
-        var local = origin - cell;
-        double nearest = double.MaxValue;
-        int? colour = null;
-        foreach (var box in boxes)
-        {
-            double near = entered, far = leaves;
-            var face = axis;
-            var missed = false;
-            foreach (var (start, direction, low, high, which) in (ReadOnlySpan<(double, double, double, double, int)>)
-                     [(local.X, ray.X, box.MinX, box.MaxX, 0), (local.Y, ray.Y, box.MinY, box.MaxY, 1),
-                      (local.Z, ray.Z, box.MinZ, box.MaxZ, 2)])
-            {
-                if (Math.Abs(direction) < 1e-12)
-                {
-                    var at = start + direction * entered;
-                    if (at < low || at > high) missed = true;
-                    continue;
-                }
-                double first = (low - start) / direction, second = (high - start) / direction;
-                if (Math.Min(first, second) > near) { near = Math.Min(first, second); face = which; }
-                far = Math.Min(far, Math.Max(first, second));
-            }
-            if (missed || near > far || near >= nearest) continue;
-            var point = local + ray * near;
-            var (sprite, u, v, shade) = Face(material, face, point, ray);
-            if (sprite is null) continue;
-            var texel = sprite.At(Math.Clamp(u, 0, 0.9999), Math.Clamp(v, 0, 0.9999));
-            if (texel >> 24 < 128) continue;
-            nearest = near;
-            colour = Shade(texel, shade);
-        }
-        return colour;
-    }
-
-    /// <summary>The sprite the face across <paramref name="face"/>'s axis shows, where on it a point in the cell
-    /// falls, and the shade a face pointing that way takes. The end sprite goes on the two faces the grain runs
-    /// out of, and on a block lying down the side sprite is turned so its grain runs along the block — the bark
-    /// of a beam runs the way the beam does. A block with a front wears it on the side it looks toward.</summary>
-    private static (BlockSprite? Sprite, double U, double V, double Shade) Face(
-        Material material, int face, Vec3 point, Vec3 ray)
-    {
-        var shade = face switch { 1 => ray.Y < 0 ? 1.0 : 0.5, 0 => 0.6, _ => 0.8 };
-        if (material.Front is { } front && face != 1)
-        {
-            // A ray travelling toward +x meets the face on a cell's west side, and one toward +z its north side.
-            var side = face == 0 ? ray.X > 0 ? Side.West : Side.East : ray.Z > 0 ? Side.North : Side.South;
-            if (side == material.Facing)
-                return face == 0 ? (front, point.Z, 1 - point.Y, shade) : (front, point.X, 1 - point.Y, shade);
-        }
-        return (material.Grain, face) switch
-        {
-            (Grain.AlongX, 0) => (material.Top, point.Z, 1 - point.Y, shade),
-            (Grain.AlongX, 1) => (material.Side, point.Z, point.X, shade),
-            (Grain.AlongX, _) => (material.Side, 1 - point.Y, point.X, shade),
-            (Grain.AlongZ, 2) => (material.Top, point.X, 1 - point.Y, shade),
-            (Grain.AlongZ, 1) => (material.Side, point.X, point.Z, shade),
-            (Grain.AlongZ, _) => (material.Side, 1 - point.Y, point.Z, shade),
-            (_, 1) => (material.Top, point.X, point.Z, shade),
-            (_, 0) => (material.Side, point.Z, 1 - point.Y, shade),
-            _ => (material.Side, point.X, 1 - point.Y, shade),
-        };
-    }
-
-    private static int? Plant(Material material, Vec3 origin, Vec3 ray,
-        double entered, double leaves, Vec3 cell)
-    {
-        if (material.Top is not { } sprite) return null;
-        var local = origin + ray * entered - cell;
-        double? nearest = null;
-        uint colour = 0;
-        foreach (var (sign, offset) in (ReadOnlySpan<(int, double)>)[(1, 0.0), (-1, 1.0)])
-        {
-            var denominator = ray.X - sign * ray.Z;
-            if (Math.Abs(denominator) < 1e-12) continue;
-            var along = (offset - (local.X - sign * local.Z)) / denominator;
-            if (along < 0 || along > leaves - entered) continue;
-            var (qx, qy, _) = local + ray * along;
-            if (qx < 0 || qx > 1 || qy < 0 || qy > 1) continue;
-            var texel = sprite.At(qx, 1 - qy);
-            if (texel >> 24 < 128 || (nearest is { } seen && along >= seen)) continue;
-            nearest = along; colour = texel;
-        }
-        return nearest is null ? null : Shade(colour, 0.9);
-    }
-
-    private static int Shade(uint texel, double shade) =>
-        ((int)(((texel >> 16) & 0xFF) * shade) << 16) | ((int)(((texel >> 8) & 0xFF) * shade) << 8)
-        | (int)((texel & 0xFF) * shade);
 }

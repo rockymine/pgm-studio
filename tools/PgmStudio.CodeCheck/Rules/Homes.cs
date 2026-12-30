@@ -31,7 +31,7 @@ public sealed partial class Homes : IDebtFamily
         new("Vocabulary", [], ["Words", "Answer", "Writing"]),
         new("Fields", [], ["Noise", "Cells", "Grids", "Random"]),
         new("Geom", [], ["Atoms", "Combined", "Shapes", "Raster", "Relation", "Alignment", "Frame"]),
-        new("Minecraft", ["Geom"], ["Blocks", "Anvil", "Movement"]),
+        new("Minecraft", ["Geom", "Vocabulary"], ["Blocks", "Anvil", "Movement"]),
         new("World", ["Geom", "Minecraft", "Vocabulary"], ["Piece", "Commit", "Log", "File"]),
         new("Intent", ["Geom", "World", "Vocabulary"], ["Teams", "Objectives", "Regions", "Symmetry", "Match"]),
         new("Measures", ["Intent", "World", "Geom", "Minecraft", "Vocabulary"], ["Distance", "Extent", "HeightDifference", "Cover", "Sight", "Relations", "Space"]),

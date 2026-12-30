@@ -20,13 +20,9 @@ src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPrefl
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PinStyle	1
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PointerMove	1
 src/PgmStudio.Export/Authors/Refinement.cs	Refinement.AtEveryImage	2
-src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sheet	2
-src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sixteenths	4
 src/PgmStudio.Render/Eye/BlockTextureSet.cs	BlockSprite.At	2
 src/PgmStudio.Render/Eye/BlockTextureSet.cs	BlockTextureSet.Cut	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Cast	10
-src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Face	2
-src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Plant	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Settled	2
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	2
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Paint	4

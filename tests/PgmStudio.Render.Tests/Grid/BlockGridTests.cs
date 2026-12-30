@@ -1,6 +1,7 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Eye;
 using PgmStudio.Render.Grid;
+using PgmStudio.Render.Tests.Eye;
 
 namespace PgmStudio.Render.Tests.Grid;
 
@@ -19,7 +20,7 @@ public sealed class BlockGridTests
         ["log_oak_top"] = Uniform(200, 160, 100),
         ["log_oak"] = Uniform(60, 40, 20),
         ["dirt"] = Checker(),
-    });
+    }, SmallModels.Set);
 
     private static BlockSprite Uniform(byte red, byte green, byte blue) =>
         new(2, [red, green, blue, 255, red, green, blue, 255, red, green, blue, 255, red, green, blue, 255]);

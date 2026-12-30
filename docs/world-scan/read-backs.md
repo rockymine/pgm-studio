@@ -690,7 +690,7 @@ horizon, so a positive pitch looks down), so the same frame can be asked for aga
 frame by the share of pixels it fills, with the share that is sky and the share drawn in a palette colour
 because no sprite is named for the block.
 
-**The sprites are Mojang's, and the studio never ships them.** It reads them out of the 1.8.9 client jar, from
+**The sprites and models are Mojang's, and the studio never ships them.** It reads them out of the 1.8.9 client jar, from
 one of two places: a jar the operator already has, named by `Textures:Jar`, or Mojang's own server, once
 `Textures:AcceptMojangEula` is `true` — setting it accepts Mojang's EULA. A download is checked against the
 SHA-1 Mojang's launcher metadata declares for that jar and kept under `Textures:Cache` (the local application
@@ -907,35 +907,21 @@ The walk runs over **a place per standable surface**, so an overhang, a tunnel a
 somewhere of their own. Every distance the studio reports is this walk: the criteria on spawns, wools, goals and
 front lines, and the coverage reads, all solve over a `WalkGround`, and their limits were measured in its unit.
 
-**`render/eye` is a picture of the materials, not a screenshot.** Slabs, stairs, fences, gates, panes and walls
-are drawn in their own shapes — a stair lattice reads as a lattice — and a log lying down shows its sawn end
-on the two faces it points out of, with its bark running along it; a stair beside another is drawn
-straight rather than turned into the corner the game would join them in. What stands on the ground is drawn
-too. A torch, lit or redstone, is crossed quads of its sprite, and one on a wall stands upright in the middle
-of its cell rather than leaning off the wall. Redstone wire is a sheet a sixteenth thick on the floor, in the
-cross sprite whatever it connects to, tinted by its power the way the game tints it, from a dull red at 0 to
-a bright one at 15. A carpet is a sheet of its wool, a lily pad a sheet in the game's one lily green, and a
-ladder and a vine a sheet against the side that holds them up; a rail and a pressure plate are sheets on the
-floor, and iron bars join their neighbours the way a pane does. Those sheets are seen and never stood on: the
-eye stands on the floor under a carpet, and a sheet blocks no line of sight a framing eye is judged by.
+**`render/eye` takes its shapes from the game's own file.** The 1.8.9 client jar holds the block states and
+models beside the textures, so a stair, a fence, a door, a rail, redstone or a torch is drawn with the boxes,
+sides and turns the game gives it. Which state an id and its data are is stated once, on each entry of the
+block list and in `BlockStates`. A state that names several models at random takes the first.
 
-Doors, trapdoors, signs, buttons, levers and flower pots are drawn as the boards and boxes the game draws them
-as, turned by their data: a closed trapdoor is a three-texel slab at the bottom or top of its cell and an open
-one a sheet against its hinge side, a door a three-texel panel that swings about the hinge its upper half
-holds, a standing sign a post under a board turned to the nearest of four axes, a wall sign a board against
-the wall it hangs on, a button two texels deep on the face that holds it and a lever its cobblestone base. They
-share the sheets' treatment — seen, never stood on, never in the way of a line of sight. A hopper, a
-cauldron, an anvil, a bed, a cake, a snow layer, an enchanting table, an end portal frame, a daylight sensor
-and a skull are boxes with body to them and are stood on like a slab. A lever's handle, an end portal frame's
-eye, a cauldron's water, a skull's face and a rail's turn along its run are not drawn, and a skull wears the
-`stone` sprite because its texture is not a block sprite.
+**What a neighbour decides is read from the world.** A stair turns a corner, a fence, wall or pane reaches to
+what stands beside it, a door half and a double plant read their other half, and redstone runs toward the
+dust it joins. `BlockNeighbours` answers in the words of the state files.
 
-A chest, a trapped chest and an ender chest are the game's box a sixteenth in from each side and fourteen
-sixteenths tall, wearing faces cut out of the jar's `entity/chest` textures — the lid's top, the lid over the
-base down each side, and the latch painted flat on the side the chest's data says it looks toward. Two chests
-side by side are two single chests rather than the game's double one. A furnace, a dispenser and a dropper are furnace stone with their front sprite on the side their data faces, and none at all when a dispenser or dropper faces up or down. Repeaters,
-comparators, banners, brewing stands, tripwire hooks and the lean of a wall torch are not drawn; the only
-lighting is a shade per face; and there is no fog —
-the game as it is played with fog off at sixteen chunks, so everything within 256 blocks is drawn at full
-strength and nothing past it is. The 256 are counted from where a ray enters the built world, so an eye raised
-over the board — the straight-down view, an aerial shot — sees as far into it as one standing on it. A block no sprite is named for is drawn in its palette colour and counted in the text twin.
+**The game has no model for chests, signs, banners, heads, water and lava.** Their few boxes are written in
+`HandModels`. A sign has no text, a head no face, a banner no pattern, and water and lava are opaque. The end
+portal and a moving piston are not drawn, and a barrier is a cube in its palette colour.
+
+**What a camera looks past is stated on the block list.** Plants, rails, signs, carpets and the other blocks
+tagged `LookedPast` are drawn, never stood on, and never in the way of the eye's lines of sight, whatever
+their shape. The only lighting is a shade per face, and there is no fog. Everything within 256 blocks of where
+a ray enters the world is drawn at full strength. A block with neither a model nor a sprite is drawn in its
+palette colour and counted in the text twin.

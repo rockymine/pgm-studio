@@ -14,4 +14,26 @@ public class Vec3Tests
     [Arguments(0.0, 0.6, false)]
     public async Task A_point_is_beside_another_where_both_axes_are_near(double x, double z, bool beside)
         => await Assert.That(new Vec3(1, 0, 1).Beside(new Vec3(1 + x, 50, 1 + z), 0.5)).IsEqualTo(beside);
+
+    [Test]
+    [Arguments('x', 0, 0, 1, 0, -1, 0)]
+    [Arguments('y', 1, 0, 0, 0, 0, -1)]
+    [Arguments('z', 1, 0, 0, 0, 1, 0)]
+    public async Task A_quarter_turn_about_an_axis_is_right_handed(char axis, double x, double y, double z,
+        double toX, double toY, double toZ)
+    {
+        var turned = new Vec3(x, y, z).Rotated(axis, 90);
+
+        await Assert.That((turned - new Vec3(toX, toY, toZ)).Length).IsLessThan(1e-9);
+    }
+
+    [Test]
+    public async Task A_stretched_turn_of_an_eighth_keeps_the_reach_across()
+    {
+        var turned = new Vec3(1, 5, 0).Rotated('y', 45, stretched: true);
+
+        await Assert.That(turned.X).IsEqualTo(1).Within(1e-9);
+        await Assert.That(turned.Z).IsEqualTo(-1).Within(1e-9);
+        await Assert.That(turned.Y).IsEqualTo(5);
+    }
 }

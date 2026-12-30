@@ -18,7 +18,7 @@ public sealed class StructurePictureTests
     {
         ["stone"] = Uniform(120, 120, 120),
         ["gold_block"] = Uniform(250, 220, 0),
-    });
+    }, SmallModels.Set);
 
     private static BlockSprite Uniform(byte red, byte green, byte blue)
     {

@@ -11,8 +11,9 @@ namespace PgmStudio.Minecraft.Palette;
 /// <param name="CutFrom">The material shared with its stair or slab, or null.</param>
 /// <param name="Tint">The biome colour it takes.</param>
 /// <param name="Drops">Items it yields that build nothing, by Bukkit name.</param>
+/// <param name="State">Its state file's name, or null where the game has none.</param>
 public sealed record Block(int Id, int Data, string Name, string Material, uint Rgb, BlockTag Tags, DataMeaning Meaning,
-    string? CutFrom, TintChannel Tint, IReadOnlyList<string> Drops)
+    string? CutFrom, TintChannel Tint, IReadOnlyList<string> Drops, string? State)
 {
     /// <summary>The colour as <c>#rrggbb</c>.</summary>
     public string Hex { get; } = $"#{Rgb:x6}";
@@ -92,6 +93,9 @@ public enum BlockTag
 
     /// <summary>A full cube light passes into, so no torch hangs on its side.</summary>
     Translucent = 1 << 29,
+
+    /// <summary>What a camera looks past: neither in the way of sight nor carrying a player.</summary>
+    LookedPast = 1 << 30,
 
     /// <summary>The wood and leaves of a tree.</summary>
     Tree = Log | Leaves,
