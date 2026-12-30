@@ -97,10 +97,14 @@ public static class Distance
     public static Nearest? Across(IReadOnlyList<Column> from, Func<Column, (bool Holds, PieceId? Piece)> holding, int within)
     {
         Nearest? nearest = null;
+        var asked = new Dictionary<Column, (bool Holds, PieceId? Piece)>();
         foreach (var column in from)
-            if (column.NearestWithin(nearest is { } known ? known.Columns - 1 : within, near => holding(near).Holds) is { } found)
-                nearest = new Nearest(column.StepsTo(found), found, holding(found).Piece);
+            if (column.NearestWithin(nearest is { } known ? known.Columns - 1 : within, near => Held(near).Holds) is { } found)
+                nearest = new Nearest(column.StepsTo(found), found, Held(found).Piece);
         return nearest;
+
+        (bool Holds, PieceId? Piece) Held(Column column) =>
+            asked.TryGetValue(column, out var said) ? said : asked[column] = holding(column);
     }
 
     /// <summary>The first piece of <paramref name="kind"/> that <paramref name="piece"/> shares a block or a face with, and where, or null.</summary>
