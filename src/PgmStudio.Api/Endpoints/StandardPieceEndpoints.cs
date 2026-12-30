@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/library/standard-pieces: the standard goal marker and spawn pad as recipes to copy.</summary>
+/// <summary>GET /api/library/standard-pieces: the standard forms a map can replace, as recipes to copy.</summary>
 [Operation(Area.Library, "Show the standard pieces a map can replace")]
 public sealed class StandardPieceEndpoint : EndpointWithoutRequest<IReadOnlyList<StandardForm>>
 {

@@ -9,6 +9,9 @@ public static class StandardPieces
     /// <summary>The pad under the point a team arrives at.</summary>
     public const string SpawnPoint = "spawn point";
 
+    /// <summary>The floor of the observer stand, under its signs.</summary>
+    public const string Observer = "observer";
+
     /// <summary>Every standard piece a map can replace.</summary>
-    public static readonly IReadOnlyList<string> All = [GoalMarker, SpawnPoint];
+    public static readonly IReadOnlyList<string> All = [GoalMarker, SpawnPoint, Observer];
 }

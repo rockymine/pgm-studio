@@ -36,6 +36,10 @@ public static class StandardForms
     public static IReadOnlyList<StandardForm> All =>
     [
         new(StandardPieces.GoalMarker, RecipeOf(MarkerRecipe.Build(new MarkerSettings(White))), TeamColour),
+        new(StandardPieces.Observer, new BlocksRecipe
+        {
+            Parts = [new StatedPart(StampParts.Floor, [.. from x in new[] { -1, 0 } from z in new[] { -1, 0 } select new[] { x, 0, z, Blocks.Bedrock, 0 }])],
+        }, []),
         new(StandardPieces.SpawnPoint, RecipeOf(PadRecipe.Build(new PadSettings(SpawnPad.Centred, White), null)), TeamColour),
     ];
 

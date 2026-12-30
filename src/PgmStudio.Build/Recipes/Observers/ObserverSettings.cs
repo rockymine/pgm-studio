@@ -2,6 +2,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Houses;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -19,4 +20,5 @@ public readonly record struct HolderPlace(Frame At, int Course);
 /// <param name="MapName">What its signs call the map.</param>
 /// <param name="Authors">Who made the map; none leaves the signs of the authors off.</param>
 /// <param name="Gamemodes">What the map is played as; none leaves that line off.</param>
-public sealed record ObserverSettings(IReadOnlyList<HolderPlace> Holders, ColumnRect? Platform, string MapName, IReadOnlyList<string> Authors, IReadOnlyList<string> Gamemodes);
+/// <param name="Form">The recipe laid for the pad, or null.</param>
+public sealed record ObserverSettings(IReadOnlyList<HolderPlace> Holders, ColumnRect? Platform, string MapName, IReadOnlyList<string> Authors, IReadOnlyList<string> Gamemodes, StatedForm? Form = null);

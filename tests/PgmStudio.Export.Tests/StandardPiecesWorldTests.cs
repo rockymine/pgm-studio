@@ -87,12 +87,12 @@ public sealed class StandardPiecesWorldTests
     [Test]
     public async Task The_standard_forms_copied_build_what_the_standard_pieces_build()
     {
-        var copied = StandardForms.All.Select((form, index) => Own(form.For, (BlocksRecipe)form.Recipe, $"copy-{index}") with { PaintKey = "tint" });
+        var copied = StandardForms.All.Select((form, index) => Own(form.For, (BlocksRecipe)form.Recipe, $"copy-{index}") with { PaintKey = form.Paint.Count > 0 ? "tint" : null });
 
-        var result = Export(new DressingDoc { Pieces = [.. copied], Recipes = [], Paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>> { ["tint"] = StandardForms.All[0].Paint } });
+        var result = Export(new DressingDoc { Pieces = [.. copied], Recipes = [], Paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>> { ["tint"] = StandardForms.All.First(form => form.Paint.Count > 0).Paint } });
         var standard = Export();
 
-        foreach (var kind in new[] { PieceKinds.Marker, PieceKinds.SpawnPoint })
+        foreach (var kind in new[] { PieceKinds.Marker, PieceKinds.SpawnPoint, PieceKinds.Observer })
             await Assert.That(BlocksOf(result, kind)).IsEquivalentTo(BlocksOf(standard, kind));
     }
 
@@ -128,6 +128,32 @@ public sealed class StandardPiecesWorldTests
         var own = BlocksOf(Export(Own(StandardPieces.SpawnPoint, wide)), PieceKinds.House);
 
         await Assert.That(own.Where(block => block.Y >= Ground)).IsEquivalentTo(standard.Where(block => block.Y >= Ground));
+    }
+
+    [Test]
+    public async Task A_recipe_takes_the_floor_of_the_observer_stand_and_its_signs_stay()
+    {
+        var terrace = new BlocksRecipe { Parts = [new StatedPart("terrace", [.. from x in Enumerable.Range(-2, 4) from z in Enumerable.Range(-2, 4) select new[] { x, 0, z, Blocks.Planks, 0 }])] };
+
+        var standard = BlocksOf(Export(), PieceKinds.Observer);
+        var own = BlocksOf(Export(Own(StandardPieces.Observer, terrace)), PieceKinds.Observer);
+
+        await Assert.That(own.Count(block => block.Id == Blocks.Planks)).IsEqualTo(16);
+        await Assert.That(own.Count(block => block.Id == Blocks.WallSign)).IsEqualTo(standard.Count(block => block.Id == Blocks.WallSign));
+        await Assert.That(own.Min(block => block.Y)).IsEqualTo(standard.Min(block => block.Y));
+    }
+
+    [Test]
+    public async Task A_paint_of_an_observer_recipe_leaves_the_signs_and_the_platform()
+    {
+        var piece = Own(StandardPieces.Observer, Mat) with { PaintKey = "paint" };
+        var rules = JsonSerializer.Deserialize<List<PaintRuleJson>>("""[{"id":"all","masks":[],"material":{"kind":"solid","id":35}}]""", TerrainThemeJson.Options)!;
+
+        var painted = BlocksOf(Export(new DressingDoc { Pieces = [piece], Recipes = [], Paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>> { ["paint"] = rules } }), PieceKinds.Observer);
+        var plain = BlocksOf(Export(Own(StandardPieces.Observer, Mat)), PieceKinds.Observer);
+
+        await Assert.That(painted.Count).IsEqualTo(plain.Count);
+        await Assert.That(painted.Count(block => block.Id == Blocks.Wool)).IsEqualTo(3);
     }
 
     [Test]
