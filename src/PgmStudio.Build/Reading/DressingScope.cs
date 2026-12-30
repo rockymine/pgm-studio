@@ -32,7 +32,12 @@ public static class DressingScope
     /// <summary>What the lines a layout carries state of the rules, or null.</summary>
     public static IReadOnlyList<StatedRule>? RulesOf(string layoutJson)
     {
-        try { return PlacementRules.RulesOf(DocOf(layoutJson).Placement); }
+        try
+        {
+            return SketchLayout.Parse(layoutJson)?.Dressing is { ValueKind: JsonValueKind.Object } dressing
+                && dressing.TryGetProperty("placement", out var lines) && lines.ValueKind == JsonValueKind.Array
+                ? PlacementRules.RulesOf(lines.Deserialize<List<PlacementRuleJson>>(DressingJson.Options)) : null;
+        }
         catch (JsonException) { return null; }
     }
 
