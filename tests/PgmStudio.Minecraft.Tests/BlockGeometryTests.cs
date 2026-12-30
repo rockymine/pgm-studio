@@ -1,53 +1,42 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Minecraft.Tests;
 
 /// <summary>
 /// The writing half of block geometry, checked against the reading half.
 ///
-/// <para><see cref="BlockGeometry"/> composes a data nibble and <see cref="BlockShape"/> draws one, and
-/// nothing but a shared understanding of two bits and a flag keeps them agreeing. So the assertions here go
-/// through the reader rather than against a number: a stair turned toward +x has to come back as a stair whose
-/// raised half is on the right, or one of the two halves is wrong and it does not matter which.</para>
+/// <para><see cref="BlockGeometry"/> composes a data nibble and <see cref="BlockStates"/> reads one, and nothing
+/// but a shared understanding of two bits and a flag keeps them agreeing. So the assertions here go through the
+/// reader rather than against a number: a stair turned toward +x has to come back as a stair facing east, or one
+/// of the two halves is wrong and it does not matter which.</para>
 /// </summary>
 public class BlockGeometryTests
 {
-    /// <summary>The step of an upright or hung stair as it is drawn: the half that says which way it climbs.</summary>
-    private static CellBox Raised(int data) => BlockShape.Of(Blocks.OakStairs, data)![1];
+    private static string Read(int id, int data, string property) => BlockStates.Of(id, data)!.Properties[property];
 
-    /// <summary>Whether a step stands on the positive side of its axis.</summary>
-    private static bool Positive(CellBox step) => step.MinX > 0 || step.MinZ > 0;
-
-    /// <summary>
-    /// <b>A stair climbs toward the side it is turned to.</b> The step stands on the positive side of
-    /// its axis for east and south and on the negative side for west and north.
-    /// </summary>
+    /// <summary><b>A stair climbs toward the side it is turned to.</b></summary>
     [Test]
-    [Arguments(Side.East, true)]
-    [Arguments(Side.West, false)]
-    [Arguments(Side.South, true)]
-    [Arguments(Side.North, false)]
-    public async Task A_stair_is_turned_toward_the_side_it_climbs(Side toward, bool rightward)
+    [Arguments(Side.East, "east")]
+    [Arguments(Side.West, "west")]
+    [Arguments(Side.South, "south")]
+    [Arguments(Side.North, "north")]
+    public async Task A_stair_is_turned_toward_the_side_it_climbs(Side toward, string facing)
     {
-        var raised = Raised(BlockGeometry.Stair(toward));
+        var data = BlockGeometry.Stair(toward);
 
-        await Assert.That((toward, Positive(raised))).IsEqualTo((toward, rightward));
-        await Assert.That((toward, raised.MinY)).IsEqualTo((toward, 0.5));   // upright: the step is on top
+        await Assert.That(Read(Blocks.OakStairs, data, "facing")).IsEqualTo(facing);
+        await Assert.That(Read(Blocks.OakStairs, data, "half")).IsEqualTo("bottom");
     }
 
-    /// <summary>Hung upside down, the same stair keeps the side it climbs toward and moves its full half to the
-    /// top of the cube — the step hanging below is what an arch's corner is made of.</summary>
+    /// <summary>Hung upside down, the same stair keeps the side it climbs toward and turns over.</summary>
     [Test]
-    public async Task An_upside_down_stair_keeps_its_facing_and_hangs_its_step()
+    public async Task An_upside_down_stair_keeps_its_facing_and_turns_over()
     {
-        var upright = BlockGeometry.Stair(Side.East);
         var hung = BlockGeometry.Stair(Side.East, upsideDown: true);
 
-        await Assert.That(hung & 3).IsEqualTo(upright & 3);                 // the same two facing bits
-        await Assert.That(Raised(hung).MinY).IsEqualTo(0.0);                // the step is now below
-        await Assert.That(Raised(hung).MinX).IsEqualTo(Raised(upright).MinX);
+        await Assert.That(Read(Blocks.OakStairs, hung, "facing")).IsEqualTo("east");
+        await Assert.That(Read(Blocks.OakStairs, hung, "half")).IsEqualTo("top");
     }
 
     /// <summary>A slab fills the upper or the lower half of its cube and keeps the three low bits saying what
@@ -60,8 +49,9 @@ public class BlockGeometryTests
         var lintel = BlockGeometry.Slab(spruce, upper: true);
 
         await Assert.That((sill & 0x7, lintel & 0x7)).IsEqualTo((spruce, spruce));
-        await Assert.That(BlockShape.Of(Blocks.WoodenSlab, sill)!.Single().MaxY).IsEqualTo(0.5);
-        await Assert.That(BlockShape.Of(Blocks.WoodenSlab, lintel)!.Single().MinY).IsEqualTo(0.5);
+        await Assert.That(Read(Blocks.WoodenSlab, sill, "half")).IsEqualTo("bottom");
+        await Assert.That(Read(Blocks.WoodenSlab, lintel, "half")).IsEqualTo("top");
+        await Assert.That(BlockStates.Of(Blocks.WoodenSlab, lintel)!.Name).IsEqualTo("spruce_slab");
 
         // A variant wider than the three bits it has cannot reach the half flag and turn a sill into a lintel.
         await Assert.That(BlockGeometry.Slab(0xF, upper: false)).IsEqualTo(0x7);
@@ -81,9 +71,11 @@ public class BlockGeometryTests
         var low = BlockGeometry.CornerStair(alongX, atLowEnd: true);
         var high = BlockGeometry.CornerStair(alongX, atLowEnd: false);
 
-        await Assert.That((alongX, Positive(Raised(low)))).IsEqualTo((alongX, false));
-        await Assert.That((alongX, Positive(Raised(high)))).IsEqualTo((alongX, true));
-        await Assert.That((alongX, Raised(low).MinY, Raised(high).MinY)).IsEqualTo((alongX, 0.0, 0.0));
+        var (westward, eastward) = alongX ? ("west", "east") : ("north", "south");
+        await Assert.That((alongX, Read(Blocks.OakStairs, low, "facing"), Read(Blocks.OakStairs, high, "facing")))
+            .IsEqualTo((alongX, westward, eastward));
+        await Assert.That((alongX, Read(Blocks.OakStairs, low, "half"), Read(Blocks.OakStairs, high, "half")))
+            .IsEqualTo((alongX, "top", "top"));
     }
 
     /// <summary>

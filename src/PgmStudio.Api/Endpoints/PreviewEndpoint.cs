@@ -127,7 +127,11 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var footnote = Footnote(complaints);
         var title = string.Create(CultureInfo.InvariantCulture,
             $"{whole.Width} wide, {whole.Height} high, {whole.Depth} deep");
-        var tiles = set is null || Asked(Picture) == Isometric ? Isometrics(built, whole) : Eyes(built, set, blocks, whole);
+        List<DebugTile> tiles;
+        if (set is null || Asked(Picture) == Isometric) tiles = Isometrics(built, whole);
+        else
+            using (await EyeRenders.TurnAsync(ct))
+                tiles = Eyes(built, set, blocks, whole);
         await Send.BytesAsync(DebugMosaic.Png(tiles, Columns, Tile, title, footnote, FootnoteLines,
             $"{complaints.Count} complaints, all of them with format=text"), contentType: "image/png", cancellation: ct);
     }

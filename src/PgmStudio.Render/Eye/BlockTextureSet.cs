@@ -18,20 +18,7 @@ public sealed record BlockSprite(int Size, byte[] Rgba)
     }
 }
 
-/// <summary>
-/// The block sprites of one texture pack, by the name the pack files each under — <c>stone</c>,
-/// <c>grass_top</c>, <c>log_oak</c>.
-///
-/// <para>A chest is drawn from an entity texture rather than a block sprite, so its three faces are cut out
-/// of <c>entity/chest/normal</c>, <c>trapped</c> and <c>ender</c> and filed as <c>chest_&lt;kind&gt;_top</c>,
-/// <c>_side</c> and <c>_front</c>: sixteen-texel sprites with the face placed where the chest's box stands in
-/// its cell, the latch painted onto the front.</para>
-///
-/// <para>They are read out of the 1.8.9 client jar, which is Mojang's and is never in this repository or in
-/// anything it publishes: the server fetches the jar from Mojang by the hash Mojang's own metadata declares,
-/// or reads one the operator already has, and keeps the sprites in memory. What the studio serves is a
-/// picture drawn with them, never the sprites.</para>
-/// </summary>
+/// <summary>The block sprites and models of one texture pack, by the pack's names.</summary>
 public sealed class BlockTextureSet
 {
     /// <summary>Where a jar keeps its block sprites.</summary>
@@ -47,7 +34,11 @@ public sealed class BlockTextureSet
 
     private readonly Dictionary<string, BlockSprite> _sprites;
 
-    private BlockTextureSet(Dictionary<string, BlockSprite> sprites) => _sprites = sprites;
+    private BlockTextureSet(Dictionary<string, BlockSprite> sprites, BlockModelSet models) =>
+        (_sprites, Models) = (sprites, models);
+
+    /// <summary>The block models the pack holds.</summary>
+    public BlockModelSet Models { get; }
 
     /// <summary>How many sprites the set holds.</summary>
     public int Count => _sprites.Count;
@@ -75,7 +66,7 @@ public sealed class BlockTextureSet
             if (name.Contains('/')) continue;
             sprites[name] = FirstFrame(PngReader.Decode(Bytes(entry)));
         }
-        return new BlockTextureSet(sprites);
+        return new BlockTextureSet(sprites, BlockModelSet.FromJar(archive));
     }
 
     private static byte[] Bytes(ZipArchiveEntry entry)
@@ -137,10 +128,9 @@ public sealed class BlockTextureSet
         return new BlockSprite(size, rgba);
     }
 
-    /// <summary>A set built from sprites already in hand — what a test draws with, since the real ones are
-    /// never in the repository.</summary>
-    public static BlockTextureSet Of(IReadOnlyDictionary<string, BlockSprite> sprites) =>
-        new(new Dictionary<string, BlockSprite>(sprites, StringComparer.Ordinal));
+    /// <summary>A set built from sprites and models already in hand.</summary>
+    public static BlockTextureSet Of(IReadOnlyDictionary<string, BlockSprite> sprites, BlockModelSet? models = null) =>
+        new(new Dictionary<string, BlockSprite>(sprites, StringComparer.Ordinal), models ?? BlockModelSet.None);
 
     private static BlockSprite FirstFrame(PngImage image)
     {

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Colour;
 
@@ -10,42 +11,56 @@ namespace PgmStudio.Render.Eye;
 /// </summary>
 public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
 {
-    /// <summary>The colour a block's sprites are multiplied by in <paramref name="biome"/> at
-    /// <paramref name="x"/>, <paramref name="z"/>: the face's own fixed tint, else the biome's for the block's
-    /// tint channel, else none.</summary>
-    public static uint Tint(BlockFaces? faces, int id, int data, byte biome, int x, int z)
+    private const uint Untinted = 0xFFFFFF;
+
+    /// <summary>The colour a block's tinted sides take at a place in a biome.</summary>
+    public static uint Tint(int id, int data, byte biome, int x, int z)
     {
-        if (faces?.Tint is { } fixedTint) return fixedTint;
+        if (Blocks.FixedTint(id, data) is { } own) return own;
         var channel = Blocks.TintOf(id, data);
-        return channel == TintChannel.None ? 0xFFFFFF : BiomeTint.Of(biome, channel, x, z);
+        return channel == TintChannel.None ? Untinted : BiomeTint.Of(biome, channel, x, z);
     }
 
-    /// <summary>The sprite <paramref name="id"/>:<paramref name="data"/> shows from above
-    /// (<paramref name="top"/>) or from the side, tinted for <paramref name="biome"/>; null for a block the
-    /// pack has no sprite for or that draws nothing.</summary>
+    /// <summary>The sprite a block shows from above or from the side, or null.</summary>
     public BlockSprite? Face(int id, int data, bool top, byte biome, int x, int z)
     {
-        if (BlockFaces.Of(id, data) is not { Form: not FaceForm.Hidden } faces) return null;
-        var tint = Tint(faces, id, data, biome, x, z);
-        if (top || faces.Form == FaceForm.Cross) return Get(faces.Top, tint);
-        return Get(faces.Side, faces.SideOverlay is null ? tint : 0xFFFFFF, faces.SideOverlay, tint)
-               ?? Get(faces.Top, tint);
+        var quads = Quads(id, data);
+        if (quads is null) return null;
+        var toward = top ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
+        var facing = quads.Where(quad => quad.Normal.Dot(toward) > 0.99).ToList();
+        if (facing.Count == 0) facing = [.. quads.Take(1)];
+        var tint = Tint(id, data, biome, x, z);
+        BlockSprite? laid = null;
+        foreach (var quad in facing)
+        {
+            if (Get(quad.Texture, quad.Tinted ? tint : Untinted) is not { } sprite) continue;
+            laid = laid is null ? sprite : Lay(laid, sprite);
+        }
+        return laid;
     }
 
-    private readonly Dictionary<(string Name, uint Tint, string? Overlay, uint OverlayTint), BlockSprite?> _made = [];
-
-    public BlockSprite? Get(string name, uint tint, string? overlay = null, uint overlayTint = 0xFFFFFF)
+    /// <summary>The rectangles a block is drawn with, or null for an unknown one.</summary>
+    /// <param name="id">The block's id.</param>
+    /// <param name="data">Its data.</param>
+    /// <param name="around">What its neighbours decide, or null.</param>
+    public IReadOnlyList<ModelQuad>? Quads(int id, int data, IReadOnlyDictionary<string, string>? around = null)
     {
-        if (_made.TryGetValue((name, tint, overlay, overlayTint), out var made)) return made;
+        if (HandModels.Of(id, data) is { } elements) return [.. elements.SelectMany(element => element.Quads())];
+        return BlockStates.Of(id, data, around) is { } state ? textures.Models.Find(state) : null;
+    }
+
+    private readonly Dictionary<(string Name, uint Tint), BlockSprite?> _made = [];
+
+    public BlockSprite? Get(string name, uint tint)
+    {
+        if (_made.TryGetValue((name, tint), out var made)) return made;
         BlockSprite? sprite = null;
         if (textures.Get(name) is { } source)
         {
             var rgba = Tinted(source.Rgba, tint);
-            if (overlay is not null && textures.Get(overlay) is { Size: var size } mask && size == source.Size)
-                Lay(rgba, Tinted(mask.Rgba, overlayTint));
             sprite = new BlockSprite(source.Size, flat ? Mean(rgba) : rgba);
         }
-        return _made[(name, tint, overlay, overlayTint)] = sprite;
+        return _made[(name, tint)] = sprite;
     }
 
     public BlockSprite Solid(uint rgb) => new(1, [(byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255]);
@@ -53,7 +68,7 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
     private static byte[] Tinted(byte[] rgba, uint tint)
     {
         var copy = (byte[])rgba.Clone();
-        if (tint == 0xFFFFFF) return copy;
+        if (tint == Untinted) return copy;
         int red = (int)(tint >> 16) & 0xFF, green = (int)(tint >> 8) & 0xFF, blue = (int)tint & 0xFF;
         for (var i = 0; i < copy.Length; i += 4)
         {
@@ -64,14 +79,17 @@ public sealed class BlockSprites(BlockTextureSet textures, bool flat = false)
         return copy;
     }
 
-    private static void Lay(byte[] under, byte[] over)
+    private static BlockSprite Lay(BlockSprite under, BlockSprite over)
     {
-        for (var i = 0; i < under.Length; i += 4)
+        if (under.Size != over.Size) return under;
+        var laid = (byte[])under.Rgba.Clone();
+        for (var i = 0; i < laid.Length; i += 4)
         {
-            var weight = over[i + 3] / 255.0;
+            var weight = over.Rgba[i + 3] / 255.0;
             for (var channel = 0; channel < 3; channel++)
-                under[i + channel] = (byte)(under[i + channel] * (1 - weight) + over[i + channel] * weight);
+                laid[i + channel] = (byte)(laid[i + channel] * (1 - weight) + over.Rgba[i + channel] * weight);
         }
+        return new BlockSprite(under.Size, laid);
     }
 
     /// <summary>Every opaque texel replaced by the mean of the opaque ones; transparency is kept, so a leaf

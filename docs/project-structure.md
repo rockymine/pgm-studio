@@ -30,7 +30,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Build   ──> Criteria, Measures, Intent, World, Minecraft, Geom, Fields (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, goals, regions, symmetry)
-   ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
+   ├── Minecraft ──> Geom, Vocabulary                    (what the game fixes: the Anvil format, the blocks)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)
    └── Contracts ──> Vocabulary                          (the words the DTOs are written in)
@@ -131,7 +131,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 `Edit/` patches a parsed document and `Check/` says whether a map is one the studio reads. The layout generator
 is an author and stands in `Export/Authors/Composition/`.
 
-**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or goal can reach it. **`Anvil/`** reads and writes the world on disk and in
+**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` and `Vocabulary`, for the wool colours' names, so no map, team or goal can reach it. **`Anvil/`** reads and writes the world on disk and in
 memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
 block vocabulary (ids, colours, variants, materials, families, geometry, roles, biomes and tints, and the items
 a broken block drops that build nothing); **`Movement/`** is how a player moves through blocks (the step
@@ -140,7 +140,7 @@ reuse it as it is.
 
 **`Render` draws every picture and lays no block.** It takes a finished world or plain columns and references no project
 that builds or judges, so a caller builds first. **`Debug/`** is the flat board and its mosaic; **`Eye/`** is the camera
-scene, the library's picture of a building and the sprites and shapes of blocks from the client jar; **`Isometric/`**
+scene, the library's picture of a building and the sprites and models of blocks from the client jar; **`Isometric/`**
 is the view from a corner and the X-ray. **`Colour/`** works out the colour a block shows in its biome, **`Grid/`** draws
 the small block pictures of the library, and **`Image/`** reads and writes a PNG and sets text on it.
 
@@ -264,7 +264,7 @@ and the harness; its `FromJson` is the production codec.
 | `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |
 | `Migrations` | **Clean** — one file per migration, in order. | none |
-| `Minecraft` | **Pure.** What the game fixes, three folders, `Geom` its only reference (§3). | none |
+| `Minecraft` | **Pure.** What the game fixes, three folders, `Geom` and `Vocabulary` its references (§3). | none |
 | `Build` | **Folded (`A7`).** Folders by what a file is for (§3). | the reads move out with the measures and statements |
 | `Import` | **Where the codec meets the rows.** `MapReader` and `MapWriter` turn a map's rows into its document and back, `MapImporter` replays parquet into rows, and the world scan is `Data/Features/WorldFeatureWriter`. | none |
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |

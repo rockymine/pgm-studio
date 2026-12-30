@@ -144,6 +144,12 @@ jobs:
           E2E_LANES: "3"
         run: ./tools/e2e.sh all
 
+      # The sweep downloaded the jar where the cache did not hold it.
+      - name: The block list against the game's file
+        env:
+          PGM_STUDIO_CLIENT_JAR: /home/runner/.local/share/pgm-studio/textures/client-1.8.9-3870888a6c3d349d3771a3e9d16c9bf5e076b908.jar
+        run: dotnet run --project tests/PgmStudio.Render.Tests -- --treenode-filter "/*/*/BlockListAgainstTheGameTests/*"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 200 .tmp/e2e-*.log || true

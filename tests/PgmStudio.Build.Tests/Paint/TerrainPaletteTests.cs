@@ -3,7 +3,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Render.Eye;
 using PgmStudio.Tests;
 
 namespace PgmStudio.Build.Tests;
@@ -215,15 +214,12 @@ public sealed class TerrainPaletteTests
     };
 
     [Test]
-    public async Task Every_block_a_theme_may_paint_names_a_sprite_for_both_faces()
+    public async Task Every_block_a_theme_may_paint_has_a_state_of_its_own_and_fills_its_cube()
     {
         foreach (var block in TerrainPalette.Paintable)
         {
-            var faces = BlockFaces.Of(block.Id, block.Data);
-            await Assert.That(faces).IsNotNull();
-            await Assert.That(faces!.Value.Form).IsEqualTo(FaceForm.Cube);
-            await Assert.That(faces.Value.Top).IsNotEmpty();
-            await Assert.That(faces.Value.Side).IsNotEmpty();
+            await Assert.That(BlockStates.Of(block.Id, block.Data)).IsNotNull();
+            await Assert.That(Blocks.Is(block.Id, block.Data, BlockTag.Full)).IsTrue();
         }
     }
 

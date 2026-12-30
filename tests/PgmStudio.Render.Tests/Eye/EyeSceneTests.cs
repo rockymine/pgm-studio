@@ -32,7 +32,7 @@ public sealed class EyeSceneTests
             ["stone_slab_side"] = Uniform(120, 120, 120),
         };
         if (withStone) sprites["stone"] = Checker();
-        return BlockTextureSet.Of(sprites);
+        return BlockTextureSet.Of(sprites, SmallModels.Set);
     }
 
     private static BlockSprite Uniform(byte red, byte green, byte blue) =>
@@ -108,6 +108,19 @@ public sealed class EyeSceneTests
         var picture = EyeScene.Of(world, Sprites()).Draw(FacingTheGold, 64, 36);
 
         await Assert.That(Centre(picture)).IsEqualTo((160, 144, 0));
+    }
+
+    [Test]
+    public async Task A_barrier_is_unseen_and_still_stood_on()
+    {
+        var world = FloorWorld();
+        world.SetBlock(16, Floor + 1, 20, GoldBlock);
+        world.SetBlock(16, Floor + 1, 16, Blocks.Barrier);
+
+        var scene = EyeScene.Of(world, Sprites());
+
+        await Assert.That(Centre(scene.Draw(FacingTheGold, 64, 36))).IsEqualTo((160, 144, 0));
+        await Assert.That(scene.GroundAt(16, 16)).IsEqualTo(Floor + 1);
     }
 
     [Test]
@@ -365,7 +378,7 @@ public sealed class EyeSceneTests
             calm[i * 4] = calm[i * 4 + 1] = calm[i * 4 + 2] = shade;
             calm[i * 4 + 3] = 255;
         }
-        var sprites = BlockTextureSet.Of(new Dictionary<string, BlockSprite> { ["stone"] = new(8, calm) });
+        var sprites = BlockTextureSet.Of(new Dictionary<string, BlockSprite> { ["stone"] = new(8, calm) }, SmallModels.Set);
 
         var picture = EyeScene.Of(FloorWorld(), sprites).Draw(StraightDown, 40, 40);
 
@@ -381,7 +394,7 @@ public sealed class EyeSceneTests
         {
             ["stone"] = Uniform(40, 40, 160),
             ["gold_block"] = Uniform(200, 180, 0),
-        });
+        }, SmallModels.Set);
         var scene = EyeScene.Of(world, sprites);
 
         var single = Colours(scene.Draw(FacingTheGold, 64, 36, supersample: 1));
@@ -497,13 +510,13 @@ public sealed class EyeSceneTests
             ["chest_normal_side"] = Uniform(60, 90, 30),
             ["chest_normal_front"] = Uniform(90, 30, 60),
         };
-        return BlockTextureSet.Of(sprites);
+        return BlockTextureSet.Of(sprites, SmallModels.Set);
     }
 
     private static EyeCamera StraightDown => new(24.5, Floor + 6, 24.5, Yaw: 0, Pitch: 89, Fov: 40);
 
     [Test]
-    public async Task A_torch_in_front_of_the_eye_is_drawn_as_crossed_quads_of_its_sprite()
+    public async Task A_torch_in_front_of_the_eye_is_drawn_in_its_model_and_unshaded()
     {
         var world = FloorWorld();
         world.SetBlock(16, Floor + 1, 20, GoldBlock);
@@ -511,7 +524,7 @@ public sealed class EyeSceneTests
 
         var picture = EyeScene.Of(world, FittingSprites()).Draw(FacingTheGold, 64, 36);
 
-        await Assert.That(Centre(picture)).IsEqualTo((225, 180, 45));
+        await Assert.That(Centre(picture)).IsEqualTo((250, 200, 50));
         await Assert.That(picture.Seen.Select(seen => seen.Id)).Contains(Torch);
     }
 
