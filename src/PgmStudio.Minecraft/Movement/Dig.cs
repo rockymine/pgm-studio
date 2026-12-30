@@ -64,7 +64,7 @@ public static class Dig
         (ToolKind.Shears, Matter.Leaves or Matter.Web) => 15,
         (ToolKind.Shears, Matter.Wool) => 5,
         (ToolKind.Sword, Matter.Web) => 15,
-        (ToolKind.Sword, Matter.Plant or Matter.Leaves or Matter.Gourd) => 1.5,
+        (ToolKind.Sword, Matter.Plant or Matter.Leaves) => 1.5,
         (ToolKind.Sword or ToolKind.Shears, _) => 1,
         var (kind, _) when kind == digging.Tool => tool.Tier switch
         {

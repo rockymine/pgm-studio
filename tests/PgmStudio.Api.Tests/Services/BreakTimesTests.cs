@@ -38,4 +38,13 @@ public sealed class BreakTimesTests
         await Assert.That(line.Tool).IsEqualTo("iron pickaxe, efficiency 1");
         await Assert.That(line.Seconds).IsEqualTo(0.95);
     }
+
+    [Test]
+    public async Task Two_goals_of_one_name_and_block_stand_once()
+    {
+        var west = new DestroyableIntent { Name = "West Monument", Materials = "emerald block", Owner = "red" };
+        var intent = new MapIntent { Destroyables = [west, west with { Owner = "blue" }], Modes = [] };
+
+        await Assert.That(BreakTimes.Of(intent, Standing.Stated(intent)).Count).IsEqualTo(1);
+    }
 }

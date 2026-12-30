@@ -6,24 +6,27 @@ public static partial class Blocks
     /// <summary>How the block of <paramref name="id"/> is broken; an id outside the catalogue answers never.</summary>
     public static Digging DiggingOf(int id) => (uint)id < IdCount && DiggingById.TryGetValue(id, out var digging) ? digging : default;
 
+    /// <summary>Whether the list states how the block of <paramref name="id"/> is broken.</summary>
+    public static bool StatesDigging(int id) => DiggingById.ContainsKey(id);
+
     private static readonly Dictionary<int, Digging> DiggingById = new()
     {
         [Air] = new(0, Matter.Other),
-        [DoorHingeRight] = new(1.5, Matter.Rock, ToolTier.Wood),
+        [Stone] = new(1.5, Matter.Rock, ToolTier.Wood),
         [Grass] = new(0.6, Matter.Earth),
         [Dirt] = new(0.5, Matter.Earth),
-        [StairUpsideDown] = new(2, Matter.Rock, ToolTier.Wood),
+        [Cobblestone] = new(2, Matter.Rock, ToolTier.Wood),
         [Planks] = new(2, Matter.Wood),
         [Sapling] = new(0, Matter.Plant),
         [Bedrock] = new(null, Matter.Other),
-        [DoorUpperHalf] = new(null, Matter.Other),
+        [Water] = new(null, Matter.Other),
         [StationaryWater] = new(null, Matter.Other),
         [Lava] = new(null, Matter.Other),
         [StationaryLava] = new(null, Matter.Other),
         [Sand] = new(0.5, Matter.Earth),
         [Gravel] = new(0.6, Matter.Earth),
         [GoldOre] = new(3, Matter.Rock, ToolTier.Iron),
-        [RedstoneFullPower] = new(3, Matter.Rock, ToolTier.Stone),
+        [IronOre] = new(3, Matter.Rock, ToolTier.Stone),
         [CoalOre] = new(3, Matter.Rock, ToolTier.Wood),
         [Log] = new(2, Matter.Wood),
         [Leaves] = new(0.2, Matter.Leaves),
@@ -73,7 +76,7 @@ public static partial class Blocks
         [FurnaceLit] = new(3.5, Matter.Rock, ToolTier.Wood),
         [StandingSign] = new(1, Matter.Wood),
         [OakDoor] = new(3, Matter.Wood),
-        [Ladder] = new(0.4, Matter.Other),
+        [Ladder] = new(0.4, Matter.Wood),
         [Rail] = new(0.7, Matter.Rock),
         [CobblestoneStairs] = new(2, Matter.Rock, ToolTier.Wood),
         [WallSign] = new(1, Matter.Wood),

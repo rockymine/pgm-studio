@@ -12,14 +12,14 @@ public readonly record struct Digging(double? Hardness, Matter Matter, ToolTier?
         Matter.Rock => ToolKind.Pickaxe,
         Matter.Wood or Matter.Plant => ToolKind.Axe,
         Matter.Earth => ToolKind.Shovel,
-        Matter.Gourd or Matter.Web => ToolKind.Sword,
+        Matter.Web => ToolKind.Sword,
         Matter.Leaves or Matter.Wool => ToolKind.Shears,
         _ => null,
     };
 }
 
 /// <summary>What a block is to a tool.</summary>
-public enum Matter { Other, Rock, Wood, Earth, Plant, Gourd, Leaves, Web, Wool }
+public enum Matter { Other, Rock, Wood, Earth, Plant, Leaves, Web, Wool }
 
 /// <summary>The tools that break blocks.</summary>
 public enum ToolKind { Pickaxe, Shovel, Axe, Sword, Shears }

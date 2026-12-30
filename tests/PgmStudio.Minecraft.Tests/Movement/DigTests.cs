@@ -31,6 +31,10 @@ public sealed class DigTests
     }
 
     [Test]
+    public async Task Every_block_of_the_catalogue_states_how_it_is_broken()
+        => await Assert.That(Blocks.All.Select(block => block.Id).Where(id => !Blocks.StatesDigging(id)).Distinct()).IsEmpty();
+
+    [Test]
     public async Task No_player_breaks_bedrock()
         => await Assert.That(Dig.Seconds(Blocks.Bedrock, Dig.ToolOf("diamond_pickaxe"), 5)).IsNull();
 

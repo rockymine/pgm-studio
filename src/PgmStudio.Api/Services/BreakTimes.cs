@@ -26,7 +26,8 @@ internal static class BreakTimes
                 .Select(material => (Material: material.Trim(), After: (string?)null))
                 .Concat(ObjectiveModes.For(intent).Select(mode => (mode.Material, After: (string?)mode.After)))
                 .Select(state => Line(goal.Name, state.Material, state.After, held))
-                .OfType<MapReportBreakDto>()),
+                .OfType<MapReportBreakDto>())
+                .Distinct(),
         ];
     }
 

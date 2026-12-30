@@ -1,4 +1,3 @@
-using System.Globalization;
 namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
@@ -68,24 +67,12 @@ public static class TeamsGenerator
         kits.Clear();
         kits.AddRange((intent.Kits ?? []).Select(Stated));
         if ((intent.Spawns.Count > 0 || intent.IsFreeForAll) && SpawnKit.Of(intent) is null)
-            kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true));
+            kits.Add(Stated(StandardSpawnKit(BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true)));
     }
 
     /// <summary>The items the spawn kit of <paramref name="intent"/> hands out, stated or the studio's own.</summary>
     public static IReadOnlyList<KitItemIntent> SpawnKitItems(MapIntent intent, Standing standing) =>
-        SpawnKit.Of(intent) is { } stated
-            ? stated.Items
-            : [.. ((List<object?>)StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), false)["items"]!)
-                .Cast<Dict>().Select(Read)];
-
-    private static KitItemIntent Read(Dict item) => new()
-    {
-        Slot = (int)item["slot"]!,
-        Material = (string)item["material"]!,
-        Enchantments = item.GetValueOrDefault("enchantments") is string stated
-            ? [.. stated.Split(',').Select(one => one.Split(':')).Select(parts => new Enchantment(parts[0], int.Parse(parts[1], CultureInfo.InvariantCulture)))]
-            : [],
-    };
+        (SpawnKit.Of(intent) ?? StandardSpawnKit(BuildHalf(intent, standing.Build), rage: false)).Items;
 
     private static Dict Stated(KitIntent kit)
     {
@@ -115,33 +102,33 @@ public static class TeamsGenerator
         return stack;
     }
 
-    private static Dict StandardSpawnKit(string id, IEnumerable<Dict> buildHalf, bool rage) => new()
+    private static KitIntent StandardSpawnKit(IEnumerable<KitItemIntent> buildHalf, bool rage) => new()
     {
-        ["id"] = id,
+        Id = SpawnKitId,
         // Empty what the last life left behind before handing out the kit.
-        ["clear"] = true,
-        ["items"] = new List<Dict?>
-        {
-            // Slot layout follows docs/pgm/template.xml: hotbar 0–3 = tools/weapons, 4–5 = build blocks,
-            // 7–8 = water bucket + golden apple; the utility items sit in the inventory row (28–30).
-            Item(0, "iron sword", unbreakable: true, enchantments: rage ? "sharpness:1" : null),
-            Item(1, "bow", unbreakable: true, enchantments: rage ? "power:1" : "infinity:1"),
-            rage ? null : Item(8, "golden apple"),
-            // one arrow: the infinity bow makes it endless
-            Item(28, "arrow"),
-        }.OfType<Dict>().Concat(buildHalf).OrderBy(item => (int)item["slot"]!).ToList<object?>(),
-        ["armor"] = new List<object?>
-        {
-            Armor("helmet", "leather helmet", teamColor: true, enchantments: "projectile_protection:1"),
-            Armor("chestplate", "leather chestplate", teamColor: true, enchantments: "projectile_protection:1"),
-            Armor("leggings", "chainmail leggings", enchantments: "projectile_protection:1"),
-            Armor("boots", "leather boots", teamColor: true, enchantments: "projectile_protection:1"),
-        },
+        Clear = true,
+        // Slot layout follows docs/pgm/template.xml: hotbar 0–3 = tools/weapons, 4–5 = build blocks,
+        // 7–8 = water bucket + golden apple; the utility items sit in the inventory row (28–30).
+        Items =
+        [
+            .. new[]
+            {
+                Item(0, "iron sword", unbreakable: true, enchantment: rage ? "sharpness" : null),
+                Item(1, "bow", unbreakable: true, enchantment: rage ? "power" : "infinity"),
+                rage ? null : Item(8, "golden apple"),
+                // one arrow: the infinity bow makes it endless
+                Item(28, "arrow"),
+            }.OfType<KitItemIntent>().Concat(buildHalf).OrderBy(item => item.Slot),
+        ],
+        Helmet = Armor("leather helmet", teamColor: true),
+        Chestplate = Armor("leather chestplate", teamColor: true),
+        Leggings = Armor("chainmail leggings"),
+        Boots = Armor("leather boots", teamColor: true),
         // Full damage-immunity for the first seconds of a life, which is what a player spends leaving the spawn.
-        ["effects"] = new List<object?> { Effect("damage resistance", SpawnResistance, 100) },
+        Effects = [new KitEffectIntent("damage resistance", SpawnResistance, 100)],
     };
 
-    private static IEnumerable<Dict> BuildHalf(MapIntent intent, BuildIntent? build)
+    private static IEnumerable<KitItemIntent> BuildHalf(MapIntent intent, BuildIntent? build)
     {
         switch (build?.ModeFor(intent) ?? BuildModes.Void)
         {
@@ -150,17 +137,16 @@ public static class TeamsGenerator
             case BuildModes.Only:
                 foreach (var (stack, i) in SpawnKit.Blocks(intent, build).Select((stack, i) => (stack, i)))
                 {
-                    var (name, damage) = Named(stack.Material);
-                    yield return Item(i < CoverSlots.Length ? CoverSlots[i] : 31 + i - CoverSlots.Length, name,
-                                      amount: stack.Amount, damage: damage);
+                    yield return Item(i < CoverSlots.Length ? CoverSlots[i] : 31 + i - CoverSlots.Length, stack.Material,
+                                      amount: stack.Amount);
                 }
                 yield break;
             default:
                 // The corpus norm is a substitution, not an addition: a destroy map's kit carries whatever
                 // pickaxe its own destroyables/cores need in place of the iron one, not both (MG18).
                 yield return Item(2, DestroyKitPairing.RequiredPickaxe(intent), unbreakable: true,
-                    enchantments: intent.LongMatch == LongMatchEndings.EfficiencyVariables ? null : "efficiency:1");
-                yield return Item(3, "iron axe", unbreakable: true, enchantments: "efficiency:1");
+                    enchantment: intent.LongMatch == LongMatchEndings.EfficiencyVariables ? null : "efficiency");
+                yield return Item(3, "iron axe", unbreakable: true, enchantment: "efficiency");
                 foreach (var (stack, i) in SpawnKit.Blocks(intent, build).Select((stack, i) => (stack, i)))
                     yield return Item(4 + i, stack.Material, amount: stack.Amount, teamColor: stack.TeamColour);
                 yield return Item(7, "water bucket");
@@ -188,25 +174,18 @@ public static class TeamsGenerator
     internal static Dict Effect(string type, string duration, int amplifier) =>
         new() { ["type"] = type, ["duration"] = duration, ["amplifier"] = amplifier };
 
-    private static Dict Item(int slot, string material, int amount = 1, bool unbreakable = false, bool teamColor = false,
-                             string? enchantments = null, int damage = 0)
+    private static KitItemIntent Item(int slot, string material, int amount = 1, bool unbreakable = false, bool teamColor = false,
+                                      string? enchantment = null) => new()
     {
-        var r = new Dict { ["slot"] = slot, ["material"] = material };
-        if (amount != 1) r["amount"] = amount;
-        if (damage != 0) r["damage"] = damage;
-        if (unbreakable) r["unbreakable"] = true;
-        if (teamColor) r["team_color"] = true;
-        if (enchantments is not null) r["enchantments"] = enchantments;
-        return r;
-    }
+        Slot = slot, Material = material, Amount = amount, Unbreakable = unbreakable, TeamColor = teamColor,
+        Enchantments = enchantment is null ? [] : [new Enchantment(enchantment)],
+    };
 
-    private static Dict Armor(string slotName, string material, bool teamColor = false, string? enchantments = null)
+    private static KitItemIntent Armor(string material, bool teamColor = false) => new()
     {
-        var r = new Dict { ["slot_name"] = slotName, ["material"] = material, ["unbreakable"] = true };
-        if (teamColor) r["team_color"] = true;
-        if (enchantments is not null) r["enchantments"] = enchantments;
-        return r;
-    }
+        Material = material, Unbreakable = true, TeamColor = teamColor,
+        Enchantments = [new Enchantment("projectile_protection")],
+    };
 
     // ── spawns + protection ────────────────────────────────────────────────────────────
     private static void GenerateSpawns(Dict doc, MapIntent intent, Standing standing)
