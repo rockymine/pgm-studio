@@ -43,8 +43,8 @@ public sealed class Standing
     /// <summary>The doors a wool room is cut with.</summary>
     public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
 
-    /// <summary>The material a destroyable is laid in.</summary>
-    public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
+    /// <summary>The material a destroyable declares.</summary>
+    public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Counted;
 
     /// <summary>The build rules played by, the default ones where a built, scored or built-on map states none.</summary>
     public BuildIntent? Build => Intent.Build ?? (MeasuredCeiling is null && !MatchEnd.Scores(Intent) && !BuildIntent.IsBuiltOn(Intent) ? null : new BuildIntent());
@@ -53,7 +53,8 @@ public sealed class Standing
     public int? MaxHeight => Intent.Build?.MaxHeight ?? MeasuredCeiling;
 
     /// <summary>A destroyable's blocks, or null where it stands nowhere.</summary>
-    public BlockCuboid? BoxOf(DestroyableIntent goal) => _log is null ? goal.Box : _log.LaidBox(goal.Stamp, StampParts.Body, StampParts.Core);
+    public BlockCuboid? BoxOf(DestroyableIntent goal) => _log is null ? goal.Box
+        : _log.LaidBoxBut(goal.Stamp, StampParts.Plate);
 
     /// <summary>A core's casing and lava, or null where it stands nowhere.</summary>
     public BlockCuboid? BoxOf(CoreIntent core) => _log is null ? core.Box : _log.LaidBox(core.Stamp, StampParts.Casing, StampParts.Lava);

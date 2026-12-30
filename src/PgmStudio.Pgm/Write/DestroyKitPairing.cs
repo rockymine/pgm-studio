@@ -27,7 +27,7 @@ public static class DestroyKitPairing
     {
         var tier = DefaultTier;
         foreach (var destroyable in (intent.Destroyables ?? []).Where(goal => StampSwitches.On(goal.StampsOff, StampSwitches.KitPairing)))
-            if (MiningTiers.Required(destroyable.Materials) is { } needed)
+            if (MiningTiers.Required(destroyable.Counted) is { } needed)
                 tier = MiningTiers.Higher(tier, needed);
         if ((intent.Cores ?? []).Any(core => StampSwitches.On(core.StampsOff, StampSwitches.KitPairing)))
             tier = MiningTiers.Higher(tier, "diamond");

@@ -195,3 +195,7 @@ FeatureExtractors.IsSolid(int,int)	PgmStudio.Build	PgmStudio.Minecraft	the extra
 FeatureExtractors.IsFloorMark(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 OutlineControl	PgmStudio.Build	PgmStudio.Vocabulary	a place, a flora patch and a modifier state curved edges with the handles the ground states; was SketchControl
 ZoneFront.Mean(IReadOnlyList<(doubleX,doubleZ)>)	PgmStudio.Geom	PgmStudio.Measures	the front knows teams, coasts and build zones, so it is a reading and no geometry
+BlockRow	PgmStudio.Build	PgmStudio.Intent	a goal holds the blocks of its recipe, as a stated recipe does
+StatedPart	PgmStudio.Build	PgmStudio.Intent	a goal holds the parts of its recipe, as a stated recipe does
+BlockRow.Of(IReadOnlyList<int[]>?)	PgmStudio.Build	PgmStudio.Intent	goes with BlockRow
+BlockRow.Courses(IEnumerable<BlockRow>)	PgmStudio.Build	PgmStudio.Intent	goes with BlockRow

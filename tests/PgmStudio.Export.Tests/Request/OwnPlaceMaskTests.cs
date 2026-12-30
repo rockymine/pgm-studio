@@ -59,7 +59,7 @@ public sealed class OwnPlaceGoalTests
         var layout = SketchLayoutJson.Plate;
         var intent = new MapIntent
         {
-            Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 0, -20) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Owner = "red", Name = "Monument", Anchor = new Pt(-20, 0, -20) }],
             Cores = [new CoreIntent { Owner = "red", Name = "Core", Anchor = new Pt(20, 0, -20) }],
             ControlPoints = [new ControlPointIntent { Name = "Middle", Anchor = new Pt(-20, 0, 20) }],
             Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = 20.5, Z = 20.5 }] }],

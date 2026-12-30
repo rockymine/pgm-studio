@@ -285,38 +285,27 @@ resolvable region and a known material).
 blocks in total. The cube is real but is the minority form. Pillars are 98% obsidian (279/286); 3³ cubes are
 86% emerald or gold (19 + 18 of 43).
 
-| Style | True structure | Material | Corpus |
+| Recipe | True structure | Material | Corpus |
 |---|---|---|---|
-| `pillar-1` | 1×1×1 — a single block | obsidian | 134 (26%) |
+| `pillar-1` | 1×1×1, a single block | obsidian | 134 (26%) |
 | `pillar-3` | 1×3×1 | obsidian | 90 (18%) |
 | `pillar-2` | 1×2×1 | obsidian | 62 (12%) |
-| `cube-3` | 3×3×3 around a 1×1×1 bedrock core (DT2) | emerald / gold | 43 (8%) |
-| `cube-4` | 4×4×4 around a 2×2×2 bedrock core (DT2) | ender stone / emerald | 12 (2%) |
-| `block` | no size of its own: one solid cuboid of the `size` the goal states | any | not measured |
+| `cube-3` | 3×3×3 around a 1×1×1 bedrock centre (DT2) | ender stone | 43 (8%) |
+| `cube-4` | 4×4×4 around a 2×2×2 bedrock centre (DT2) | ender stone | 12 (2%) |
 
-**A monument is a size, a material, how high it stands, and whether it is repairable, and a
-style is a preset of the first.** Each style names a size and, for a cube, a bedrock core; a goal stating its own
-`size` or `core` keeps its preset's other values and overrides that one (§5).
+**A monument is a recipe of blocks, a material, how high it stands, and whether it is repairable.** The five
+recipes above are in the studio's library (`GoalLibrary`), and a map may state any other in
+`dressing.recipes` (§5).
 
 The one-block `pillar-1` is not a degenerate case to guard against — it is **the single most common
 destroyable in the corpus** (riverbank's monuments are literally `<block>-4,9,30</block>`). The pillar family
 is the default and the cubes are the alternatives. Bespoke sculpture above 4³ (DT4) is not reproduced.
 
-**DC3 — obsidian is worth three blocks, and the studio will not build more.** The table's material column is
-a rule rather than a tally. Obsidian is the slowest block in the game to break, which is exactly what makes it
-right for the one-to-three-block pillar half the corpus builds — a raid — and wrong for anything bigger: 27
-obsidian on a `cube-3` is a grind nobody performs, and the corpus agrees, building its cubes and its columns
-in emerald, gold and ender stone. So a goal of more than **three blocks** carrying obsidian is built in
-**ender stone** instead (DT4's own material), and the build says so.
-
-It is a **complaint on a built world**, not a refusal: the goal stands, in a material the author did not name,
-and the `map.xml` declares what was actually laid rather than what was asked for. The same correction catches
-the other half of the same silence — a `materials` naming nothing the studio builds. That word is resolved
-rather than passed through: the goal is laid in obsidian **and** the XML declares `materials="obsidian"`, so
-the author's word appears in neither. Written through, it would match nothing inside its own region and PGM
-would load a goal at zero health (OB3); resolving both ends together is what keeps that from arising.
-Correcting the first fault can produce the second, so one resolve answers both
-(`DestroyableMaterials.Resolve`) and one complaint is written.
+**DC3 — obsidian is worth three blocks.** The table's material column is a rule rather than a tally.
+Obsidian is the slowest block in the game to break, which is what makes it right for the one-to-three-block
+pillar half the corpus builds, a raid, and wrong for anything bigger: 27 obsidian on a cube is a grind nobody
+performs. A monument with more than **three blocks** of obsidian is complained of (`DC3`) and
+built as stated.
 
 The material vocabulary is also what a team's kit is paired to: an iron pickaxe breaks obsidian, it just does
 not drop it, so a destroy map's kit still upgrades its pickaxe to match the goal's material — obsidian to
@@ -378,8 +367,8 @@ cannot hollow one out and hide inside. It costs nothing to model: `materials` na
 bedrock is invisible to the goal** — neither counted in `maxHealth` nor breakable. The corpus confirms it is
 real and common: a 26-block `cube-3` (27 − 1) is the modal non-pillar block count.
 
-**The preset supplies the core, and its size is free** (author). A cube stating no `core` takes its preset's, a
-bigger monument may state a bigger one, and a pillar or a `block` is solid unless it states one (§5).
+**The recipe states the bedrock.** The library's cubes lay it at their centre; a recipe may lay it anywhere or
+not at all.
 
 ```
    y=B+2   E E E
@@ -488,32 +477,27 @@ reach checks read a wool behind a seal as reached. The field is the intent's alo
 (`OB48`). The stamper places it, as it places every monument, so the studio never reads a world's existing
 blocks and declares them a goal.
 
-### Size and core
+### The recipe
 
-**Every monument may state its `size`, and absent is its preset's.** `size` is `{ "width", "height", "depth" }`
-in blocks along x, y and z. A `block` has no size of its own, so a block stating none is refused, and so is a
-size with a side under one block (`OB46`). A stated size on any preset overrides the preset's: a `pillar-3`
-stated `{ "width": 1, "height": 2, "depth": 1 }` stands two tall.
+**Every monument names a `recipe`**: a recipe of blocks in the layout's `dressing.recipes`, or one the studio's
+library holds. A missing or unknown name is refused (`PL10`). Only a goal of a map that ships its own world
+states `box` in its place. When a goal is saved on a map with a layout, the studio copies the library recipe
+into the layout, so a later change to the library leaves the map as it is.
 
-**The box follows from the size and the anchor as every monument's does.** The footprint is centred on the
-anchor's cell, with `minX = x - (width - 1) / 2` in integer division and `maxX = minX + width - 1`, and the same
-along `z`, so an even side leans one block toward `+x` or `+z`. A spec wanting the box `x0..x1` sets the anchor's
-`x` to `x0 + (x1 - x0) / 2`.
+**A recipe the map states is never changed.** A library form given one of obsidian, emerald block, gold block or
+ender stone that it lacks is copied in that material under its own name, `cube-3-gold-block`, and the goal names
+the copy.
 
-**A monument longer than 4 on any side stands only as a seal (`OB48`).** Four is the longest side of any preset,
-the `cube-4`, so the presets are the cap on what a goal may be, whatever its style. Only a barricade players
-break into to get past is wanted that large.
+**Point 0, 0, 0 of a recipe stands on the column of the goal's anchor.** Height counts from the recipe's lowest
+block, and each copy of the goal is the exact image of the first, turned with the map's symmetry.
 
-**A monument may state a bedrock `core`, centred on the block its box is centred on.** Absent is its preset's: a
-cube's DT2 core, and solid for a pillar or a `block`. A core with a side of 0 says solid, so a `cube-3` stating
-`"core": { "width": 0, "height": 0, "depth": 0 }` is 27 blocks of its material. A core must leave at least one
-block of the monument on both sides along every axis, or it is complained of and built as stated (`OB49`); a cube
-preset stated smaller than 3 on a side is complained of the same way unless it states a core of 0. A core that leaves
-no block of the monument to break is refused.
+**`materials` names the blocks that count**, any block of the recipe with its data value, and every other block
+is trim: PGM takes every block of that material inside the region, so the shape is free. The region is the box
+round the recipe. A goal stating no `materials` counts the block its recipe holds most of. A material naming no
+block of the recipe that a player can break is refused (`OB63`), so a goal never loads at zero health (OB3).
 
-**The stamper fills the box with the material and then the core with bedrock.** `materials` names the outer
-block only, so the bedrock is neither counted in the goal's health nor breakable, and the material correction of
-DC3 counts the blocks of material: more than 3 of obsidian are built in ender stone.
+**A monument longer than 4 on any side stands only as a seal (`OB48`).** Four is the longest side of any
+library recipe. Only a barricade players break into to get past is wanted that large.
 
 ### A monument at a course
 
@@ -524,12 +508,11 @@ box, and lays no bedrock plate and no defence chest, which would stand inside th
 **The float check (`OB37`) and the plate check (`ST6`) ask only a monument stated `over`.** The void rule (`EZ3`)
 asks both, and the region is the box the stamper filled (OB8).
 
-A seal of end stone 10 by 11 by 6 with its floor at y 14 and its centre on x −55, z 0 is stated so, and its box
-runs from (−59, 14, −2) to (−50, 24, 3):
+A seal of end stone names a recipe of its own, here `seal`, with its floor at y 14 on the column x −55, z 0:
 
 ```json
-{ "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
-  "seal": true, "height": { "at": 14 }, "size": { "width": 10, "height": 11, "depth": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
+{ "id": "red-seal", "owner": "red", "name": "Red Seal", "recipe": "seal", "materials": "end stone",
+  "seal": true, "height": { "at": 14 }, "x": -55, "z": 0 }
 ```
 
 ## 6. Modes

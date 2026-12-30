@@ -7,8 +7,8 @@ public static class ObjectiveDefaults
 {
     // ── destroyable (DTM) ──────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>The 1×3×1 pillar — tall enough to read as a monument, small enough to break in a raid.</summary>
-    public const DestroyableStyle Style = DestroyableStyle.Pillar3;
+    /// <summary>The 1×3×1 pillar, tall enough to read as a monument, small enough to break in a raid.</summary>
+    public const string Recipe = "pillar-3";
 
     /// <summary>Over half the corpus, and the right structure for a goal: opaque, blast-resistant, unmistakable.</summary>
     public const string Materials = "obsidian";

@@ -129,8 +129,7 @@ public static class DressingScope
 
         foreach (var destroyable in (intent.Destroyables ?? []).Where(among))
         {
-            var (width, _, depth) = destroyable.Extent;
-            rects.Add(Ground(standing.BoxOf(destroyable), destroyable.Anchor, width, depth));
+            rects.Add(standing.BoxOf(destroyable)?.Footprint ?? destroyable.Footprint);
         }
         foreach (var core in intent.Cores ?? [])
         {

@@ -92,7 +92,7 @@ internal sealed class TestBoard
     /// <summary>Red's monument, stated as given with red as its owner.</summary>
     public TestBoard Monument(DestroyableIntent red)
     {
-        intent = intent with { Destroyables = [.. intent.Destroyables ?? [], red with { Owner = "red" }] };
+        intent = intent with { Destroyables = [.. intent.Destroyables ?? [], red with { Owner = "red", Recipe = red.Recipe ?? ObjectiveDefaults.Recipe }] };
         return this;
     }
 

@@ -1,4 +1,5 @@
 using PgmStudio.Import;
+using System.Text;
 using System.Text.Json;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
@@ -41,10 +42,15 @@ public static class IntentWrite
         if (await FloatingPlacesAsync(artifacts, mapId, intent, ct) is { } floating) return new(floating);
         if (await UnseatedMonumentsAsync(features, artifacts, mapId, intent, ct) is { } unseated) return new(unseated);
 
+        var (layout, copied) = await RecipeCopiesAsync(artifacts, mapId, intent, ct);
+        intent = copied;
+
         var stored = await WithMapPeopleAsync(reader, slug, intent, ct);
         var written = await DocumentWrite.StoreAsync(artifacts, mapId, ArtifactKind.MapIntentJson, "intent",
             JsonSerializer.SerializeToUtf8Bytes(stored, MapArtifactStore.Json), expected, ct);
         if (written.Refusal is { } refusal) return new(refusal);
+        if (layout is not null)
+            await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, Encoding.UTF8.GetBytes(layout), ct);
 
         // A stated name is looked up here (async, outside the pure generator) so an account gets its uuid.
         var authors = await ResolveAuthorsAsync(players, intent, ct);
@@ -56,6 +62,14 @@ public static class IntentWrite
         // number is a different one and answering it would arm the caller's next write against the wrong
         // document.
         return applied with { Revision = written.Revision };
+    }
+
+    private static async Task<(string? Layout, MapIntent Intent)> RecipeCopiesAsync(
+        MapArtifactStore artifacts, long mapId, MapIntent intent, CancellationToken ct)
+    {
+        if (intent.Destroyables is not { Count: > 0 }
+            || await artifacts.LoadAsync(mapId, ArtifactKind.SketchLayoutJson, ct) is not { } layout) return (null, intent);
+        return GoalRecipes.Copied(Encoding.UTF8.GetString(layout), intent);
     }
 
     /// <summary>The refusal the projection answers for <paramref name="intent"/> over the map's document as it

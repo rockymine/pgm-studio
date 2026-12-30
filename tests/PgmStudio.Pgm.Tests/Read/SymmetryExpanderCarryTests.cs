@@ -59,7 +59,7 @@ public sealed class SymmetryExpanderCarryTests
         Wools = [new WoolIntent { Owner = "red-team", Color = "lime", Spawn = WoolSpawnIntent.At(new Pt(5, 12, 5)) }],
         Destroyables = [new DestroyableIntent
         {
-            Owner = "red-team", Name = "Red Monument", Style = "cube-4", Materials = "emerald block",
+            Owner = "red-team", Name = "Red Monument", Recipe = "cube-4", Materials = "emerald block",
             Anchor = new Pt(30, 12, 30), Height = new Height.Area(4), Box = BlockCuboid.FromLast(29, 16, 29, 32, 19, 32),
         }],
         Cores = [new CoreIntent
@@ -180,12 +180,11 @@ public sealed class SymmetryExpanderCarryTests
 
         await Assert.That(destroyables.Count).IsEqualTo(2);
         var mirrored = destroyables.Single(d => d.Owner == "blue-team");
-        await Assert.That(mirrored.Style).IsEqualTo("cube-4");
+        await Assert.That(mirrored.Recipe).IsEqualTo("cube-4");
         await Assert.That(mirrored.Materials).IsEqualTo("emerald block");
         await Assert.That(mirrored.Height.OverGround).IsEqualTo(4);
         var authored = Full().Destroyables![0];
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube4);
-        await Assert.That(Footprint(mirrored.Anchor, width, depth)).IsEqualTo(CellImage(Footprint(authored.Anchor, width, depth)));
+        await Assert.That(mirrored.Footprint).IsEqualTo(CellImage(authored.Footprint));
         await Assert.That(mirrored.Box).IsEqualTo(CellImage(authored.Box!.Value));
         // PGM rejects a nameless destroyable, and one name across both reads as one goal.
         await Assert.That(mirrored.Name).IsEqualTo("Blue Monument");
@@ -289,8 +288,10 @@ public sealed class SymmetryExpanderCarryTests
     {
         var block = new DestroyableIntent
         {
-            Owner = "red-team", Name = "Red Seal", Style = "block", Materials = "end stone", Seal = true,
-            Height = new Height.Absolute(5), Size = new BlockSize(10, 11, 6), Anchor = new Pt(20, 5, -4),
+            Owner = "red-team", Name = "Red Seal", Recipe = "seal", Materials = "end stone", Seal = true,
+            Height = new Height.Absolute(5),
+            Shape = new GoalRecipe([new StatedPart("body", [.. ColumnRect.FromSize(0, 0, 10, 6).Box(0, 10).Blocks()
+                .Select(at => new[] { at.X, at.Y, at.Z, 121, 0 })])]), Anchor = new Pt(20, 5, -4),
         };
         var rotated = SymmetryExpander.Expand(Full() with { Destroyables = [block] }).Destroyables!.Single(goal => goal.Owner == "blue-team");
         var diagonal = SymmetryExpander.Expand(Full() with
@@ -299,8 +300,8 @@ public sealed class SymmetryExpanderCarryTests
             Destroyables = [block],
         }).Destroyables!.Single(goal => goal.Owner == "blue-team");
 
-        await Assert.That(rotated.Size).IsEqualTo(new BlockSize(10, 11, 6));
+        await Assert.That(rotated.Extent).IsEqualTo(new BlockSize(10, 11, 6));
         await Assert.That(rotated.Height is Height.Absolute && rotated.Seal).IsTrue();
-        await Assert.That(diagonal.Size).IsEqualTo(new BlockSize(6, 11, 10));
+        await Assert.That(diagonal.Extent).IsEqualTo(new BlockSize(6, 11, 10));
     }
 }

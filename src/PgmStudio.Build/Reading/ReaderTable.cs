@@ -231,11 +231,11 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> Destroyables(ReadMap map) => Monuments(map).Select(goal =>
     {
-        var frame = GoalFrame(map, goal.Stamp, FootprintOf(goal));
-        var own = frame.Turn.Inverse();
+        var frame = new Frame(ObjectiveFootprint.AnchorCell(goal.Anchor), map.CarryTo(goal.Stamp.Image).Turn);
         return new Piece(goal.Stamp, new Placement(frame, goal.Height),
-            Settings: new DestroyableSettings(Turned(goal.Extent, own), goal.BedrockCore is { } core ? Turned(core, own) : null, goal.Height.OverGround, goal.Layer),
-            Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal))));
+            Settings: new DestroyableSettings(goal.Shape!.Parts, goal.Height.OverGround, goal.Layer),
+            Material: Blocks.FromMaterial(goal.Counted.Split(';')[0]) is { } counted
+                ? Blocks.MaterialOf(new BlockState(counted.Id, counted.Data)) : goal.Counted);
     });
 
     private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => goal.Height.OverGround is not null && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))
@@ -314,17 +314,11 @@ public static class ReaderTable
     private static Piece Within(string word, PieceId room, Frame pad, object settings) =>
         new(new PieceId(word, room.Unit, room.Image), new Placement(pad, Flush), room.For(PieceKinds.House), Settings: settings);
 
-    private static IEnumerable<DestroyableIntent> Monuments(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable);
+    private static IEnumerable<DestroyableIntent> Monuments(ReadMap map) => (map.Intent.Destroyables ?? []).Where(goal => goal.Shape is not null);
 
-    private static ColumnRect FootprintOf(DestroyableIntent goal) => ObjectiveFootprint.Anchored(goal.Anchor, (goal.Extent.Width, goal.Extent.Depth));
+    private static ColumnRect FootprintOf(DestroyableIntent goal) => goal.Footprint;
 
     private static ColumnRect FootprintOf(CoreIntent core) => ObjectiveFootprint.Anchored(core.Anchor, ObjectiveFootprint.Core(core.Size));
-
-    private static BlockSize Turned(BlockSize size, Turn turn)
-    {
-        var (width, depth) = turn.Extent(size.Width, size.Depth);
-        return size with { Width = width, Depth = depth };
-    }
 
     private static Frame GoalFrame(ReadMap map, PieceId goal, ColumnRect footprint) =>
         new(map.Fold.Middle(footprint, goal.Image), map.CarryTo(goal.Image).Turn);

@@ -1,5 +1,5 @@
 using PgmStudio.Build.Place;
-using PgmStudio.Geom;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -9,14 +9,14 @@ namespace PgmStudio.Build.Recipes.Destroyables;
 /// <summary>What a monument is laid from.</summary>
 public static class DestroyableRecipe
 {
-    /// <summary>A monument: its box of <paramref name="material"/> round the bedrock centre it has, over a plate where it floats.</summary>
-    public static Stamp Build(DestroyableSettings goal, BlockState material)
+    /// <summary>A monument: its recipe's bedrock as core, the rest as body, a plate where it floats.</summary>
+    public static Stamp Build(DestroyableSettings goal)
     {
-        var box = ObjectiveFootprint.Centred(0, 0, goal.Size.Width, goal.Size.Depth).Box(0, goal.Size.Height - 1);
-        var centre = goal.Core is { } bedrock && bedrock.Within(box.Size) ? box.Centred(bedrock) : (BlockCuboid?)null;
-        return new Stamp([
-            StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material),
-            StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
+        var cells = goal.Parts.SelectMany(part => part.Cells).ToList();
+        var bedrock = cells.ToLookup(cell => cell.Id == Blocks.Bedrock);
+        return new([
+            .. new[] { (Name: StampParts.Body, Held: bedrock[false]), (Name: StampParts.Core, Held: bedrock[true]) }
+                .Where(part => part.Held.Any()).Select(part => StatedRecipe.Part(part.Name, StatedRecipe.Laid(part.Held))),
             .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
         ]);
     }

@@ -10,11 +10,12 @@ public static class ObjectiveRules
         Name = "no goal", Group = CriteriaGroups.Goals)]
     public const string NoObjective = "PL3";
 
-    /// <summary>A monument's form is not one of the six monument presets.</summary>
-    /// <remarks>Change the <c>style</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>,
-    /// <c>pillar-2</c>, <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or <c>block</c>.</remarks>
+    /// <summary>A monument has no recipe of blocks, or names one that does not exist.</summary>
+    /// <remarks>Set the <c>recipe</c> of the monument in <c>destroyables</c> to <c>pillar-1</c>, <c>pillar-2</c>,
+    /// <c>pillar-3</c>, <c>cube-3</c>, <c>cube-4</c> or the name of a recipe of blocks in
+    /// <c>dressing.recipes</c> of the layout.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
-        Name = "unknown monument form", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+        Name = "unknown monument recipe", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string UnknownStyle = "PL10";
 
     /// <summary>A wool's colour is not one of the sixteen dye names.</summary>
@@ -30,10 +31,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Style)]
     public const string Casing = "DC1";
 
-    /// <summary>A monument's material is not one of obsidian, emerald block, gold block or ender stone, or an
-    /// obsidian monument has more than 3 blocks.</summary>
-    /// <remarks>Set the <c>materials</c> of the monument in <c>placements.destroyables</c> to obsidian on a pillar,
-    /// or to emerald block, gold block or ender stone.</remarks>
+    /// <summary>A monument counted in obsidian has more than 3 blocks of it.</summary>
+    /// <remarks>Either set the <c>recipe</c> of the monument in <c>destroyables</c> to a recipe of fewer obsidian
+    /// blocks, or set the <c>materials</c> of the monument to another block of its recipe.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Material,
         Name = "monument material", Group = CriteriaGroups.Goals)]
     public const string StyleMaterial = "DC3";
@@ -213,12 +213,10 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalUnderARoof = "OB51";
 
-    /// <summary>A monument's size or a core's lava has a side under 1 block, or a monument of the form
-    /// <c>block</c> states no size.</summary>
-    /// <remarks>Set each side of the monument's <c>size</c>, or the core's <c>lava</c> and <c>lavaHeight</c>, to at
-    /// least 1 block.</remarks>
+    /// <summary>A core's lava has a side under 1 block.</summary>
+    /// <remarks>Set the core's <c>lava</c> and <c>lavaHeight</c> to at least 1 block.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
-        Name = "monument size without a side", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+        Name = "core lava without a side", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string SizeWithoutSide = "OB46";
 
     /// <summary>A monument is more than 4 blocks along a side, and is not a seal.</summary>
@@ -226,14 +224,6 @@ public static class ObjectiveRules
     /// side, or set its <c>seal</c> to <c>true</c> where it barricades the way to a wool.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string LargerThanThePresets = "OB48";
-
-    /// <summary>A monument has no block to break round its bedrock core.</summary>
-    /// <remarks>Either set the <c>core</c> of the monument in <c>destroyables</c> at least 2 blocks smaller than
-    /// its <c>size</c> on every side, or set its <c>core</c> to 0 blocks on each side for a solid
-    /// monument.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Finish,
-        Name = "bedrock core on the face", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
-    public const string CoreFillsTheGoal = "OB49";
 
     /// <summary>A map has teams that score, and no score limit, time limit or goal that ends the match.</summary>
     /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its
@@ -303,4 +293,11 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World,
         Name = "wool that does not refill", Group = CriteriaGroups.Goals, Verdict = Verdicts.Report)]
     public const string WoolNotRefilled = "OB62";
+
+    /// <summary>A monument's recipe has no block a player can break of the material it counts.</summary>
+    /// <remarks>Either set the monument's <c>materials</c> in <c>destroyables</c> to a material its recipe is built of,
+    /// or add blocks of the material to <c>dressing.recipes</c> of the layout.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
+        Name = "monument without a block that counts", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
+    public const string NothingToBreak = "OB63";
 }

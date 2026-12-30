@@ -93,13 +93,13 @@
 
             <Field Label="Design">
               <div class="field-pick-row">
-                <Select Slim="false" Options="StyleOptions" Value="@sel.Style" ValueChanged="@(style => SetStyle(sel, style))" />
+                <Select Slim="false" Options="RecipeOptions(sel)" Value="@sel.Recipe" ValueChanged="@(recipe => SetRecipe(sel, recipe))" />
               </div>
             </Field>
 
             <Field Label="Material">
               <div class="field-pick-row">
-                <Select Slim="false" Options="MaterialOptions" Value="@sel.Materials"
+                <Select Slim="false" Options="MaterialOptions" Value="@(sel.Materials ?? "")"
                         ValueChanged="@(materials => SetMaterials(sel, materials))" />
               </div>
             </Field>
@@ -152,7 +152,7 @@
 @code {
     // The two readings in the words a person judges by, rather than as a score they cannot check.
     private static string Evidence(D.Destroyable goal) =>
-        $"{goal.Blocks} block{(goal.Blocks == 1 ? "" : "s")} of {goal.Materials}. "
+        $"{goal.Blocks} block{(goal.Blocks == 1 ? "" : "s")} of {goal.Materials ?? "its recipe's material"}. "
         + (goal.SameNearby == 0 ? "No more within 10 blocks." : $"{goal.SameNearby} more within 10 blocks.")
         + $" Stands {goal.Elevation} block{(goal.Elevation == 1 ? "" : "s")} above the ground around it.";
 }

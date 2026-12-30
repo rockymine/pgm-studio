@@ -807,31 +807,38 @@ public sealed record DestroyableIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>The preset: pillar-1|2|3 · cube-3 · cube-4 · block.</summary>
-    [WordSet(typeof(DestroyableStyles), AnyCase = true)]
-    public string Style { get; init; } = DestroyableStyles.Slug(ObjectiveDefaults.Style);
+    /// <summary>The recipe of blocks it is built of, by name: the map's own, else the studio's.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Recipe { get; init; }
 
-    /// <summary>The cuboid the monument is, in blocks along each axis, centred on <see cref="Anchor"/>. Absent is
-    /// its preset's size, and a <c>block</c> has none of its own, so a block states one.</summary>
-    public BlockSize? Size { get; init; }
+    private readonly GoalRecipe? _shape;
 
-    /// <summary>The bedrock core inside it, centred as the monument is, which <see cref="Materials"/> does not
-    /// name. Absent is its preset's, a cube's DT2 core or solid for every other preset; a size of 0 is
-    /// solid.</summary>
-    public BlockSize? Core { get; init; }
-
-    /// <summary>The monument's extent in blocks: the stated <see cref="Size"/>, or the preset's, and the default
-    /// preset's for a style the studio does not know, which is refused on its own.</summary>
+    /// <summary>The blocks of <see cref="Recipe"/> as they stand about its column, or null where no recipe holds them.</summary>
     [JsonIgnore]
-    public BlockSize Extent => ObjectiveFootprint.Destroyable(Preset, Size);
+    public GoalRecipe? Shape
+    {
+        get => _shape ?? (GoalLibrary.Find(Recipe) is { } parts ? new GoalRecipe(parts) : null);
+        init => _shape = value;
+    }
 
-    /// <summary>The bedrock core the stamper fills, or null for a solid monument.</summary>
+    /// <summary>The blocks' extent about the goal's column; its stated <see cref="Box"/>'s, else one block, without a recipe.</summary>
     [JsonIgnore]
-    public BlockSize? BedrockCore => ObjectiveFootprint.BedrockCore(Preset, Core);
+    public BlockSize Extent => Shape?.Bounds.Size ?? Box?.Size ?? new BlockSize(1, 1, 1);
 
-    private DestroyableStyle Preset => DestroyableStyles.TryParse(Style, out var style) ? style : ObjectiveDefaults.Style;
-    /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
-    public string Materials { get; init; } = ObjectiveDefaults.Materials;
+    /// <summary>The columns the goal takes where its recipe stands on the column of <see cref="Anchor"/>.</summary>
+    [JsonIgnore]
+    public ColumnRect Footprint => Shape?.FootprintAt(ObjectiveFootprint.AnchorCell(Anchor))
+        ?? ObjectiveFootprint.Anchored(Anchor, (Extent.Width, Extent.Depth));
+
+    /// <summary>A PGM material match naming blocks of the recipe; null counts the commonest block.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Materials { get; init; }
+
+    /// <summary>The material the goal counts.</summary>
+    [JsonIgnore] public string Counted => Materials is { Length: > 0 } stated ? stated : Shape?.Majority ?? ObjectiveDefaults.Materials;
+
+    /// <summary>The blocks of the recipe a player breaks for the goal; 0 where the material names no block.</summary>
+    [JsonIgnore] public int CountedInRecipe => Shape?.Count(Counted) ?? 0;
 
     /// <summary>Whether the defending team may put a broken block back. Off by the studio's own ruling
     /// (<see cref="ObjectiveDefaults.Repairable"/>): obsidian the attacker drops is obsidian the defender

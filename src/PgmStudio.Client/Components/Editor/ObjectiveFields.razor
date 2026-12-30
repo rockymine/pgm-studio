@@ -70,12 +70,12 @@
 @if (Kind == "destroyable")
 {
   <Field Label="Design">
-    <Select Slim="false" Options="DestroyableStyleOptions" Value="@DestroyableStyle"
-            ValueChanged="@(value => SetText(PieceSettings.Style, value, Vocabulary.Destroyable.Style))" />
+    <Select Slim="false" Options="DestroyableRecipeOptions" Value="@DestroyableRecipe"
+            ValueChanged="@(value => SetText(PieceSettings.Recipe, value, Vocabulary.Destroyable.Recipe))" />
   </Field>
   <Field Label="Material">
     <Select Slim="false" Options="DestroyableMaterialOptions" Value="@DestroyableMaterials"
-            ValueChanged="@(value => SetText(PieceSettings.Materials, value, Vocabulary.Destroyable.Materials))" />
+            ValueChanged="@(value => SetText(PieceSettings.Materials, value, string.Empty))" />
   </Field>
   @if (Values.At is { } course)
   {

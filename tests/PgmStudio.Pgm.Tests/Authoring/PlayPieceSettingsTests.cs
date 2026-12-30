@@ -40,7 +40,7 @@ public sealed class PlayPieceSettingsTests
         var (styled, _) = PlayPieceSettings.Apply(Board(), "destroyable-red", PieceSettings.Materials, new PieceValue(Text: "gold block"));
         var (named, _) = PlayPieceSettings.Apply(Board(), "destroyable-red", PieceSettings.Name, new PieceValue(Text: "Keep"));
 
-        await Assert.That(styled!.Destroyables!.Select(goal => goal.Materials)).IsEquivalentTo(new[] { "gold block", "gold block" });
+        await Assert.That(styled!.Destroyables!.Select(goal => goal.Counted)).IsEquivalentTo(new[] { "gold block", "gold block" });
         await Assert.That(named!.Destroyables!.Select(goal => goal.Name)).IsEquivalentTo(new[] { "Keep", "Blue Monument" });
     }
 

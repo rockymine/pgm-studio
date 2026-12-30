@@ -41,7 +41,7 @@ public sealed class GoalFixtureTests
                 new SpawnIntent { Team = "red", X = 0, Z = -10, Height = new Height.Absolute(13), Turn = 0 },
                 new SpawnIntent { Team = "blue", X = 20, Z = 80, Height = new Height.Absolute(13), Turn = 180 },
             ],
-            Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, monumentZ) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, monumentZ) }],
         };
         var built = WorldBuilder.Build(board, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };

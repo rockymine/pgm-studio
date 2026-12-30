@@ -26,7 +26,7 @@ public sealed class StatedHeightWorldTests
             new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(5), Turn = 0 },
             new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(5), Turn = 180 },
         ],
-        Destroyables = [new DestroyableIntent { Id = "goal", Owner = "red", Anchor = new Pt(-10, 5, 20), MarkerHeight = marker }],
+        Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Id = "goal", Owner = "red", Anchor = new Pt(-10, 5, 20), MarkerHeight = marker }],
         Wools = [],
         Observer = observer,
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },

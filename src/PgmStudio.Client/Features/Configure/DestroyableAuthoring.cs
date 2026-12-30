@@ -17,20 +17,20 @@ using PgmStudio.Vocabulary;
 public static class DestroyableAuthoring
 {
     /// <summary>What a hand-placed destroyable starts as, served by <c>GET /destroyable-suggestions</c>.</summary>
-    public sealed record Defaults(string Style, string Materials, int Over,
-                                  IReadOnlyList<string> StyleOptions, IReadOnlyList<string> MaterialOptions)
+    public sealed record Defaults(string Recipe, string Materials, int Over,
+                                  IReadOnlyList<string> Recipes, IReadOnlyList<string> MaterialOptions)
     {
         /// <summary>What the step shows before the route answers. Named as <c>DestroyableDefaultsDto</c>
         /// names them, so the two halves of one answer cannot drift apart.</summary>
         public static readonly Defaults Empty =
-            new("pillar-3", "obsidian", 4,
-                DestroyableStyles.All, DestroyableMaterials.All);
+            new("", "obsidian", 4, [], DestroyableMaterials.All);
     }
 
     public sealed class Destroyable : ScannedGoal
     {
-        public string Style = Defaults.Empty.Style;
-        public string Materials = Defaults.Empty.Materials;
+        public string Recipe = Defaults.Empty.Recipe;
+        /// <summary>Null counts the block the recipe holds most of.</summary>
+        public string? Materials;
 
         /// <summary>Why the scan proposed it, carried so the row that offered it can still say so after it is
         /// accepted. Null for one placed by hand.</summary>
@@ -49,14 +49,16 @@ public static class DestroyableAuthoring
     public static void Write(JsonObject intent, IEnumerable<Destroyable> destroyables) =>
         ScannedGoal.Write(intent, "destroyables", destroyables, (goal, entry) =>
         {
-            entry["style"] = goal.Style;
-            entry["materials"] = goal.Materials;
+            if (goal.Recipe.Length > 0) entry["recipe"] = goal.Recipe;
+            else entry.Remove("recipe");
+            if (goal.Materials is { Length: > 0 } counted) entry["materials"] = counted;
+            else entry.Remove("materials");
         });
 
     private static Destroyable DestroyableOf(JsonObject entry)
     {
         var goal = new Destroyable();
-        if (Ctx.S(entry, "style") is { Length: > 0 } style) goal.Style = style;
+        if (Ctx.S(entry, "recipe") is { Length: > 0 } recipe) goal.Recipe = recipe;
         if (Ctx.S(entry, "materials") is { Length: > 0 } materials) goal.Materials = materials;
         goal.Read(entry, Defaults.Empty.Over);
         return goal;

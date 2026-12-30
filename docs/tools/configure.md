@@ -473,11 +473,9 @@ that monument, and the walk the reachability check takes passes its blocks; any 
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.
 
-**A monument's form is a preset of its size and its bedrock core.** The form picker offers the five presets
-and `block`, and the step has no control for `size`, `core` or `height`, so they are stated in the intent
-document; a stated `size` or `core` overrides the preset's. A monument longer than 4 on a side is refused unless
-it is a seal (`OB48`), and a monument with `height: {"at": y}` stands at that course
-(`docs/pgm/destroyables-and-cores.md` §5).
+**A monument is a recipe of blocks.** The Design picker offers the recipes of the studio's library. A
+monument longer than 4 on a side is refused unless it is a seal (`OB48`), and a monument with
+`height: {"at": y}` stands at that course (`docs/pgm/destroyables-and-cores.md` §5).
 
 ### Cores — Goals · Casing
 

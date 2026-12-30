@@ -49,24 +49,14 @@ public sealed class DestroyableWorldTests
         return WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
     }
 
-    // ── the material a goal's size is built for (DC3) ──────────────────────────────────────────────
+    // ── the material a recipe is built of ──────────────────────────────────────────────
     [Test]
-    public async Task A_cube_asking_for_obsidian_is_built_in_ender_stone_and_says_so()
+    public async Task A_cube_asking_for_obsidian_is_the_cube_in_obsidian_and_draws_the_complaint()
     {
-        // The fault this closes: three of the corpus's own generated boards carry 27 obsidian on a cube-3,
-        // which is a grind rather than a raid. The world is built and the goal stands — in ender stone — so
-        // it is a complaint, and the map.xml declares what was actually laid.
-        var built = Built(Marker with { Style = "cube-3", Materials = "obsidian" });
+        var built = Built(Marker with { Recipe = "cube-3", Materials = "obsidian" });
 
-        var complaint = built.Declines.Single(f => f.Rule == ObjectiveRules.StyleMaterial);   // one for the goal and its image
-        await Assert.That(complaint.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(complaint.Message).Contains("26 blocks");
-
-        // The intent keeps the material it states, and the XML declares the blocks that were laid.
-        await Assert.That(built.Intent.Destroyables!.All(
-            destroyable => built.Standing.MaterialOf(destroyable) == DestroyableBlocks.Bulk)).IsTrue();
-        var box = built.Standing.BoxOf(built.Intent.Destroyables![0])!.Value;
-        await Assert.That(built.World.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EndStone);
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.StyleMaterial)).IsTrue();
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.NothingToBreak)).IsFalse();
     }
 
     [Test]
@@ -78,15 +68,12 @@ public sealed class DestroyableWorldTests
     }
 
     [Test]
-    public async Task A_material_the_studio_cannot_build_is_corrected_rather_than_written_through()
+    public async Task A_material_the_recipe_lacks_is_refused_and_named()
     {
         var built = Built(Marker with { Materials = "diamond block" });
 
-        var complaint = built.Declines.First(f => f.Rule == ObjectiveRules.StyleMaterial);
-        await Assert.That(complaint.Message).Contains("diamond block");
-        // A declared material matching nothing inside its own region is a goal at zero health (OB3).
-        await Assert.That(built.Intent.Destroyables!.All(
-            destroyable => built.Standing.MaterialOf(destroyable) == "obsidian")).IsTrue();
+        var refused = built.Declines.First(f => f.Rule == ObjectiveRules.NothingToBreak);
+        await Assert.That(refused.Refuses).IsTrue();
     }
 
     [Test]
@@ -175,9 +162,9 @@ public sealed class DestroyableWorldTests
     [Test]
     public async Task The_material_the_author_named_is_the_block_that_lands()
     {
-        var (world, standing) = Build(Marker with { Style = "cube-3", Materials = "emerald block" });
+        var (world, standing) = Build(Marker with { Recipe = "cube-3", Materials = "ender stone" });
         var box = standing.BoxOf(standing.Intent.Destroyables![0])!.Value;
-        await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EmeraldBlock);
+        await Assert.That(world.GetBlock(box.MinX, box.MinY, box.MinZ).Id).IsEqualTo(Blocks.EndStone);
         await Assert.That((box.Width, box.Height, box.Depth)).IsEqualTo((3, 3, 3));
     }
 
@@ -277,7 +264,7 @@ public sealed class DestroyableWorldTests
     private static BuiltWorld Shelf()
     {
         var board = new TestBoard(name: "Shelf Probe").Land(10, -10, 35, 10, 12).Land(5, -10, 15, 10, 30)
-            .Monument(new DestroyableIntent { Anchor = new Pt(16, 12, 5), Style = "pillar-3" });
+            .Monument(new DestroyableIntent { Anchor = new Pt(16, 12, 5), Recipe = "pillar-3" });
         return WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
     }
 
@@ -325,10 +312,33 @@ public sealed class DestroyableWorldTests
     }
 
     // ── an intent stated straight onto a flat board ──────────────────────────────────────────────
-    private const string FlatLayout =
-        """
-        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":8}],"groups":[]} }]}
-        """;
+    private static string Flat(params (string Name, IEnumerable<int[]> Blocks)[] recipes) =>
+        System.Text.Json.JsonSerializer.Serialize(new
+        {
+            layers = new[]
+            {
+                new
+                {
+                    id = "ground", base_y = 0,
+                    layout = new
+                    {
+                        shapes = new[] { new { id = "a", type = "rectangle", operation = "add", min_x = -40, min_z = -40, max_x = 40, max_z = 40, height = 8 } },
+                        groups = Array.Empty<object>(),
+                    },
+                },
+            },
+            dressing = new
+            {
+                recipes = recipes.ToDictionary(held => held.Name, held => new { kind = "blocks", parts = new[] { new { name = "body", blocks = held.Blocks.ToArray() } } }),
+            },
+        });
+
+    private static readonly string FlatLayout = Flat(("seal", Solid(10, 11, 6)));
+
+    // A solid box of end stone about its column, leaning one block toward +x and +z where a side is even.
+    private static IEnumerable<int[]> Solid(int width, int height, int depth) =>
+        ColumnRect.FromSize(0, 0, 1, 1).Middle(width, depth).Box(0, height - 1).Blocks()
+            .Select(at => new[] { at.X, at.Y, at.Z, Blocks.EndStone, 0 });
 
     private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
     {
@@ -342,13 +352,13 @@ public sealed class DestroyableWorldTests
     {
         var stated = new DestroyableIntent
         {
-            Id = "red-gate", Owner = "red", Name = "Red Gate", Style = "pillar-2", Materials = "obsidian",
+            Id = "red-gate", Owner = "red", Name = "Red Gate", Recipe = "pillar-2", Materials = "obsidian",
             Seal = true, Repairable = true, StampsOff = [StampSwitches.Marker], Stamp = new PieceId("destroyable", "red-gate", 0),
             Anchor = new Pt(0, 9, 0),
         };
         var built = WorldBuilder.Build(FlatLayout, OnFlat(stated));
 
-        await Assert.That(built.Intent.Destroyables!.Single()).IsEqualTo(stated);
+        await Assert.That(built.Intent.Destroyables!.Single() with { Shape = null }).IsEqualTo(stated);
         await Assert.That(built.Standing.BoxOf(stated)).IsNotNull();
     }
 
@@ -359,8 +369,8 @@ public sealed class DestroyableWorldTests
 
     private static DestroyableIntent GroundedSeal() => new()
     {
-        Id = "red-seal", Owner = "red", Name = "Red Seal", Style = "block", Materials = "end stone",
-        Seal = true, Height = new Height.Absolute(5), Size = new BlockSize(10, 11, 6), Anchor = new Pt(0, 5, 0),
+        Id = "red-seal", Owner = "red", Name = "Red Seal", Recipe = "seal", Materials = "end stone",
+        Seal = true, Height = new Height.Absolute(5), Anchor = new Pt(0, 5, 0),
         Stamp = new PieceId("destroyable", "red-seal", 0),
     };
 
@@ -389,29 +399,34 @@ public sealed class DestroyableWorldTests
         await Assert.That(new[] { (double)max["x"]!, (double)max["y"]!, (double)max["z"]! }).IsEquivalentTo(new[] { 6.0, 16.0, 4.0 });
     }
 
-    /// <summary>A stated size and core reach the world: a grounded cube-4 of 6 around a core of 4 lays 64 bedrock and
-    /// 152 blocks of its material, and the material is judged on those 152.</summary>
+    /// <summary>A recipe that is no box stands as stated, its copy the exact mirror image of it, and map.xml names a
+    /// region holding every block of it.</summary>
     [Test]
-    public async Task A_stated_size_and_core_are_what_the_world_build_stamps()
+    public async Task A_monument_that_is_no_box_stands_block_for_block_and_its_copy_is_its_image()
     {
-        var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal() with
+        var blocks = new[] { (0, 0, 0), (1, 0, 0), (0, 1, 1), (-2, 2, 0) };
+        var layout = Flat(("odd", blocks.Select(at => new[] { at.Item1, at.Item2, at.Item3, Blocks.EndStone, 0 })));
+        var red = new DestroyableIntent
         {
-            Style = "cube-4", Seal = true, Size = new BlockSize(6, 6, 6), Core = new BlockSize(4, 4, 4),
-        }));
+            Id = "red", Owner = "red", Name = "Red", Recipe = "odd", Materials = "end stone", Seal = true,
+            Height = new Height.Absolute(12), Anchor = new Pt(10, 12, 5), Stamp = new PieceId("destroyable", "odd", 0),
+        };
+        var intent = OnFlat(red) with { Symmetry = new Fold(FoldMode.MirrorX) };
+        var built = WorldBuilder.Build(layout, intent.Played());
 
-        var box = built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value;
-        await Assert.That(box.Size).IsEqualTo(new BlockSize(6, 6, 6));
-        var (bedrock, endStone) = (0, 0);
-        for (var x = box.MinX; x < box.MaxX; x++)
-        for (var y = box.MinY; y < box.MaxY; y++)
-        for (var z = box.MinZ; z < box.MaxZ; z++)
+        var fold = built.Intent.Symmetry!;
+        foreach (var goal in built.Intent.Destroyables!)
         {
-            var id = built.World.GetBlock(x, y, z).Id;
-            if (id == Blocks.Bedrock) bedrock++;
-            if (id == Blocks.EndStone) endStone++;
+            var origin = ObjectiveFootprint.AnchorCell(goal.Anchor);
+            var turn = fold.ImageTurn(goal.Stamp.Image);
+            foreach (var (x, y, z) in blocks)
+            {
+                var (dx, dz) = turn.Direction(x, z);
+                await Assert.That(built.World.GetBlock(origin.X + dx, 12 + y, origin.Z + dz).Id).IsEqualTo(Blocks.EndStone);
+            }
+            await Assert.That(built.Standing.BoxOf(goal)!.Value.Size.Volume).IsGreaterThan(blocks.Length);
         }
-        await Assert.That(bedrock).IsEqualTo(64);
-        await Assert.That(endStone).IsEqualTo(152);
+        await Assert.That(built.Intent.Destroyables!.Count).IsEqualTo(2);
     }
 
     [Test]
@@ -420,7 +435,7 @@ public sealed class DestroyableWorldTests
         var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal(),
             new DestroyableIntent
             {
-                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Height = new Height.Absolute(8),
+                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Recipe = "pillar-1", Height = new Height.Absolute(8),
                 Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 

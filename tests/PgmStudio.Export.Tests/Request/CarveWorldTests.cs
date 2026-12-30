@@ -97,7 +97,7 @@ public sealed class CarveWorldTests
     {
         var intent = Intent() with
         {
-            Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, 0) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Owner = "blue", Name = "Monument", Anchor = new Pt(0, 0, 0) }],
         };
         var built = BuiltWorlds.Of(Board(Tunnel), intent);
 

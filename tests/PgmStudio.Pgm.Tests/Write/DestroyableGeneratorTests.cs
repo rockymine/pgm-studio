@@ -16,7 +16,7 @@ public sealed class DestroyableGeneratorTests
 {
     private static DestroyableIntent Sample(BlockCuboid? box) => new()
     {
-        Owner = "red", Name = "Red Monument", Style = "pillar-3", Materials = "obsidian",
+        Owner = "red", Name = "Red Monument", Recipe = "pillar-3", Materials = "obsidian",
         Anchor = new Pt(10, 12, 20), Height = new Height.Area(4), Box = box,
     };
 

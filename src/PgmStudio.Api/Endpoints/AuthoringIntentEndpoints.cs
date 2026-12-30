@@ -43,7 +43,8 @@ public sealed class IntentPiecesEndpoint(MapRepository repo, MapArtifactStore ar
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var intent = GoalRecipes.Resolved(await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+            await artifacts.LoadAsync(map.Id, ArtifactKind.SketchLayoutJson, ct) is { } layout ? Encoding.UTF8.GetString(layout) : null);
         await Send.OkAsync([.. PlayPieces.Of(intent).Select(piece => new PlayPieceDto(
             piece.Id, piece.Kind, piece.Color, piece.Rect.MinX, piece.Rect.MinZ, piece.Rect.MaxX, piece.Rect.MaxZ,
             piece.Carried, piece.Line, piece.Shape))], ct);
@@ -458,7 +459,8 @@ public sealed class IntentPieceMoveEndpoint(
         var slug = Route<string>("slug")!;
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        var intent = GoalRecipes.Resolved(await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+            await artifacts.LoadAsync(map.Id, ArtifactKind.SketchLayoutJson, ct) is { } drawn ? Encoding.UTF8.GetString(drawn) : null);
         var id = Route<string>("id")!;
         var bounds = new[] { req.MinX, req.MinZ, req.MaxX, req.MaxZ };
         var placed = bounds.All(bound => bound is not null);

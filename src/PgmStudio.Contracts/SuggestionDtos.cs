@@ -87,16 +87,16 @@ public sealed record DestroyableSuggestionsDto(
     IReadOnlyList<DestroyableSuggestionDto> Destroyables);
 
 /// <summary>The generator's own starting values for a monument placed by hand.</summary>
-/// <param name="Style">The shape it starts as, spelled as <c>DestroyableStyles</c> does.</param>
+/// <param name="Recipe">The recipe of blocks it starts as.</param>
 /// <param name="Materials">The PGM material match it starts built of.</param>
 /// <param name="Height">How high it stands.</param>
-/// <param name="StyleOptions">The style vocabulary, default first.</param>
+/// <param name="Recipes">The recipes the studio holds.</param>
 /// <param name="MaterialOptions">The four materials the stamper builds, default first.</param>
 public sealed record DestroyableDefaultsDto(
-    string Style,
+    string Recipe,
     string Materials,
     GoalHeightDto Height,
-    IReadOnlyList<string> StyleOptions,
+    IReadOnlyList<string> Recipes,
     IReadOnlyList<string> MaterialOptions);
 
 /// <summary>One proposed monument: the mass in the world, and why.</summary>

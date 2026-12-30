@@ -54,7 +54,7 @@ public static class RecipeCatalogue
         new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(RedstoneLineRecipe.Build)),
         new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build), Reads: OutlineSite.Read),
         new(PieceKinds.ZoneWater, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ZoneWaterSettings>(ZoneWaterRecipe.Build), Reads: ZoneWaterSite.Read),
-        new(PieceKinds.Destroyable, [typeof(DestroyableSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.InMaterial<DestroyableSettings>(DestroyableRecipe.Build)),
+        new(PieceKinds.Destroyable, [typeof(DestroyableSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<DestroyableSettings>(DestroyableRecipe.Build)),
         new(PieceKinds.Core, [typeof(CoreSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreSettings>(CoreRecipe.Build)),
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(ControlPointRecipe.Build), Reads: ControlPointSite.Read),
         new(PieceKinds.FlagPost, [typeof(BannerSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BannerSettings>(FlagPostRecipe.Build)),

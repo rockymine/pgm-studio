@@ -6,7 +6,7 @@ namespace PgmStudio.Client.Components;
 
 /// <summary>What an objective states, each null where it states nothing and takes the default.</summary>
 public sealed record ObjectiveFieldValues(
-    string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Height = null, int? At = null,
+    string? Name = null, string? Color = null, string? Recipe = null, string? Materials = null, int? Height = null, int? At = null,
     int? Lava = null, int? LavaHeight = null, bool? OpenTop = null, int? Leak = null, string? Shape = null,
     int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null, int? MarkerOver = null, int? MarkerAt = null);
 
@@ -46,8 +46,8 @@ public partial class ObjectiveFields
         => int.TryParse(value?.ToString(), out var parsed) ? parsed : fallback;
 
     // The effective value of each knob: what the author set, else what the generator will use.
-    private string DestroyableStyle => Values.Style ?? Vocabulary.Destroyable.Style;
-    private string DestroyableMaterials => Values.Materials ?? Vocabulary.Destroyable.Materials;
+    private string DestroyableRecipe => Values.Recipe ?? Vocabulary.Destroyable.Recipe;
+    private string DestroyableMaterials => Values.Materials ?? "";
     private int DestroyableHeight => Values.Height ?? Vocabulary.Destroyable.Height.Over ?? 0;
 
     private string PointShape => Values.Shape ?? Vocabulary.ControlPoint.Shape;
@@ -95,11 +95,13 @@ public partial class ObjectiveFields
     private IReadOnlyList<SelectOption> WoolColorOptions
         => [.. Vocabulary.Wool.Colors.Select(dye => new SelectOption(dye.Name, dye.Label))];
 
-    private IReadOnlyList<SelectOption> DestroyableStyleOptions
-        => [.. Vocabulary.Destroyable.Styles.Select(design => new SelectOption(design, design))];
+    private IReadOnlyList<SelectOption> DestroyableRecipeOptions
+        => [.. Vocabulary.Destroyable.Recipes.Append(DestroyableRecipe).Distinct().Select(name => new SelectOption(name, name))];
 
     private IReadOnlyList<SelectOption> DestroyableMaterialOptions
-        => [.. Vocabulary.Destroyable.MaterialChoices.Select(material => new SelectOption(material, material))];
+        => [new SelectOption("", "The recipe's own"),
+            .. Vocabulary.Destroyable.MaterialChoices.Append(DestroyableMaterials).Where(material => material.Length > 0).Distinct()
+                .Select(material => new SelectOption(material, material))];
 
     private IReadOnlyList<SelectOption> LavaOptions
         => [.. Vocabulary.Core.LavaRange.Select(size => new SelectOption(size.ToString(), $"{size} × {size}"))];

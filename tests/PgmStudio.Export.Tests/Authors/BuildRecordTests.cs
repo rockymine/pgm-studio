@@ -192,7 +192,7 @@ public sealed class BuildRecordTests
         {
             Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", X = -20, Z = 0, Height = new Height.Absolute(4), Turn = 0 }],
             Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 4, 10)), Monuments = [new MonumentIntent { Team = "blue" }] }],
-            Destroyables = [new DestroyableIntent { Id = "monument-red", Owner = "red", Anchor = new Pt(-20, 4, -20) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Id = "monument-red", Owner = "red", Anchor = new Pt(-20, 4, -20) }],
             Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = -30.5, Z = 0.5 }] }],
         };
         var played = stored.Played();

@@ -19,7 +19,7 @@ public static class DocumentCheck
     /// <param name="documents">The documents, any of which may be missing.</param>
     public static Findings Statements(MapDocuments documents)
     {
-        var intent = documents.Intent;
+        var intent = documents.Intent is { } stated ? GoalRecipes.Resolved(stated, documents.LayoutJson) : null;
         if (documents.LayoutJson is not { } layout)
             return intent is null ? Findings.None : RoomCheck.Check(intent, RoomShells.BuiltIn);
         return new([

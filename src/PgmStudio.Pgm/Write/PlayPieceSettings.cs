@@ -56,18 +56,18 @@ public static class PlayPieceSettings
             }
             Func<DestroyableIntent, DestroyableIntent>? set = key switch
             {
-                PieceSettings.Style when stated is null => goal => goal with { Style = DestroyableStyles.Slug(ObjectiveDefaults.Style) },
-                PieceSettings.Style when DestroyableStyles.TryParse(Text(stated), out var style) =>
-                    goal => goal with { Style = DestroyableStyles.Slug(style) },
-                PieceSettings.Materials when stated is null => goal => goal with { Materials = ObjectiveDefaults.Materials },
-                PieceSettings.Materials when DestroyableMaterials.All.Contains(Text(stated)) =>
+                PieceSettings.Recipe when stated is null => goal => goal with { Recipe = ObjectiveDefaults.Recipe, Materials = null, Shape = null },
+                PieceSettings.Recipe when Text(stated).Length > 0 =>
+                    goal => goal with { Recipe = Text(stated), Materials = null, Shape = null },
+                PieceSettings.Materials when stated is null || Text(stated).Length == 0 => goal => goal with { Materials = null },
+                PieceSettings.Materials when CountedBlocks.Reads(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
                 PieceSettings.Height when Raised(stated, ObjectiveDefaults.DestroyableOver) is { } height =>
                     goal => goal with { Height = height, Box = null },
                 _ => null,
             };
             if (set is null)
-                return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Height
+                return key is PieceSettings.Recipe or PieceSettings.Materials or PieceSettings.Height
                     ? Unreadable(key, key == PieceSettings.Height ? HeightTakes : "one the vocabulary names")
                     : NotOf(key, "a monument");
             return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, set) }, Findings.None);

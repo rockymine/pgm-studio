@@ -21,13 +21,6 @@ public static class IntentFields
             ObjectiveRules.NoObjective, Severity.Complaint, HasObjective),
         new FieldRow<MapIntent, string?>(Document, "wools[].color", "colour", ObjectiveRules.UnknownColor, Severity.Refusal,
             new WordOf(WoolColors.All, WoolColors.IsColor), intent => Wools(intent, "color", wool => wool.Color)),
-        new FieldRow<MapIntent, string?>(Document, "destroyables[].style", "form", ObjectiveRules.UnknownStyle, Severity.Refusal,
-            new WordOf(DestroyableStyles.All, DestroyableStyles.IsKnown), intent => Monuments(intent, "style", string? (goal) => goal.Style)),
-        new FieldRow<MapIntent, object?>(Document, "destroyables[].size", "size", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
-            new AnyValue(), intent => Monuments(intent, "size", object? (goal) => goal.Size, IsBlock), MustState: true),
-        new FieldRow<MapIntent, double?>(Document, "destroyables[].size", "shortest side", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
-            new NumberIn("blocks", Least: 1), intent => Monuments(intent, "size", double? (goal) =>
-                goal.Size is { } size ? Math.Min(size.Width, Math.Min(size.Height, size.Depth)) : null)),
         new FieldRow<MapIntent, double?>(Document, "cores[].lava", "lava footprint", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
             new NumberIn("blocks", Least: 1), intent => Cores(intent, "lava", core => core.Lava)),
         new FieldRow<MapIntent, double?>(Document, "cores[].lavaHeight", "lava height", ObjectiveRules.SizeWithoutSide, Severity.Refusal,
@@ -62,9 +55,6 @@ public static class IntentFields
         intent.IsFreeForAll
             ? stated.Where(one => one.Count > 0).Select(one => new FieldPlace<object?>(one.Field, one.Count, Map))
             : [];
-
-    private static bool IsBlock(DestroyableIntent goal) =>
-        DestroyableStyles.TryParse(goal.Style, out var form) && form == DestroyableStyle.Block;
 
     private static FieldRow<MapIntent> Stated(string field, string noun, string rule, Severity verdict, Func<MapIntent, bool> stated,
         IReadOnlyList<string>? subjects = null) =>

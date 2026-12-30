@@ -58,7 +58,7 @@ public static class SizeCriteria
     /// <summary>A monument that is no seal is at most 4 blocks long on each side.</summary>
     public static readonly Criterion MonumentNotTooLarge = Criterion.Complaint("monument not too large", CriteriaGroups.Goals,
         "A monument that is no seal is at most 4 blocks long on each side.", Subject.Region(LayoutRoles.MonumentBody), new MeasureAsked(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest),
-        Limit.Most("monument side", ObjectiveFootprint.LargestStampedSide, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.LargerThanThePresets };
+        Limit.Most("monument side", ObjectiveFootprint.LargestMonumentSide, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.LargerThanThePresets };
 
     /// <summary>The lava of a core is 2 to 5 blocks across.</summary>
     public static readonly Criterion CoreLavaAcross = Criterion.Complaint("core lava across", CriteriaGroups.Goals,

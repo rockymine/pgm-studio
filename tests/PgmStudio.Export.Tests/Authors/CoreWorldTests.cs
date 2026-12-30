@@ -204,16 +204,14 @@ public sealed class CoreWorldTests
         await Assert.That(core.Leak).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }
 
-    /// <summary>The same for a hand-built destroyable: a style and a material it is made of, and the air
-    /// under it that keeps it off the ground. An empty style is a structure the stamper cannot resolve, and
-    /// a float of zero puts the goal on the terrain, where covering it is trivial.</summary>
+    /// <summary>The same for a hand-built destroyable: a material it counts, and the air under it that keeps it off
+    /// the ground, where a float of zero puts the goal on the terrain and covering it is trivial.</summary>
     [Test]
-    public async Task A_destroyable_built_by_hand_carries_a_style_a_material_and_its_float()
+    public async Task A_destroyable_built_by_hand_carries_a_material_and_its_float()
     {
         var destroyable = new DestroyableIntent { Owner = "red-team", Anchor = new Pt(0, 12, 0) };
 
-        await Assert.That(destroyable.Style).IsEqualTo(DestroyableStyles.Slug(ObjectiveDefaults.Style));
-        await Assert.That(destroyable.Materials).IsEqualTo(ObjectiveDefaults.Materials);
+        await Assert.That(destroyable.Counted).IsEqualTo(ObjectiveDefaults.Materials);
         await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableOver);
     }
 }

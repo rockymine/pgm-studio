@@ -106,24 +106,17 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task Every_image_of_a_monument_states_the_same_size_in_its_own_frame()
+    public async Task Every_image_of_a_monument_states_the_same_blocks_in_its_own_frame()
     {
         var turned = new Fold(FoldMode.Rot90, 0, 0);
-        var goal = new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10), Size = new BlockSize(4, 2, 3), Style = "block" };
+        var goal = new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10), Materials = "end stone", Shape = new GoalRecipe([new StatedPart("body", [[-1, 0, 0, 121, 0], [2, 1, 0, 121, 0]])]) };
         var pieces = PieceReader.Read(Board(turned) with { Destroyables = [goal], Teams = [.. Teams("red", "blue", "green", "yellow")] }, Options(turned), Ground).Pieces;
         var monuments = pieces.Where(piece => piece.Id.Kind == PieceKinds.Destroyable).ToList();
         await Assert.That(monuments.Count).IsEqualTo(4);
-        await Assert.That(monuments.Select(piece => ((DestroyableSettings)piece.Settings!).Size).Distinct()).IsEquivalentTo(new[] { new BlockSize(4, 2, 3) });
+        await Assert.That(monuments.Select(piece => ((DestroyableSettings)piece.Settings!).Parts).Distinct().Count()).IsEqualTo(1);
         await Assert.That(monuments.Select(piece => piece.Placement.Frame.Turn).Distinct().Count()).IsEqualTo(4);
         await Assert.That(pieces.Where(piece => piece.Id.Kind == PieceKinds.Chest && piece.Parent?.Kind == PieceKinds.Destroyable).Select(chest => chest.Placement.Frame.Origin))
             .IsEquivalentTo(monuments.Select(monument => monument.Placement.Frame.Origin));
-    }
-
-    [Test]
-    public async Task A_monument_without_a_material_is_refused_by_name()
-    {
-        var monument = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces.Single(piece => piece.Id.Kind == PieceKinds.Destroyable);
-        await Assert.That(() => RecipeCatalogue.Build(monument with { Material = null })).Throws<ArgumentException>().WithMessageContaining(monument.Id.ToString());
     }
 
     [Test]
@@ -293,7 +286,7 @@ public sealed class PieceListTests
         var map = PieceReader.Read(new MapIntent(), Options(Fold.None), Ground);
         var log = new WorldProvenance();
         var site = new BuildSite(map, new VoxelWorld(), log, new Standing(map.Intent, log));
-        var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
+        var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings([new StatedPart("body", [[0, 0, 0, 49, 0]])]), Material: "obsidian");
         var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
 
         RecipeOperations.Lay(site, [goal with { Placement = goal.Placement with { Height = new Height.Absolute(VoxelWorld.MaxHeight) } }], BuildOperations.Place);
@@ -369,7 +362,7 @@ public sealed class PieceListTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = 30.5, Z = 30.5, Height = new Height.Absolute(9), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [IronCube.Around(22.5, 22.5)] }],
         Wools = [new WoolIntent { Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(60.5, 9, 60.5)), Protection = [new Rectangle(50, 50, 71, 71)] }],
-        Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10) }],
+        Destroyables = [new DestroyableIntent { Owner = "red", Recipe = "pillar-3", Anchor = new Pt(80, 9, 10) }],
         Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],
         Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = 80, Z = 70, Height = new Height.Absolute(9) }] }],

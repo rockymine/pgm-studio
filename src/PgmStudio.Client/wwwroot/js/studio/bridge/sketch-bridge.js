@@ -434,6 +434,8 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     const body = kind === "wall"
       ? { kind, points: wallEnds(partial.from ?? [minX, minZ], partial.to ?? [maxX - 1, maxZ - 1]) }
       : { kind, minX, minZ, maxX, maxZ };
+    const writesLayout = kind === "destroyable" || kind === "core";
+    if (writesLayout) await dotnetRef?.invokeMethodAsync("SaveLayoutNowAsync");
     let id;
     try {
       const res = await fetch(`/api/map/${encodeURIComponent(slug)}/intent/pieces`, {
@@ -450,6 +452,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       addShape({ type: "rectangle", operation: "add", override: false, min_x: minX, min_z: minZ, max_x: maxX, max_z: maxZ });
     else dropTool();
     fire("OnStructuralNote", null);
+    if (writesLayout) await dotnetRef?.invokeMethodAsync("TakeStudioLayoutAsync");
     await refreshRooms();
     await refreshPieces();
     selectStructural(id);

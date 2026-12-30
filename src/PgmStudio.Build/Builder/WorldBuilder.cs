@@ -27,7 +27,8 @@ public static class WorldBuilder
         var (world, provenance) = (new VoxelWorld(), new WorldProvenance());
         var standing = new Standing(intent, provenance)
         {
-            Fold = map.Fold, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
+            Fold = map.Fold, DoorsOf = options.DoorsOf ?? (wool => wool.Doors),
+            MaterialOf = goal => goal.Counted,
         };
         var site = new BuildSite(map, world, provenance, standing);
         var built = site.Answers;
