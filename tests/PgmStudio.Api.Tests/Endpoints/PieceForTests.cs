@@ -56,7 +56,6 @@ public sealed class PieceForTests
         var added = await client.PutAsJsonAsync("/api/map/weirgate/sketch", JsonNode.Parse(Dressed(""))!);
         await Assert.That(added.IsSuccessStatusCode).IsTrue().Because(await added.Content.ReadAsStringAsync());
         var posted = await client.PostAsJsonAsync("/api/map/weirgate/sketch/pieces", JsonNode.Parse(Stray));
-        var patched = await client.PatchAsJsonAsync("/api/map/weirgate/sketch/pieces/hut", JsonNode.Parse(Stray));
 
         foreach (var (route, answer) in new[] { ("put", put), ("source", source), ("post", posted) })
         {
@@ -64,7 +63,53 @@ public sealed class PieceForTests
             await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because($"{route} {body}");
             await Assert.That(body).Contains("which no spawn or wool is called").Because(route);
         }
-        await Assert.That(patched.StatusCode).IsNotEqualTo(HttpStatusCode.OK);
+    }
+
+    private const string Spawned = """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"authors":[],"contributors":[]},"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],"spawns":[{"team":"red","x":0,"z":-12,"house":{"wings":[{"corners":[[-5,-17],[5,-7]]}],"style":null}}]}""";
+
+    private static string Housed(string spawn, int treeX = 15) => Dressed($$$"""{"kind":"house","id":"hut","x":0,"z":-12,"recipe":"stack","for":"{{{spawn}}}"},{"kind":"tree","id":"oak","x":{{{treeX}}},"z":1,"seed":1}""");
+
+    private static async Task<(HttpClient Client, string Spawn)> SpawnedAsync()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        var client = ApiTestFactory.Shared.CreateClient();
+        var made = await client.PutAsJsonAsync("/api/map/weirgate/source", new { layout = JsonDocument.Parse(Layout).RootElement, intent = JsonDocument.Parse(Spawned).RootElement, name = "Weirgate" });
+        await Assert.That(made.IsSuccessStatusCode).IsTrue().Because(await made.Content.ReadAsStringAsync());
+        var spawn = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/intent")).GetProperty("spawns")[0].GetProperty("id").GetString()!;
+        var stored = await client.PutAsJsonAsync("/api/map/weirgate/sketch", JsonNode.Parse(Housed(spawn)));
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+        return (client, spawn);
+    }
+
+    [Test]
+    public async Task A_patch_to_a_for_that_names_nothing_is_refused()
+    {
+        var (client, spawn) = await SpawnedAsync();
+        using var _ = client;
+
+        var patched = await client.PatchAsJsonAsync("/api/map/weirgate/sketch/pieces/hut",
+            JsonNode.Parse($$$"""{"kind":"house","id":"hut","x":0,"z":-12,"recipe":"stack","for":"nobody"}"""));
+
+        var body = await patched.Content.ReadAsStringAsync();
+        await Assert.That(patched.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(body);
+        await Assert.That(body).Contains("which no spawn or wool is called");
+    }
+
+    [Test]
+    public async Task A_piece_that_lost_its_spawn_does_not_lock_the_drawing()
+    {
+        var (client, spawn) = await SpawnedAsync();
+        using var _ = client;
+        var removed = await client.PutAsJsonAsync("/api/map/weirgate/intent", JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate","authors":[],"contributors":[]}}""").RootElement);
+        await Assert.That(removed.IsSuccessStatusCode).IsTrue().Because(await removed.Content.ReadAsStringAsync());
+
+        var saved = await client.PutAsJsonAsync("/api/map/weirgate/sketch", JsonNode.Parse(Housed(spawn, 12)));
+        var moved = await client.PatchAsJsonAsync("/api/map/weirgate/sketch/pieces/oak", JsonNode.Parse("""{"kind":"tree","id":"oak","x":9,"z":1,"seed":1}"""));
+        var added = await client.PostAsJsonAsync("/api/map/weirgate/sketch/pieces", JsonNode.Parse("""{"kind":"house","id":"second","x":3,"z":9,"recipe":"stack","for":"nobody"}"""));
+
+        await Assert.That(saved.IsSuccessStatusCode).IsTrue().Because(await saved.Content.ReadAsStringAsync());
+        await Assert.That(moved.IsSuccessStatusCode).IsTrue().Because(await moved.Content.ReadAsStringAsync());
+        await Assert.That(added.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
     [Test]

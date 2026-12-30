@@ -128,11 +128,14 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // which is the board the build makes.
         Complaints.UnreadModifiers(HttpContext, layoutJson);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        if (StoredPieces.Refused(layoutJson, intent) is { } unnamed)
+        var held = HeldNames(await artifacts.LoadLayoutAsync(map.Id, ct));
+        var named = StoredPieces.Check(layoutJson, intent, piece => !held.Contains(NameOf(piece)));
+        if (named.Refused is { } unnamed)
         {
             await Refusals.WriteAsync(HttpContext, 400, "malformed piece", [unnamed.Finding], ct);
             return;
         }
+        Complaints.Add(HttpContext, named.Kept);
 
         var document = SketchLayoutCheck.Check(ProjectedLayout.Of(layoutJson, intent));
         Complaints.Add(HttpContext, document.AsComplaints());
@@ -143,6 +146,16 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
 
         Revisions.Answer(HttpContext, written.Revision!.Value);
         await Send.OkAsync(new AppliedDto(), ct);
+    }
+
+    private static (string Id, string? For, string? Recipe) NameOf(PgmStudio.Build.Reading.PlacedPiece piece) =>
+        (piece.Id, (piece as RecipedPiece)?.For, (piece as RecipedPiece)?.RecipeKey);
+
+    private static HashSet<(string, string?, string?)> HeldNames(byte[]? stored)
+    {
+        if (stored is null) return [];
+        try { return [.. DressingScope.PiecesOf(Encoding.UTF8.GetString(stored)).Select(NameOf)]; }
+        catch (Exception fault) when (fault is JsonException or DressingParseException) { return []; }
     }
 }
 

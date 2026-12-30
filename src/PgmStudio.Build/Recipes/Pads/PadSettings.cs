@@ -11,4 +11,7 @@ namespace PgmStudio.Build.Recipes.Pads;
 /// <param name="Size">Its edge in blocks.</param>
 /// <param name="Color">The colour of its wool, or null for a stated material.</param>
 /// <param name="Form">The recipe laid for the standard pad, or null.</param>
-public sealed record PadSettings(int Size, string? Color = null, StatedForm? Form = null);
+public sealed record PadSettings(int Size, string? Color = null, StatedForm? Form = null) : IOwnForm
+{
+    bool IOwnForm.OwnForm => Form is not null;
+}

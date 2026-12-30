@@ -142,7 +142,7 @@ public static class MapSource
         if (StatedIntent.Read(intentJson) is { } intent
             && (StatedIntent.Refused(intent, "intent") ?? IntentWrite.Unprojectable([], PlayIds.Assign(intent))) is { } unstorable)
             return new(unstorable);
-        if (StoredPieces.Refused(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent()) is { } unnamed)
+        if (StoredPieces.Check(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent(), _ => true).Refused is { } unnamed)
             return new(new Refusal(400, "malformed piece", [unnamed.Finding]));
         var prepared = SketchFinish.Prepare(
             ProjectedLayout.Of(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent()));

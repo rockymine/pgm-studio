@@ -2781,6 +2781,9 @@ beside the point, leave it on its height and lay only into air, so walls and box
 **One recipe can stand for all three pads.** Each of three pieces names it, with `for` `spawn point`, `wool spawn` and `observer`.
 A wool spawn's team tint takes the colour of the wool there.
 
+**An own pad's point is its block 0, 0, 0.** The spawn point and the wool's location are the middle of that block, on its course,
+whatever else the recipe lays. The standard pads keep the point in their middle.
+
 **An observer recipe is the floor of the stand.** It takes the place of the bedrock pad, under the same rule for its point,
 and the signs stay. The stone square goes, and stone lies only under a sign holder the recipe gives no block at course 0.
 A sign holder takes the place of a block of the recipe, which a complaint names. Its paint covers only its own blocks.
@@ -2802,8 +2805,9 @@ build record, and every image of the object belongs to the image of the room it 
   so state the object's own rectangle there, or state the cells in `house.chests` and `house.monuments`.
 - **What a player can break.** The room's protection covers the object as it covers a house the studio builds.
 
-Storing the piece is refused for a `for` that names no spawn, wool or standard piece. A map stored with one before is read with
-422. The document is refused (`DR-DOC`) for a `for` that no spawn or wool has, a recipe with another label, a room that still builds its own
+Storing a piece is refused for a `for` that names no spawn, wool or standard piece, where the write brings it: the piece a
+piece route writes, one that `PUT /sketch` adds or changes, and every piece of `PUT /source`. One the map already holds is a
+complaint, so a drawing whose spawn was deleted can still be saved. A read that builds such a world answers 422. The document is refused (`DR-DOC`) for a `for` that no spawn or wool has, a recipe with another label, a room that still builds its own
 house, and an image of the object with no room to stand for. An object of one side states `mirrors: false`.
 
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the

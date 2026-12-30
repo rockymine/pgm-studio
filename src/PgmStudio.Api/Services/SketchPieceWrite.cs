@@ -39,11 +39,16 @@ internal static class SketchPieceWrite
         if (!result.Applied) return PieceWriteOutcome.Missing;
 
         var edited = SketchDressingWrite.With(layoutJson, result.Doc!);
-        if (places && StoredPieces.Refused(edited,
-                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct)) is { } unnamed)
+        if (places)
         {
-            await Refusals.WriteAsync(http, 400, "malformed piece", [unnamed.Finding], ct);
-            return PieceWriteOutcome.Answered;
+            var named = StoredPieces.Check(edited, await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct),
+                piece => piece.Id == result.Id);
+            if (named.Refused is { } unnamed)
+            {
+                await Refusals.WriteAsync(http, 400, "malformed piece", [unnamed.Finding], ct);
+                return PieceWriteOutcome.Answered;
+            }
+            Complaints.Add(http, named.Kept);
         }
 
         var written = await SketchPartWrite.StoreAsync(http, artifacts, map.Id, edited, result.Id, ct);

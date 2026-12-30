@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Xml.Linq;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Stated;
@@ -132,6 +134,28 @@ public sealed class StandardPiecesWorldTests
 
         await Assert.That(refused!.Field).IsEqualTo("recipe");
         await Assert.That(refused.Finding.Message).Contains("where a chest stands");
+    }
+
+    private static readonly BlocksRecipe Uneven = new() { Parts = [new StatedPart("pad", [[0, -1, 0, Blocks.Planks, 0], [0, 0, 0, Blocks.Planks, 0], [5, 0, 0, Blocks.Planks, 0]])] };
+
+    [Test]
+    [Arguments("rot_180", 2)]
+    [Arguments("rot_90", 4)]
+    public async Task An_uneven_recipe_leaves_the_spawn_and_the_wool_on_its_point(string mirror, int sides)
+    {
+        var result = Export(Wooled(mirror), new DressingDoc { Pieces = [Own(StandardPieces.SpawnPoint, Uneven, "spawn"), Own(StandardPieces.WoolSpawn, Uneven, "wool")], Recipes = [] });
+        var xml = XDocument.Parse(result.Xml!);
+        var spawns = xml.Descendants("point").Where(point => ((string?)point.Attribute("id"))?.EndsWith("-spawn-point", StringComparison.Ordinal) == true).Select(point => point.Value);
+        var wools = xml.Descendants("wool").Select(wool => wool.Attribute("location")?.Value).OfType<string>().Distinct();
+
+        var written = spawns.Concat(wools).Select(text => text.Split(',').Select(part => (int)Math.Floor(double.Parse(part, CultureInfo.InvariantCulture))).ToArray()).ToList();
+
+        await Assert.That(written.Count).IsEqualTo(2 * sides);
+        foreach (var at in written)
+        {
+            var under = new[] { at[1], at[1] - 1 }.Select(y => BlockRead.Of(result.World!.World, at[0], y, at[2]).Block.Id).ToList();
+            await Assert.That(under).Contains(Blocks.Planks);
+        }
     }
 
     [Test]
