@@ -12,12 +12,12 @@ public static class PathCriteria
 
     /// <summary>The ground on either side of a path's line lies within <see cref="Tilt"/> blocks of each other.</summary>
     public static readonly Criterion PathLevelAcross = Criterion.Complaint("path level across", CriteriaGroups.Ground,
-        "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Path), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), Limit.Most(nameof(Tilt), Tilt - 1, MeasureUnit.Blocks));
+        "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Path), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), Limit.Most(nameof(Tilt), Tilt - 1, MeasureUnit.Blocks)) with { Fix = "For example, move the line of the path onto flatter ground." };
 
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
     public static readonly Criterion PathWalkedAlong = Criterion.Complaint("path walked along", CriteriaGroups.Ground,
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Path), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
-        Limit.Most(nameof(Player.Step), Player.Step, MeasureUnit.Blocks));
+        Limit.Most(nameof(Player.Step), Player.Step, MeasureUnit.Blocks)) with { Fix = "For example, add a stair where the path climbs more than one block at a time." };
 
     /// <summary>No water or lava keeps a block of a road, unless something stands over it.</summary>
     public static readonly Criterion RoadStaysDry = Criterion.Complaint("road stays dry", CriteriaGroups.Ground,
@@ -40,12 +40,13 @@ public static class PathCriteria
         Limit.Least(nameof(WidthLeft), WidthLeft, MeasureUnit.Share)) with
     {
         Against = Other.AnyOf(PieceKinds.All.Except([.. PieceKinds.Paved, PieceKinds.Wall])),
+        Fix = "For example, move the piece off the road.",
     };
 
     /// <summary>A path covers no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion PathOutsideBuildings = Criterion.Complaint("path outside buildings", CriteriaGroups.Ground,
         "A path covers no column inside the outer ring of the footprint of a house that is no spawn or wool room.", Subject.Each(PieceKinds.Path), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
-        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = Other.AnyOf(Subject.Each(PieceKinds.House) with { Without = PieceKinds.HouseUses }) };
+        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = Other.AnyOf(Subject.Each(PieceKinds.House) with { Without = PieceKinds.HouseUses }), Fix = "For example, move the points of the path round the house." };
 
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,

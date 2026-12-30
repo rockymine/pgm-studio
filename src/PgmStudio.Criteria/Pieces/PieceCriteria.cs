@@ -13,16 +13,16 @@ public static class PieceCriteria
 
     /// <summary>A piece reaches the floor along faces through ground, objects or an enclosure, or touches what does.</summary>
     public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
-        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does, or carries the observer stand where no player reaches, and placed objects lying on water or lava are held.", Subject.Map with { Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
+        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does, or carries the observer stand where no player reaches, and placed objects lying on water or lava are held.", Subject.Map with { Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying, Fix = "For example, add ground under the piece that joins it to the floor along faces." };
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,
-        "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner)) with { Against = Carrying };
+        "A piece meets what holds it along a face, never only along an edge or at a corner.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.HeldAtCorner)) with { Against = Carrying, Fix = "For example, move the piece by one block so that it shares a face with the ground that holds it." };
 
     /// <summary>The ladder of a shaft ends where a player on the floor reaches it.</summary>
     public static readonly Criterion LadderReached = Criterion.Complaint("ladder reached", CriteriaGroups.Pieces,
         "Under the lowest rung of a ladder lies at most one block of air.", Subject.Each(PieceKinds.Carve, StampParts.Ladder),
-        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under a ladder", 1, MeasureUnit.Blocks));
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under a ladder", 1, MeasureUnit.Blocks)) with { Fix = "For example, raise the floor under the ladder until the air under the lowest rung is within the limit." };
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("piece top reached", CriteriaGroups.Pieces,

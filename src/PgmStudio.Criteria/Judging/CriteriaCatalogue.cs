@@ -51,7 +51,7 @@ public static class CriteriaCatalogue
         var limit = model.Limits[0];
         return model with
         {
-            Name = rule.Name, Asks = $"Own rule, read as '{model.Name}' reads.", Alias = null,
+            Name = rule.Name, Asks = $"Own rule, read as '{model.Name}' reads.", Alias = null, Fix = null,
             Subject = model.Subject.Kind switch
             {
                 SubjectKind.Map => model.Subject with { Only = rule.Only, Without = rule.Without },

@@ -37,7 +37,7 @@ public sealed record Divisor(MeasureAsked Reads, Other? Against = null)
 /// <param name="Alias">The older rule id a failing judgement cites, or null.</param>
 /// <param name="Over">The reading it is divided by, or null.</param>
 /// <param name="Relation">The named relation or statement asked, or null.</param>
-/// <param name="Fix">What the author does about a failed judgement, or null.</param>
+/// <param name="Fix">Examples of a correction of a failed judgement, or null.</param>
 public sealed record Criterion(
     string Name, string Group, string Asks, Subject Subject, MeasureAsked? Reads, Severity? Verdict,
     IReadOnlyList<Limit> Limits, Other? Against = null, Grain Grain = Grain.Piece, string? Alias = null, Divisor? Over = null,
