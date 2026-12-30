@@ -763,8 +763,12 @@ public static class Walk
     /// <summary>The blocks a player places to arrive at each place of a route, at the first those to stand there.</summary>
     public static IReadOnlyList<int> Placed(IReadOnlyList<WalkPlace> route, WalkGround ground) =>
     [
-        .. route.Select((place, index) => StandingBlocks(place, ground) + (index == 0 ? 0 : StepBetween(route[index - 1], place, ground).Blocks)),
+        .. Climbed(route, ground).Select((blocks, index) => StandingBlocks(route[index], ground) + blocks),
     ];
+
+    /// <summary>The blocks placed to climb to each place of a route, 0 at the first.</summary>
+    public static IReadOnlyList<int> Climbed(IReadOnlyList<WalkPlace> route, WalkGround ground) =>
+        [.. route.Select((place, index) => index == 0 ? 0 : StepBetween(route[index - 1], place, ground).Blocks)];
 
     /// <summary>The blocks placed to stand in a place: one where it is bridged and holds no ground, else none.</summary>
     internal static int StandingBlocks(WalkPlace place, WalkGround ground)

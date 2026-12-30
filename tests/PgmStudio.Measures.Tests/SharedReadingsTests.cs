@@ -122,6 +122,32 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
+    public async Task A_ladder_takes_a_way_up_with_no_block_placed()
+    {
+        var ground = WalkGround.OfSpans([(0, 0, 0, 0), (1, 0, 0, 6)], [], [(0, 0, WalkLift.Climbed(1, 7))]);
+        var (foot, top) = (new WalkPlace(0, 0, 1), new WalkPlace(1, 0, 7));
+
+        var way = WayFound.Between(new Space(new WorldProvenance()), ground, [WayStop.At("a", foot)], [], [WayStop.At("b", top)], 1, 2, WalkAim.Reach);
+
+        await Assert.That((way!.Path.Places[^1], way.MostAtOnce)).IsEqualTo((top, 0));
+    }
+
+    [Test]
+    public async Task A_narrow_place_is_named_by_what_stands_in_its_room()
+    {
+        var record = new WorldProvenance();
+        var world = new VoxelWorld();
+        var path = new PieceId(PieceKinds.Path, "paving", 0);
+        var rock = new PieceId(PieceKinds.Boulder, "rock", 0);
+        record.LayRect(1, 0, 1, 0, 0, 0, path);
+        record.LayRect(3, 0, 3, 0, 1, 2, rock);
+        world.SetBlock(1, 0, 0, Blocks.Stone);
+        world.SetBlock(3, 1, 0, Blocks.Stone);
+
+        await Assert.That(WayNarrow.Beside(new Space(record, world), new WalkPlace(1, 0, 1), 3, 3)).IsEqualTo(rock);
+    }
+
+    [Test]
     public async Task Glass_stops_the_hand_though_an_eye_passes_it()
     {
         var places = Enumerable.Range(0, 7).Select(x => new WalkPlace(x, 0, 1)).ToHashSet();

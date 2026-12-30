@@ -63,6 +63,11 @@ internal sealed record WalkAsk(IReadOnlyList<WayStop> From, IReadOnlyList<IReadO
     private static string Ends(WayFound way) =>
         way.To.Reached && way.Path.Places[^1] is var last ? $"reached from {last.X},{last.Y},{last.Z}" : "gone to";
 
+    /// <summary>Why no way was found where more than a player's height was asked.</summary>
+    /// <param name="lower">Whether a way of a player's height exists.</param>
+    public string Unmet(bool lower) =>
+        $"no way is {High} high; " + (lower ? $"one {Player.Height} high exists" : $"none {Player.Height} high exists either");
+
     public static WalkWayDto Dto(WayFound way, int wide, int broken) =>
         new(way.From.Name, way.To.Name, Ends(way), wide, way.Found, way.MostAtOnce, way.Bridged, broken,
             way.Narrowest is { } narrow ? new WalkPinchDto(WalkReads.Spot(narrow.At), narrow.Width,
@@ -72,5 +77,5 @@ internal sealed record WalkAsk(IReadOnlyList<WayStop> From, IReadOnlyList<IReadO
         $"  {way.From.Name} to {way.To.Name}, {Ends(way)}: {way.Found} of {wide} wide, at most {way.MostAtOnce} blocks placed at one place, {way.Bridged} bridged"
         + (broken > 0 ? $", through the seal, {broken} blocks to break" : "")
         + (way.Narrowest is { } narrow ? $"; narrowest {narrow.Width} wide at {narrow.At.X},{narrow.At.Y},{narrow.At.Z}"
-            + (narrow.Piece is { } piece ? $" beside {piece.Kind} {piece.Unit}" : "") : "") + "\n";
+            + (narrow.Piece is { } piece ? $" beside {piece.Kind} {piece.Unit}" : ", where the ground breaks off or steps") : "") + "\n";
 }

@@ -977,10 +977,12 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         if (path is null)
         {
-            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, [], null);
+            var why = asked.High > Player.Height
+                ? asked.Unmet(WayFound.Between(space, ground, asked.From, asked.Via, asked.To, 1, Player.Height, asked.Aim(aim)) is not null) : null;
+            var unreached = new WalkReadDto(false, -1, -1, 0, 0, name, [], [], [], 0, 0, 0, [], null) { Why = why };
             if (TextAnswer.Wanted(HttpContext))
             {
-                await TextAnswer.WriteAsync(HttpContext, WalkProfile.RenderUnreachable(from, to, name), ct);
+                await TextAnswer.WriteAsync(HttpContext, WalkProfile.RenderUnreachable(from, to, name) + (why is null ? "" : $"  {why}\n"), ct);
                 return;
             }
             await Send.OkAsync(unreached, ct);

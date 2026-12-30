@@ -34,11 +34,18 @@ public sealed record WayStop(string Name, WalkPlace Start, IReadOnlyList<WalkPla
 /// <param name="Piece">The piece nearest beside it, or null.</param>
 public sealed record WayNarrow(WalkPlace At, int Width, PieceId? Piece)
 {
-    /// <summary>Which piece other than the ground stands nearest within <paramref name="reach"/> of a cell, or null.</summary>
-    public static PieceId? Beside(WorldProvenance record, Column cell, int reach) =>
-        cell.Within(reach).CellsAlongZ().OrderBy(near => near.StepsTo(cell))
-            .SelectMany(near => record.StackAt(near.X, near.Z).Select(held => record.WholePieceOf(held.Piece)))
-            .Where(piece => !Seated.IsGround(piece)).Select(piece => (PieceId?)piece).FirstOrDefault();
+    /// <summary>Which piece other than the ground holds a block nearest <paramref name="at"/> in the room a way asks, or null.</summary>
+    /// <param name="space">The built map.</param>
+    /// <param name="at">Where the way is narrow.</param>
+    /// <param name="reach">How far round it to look.</param>
+    /// <param name="high">The open blocks asked over each place.</param>
+    public static PieceId? Beside(Space space, WalkPlace at, int reach, int high) =>
+        space.World is not { } world ? null
+        : at.Cell.Within(reach).CellsAlongZ().OrderBy(near => near.StepsTo(at.Cell))
+            .SelectMany(near => Enumerable.Range(at.Y, high)
+                .Where(course => BlockRead.Of(world, near.X, course, near.Z).InTheWay)
+                .Select(course => space.Record.BlockAt(near.X, course, near.Z) is { } held ? (PieceId?)space.Record.WholePieceOf(held.Piece) : null))
+            .FirstOrDefault(piece => piece is { } one && !Seated.IsGround(one));
 }
 
 /// <summary>The way found between two places.</summary>
@@ -74,7 +81,7 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
         {
             var narrowed = WalkWidth.Narrowed(ground, across, high, ends);
             if (Through(narrowed, froms, [.. via, tos], aim) is not var (path, from, to)) continue;
-            var most = path.Places.Zip(path.Places.Skip(1), (one, next) => Step.Blocks(next.Y - one.Y)).DefaultIfEmpty(0).Max();
+            var most = Walk.Climbed(path.Places, narrowed).DefaultIfEmpty(0).Max();
             var bridged = path.Places.Count(place => ground.Bridgeable.Contains(place) && !ground.Ground.Contains(place));
             return new WayFound(path, from, to, across, most, bridged, across < wide ? Narrow(space, ground, path, ends, wide, high) : null);
         }
@@ -127,6 +134,6 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
                          where width < wide
                          orderby width
                          select (Place: (WalkPlace?)place, Width: width)).FirstOrDefault();
-        return narrowest.Place is { } at ? new WayNarrow(at, narrowest.Width, WayNarrow.Beside(space.Record, at.Cell, wide)) : null;
+        return narrowest.Place is { } at ? new WayNarrow(at, narrowest.Width, WayNarrow.Beside(space, at, wide, high)) : null;
     }
 }

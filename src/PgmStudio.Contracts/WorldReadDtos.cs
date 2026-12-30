@@ -118,6 +118,10 @@ public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int F
     /// <summary>The places named and the width held, for a walk that asks them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WalkWayDto? Way { get; init; }
+
+    /// <summary>Why no way of the asked height was found, or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Why { get; init; }
 }
 
 /// <summary>What a walk asked by name, width or height found.</summary>
