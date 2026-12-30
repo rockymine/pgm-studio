@@ -145,6 +145,7 @@ ColumnRect.LastZ	A2	The last column on the z axis, one before MaxZ.
 ColumnRect.LongSide	A2	The span of its longer side, in blocks.	
 ColumnRect.MarginRound(ColumnRect)	A2	The fewest columns between inner and any side, negative where it reaches past one.	
 ColumnRect.Middle(int,int)	A2	The rectangle of that size in its middle, the lower of the two middles where the sizes differ by an odd number.	
+ColumnRect.Overlapped(double,double,double)	A2	The columns a square of side width centred on a point overlaps.	
 ColumnRect.Scaled(int)	A3	The rect with every bound multiplied by factor, as cells become blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	

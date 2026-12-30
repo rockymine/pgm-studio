@@ -303,7 +303,7 @@ public static class DressingJson
 
     private static RecipedPiece ForARoom(RecipedPiece stated, string subject) => stated.For is not { } room || stated is HousePiece ? stated
         : throw new DressingParseException(subject, "for",
-            $"names '{room}', and it is of the kind '{stated.StatedKind}', not '{PieceKinds.House}'; an object names one of {string.Join(", ", StandardPieces.All)}");
+            $"names '{room}', and it is of the kind '{stated.StatedKind}', not '{PieceKinds.House}', and an object names one of {string.Join(", ", StandardPieces.All)}");
 
     private static ObjectPiece Replacing(ObjectPiece form, BlocksRecipe recipe,
         IReadOnlyDictionary<string, IReadOnlyList<PaintRuleJson>>? paints, string subject)
