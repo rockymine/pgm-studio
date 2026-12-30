@@ -2755,7 +2755,20 @@ a stated recipe is its label and its number of blocks.
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
 
-**A piece of kind `house` built of blocks can stand for the house of a room.** Its placement states `room`, the id of a spawn or a wool.
+**An object takes the place of a standard piece with `for`.** `for` is `goal marker` or `spawn point`, and the recipe of
+the object, which states at least one block, is laid where the standard piece would be, on every team's copy. It states no
+`x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid.
+
+**The point of the recipe lies where the standard piece has its own.** Block 0, 0, 0 takes the point, and the recipe turns
+with its symmetry copy, as the exact image of the authored one. A marker is moved so that its lowest block hangs where the
+standard one does. A spawn point needs a full block at 0, 0, 0 and air at 1 and 2 above it. Its courses above 0 stand
+beside the point, leave it on its height and lay only into air, so walls and boxes that stand there stay.
+
+**The team's colour comes from a paint rule.** `paint` names a key of the document's `paints`, and a rule with a
+`teamTint` material paints the wool the team's colour. A rule states `masks`, not `of`, `side`, `parts`, `slope` or
+`depth`. `GET /api/library/standard-pieces` answers both standard forms as a recipe in white wool with their paint.
+
+**A piece of kind `house` built of blocks can stand for the house of a room.** Its placement states `for`, the id of a spawn or a wool.
 The room itself states `house.style` null, so the studio builds none of its own. The object's piece has the room's house as its parent in the
 build record, and every image of the object belongs to the image of the room it stands in.
 
@@ -2768,7 +2781,7 @@ build record, and every image of the object belongs to the image of the room it 
   so state the object's own rectangle there, or state the cells in `house.chests` and `house.monuments`.
 - **What a player can break.** The room's protection covers the object as it covers a house the studio builds.
 
-The document is refused (`DR-DOC`) for a `room` no spawn or wool has, a recipe with another label, a room that still builds its own
+The document is refused (`DR-DOC`) for a `for` that no spawn or wool has, a recipe with another label, a room that still builds its own
 house, and an image of the object with no room to stand for. An object of one side states `mirrors: false`.
 
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the

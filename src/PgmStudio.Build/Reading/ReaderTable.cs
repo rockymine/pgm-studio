@@ -3,6 +3,7 @@ using PgmStudio.Build.Recipes.Fluids;
 using PgmStudio.Build.Recipes.Enclosures;
 using PgmStudio.Build.Recipes.Observers;
 using PgmStudio.Build.Recipes.Markers;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Recipes.ControlPoints;
 using PgmStudio.Build.Recipes.Cores;
 using PgmStudio.Build.Recipes.Destroyables;
@@ -186,7 +187,11 @@ public static class ReaderTable
     private static IEnumerable<Piece> SpawnPoints(ReadMap map) => map.Intent.Spawns.Select(spawn =>
     {
         var pad = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style).Frame.Pad;
-        return Within(PieceKinds.SpawnPoint, spawn.Stamp, new Frame(pad.Footprint.Centre), new PadSettings(pad.Size, TeamColours.SlugOf(spawn.Team, map.Intent.Teams)));
+        var colour = TeamColours.SlugOf(spawn.Team, map.Intent.Teams);
+        var authored = map.Intent.Spawns.FirstOrDefault(other => spawn.Stamp.Image != 0 && other.Stamp.Unit == spawn.Stamp.Unit && other.Stamp.Image == 0) ?? spawn;
+        var authoredPad = RoomFraming.SpawnRoom(authored, map.Options.Shells.Spawn?.Style).Frame.Pad;
+        var (frame, form) = Formed(map, StandardPieces.SpawnPoint, new Frame(pad.Footprint.Centre), new Frame(authoredPad.Footprint.Centre), colour, spawn.Stamp.Image);
+        return Within(PieceKinds.SpawnPoint, spawn.Stamp, frame, new PadSettings(pad.Size, colour, form));
     });
 
     private static IEnumerable<Piece> WoolMonuments(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
@@ -251,16 +256,16 @@ public static class ReaderTable
         new Piece(post.Stamp, new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Turn, post.Layer))));
 
-    private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers((map.Intent.Wools ?? []).Select(wool =>
+    private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers(map, (map.Intent.Wools ?? []).Select(wool =>
         new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight, wool.Layer)));
 
-    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Markers(Monuments(map).Select(goal =>
+    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Markers(map, Monuments(map).Select(goal =>
         new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp, goal.MarkerHeight, goal.Layer)));
 
-    private static IEnumerable<Piece> CoreMarkers(ReadMap map) => Markers((map.Intent.Cores ?? []).Select(core =>
+    private static IEnumerable<Piece> CoreMarkers(ReadMap map) => Markers(map, (map.Intent.Cores ?? []).Select(core =>
         new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp, core.MarkerHeight, core.Layer)));
 
-    private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => Markers((map.Intent.ControlPoints ?? []).Select(point =>
+    private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => Markers(map, (map.Intent.ControlPoints ?? []).Select(point =>
         new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp, point.MarkerHeight, point.Layer)));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
@@ -334,11 +339,22 @@ public static class ReaderTable
 
     private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent, Height? Stated, string? Layer);
 
-    private static IEnumerable<Piece> Markers(IEnumerable<MarkedGoal> marked) =>
-        marked.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
+    private static (Frame Frame, StatedForm? Form) Formed(ReadMap map, string word, Frame frame, Frame authored, string colour, int image) =>
+        map.Options.Pieces.OfType<ObjectPiece>().FirstOrDefault(piece => piece.For == word) is { } own
+            ? (PlacedPieces.Copies(own, authored, map.Fold).ElementAt(image),
+               new StatedForm(own.Blocks!, own.Paint, TeamColours.Dyed(Blocks.Wool, colour).Data))
+            : (frame, null);
+
+    private static IEnumerable<Piece> Markers(ReadMap map, IEnumerable<MarkedGoal> marked)
+    {
+        var goals = marked.ToList();
+        return goals.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
         {
             var marker = MarkerSeat.Over(goal.Footprint);
-            return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(new Frame(marker.Middle), goal.Stated ?? new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
-                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null, goal.Layer));
+            var authored = goals.Where(other => goal.Goal.Image != 0 && other.Goal.Unit == goal.Goal.Unit && other.Goal.Image == 0).Select(other => other.Footprint).DefaultIfEmpty(goal.Footprint).First();
+            var (frame, form) = Formed(map, StandardPieces.GoalMarker, new Frame(marker.Middle), new Frame(MarkerSeat.Over(authored).Middle), goal.Colour, goal.Goal.Image);
+            return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(frame, goal.Stated ?? new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null, goal.Layer, form));
         });
+    }
 }

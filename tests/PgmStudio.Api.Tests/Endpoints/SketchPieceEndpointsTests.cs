@@ -160,6 +160,8 @@ public sealed class SketchPieceEndpointsTests
                {"kind":"house","id":"placed","x":9,"z":-8,"recipe":"stack"},
                {"kind":"object","id":"cart","x":14,"z":-15,"recipe":"stack","height":{"over":2}},
                {"kind":"bridge","id":"span","x":17,"z":-15,"recipe":"stack"},
+               {"kind":"object","id":"arrow","recipe":"stack","for":"goal marker"},
+               {"kind":"object","id":"mat","recipe":"stack","for":"spawn point"},
                {"kind":"chest","id":"loot","x":14,"z":-8},
                {"kind":"cloud","id":"puff","x":0,"z":-18,"height":{"at":40}},
                {"kind":"fluid","id":"pond","shape":"pool","outline":{"type":"polygon","vertices":[[-6,-6],[0,-6],[0,-2]]}}]}
@@ -170,7 +172,7 @@ public sealed class SketchPieceEndpointsTests
         var listed = await client.GetAsync(Pieces);
         await Assert.That(listed.IsSuccessStatusCode).IsTrue().Because(await listed.Content.ReadAsStringAsync());
         var before = (await ListAsync(client)).GetProperty("pieces").EnumerateArray().ToList();
-        await Assert.That(before.Count).IsEqualTo(11);
+        await Assert.That(before.Count).IsEqualTo(13);
         await Assert.That(await client.GetStringAsync("/api/map/dressed/sketch")).DoesNotContain("statedKind");
         await Assert.That(await client.GetStringAsync("/api/openapi/v1.json")).DoesNotContain("statedKind");
 
