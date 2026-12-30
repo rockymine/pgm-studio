@@ -65,6 +65,21 @@ public sealed class MapPlacementLineTests
         await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
     }
 
+    /// <summary>Two own lines of one id each count for their own pieces.</summary>
+    [Test]
+    public async Task Two_own_lines_of_one_id_are_both_asked()
+    {
+        static string Line(string tree, int least) =>
+            $$"""{"id":"my trees stand high","for":["{{tree}}"],"measure":"cover","way":"neighbours","parts":["foot"],"to":["rooting soil"],"least":{{least}}}""";
+        var map = With(Tree("oak", 6, -10), Tree("elm", 16, -10).Replace("asked", "other"), Line("oak", 1), Line("elm", 0))
+            .Replace("{\"kind\":\"solid\",\"id\":2}", "{\"kind\":\"solid\",\"id\":1}");
+        var space = MapWalk.Built(Built(map), null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
+
+        var failed = CriteriaCatalogue.Judge(space).Where(one => !one.Met && one.Criterion.Name == "my trees stand high").ToList();
+
+        await Assert.That(failed).IsNotEmpty();
+    }
+
     [Test]
     public async Task A_house_without_lines_of_the_map_is_asked_the_house_rows()
     {

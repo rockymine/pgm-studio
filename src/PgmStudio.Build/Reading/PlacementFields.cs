@@ -34,13 +34,20 @@ internal static class PlacementFields
                 .Select(word => new FieldPlace<string?>($"{entry.Where}.for", word, entry.Named, entry.Subjects)))),
         new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.masks", "list", SketchRules.NamesNothing, Severity.Refusal,
             new TextThat("at least one mask, or the id of a studio row to exempt from it", _ => false),
-            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && !PlacementRules.Named.Contains(entry.Line.Id) && Ruled(entry.Line) is null && PlacementRules.OwnOf(entry.Line) is null)
+            layout => Read(layout).Where(entry => entry.Line.Masks is not { Count: > 0 } && entry.Line.Measure is null && !PlacementRules.Named.Contains(entry.Line.Id) && Ruled(entry.Line) is null && PlacementRules.OwnOf(entry.Line) is null)
                 .Select(entry => new FieldPlace<string?>($"{entry.Where}.masks", "none", entry.Named, entry.Subjects)), MustState: true),
         .. PaintRuleFields.MaskRows($"{Lines}.masks[]", Masks, standing: true),
         Said("measure", "word", "masks: this rule is stated with them and takes no number or reading",
             line => PlacementRules.SaidByMasks(line.Id) && StatesNumberOrReading(line) ? ["stated"] : []),
         Own("measure", "word", "a reading a studio rule prints for the same `for`, as `GET /api/rules` states it"),
         Own("value", "word", "`value`, where the reading takes several"),
+        OwnWords("to", line => line.To, printed => printed.To),
+        OwnWords("only", line => line.Only, printed => [.. printed.Only ?? [], .. printed.Without ?? []]),
+        OwnWords("without", line => line.Without, printed => [.. printed.Only ?? [], .. printed.Without ?? []]),
+        Said("only", "word", "left out: `for` says which pieces",
+            line => PlacementRules.OwnOf(line) is not null && line.For is not [PlacementRules.MapWord] ? line.Only ?? [] : []),
+        Said("without", "word", "left out: a rule of a region has no pieces to leave out",
+            line => PlacementRules.OwnOf(line) is { Model: { } model } && PlacementRules.RuledBy(model) is { Subject.Kind: SubjectKind.Region } ? line.Without ?? [] : []),
         Own("id", "id", "a studio rule's own id, or an own rule with a reading a studio rule prints"),
         Said("least", "number", "`least` or `most` stated", line => PlacementRules.OwnOf(line) is { Least: null, Most: null } ? ["none"] : []),
         Said("verdict", "word", "`complaint`, `report` or left out: only a line with masks declines",
@@ -85,6 +92,19 @@ internal static class PlacementFields
             line => (line.Masks ?? []).Any(mask => mask?.Of == PieceKinds.OtherPieces) && (line.Parts is null || !line.Masks!.All(PlacementRules.IsLoss)) ? [PieceKinds.OtherPieces] : []),
     ];
 
+    private static FieldRow<SketchLayout> OwnWords(string field, Func<PlacementRuleJson, IReadOnlyList<string>?> read, Func<PlacementRuleJson, IReadOnlyList<string>?> printed)
+    {
+        var known = CriteriaCatalogue.All.Select(PlacementRules.MeasureLineOf).OfType<PlacementRuleJson>().SelectMany(line => printed(line) ?? []).ToHashSet(StringComparer.Ordinal);
+        bool Known(string word, HashSet<string> named) => known.Contains(word) || PieceKinds.Listed(word) || Words.Contains(word) || named.Contains(word);
+        bool Worded(string word, HashSet<string> named, int words) => known.Contains(word)
+            || (words == 1 && PlacementRules.Sided(word) is { } sided ? Known(sided.Named, named) : Known(word, named));
+        return new FieldRow<SketchLayout, string?>(Layout, $"{Lines}.{field}", "word", SketchRules.NamesNothing, Severity.Refusal,
+            new TextThat("a kind, a use, a recipe name, the id of a piece, or a word a studio rule prints there", _ => false),
+            layout => Named(layout) is var named ? Read(layout).Where(entry => PlacementRules.OwnOf(entry.Line) is not null)
+                .SelectMany(entry => (read(entry.Line) ?? []).Where(word => word is null || !Worded(word, named, read(entry.Line)!.Count))
+                    .Select(word => new FieldPlace<string?>($"{entry.Where}.{field}", word ?? "null", entry.Named, entry.Subjects))) : []);
+    }
+
     private static Criterion? Ruled(PlacementRuleJson line) =>
         line.Masks is { Count: > 0 } || (PlacementRules.AsksNothing(line) && PlacementRules.Named.Contains(line.Id)) ? null : PlacementRules.RuledBy(line.Id);
 
@@ -94,7 +114,7 @@ internal static class PlacementFields
         if (rule is { Subject.Kind: not SubjectKind.Piece }) return [];
         IReadOnlyList<string> own = rule is not null ? PlacementRules.ForOf(rule)
             : PlacementRules.OwnOf(line) is not { Model: { } model } ? PlacementRules.PrintedFor(line)
-            : [PlacementRules.AnyPiece, .. PlacementRules.ForOf(CriteriaCatalogue.All.First(criterion => criterion.Name == model))];
+            : PlacementRules.ForOf(CriteriaCatalogue.All.First(criterion => criterion.Name == model));
         return (line.For ?? []).Where(word => word is null || (!Words.Contains(word) && !own.Contains(word)));
     }
 

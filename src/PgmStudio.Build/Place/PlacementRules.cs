@@ -311,21 +311,32 @@ public static class PlacementRules
     {
         if (line.Masks is { Count: > 0 } || line.Measure is null || line.For.Count == 0 || SaidByMasks(line.Id) || Named.Contains(line.Id)
             || CriteriaCatalogue.All.Any(rule => rule.Name == line.Id)) return null;
-        var kind = line.For is [MapWord] ? SubjectKind.Map : SubjectKind.Piece;
-        var models = CriteriaCatalogue.All.Where(rule => rule.Subject.Kind == kind)
+        var onMap = line.For is [MapWord];
+        var models = CriteriaCatalogue.All.Where(rule => rule.Subject.Kind == SubjectKind.Map == onMap)
             .Select(rule => (Rule: rule, Printed: MeasureLineOf(rule)))
             .Where(model => model.Printed is { } printed && ReadsAlike(line, printed) && Judges(model.Rule, line.For))
             .OrderByDescending(model => Written(line.To) == Written(model.Printed!.To)).ToList();
         if (models.Count == 0) return null;
         var (found, said) = models[0];
-        var to = line.To is null || Written(line.To) == Written(said!.To) ? null : line.To.SelectMany(word => Other.Called(word).Subjects).ToList();
-        var narrowed = kind == SubjectKind.Map || ForOf(found).All(line.For.Contains) ? null : line.For;
+        var to = line.To is null || Written(line.To) == Written(said!.To) ? null : line.To;
+        var narrowed = onMap || ForOf(found).All(line.For.Contains) ? null : line.For;
         return new StatedRule(line.Id, narrowed, line.Least, line.Most, line.Verdict ?? Vocabulary.Verdicts.Complaint)
         {
             Model = found.Name, Only = line.Only, Without = line.Without,
-            Against = to is null ? null : to is [{ Called: null } one] ? new Other(one.Word!) : Other.AnyOf(to),
+            Against = to is null ? null : to is [var one] ? Meant(one) : Other.AnyOf(to.SelectMany(word => Other.Called(word).Subjects).ToList()),
         };
     }
+
+    private static Other Meant(string word)
+    {
+        if (CriteriaCatalogue.All.Select(rule => rule.Against).FirstOrDefault(against => against?.ToString() == word) is { } printed) return printed;
+        return Sided(word) is { } sided ? Other.Called(sided.Named) with { Whose = sided.Whose } : Other.Called(word);
+    }
+
+    /// <summary>Whose <paramref name="word"/> says it is and the rest of it, or null where it names no one.</summary>
+    public static (Whose Whose, string Named)? Sided(string word) =>
+        word.Split(' ', 2) is [var first, var rest] && Enum.GetValues<Whose>().Where(whose => whose.Spoken() == first).ToList() is [var found]
+            ? (found, rest) : null;
 
     /// <summary>The field that keeps a line from being an own rule, and its value.</summary>
     public static (string Field, string Value) Unreadable(PlacementRuleJson line)
@@ -335,16 +346,19 @@ public static class PlacementRules
             .Select(printed => Written(printed.Value).Trim('"')).Distinct().Order(StringComparer.Ordinal).ToList();
         if (line.Value is null && values.Count > 1) return ("value", $"none (it takes {string.Join(" or ", values)})");
         var near = CriteriaCatalogue.All.Select(rule => rule.Name).Where(name => Wording.Near(name, line.Id)).Order(StringComparer.Ordinal).FirstOrDefault();
-        return near is null ? ("measure", "stated") : ("id", $"{line.Id} (close to the studio rule '{near}')");
+        return near is null ? ("measure", $"{Written(line.Measure).Trim('"')} {Written(line.Way).Trim('"')} for {string.Join(", ", line.For)}") : ("id", $"{line.Id} (close to the studio rule '{near}')");
     }
 
     private static bool ReadsAlike(PlacementRuleJson line, PlacementRuleJson printed, bool anyValue = false) =>
         (line.Measure, line.Way, line.At) == (printed.Measure, printed.Way, printed.At) && (anyValue || line.Value == printed.Value)
         && Written(line.Over) == Written(printed.Over) && Written(line.Parts) == Written(printed.Parts) && line.To is { Count: > 0 } == printed.To is { Count: > 0 };
 
-    private static bool Judges(Criterion rule, IReadOnlyList<string> words) =>
-        rule.Subject.Kind == SubjectKind.Map || rule.Subject is { Word: null, Only: null }
-        || words.All(word => ForOf(rule).Contains(word) || !PieceKinds.Listed(word));
+    private static bool Judges(Criterion rule, IReadOnlyList<string> words) => rule.Subject.Kind switch
+    {
+        SubjectKind.Map => true,
+        SubjectKind.Region => words.ToHashSet().SetEquals(ForOf(rule)),
+        _ => rule.Subject is { Word: null, Only: null } || words.All(word => ForOf(rule).Contains(word) || !PieceKinds.Listed(word)),
+    };
 
     private static string Written(object? value) => System.Text.Json.JsonSerializer.Serialize(value, DressingJson.Options);
 
