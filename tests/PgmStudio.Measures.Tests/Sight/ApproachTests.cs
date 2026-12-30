@@ -102,14 +102,13 @@ public sealed class ApproachTests
     }
 
     [Test]
-    public async Task A_way_through_a_corridor_is_more_crowded_than_one_across_open_ground()
+    public async Task A_way_through_a_corridor_is_narrower_than_one_across_open_ground()
     {
-        var open = Board(Strip, (60, 1));
-        var walled = Board(Strip, (60, 1), walls: new ColumnRect(6, 4, 35, 5).Box(Floor, Floor + 5).Blocks());
-        await Assert.That(Met(open, Walk(open)).Crowded).IsEqualTo(0.0);
-        var met = Met(walled, Walk(walled));
-        await Assert.That(met.Crowded).IsGreaterThan(0.02);
-        await Assert.That(met.MostCrowded.Glance.Place.X).IsBetween(6, 34);
+        var wide = new ColumnRect(0, 0, 61, 9).Cells().Select(cell => (Column)cell);
+        var open = Board(wide, (60, 1));
+        var walled = Board(wide.Where(cell => cell.Z != 3 || cell.X is < 6 or >= 35), (60, 1));
+
+        await Assert.That(Met(walled, Walk(walled)).Tightest!.Width).IsLessThan(Met(open, Walk(open)).Tightest!.Width);
     }
 
     [Test]

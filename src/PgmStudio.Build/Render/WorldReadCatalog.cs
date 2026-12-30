@@ -201,7 +201,7 @@ public static class WorldReadCatalog
             + "with every block's height printed large on a grid, every block with a roof over a player's head "
             + "hatched, the spawns, goals, wool rooms and the map's regions outlined with their labels, and with "
             + "`from` and `to` the walk between two places drawn as a route with its length in blocks, thicker "
-            + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, crowded). `box` crops to the blocks of interest and `cell` sets the pixels a block takes. "
+            + "where it runs under a roof. `steps` colours the way from each spawn to each goal station by station by one measurement (sight, roof, grade, breadth, width). `box` crops to the blocks of interest and `cell` sets the pixels a block takes. "
             + "`outline` marks block rectangles inside their blocks, `tone=blocks` draws each column's top ground block in its "
             + "own colour for a rule judged on blocks. The other tones colour a column by the family of the piece on top of it, by "
             + "that piece, by the stage that laid it, by the paint family of its ground, by how steep it is, by whether it joins up on foot, by whether it "

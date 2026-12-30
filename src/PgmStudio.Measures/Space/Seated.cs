@@ -20,9 +20,12 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
     public IReadOnlyList<BlockPlace>? Reached { get; init; }
 
     /// <summary>The places a way to it may end at: the seat, or each place that reaches a block of it.</summary>
-    public IReadOnlyList<WalkPlace> Ends(Space space)
+    public IReadOnlyList<WalkPlace> Ends(Space space) => Reached is { } blocks ? Reaching(space, blocks) ?? [Seat] : [Seat];
+
+    /// <summary>Each place from which a player reaches one of <paramref name="blocks"/>, or null where the map has no built ground.</summary>
+    public static IReadOnlyList<WalkPlace>? Reaching(Space space, IReadOnlyList<BlockPlace> blocks)
     {
-        if (Reached is not { } blocks || space is not { World: { } world, Ground: { BlocksPerCell: 1 } ground }) return [Seat];
+        if (space is not { World: { } world, Ground: { BlocksPerCell: 1 } ground }) return null;
         var round = ColumnRect.Around([.. blocks.Select(block => new Column(block.X, block.Z))]).Grown((int)Player.Reach + 1);
         var stops = Sightline.StopsHand(world);
         return [.. from cell in round.CellsAlongZ()
@@ -32,6 +35,15 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
                    where blocks.Any(block => Sight.Touches(eye, block, stops))
                    select place];
     }
+
+    /// <summary>The blocks of <paramref name="body"/> a way reaches for, or null where it holds none.</summary>
+    public static IReadOnlyList<BlockPlace>? BlocksOf(Space space, Subject body) =>
+        body.BlocksIn(space.Record) is { Count: > 0 } held
+            ? [.. from column in held
+                  from course in Enumerable.Range(column.Value.Lowest, column.Value.Highest - column.Value.Lowest + 1)
+                  where column.Value.Contains(course)
+                  select new BlockPlace(column.Key.X, course, column.Key.Z)]
+            : null;
 
     /// <summary>Whether the ways that cover the ground and the board's distances take it.</summary>
     public bool Covers { get; init; } = true;
@@ -74,12 +86,7 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
            select new Seated(string.IsNullOrEmpty(place.Id) ? place.Stamp.Unit : place.Id, place.Stamp.Kind, place.Word, place.Team, place.Role, place.Stamp.Image, seat.Value)
            {
                Covers = place.Word != PieceKinds.Spawner,
-               Reached = place.Body is { } body && body.BlocksIn(space.Record) is { Count: > 0 } held
-                   ? [.. from column in held
-                         from course in Enumerable.Range(column.Value.Lowest, column.Value.Highest - column.Value.Lowest + 1)
-                         where column.Value.Contains(course)
-                         select new BlockPlace(column.Key.X, course, column.Key.Z)]
-                   : null,
+               Reached = place.Body is { } body ? BlocksOf(space, body) : null,
            },
         .. from delivery in space.Deliveries
            where delivery.Seat is not null && delivery.Subject.Piece is not null

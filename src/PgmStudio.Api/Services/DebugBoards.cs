@@ -248,7 +248,7 @@ internal static class DebugBoards
 
     private const string ShapeEdge = "#ff6f00", ShapeCut = "#00acc1";
 
-    public static readonly string[] Measures = ["sight", "roof", "grade", "breadth", "crowded"];
+    public static readonly string[] Measures = ["sight", "roof", "grade", "breadth", "width"];
 
     /// <summary>Draws the way each spawn walks to each goal, one segment per station of the way, coloured by one
     /// measurement of that station, and outlines each goal. The stations are the ones the goal checks read, so a
@@ -275,7 +275,7 @@ internal static class DebugBoards
         "roof" => station.Roofed ? Roof : Quiet,
         "grade" => Math.Abs(station.Grade) >= 35 ? Bad : Math.Abs(station.Grade) >= 20 ? Warn : Good,
         "breadth" => station.Breadth < 3 ? Bad : station.Breadth < 5 ? Warn : Good,
-        _ => station.Crowded >= 0.5 ? Bad : station.Crowded >= 0.25 ? Warn : Good,
+        _ => station.Width < 3 ? Bad : station.Width < 4 ? Warn : Good,
     };
 
     private static (string Color, string Text)[] Key(string measure) => measure switch
@@ -284,6 +284,6 @@ internal static class DebugBoards
         "roof" => [(Roof, "under a roof"), (Quiet, "open sky")],
         "grade" => [(Good, "under 20 degrees"), (Warn, "20 to 34 degrees"), (Bad, "35 degrees or more")],
         "breadth" => [(Good, "5 blocks or more across"), (Warn, "3 or 4 across"), (Bad, "under 3 across")],
-        _ => [(Good, "under a quarter blocked"), (Warn, "a quarter to a half blocked"), (Bad, "half or more blocked")],
+        _ => [(Good, "4 blocks or more free"), (Warn, "3 free"), (Bad, "under 3 free")],
     };
 }

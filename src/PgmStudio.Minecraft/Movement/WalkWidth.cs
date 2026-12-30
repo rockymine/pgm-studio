@@ -28,6 +28,23 @@ public static class WalkWidth
         return free;
     }
 
+    /// <summary>The widest free square through <paramref name="place"/>, up to <paramref name="most"/> blocks, or 0 where it has no room.</summary>
+    public static int Across(WalkGround ground, WalkPlace place, int high, int most)
+    {
+        var across = 0;
+        while (across < most && InSquare(ground, place, across + 1, high)) across++;
+        return across;
+    }
+
+    private static bool InSquare(WalkGround ground, WalkPlace place, int wide, int high)
+    {
+        var first = place.Cell.Shifted(1 - wide, 1 - wide);
+        return ColumnRect.FromSize(first.X, first.Z, wide, wide).Cells()
+            .Where(cell => ground.Stacks.ContainsKey(cell))
+            .SelectMany(cell => ground.Stacks[cell])
+            .Any(corner => ground.ClearAbove(corner) >= high && Square(ground, corner, wide, high) is { } square && square.Contains(place));
+    }
+
     private static IEnumerable<WalkPlace>? Square(WalkGround ground, WalkPlace corner, int wide, int high)
     {
         var cells = ColumnRect.FromSize(corner.X, corner.Z, wide, wide);
