@@ -43,5 +43,5 @@ by side (`docs/cloud-setup.md`).
 
 ## What runs where
 
-Locally a change runs the test projects of what it changed, or one class with
-`--treenode-filter "/*/*/<Class>/*"`. The checks run all of them.
+Locally a change runs the test classes it touches, with `--treenode-filter "/*/*/<Class>/*"`, and a whole project
+only where the change reaches all of it. The checks run everything.

@@ -39,11 +39,11 @@ dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate
 dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate moves --changed origin/main
 dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate writing --code --changed origin/main src
 ./tools/census.sh --check
-dotnet run --no-build --project tests/PgmStudio.<Project>.Tests
+dotnet run --no-build --project tests/PgmStudio.<Project>.Tests -- --treenode-filter "/*/*/<Class>/*"
 ```
 
-- Run the test projects of what changed, or one class with `--treenode-filter "/*/*/<Class>/*"`. CI runs them all.
-  Where a new test goes is in `docs/testing.md`.
+- Run the test classes the change touches, with `--treenode-filter "/*/*/<Class>/*"`, and a whole project only where
+  the change reaches all of it. CI runs everything. Where a new test goes is in `docs/testing.md`.
 - `bash tools/js-test.sh` where JavaScript changed.
 - `bash tools/build-scripts.sh` where a name used by a script in `tools/` changed. The solution build skips those.
 - `./tools/e2e.sh all` where a page changed (skill `run-studio`).
