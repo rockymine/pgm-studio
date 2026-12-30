@@ -414,7 +414,7 @@ public sealed record SpawnIntent
     [JsonRequired]
     public double Z { get; init; }
 
-    /// <summary>Its course where the map has no sketch, which else the spawn's pad sets.</summary>
+    /// <summary>Its course on a map without a sketch; a wool room built on a sketch sets it instead.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
@@ -756,7 +756,7 @@ public sealed record MonumentIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Z { get; init; }
 
-    /// <summary>The course the block stands at; none stands it on the ground.</summary>
+    /// <summary>The course it stands at, else the ground; unused where a sketch builds the wool room.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }

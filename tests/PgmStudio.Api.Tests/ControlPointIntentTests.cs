@@ -35,9 +35,9 @@ public sealed class ControlPointIntentTests
     // (ControlPointSymmetryTests); a compiled one states them.
     private const string Points = """
         [
-          { "name": "North",  "anchor": { "x": 0, "y": 0, "z": -24 }, "size": 7, "points": 1 },
-          { "name": "Middle", "anchor": { "x": 0, "y": 0, "z": 0 } },
-          { "name": "South",  "anchor": { "x": 0, "y": 0, "z": 24 }, "size": 7, "points": 1 }
+          { "name": "North",  "x": 0, "z": -24, "size": 7, "points": 1 },
+          { "name": "Middle", "x": 0, "z": 0 },
+          { "name": "South",  "x": 0, "z": 24, "size": 7, "points": 1 }
         ]
         """;
 

@@ -508,8 +508,8 @@ public sealed class RefinementTests
     public async Task Capture_points_and_generators_stated_once_are_fanned_across_the_board()
     {
         var refined = Apply("""
-            {"controlPoints":[{"name":"Bench","anchor":{"x":-42,"y":0,"z":0}},
-                              {"name":"Crusher","anchor":{"x":0,"y":0,"z":0}}],
+            {"controlPoints":[{"name":"Bench","x":-42,"z":0},
+                              {"name":"Crusher","x":0,"z":0}],
              "spawners":[{"id":"iron","x":10.5,"z":20.5,"height":{"at":9},"drops":[{"material":"iron ingot"}]},
                          {"id":"gold","x":4,"z":4,"height":{"at":9},"drops":[{"material":"gold ingot"}]},
                          {"id":"gold-b","x":-4,"z":-4,"height":{"at":9},"drops":[{"material":"gold ingot"}]}]}

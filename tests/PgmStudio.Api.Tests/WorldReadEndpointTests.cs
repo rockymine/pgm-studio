@@ -280,7 +280,7 @@ public sealed class WorldReadEndpointTests
         var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
             {"teams":[{"id":"red","name":"Red","color":"red"}],
              "spawns":[{"team":"red","x":-19,"z":-19,"turn":0,"protection":[{"points":[[-25,-25],[-15,-25],[-15,-15],[-25,-15]]}]}],
-             "destroyables":[{"owner":"red","name":"reds monument","style":"pillar-1","materials":"obsidian","anchor":{"x":-19,"y":18,"z":-19}}]}
+             "destroyables":[{"owner":"red","name":"reds monument","style":"pillar-1","materials":"obsidian","x":-19,"z":-19}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(stated.IsSuccessStatusCode).IsTrue().Because(await stated.Content.ReadAsStringAsync());
 
@@ -458,7 +458,7 @@ public sealed class WorldReadEndpointTests
         using var client = ApiTestFactory.Shared.CreateClient();
         var compiled = Fixtures.Compiled("two-teams-two-wools");
         var intent = JsonNode.Parse(compiled.GetProperty("intent").GetRawText())!.AsObject();
-        intent["controlPoints"] = new JsonArray(new JsonObject { ["anchor"] = new JsonObject { ["x"] = 10, ["z"] = 10 } });
+        intent["controlPoints"] = new JsonArray(new JsonObject { ["x"] = 10, ["z"] = 10 });
         intent["flags"] = new JsonArray(new JsonObject
         {
             ["team"] = "red",

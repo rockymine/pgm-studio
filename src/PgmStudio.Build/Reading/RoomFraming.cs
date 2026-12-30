@@ -17,8 +17,8 @@ public static class RoomFraming
     {
         var footprints = new List<ColumnRect>();
         foreach (var s in intent.Spawns)
-            foreach (var iron in SpawnRoom(s, shells.Spawn?.Style).Iron)
-                if (iron.Placeable)
+            foreach (var (iron, stated) in SpawnRoom(s, shells.Spawn?.Style).Iron.Zip(s.Iron))
+                if (iron.Placeable && stated.Renew)
                     footprints.Add(ColumnRect.FromSize(iron.MinX, iron.MinZ, iron.Size, iron.Size));
         footprints.AddRange(intent.IronCubes.Where(c => c.Renew).Select(c =>
                 ColumnRect.FromSize(c.MinX, c.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan)));

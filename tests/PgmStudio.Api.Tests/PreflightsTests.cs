@@ -62,7 +62,7 @@ public sealed class PreflightsTests
                 {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
                  "teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
                  "spawns":[{"team":"red","x":-26,"z":0,"turn":0}],
-                 "controlPoints":[{"name":"East Barrow","anchor":{"x":16,"y":0,"z":0}}]}
+                 "controlPoints":[{"name":"East Barrow","x":16,"z":0}]}
                 """).RootElement,
             name = "One Side",
         });
@@ -77,7 +77,7 @@ public sealed class PreflightsTests
     private const string OverVoid = """
         {"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
          "spawns":[{"team":"red","x":-20,"z":60,"turn":0}],
-         "wools":[{"owner":"blue","color":"blue","spawn":{"x":20,"y":13,"z":0}}]}
+         "wools":[{"owner":"blue","color":"blue","spawn":{"x":20,"z":0}}]}
         """;
 
     [Test]

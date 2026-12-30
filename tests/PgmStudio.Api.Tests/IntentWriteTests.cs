@@ -140,13 +140,13 @@ public sealed class IntentWriteTests
     [Test]
     [Arguments("""{"spawns":[{"team":"red","x":0,"z":0,"footprint":{"minX":2,"minZ":2,"maxX":8,"maxZ":8}}]}""", "spawns[0].footprint")]
     [Arguments("""{"spawns":[{"team":"red","x":0,"z":0,"house":{"wings":[]}}]}""", "spawns[0].house.wings")]
-    [Arguments("""{"wools":[{"owner":"red","house":{"wings":[{"corners":[[2,2]]}]}}]}""", "wools[0].house.wings[0]")]
+    [Arguments("""{"wools":[{"owner":"red","spawn":{"x":0,"z":0},"house":{"wings":[{"corners":[[2,2]]}]}}]}""", "wools[0].house.wings[0]")]
     [Arguments("""{"walls":null}""", "walls")]
     [Arguments("""{"chests":null}""", "chests")]
     [Arguments("""{"walls":[{"topY":11}]}""", "walls[0].points")]
     [Arguments("""{"walls":[{"points":[[0,0]],"topY":11}]}""", "walls[0].points")]
     [Arguments("""{"spawns":[{"team":"red","x":0,"z":0,"protection":[{}]}]}""", "spawns[0].protection[0].points")]
-    [Arguments("""{"wools":[{"owner":"red","protection":[{"points":[[0,0],[8,0]]}]}]}""", "wools[0].protection[0].points")]
+    [Arguments("""{"wools":[{"owner":"red","spawn":{"x":0,"z":0},"protection":[{"points":[[0,0],[8,0]]}]}]}""", "wools[0].protection[0].points")]
     [Arguments("""{"build":{"holes":[{"points":[[0,0],[8],[8,8]]}]}}""", "build.holes[0].points")]
     public async Task A_house_wall_or_region_the_build_cannot_raise_is_refused_naming_its_field(string body, string field)
     {
@@ -165,7 +165,7 @@ public sealed class IntentWriteTests
         {"meta":{"name":"Dressed","authors":[],"contributors":[]},
          "gamemodes":["ctw"],
          "teams":[{"id":"red-team","name":"Red","color":"red"},{"id":"blue-team","name":"Blue","color":"blue"}],
-         "wools":[{"owner":"blue-team","color":"blue","spawn":{"x":10,"y":21,"z":0},"monuments":[{{monuments}}]}]}
+         "wools":[{"owner":"blue-team","color":"blue","spawn":{"x":10,"z":0,"height":{"at":21} },"monuments":[{{monuments}}]}]}
         """;
 
     [Test]
@@ -175,8 +175,8 @@ public sealed class IntentWriteTests
         // document was last projected from rather than one it never took.
         using var client = await SketchBoard.FreshAsync();
         var route = $"/api/map/{SketchBoard.Slug}/intent";
-        const string one = """{"team":"red-team","location":{"x":-10,"y":21,"z":0}}""";
-        const string repeated = one + """,{"team":"red-team","location":{"x":-10,"y":22,"z":0}}""";
+        const string one = """{"team":"red-team","x":-10,"z":0,"height":{"at":21}}""";
+        const string repeated = one + """,{"team":"red-team","x":-10,"z":0,"height":{"at":22}}""";
 
         var accepted = await client.PutAsync(route, new StringContent(WoolIntent(one), Encoding.UTF8, "application/json"));
         await Assert.That(accepted.IsSuccessStatusCode).IsTrue().Because(await accepted.Content.ReadAsStringAsync());
@@ -200,7 +200,7 @@ public sealed class IntentWriteTests
         var route = $"/api/map/{SketchBoard.Slug}/intent";
 
         var wrong = await client.PutAsync(route, new StringContent(
-            WoolIntent("""{"team":"blue-team","location":{"x":-10,"y":21,"z":0}}"""), Encoding.UTF8, "application/json"));
+            WoolIntent("""{"team":"blue-team","x":-10,"z":0,"height":{"at":21}}"""), Encoding.UTF8, "application/json"));
         var text = await wrong.Content.ReadAsStringAsync();
         await Assert.That(wrong.IsSuccessStatusCode).IsTrue().Because(text);
         var rules = JsonDocument.Parse(text).RootElement.GetProperty("warnings").EnumerateArray()
@@ -208,7 +208,7 @@ public sealed class IntentWriteTests
         await Assert.That(rules).Contains(ObjectiveRules.WoolCapturers);
 
         var right = await client.PutAsync(route, new StringContent(
-            WoolIntent("""{"team":"red-team","location":{"x":-10,"y":21,"z":0}}"""), Encoding.UTF8, "application/json"));
+            WoolIntent("""{"team":"red-team","x":-10,"z":0,"height":{"at":21}}"""), Encoding.UTF8, "application/json"));
         var rightText = await right.Content.ReadAsStringAsync();
         var rightWarnings = JsonDocument.Parse(rightText).RootElement.TryGetProperty("warnings", out var carried)
             ? carried.EnumerateArray().Select(warning => warning.GetProperty("rule").GetString()).ToList() : [];
@@ -242,7 +242,7 @@ public sealed class IntentWriteTests
         var before = await client.GetStringAsync(route);
 
         var refused = await PutIntentAsync(client, route,
-            WoolIntent($$$"""{"team":"red-team","location":{"x":5,"y":{{{y}}},"z":5}}"""));
+            WoolIntent($$$"""{"team":"red-team","x":5,"z":5,"height":{"at":{{{y}}}}}"""));
         var finding = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement
             .GetProperty("findings")[0];
 
@@ -259,9 +259,24 @@ public sealed class IntentWriteTests
         var (client, slug) = await ScannedMapAsync();
 
         var stored = await PutIntentAsync(client, $"/api/map/{slug}/intent",
-            WoolIntent("""{"team":"red-team","location":{"x":5,"y":10,"z":5}}"""));
+            WoolIntent("""{"team":"red-team","x":5,"z":5,"height":{"at":10}}"""));
 
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+    }
+
+    [Test]
+    [Arguments("""{"team":"red-team","x":5,"z":5,"height":{"at":10}}""", """{"x":10,"z":0}""", "wools[0].spawn.height")]
+    [Arguments("""{"team":"red-team","x":5,"z":5}""", """{"x":10,"z":0,"height":{"at":21} }""", "wools[0].monuments[0].height")]
+    public async Task A_wool_place_with_no_course_on_a_map_without_a_sketch_is_refused(string monument, string spawn, string field)
+    {
+        var (client, slug) = await ScannedMapAsync();
+        var intent = WoolIntent(monument).Replace("""{"x":10,"z":0,"height":{"at":21} }""", spawn);
+
+        var refused = await PutIntentAsync(client, $"/api/map/{slug}/intent", intent);
+        var finding = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement.GetProperty("findings")[0];
+
+        await Assert.That((int)refused.StatusCode).IsEqualTo(422);
+        await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo(field);
     }
 
     /// <summary>Every play piece an intent stores carries an id, minted where the caller stated none and kept
@@ -299,7 +314,7 @@ public sealed class IntentWriteTests
         var (client, slug) = await MapWithAnAuthorAsync();
 
         var answer = await PutIntentAsync(client, $"/api/map/{slug}/intent",
-            """{"starts":[{"x":0.5,"z":0.5}],"wools":[{"owner":"red-team","color":"red"}]}""");
+            """{"starts":[{"x":0.5,"z":0.5}],"wools":[{"owner":"red-team","color":"red","spawn":{"x":0,"z":0}}]}""");
         var body = await answer.Content.ReadAsStringAsync();
 
         await Assert.That((int)answer.StatusCode).IsEqualTo(422).Because(body);

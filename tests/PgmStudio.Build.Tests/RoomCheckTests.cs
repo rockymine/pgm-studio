@@ -62,6 +62,16 @@ public sealed class RoomCheckTests
     }
 
     [Test]
+    public async Task Only_a_spawn_cube_that_renews_is_a_renewing_footprint()
+    {
+        var intent = Clean() with { Spawns = [Spawn() with { Protection = [new Rectangle(0, 0, 30, 30)], Iron = [new IronCube(22, 22, Renew: true), new IronCube(26, 4, Renew: false)] }] };
+
+        var footprints = RoomFraming.RenewableCubeFootprints(intent, RoomShells.BuiltIn);
+
+        await Assert.That(footprints.Select(cube => (cube.MinX, cube.MinZ))).IsEquivalentTo(new[] { (22, 22) });
+    }
+
+    [Test]
     public async Task A_house_reaching_off_its_region_is_refused_and_named_by_its_room()
     {
         var off = Clean() with { Spawns = [Spawn() with { House = RoomHouse.Over(new Rectangle(12, 4, 24, 16)) }] };
