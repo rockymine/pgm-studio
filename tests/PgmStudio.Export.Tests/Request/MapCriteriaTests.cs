@@ -48,12 +48,13 @@ public sealed class MapCriteriaTests
             .Select(constant => constant.Name)
             .ToHashSet();
 
+        var named = new Regex($@"\b(?:{string.Join('|', constants.Select(Regex.Escape))})\b", RegexOptions.Compiled);
         var raised = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(file => !Ignored(file) && !file.Contains($"{Path.DirectorySeparatorChar}PgmStudio.Criteria{Path.DirectorySeparatorChar}")
                            && !Naming.Concat(Pinned).Any(named => file.EndsWith(named.Replace('/', Path.DirectorySeparatorChar), StringComparison.Ordinal)))
             .SelectMany(file => File.ReadLines(file).Select((line, index) => (file, line, index)))
             .Where(entry => !entry.line.TrimStart().StartsWith("//", StringComparison.Ordinal)
-                            && constants.Any(constant => Regex.IsMatch(entry.line, $@"\b{Regex.Escape(constant)}\b")))
+                            && named.IsMatch(entry.line))
             .Select(entry => $"{Path.GetRelativePath(src, entry.file)}:{entry.index + 1}")
             .ToList();
 
