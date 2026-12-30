@@ -156,7 +156,8 @@ internal sealed class MapReport(
                              await KeptViews.LoadAsync(artifacts, map.Id, ct));
         var drawn = pictures ? await DrawAsync(read, named, ct) : await UnaskedAsync(named, ct);
 
-        return new MapReportDto(map.Slug, await log.LatestAsync(map.Slug, ct), headline, reads, drawn);
+        return new MapReportDto(map.Slug, await log.LatestAsync(map.Slug, ct), headline, reads, drawn,
+            BreakTimes.Of(intent, built.Standing));
     }
 
     /// <summary>The report as one document a reader scans top to bottom: the three numbers, every reading under
@@ -172,6 +173,7 @@ internal sealed class MapReport(
             text.Append(reading.Text ?? $"(none: {reading.Missing?.Line})\n");
             if (reading.Text is { } said && !said.EndsWith('\n')) text.Append('\n');
         }
+        if (report.Breaks.Count > 0) text.Append("\n== break times, one block with the spawn kit\n").Append(BreakTimes.Text(report.Breaks));
         text.Append("\n== pictures\n");
         foreach (var picture in report.Pictures)
             text.Append(CultureInfo.InvariantCulture,

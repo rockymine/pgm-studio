@@ -1,3 +1,4 @@
+using System.Globalization;
 namespace PgmStudio.Pgm.Authoring;
 
 using PgmStudio.Pgm.Editing;
@@ -69,6 +70,22 @@ public static class TeamsGenerator
         if ((intent.Spawns.Count > 0 || intent.IsFreeForAll) && SpawnKit.Of(intent) is null)
             kits.Add(StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), intent.Rage ?? doc.GetValueOrDefault("rage") is true));
     }
+
+    /// <summary>The items the spawn kit of <paramref name="intent"/> hands out, stated or the studio's own.</summary>
+    public static IReadOnlyList<KitItemIntent> SpawnKitItems(MapIntent intent, Standing standing) =>
+        SpawnKit.Of(intent) is { } stated
+            ? stated.Items
+            : [.. ((List<object?>)StandardSpawnKit(SpawnKitId, BuildHalf(intent, standing.Build), false)["items"]!)
+                .Cast<Dict>().Select(Read)];
+
+    private static KitItemIntent Read(Dict item) => new()
+    {
+        Slot = (int)item["slot"]!,
+        Material = (string)item["material"]!,
+        Enchantments = item.GetValueOrDefault("enchantments") is string stated
+            ? [.. stated.Split(',').Select(one => one.Split(':')).Select(parts => new Enchantment(parts[0], int.Parse(parts[1], CultureInfo.InvariantCulture)))]
+            : [],
+    };
 
     private static Dict Stated(KitIntent kit)
     {

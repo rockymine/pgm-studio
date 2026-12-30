@@ -585,6 +585,11 @@ document names and the world does not hold — the decoration's placed and decli
 from a spawn to a goal that places the fewest blocks, with the route it is on. Each is the number its reading carries, so a reader
 who doubts one opens that reading.
 
+**The report times one block of each monument and core.** `breaks` states a line for the material a goal counts, and
+one for each material a mode change makes of it, with the quickest item of the spawn kit in hand and its efficiency.
+The time is Minecraft 1.8's, from the block list's hardness and drop tool. A core is timed as obsidian. It is
+information, and no rule judges it.
+
 **The pictures are named, and drawn only when asked for.** The board in the round from two opposite corners —
 in x-ray as well where the ground roofs a void of two hundred blocks or more — the board from above one question at a
 time, the heightmap, the paint, traversability, the mirror, the two sections, the coverage, and every view of
