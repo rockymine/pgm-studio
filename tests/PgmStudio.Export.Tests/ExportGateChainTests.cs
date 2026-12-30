@@ -49,7 +49,7 @@ public sealed class ExportGateChainTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(2), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 2, 0) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 2, 0)) }],
     };
 
     /// <summary><see cref="Intent"/> with the capturing team's spawn, and the wool monument beside it, over the void.</summary>
@@ -321,8 +321,8 @@ public sealed class ExportGateChainTests
         ],
         Wools =
         [
-            new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-15.5, 2, 0.5), Protection = [new Rectangle(-20, -4, -11, 5)] },
-            new WoolIntent { Id = "wool-blue", Owner = "blue", Color = "blue", Spawn = new Pt(15.5, 2, 0.5), Protection = [new Rectangle(11, -4, 20, 5)] },
+            new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-15.5, 2, 0.5)), Protection = [new Rectangle(-20, -4, -11, 5)] },
+            new WoolIntent { Id = "wool-blue", Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(15.5, 2, 0.5)), Protection = [new Rectangle(11, -4, 20, 5)] },
         ],
     };
 

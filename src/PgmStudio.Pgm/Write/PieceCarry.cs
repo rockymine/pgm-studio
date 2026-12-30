@@ -55,6 +55,15 @@ internal sealed record PieceCarry(
         return point with { X = x, Z = z };
     }
 
+    /// <summary>An iron cube carried by the marker it stands for, keeping its size.</summary>
+    public IronCube Of(IronCube cube)
+    {
+        var marker = RoomFrames.IronMarker(cube);
+        var (x, z) = Stand(marker.X, marker.Z);
+        var carried = RoomFrames.IronCube(x, z);
+        return cube with { MinX = carried.MinX, MinZ = carried.MinZ };
+    }
+
     /// <summary>A region's ring carried.</summary>
     public RegionRing Of(RegionRing ring) => ring.Mapped(Corner);
 
@@ -74,6 +83,6 @@ internal sealed record PieceCarry(
     /// <summary>A wool room carried with all it holds.</summary>
     public WoolIntent Of(WoolIntent wool) => wool with
     {
-        Protection = [.. wool.Protection.Select(Of)], Spawn = Of(wool.Spawn), House = Of(wool.House), Doors = Of(wool.Doors),
+        Protection = [.. wool.Protection.Select(Of)], Spawn = wool.Spawn.Moved(Of(wool.Spawn.Point)), House = Of(wool.House), Doors = Of(wool.Doors),
     };
 }

@@ -65,14 +65,10 @@ public static class SymmetryExpander
             Spawns = [.. intent.Spawns.Select(spawn =>
             {
                 var marker = spawn.Point.PadMarker(fold, spawn.Stamp.Image);
-                return spawn with
-                {
-                    X = marker.X, Z = marker.Z,
-                    Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(fold, spawn.Stamp.Image))],
-                };
+                return spawn with { X = marker.X, Z = marker.Z };
             })],
             Wools = intent.Wools is { } wools
-                ? [.. wools.Select(wool => wool with { Spawn = wool.Spawn.PadMarker(fold, wool.Stamp.Image) })] : null,
+                ? [.. wools.Select(wool => wool with { Spawn = wool.Spawn.Moved(wool.Spawn.Point.PadMarker(fold, wool.Stamp.Image)) })] : null,
         };
     }
 
@@ -194,6 +190,14 @@ public static class SymmetryExpander
             Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
         });
 
+    private static MonumentIntent MonumentImage(MonumentIntent monument, List<TeamDef> teams, Fold fold, int k)
+    {
+        var turned = monument with { Team = RemapTeam(teams, monument.Team, k) };
+        if (!monument.Placed) return turned;
+        var at = monument.Location.BlockImage(fold, k);
+        return turned with { X = at.X, Z = at.Z };
+    }
+
     private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
@@ -205,12 +209,8 @@ public static class SymmetryExpander
             Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
             House = src.House?.Image(fold, k),
             Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
-            Spawn = src.Spawn.Image(fold, k),
-            Monuments = [.. src.Monuments.Select(m => m with
-            {
-                Team = RemapTeam(teams, m.Team, k),
-                Location = m.Placed ? m.Location.BlockImage(fold, k) : default,
-            })],
+            Spawn = src.Spawn.Moved(src.Spawn.Point.Image(fold, k)),
+            Monuments = [.. src.Monuments.Select(m => MonumentImage(m, teams, fold, k))],
         });
         return [.. authored, .. Coloured(authored, [.. carried.Skip(authored.Count)], teams)];
     }

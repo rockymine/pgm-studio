@@ -33,7 +33,7 @@ public sealed class PastCriteriaTests
         var intent = new MapIntent
         {
             Spawns = spawn ? [red, blue] : [red],
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = new Pt(58.5, 9, 3.5) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = WoolSpawnIntent.At(new Pt(58.5, 9, 3.5)) }],
         };
         return Failing.Of(new Space(record, Ground: new WalkGround(places, bridges, ColumnRect.FromSize(0, 0, Length, 30)), Standing: Standing.Stated(intent)), [criterion]).ToList();
     }

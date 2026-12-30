@@ -14,7 +14,7 @@ public sealed class WoolTeamsTests
 
     private static WoolIntent Wool(string owner, params string[] capturers) => new()
     {
-        Owner = owner, Color = owner[..^5], Spawn = new Pt(0, 10, 0),
+        Owner = owner, Color = owner[..^5], Spawn = WoolSpawnIntent.At(new Pt(0, 10, 0)),
         Monuments = [.. capturers.Select((team, i) => new MonumentIntent { Team = team, Location = new Pt(10 * (i + 1), 10, 0) })],
     };
 

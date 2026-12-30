@@ -85,6 +85,7 @@ public partial class DestroyableObjectivesStep
     {
         if (goal.At is null) goal.Over = (int)stated;
         else goal.At = (int)stated;
+        goal.Unstated = false;
         Write();
     }
 }

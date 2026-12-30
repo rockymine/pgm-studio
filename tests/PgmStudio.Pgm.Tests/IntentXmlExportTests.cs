@@ -39,9 +39,9 @@ public sealed class IntentXmlExportTests
         Build = new BuildIntent { MaxHeight = 30, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)] },
         Wools =
         [
-            new WoolIntent { Owner = "red-team", Protection = [new Rectangle(95, 45, 105, 55)], Spawn = new(100.5, 13, 50.5),
+            new WoolIntent { Owner = "red-team", Protection = [new Rectangle(95, 45, 105, 55)], Spawn = WoolSpawnIntent.At(new Pt(100.5, 13, 50.5)),
                 Monuments = [new MonumentIntent { Team = "blue-team", Location = new(-100, 13, -50) }] },
-            new WoolIntent { Owner = "blue-team", Protection = [new Rectangle(-105, -55, -95, -45)], Spawn = new(-100.5, 13, -50.5),
+            new WoolIntent { Owner = "blue-team", Protection = [new Rectangle(-105, -55, -95, -45)], Spawn = WoolSpawnIntent.At(new Pt(-100.5, 13, -50.5)),
                 Monuments = [new MonumentIntent { Team = "red-team", Location = new(100, 13, 50) }] },
         ],
     };
@@ -133,7 +133,7 @@ public sealed class IntentXmlExportTests
         Meta = new MetaIntent { Name = "One" },
         Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)] }],
-        Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
+        Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = WoolSpawnIntent.At(new Pt(10.5, 13, 10.5)),
             Monuments = [new MonumentIntent { Team = "blue", Location = new(10, 13, 2) }] }],
     };
 
@@ -152,7 +152,7 @@ public sealed class IntentXmlExportTests
             ],
             Wools =
             [
-                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(95, 45, 105, 55), new Rectangle(105, 47, 112, 53)], Spawn = new(100.5, 13, 50.5),
+                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(95, 45, 105, 55), new Rectangle(105, 47, 112, 53)], Spawn = WoolSpawnIntent.At(new Pt(100.5, 13, 50.5)),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new(-100, 13, -50) }] },
             ],
         };
@@ -239,7 +239,7 @@ public sealed class IntentXmlExportTests
             Meta = new MetaIntent { Name = "Bare" },
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)] }],
-            Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
+            Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = WoolSpawnIntent.At(new Pt(10.5, 13, 10.5)),
                 Monuments = [new MonumentIntent { Team = "blue", Location = new(-10, 13, -10) }] }],
         });
 

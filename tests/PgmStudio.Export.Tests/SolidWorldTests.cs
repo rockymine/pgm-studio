@@ -40,7 +40,7 @@ public sealed class SolidWorldTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -30, Z = -30, Height = new Height.Absolute(11), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(30, 11, 30) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(30, 11, 30)) }],
     };
 
     [Test]

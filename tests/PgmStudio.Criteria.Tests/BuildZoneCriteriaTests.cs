@@ -134,7 +134,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var walled = Zone(Box(10, 0, 23, 19)) with
         {
-            Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = new Pt(5, 0, 26), Protection = [new RegionRing([[2, 23], [9, 23], [9, 30], [2, 30]])] }],
+            Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(5, 0, 26)), Protection = [new RegionRing([[2, 23], [9, 23], [9, 30], [2, 30]])] }],
         };
         var slit = Failing(Coasts(), walled).Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit);
 
@@ -219,7 +219,7 @@ public sealed class BuildZoneCriteriaTests
     {
         var touching = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 6, 0, 9, 3))
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffSpawnRooms);
-        var walled = Zone(Box(10, 0, 23, 19)) with { Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = new Pt(2, 0, 17) }] };
+        var walled = Zone(Box(10, 0, 23, 19)) with { Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(2, 0, 17)) }] };
         var near = Judge(Coasts(), walled, Rooms(PieceKinds.WoolRoom, 0, 15, 3, 19))
             .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffSpawnRooms);
         var clear = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 0, 0, 3, 3))

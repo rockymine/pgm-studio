@@ -184,7 +184,17 @@ public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, Piece
 /// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
 /// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
 [method: JsonConstructor]
-public readonly record struct IronCube(int MinX, int MinZ, bool Renew, PieceId Stamp = default, string Id = "", string? Layer = null);
+public readonly record struct IronCube(
+    [property: JsonRequired] int MinX, [property: JsonRequired] int MinZ, [property: JsonRequired] bool Renew,
+    PieceId Stamp = default, string Id = "", string? Layer = null)
+{
+    /// <summary>The cube centred on a marker, regrowing as a spawn's does.</summary>
+    public static IronCube Around(double markerX, double markerZ)
+    {
+        var cube = RoomFrames.IronCube(markerX, markerZ);
+        return new IronCube(cube.MinX, cube.MinZ, Renew: true);
+    }
+}
 
 /// <summary>A bedrock approach wall: a <see cref="Line"/> through block corners, <see cref="Thickness"/> thick,
 /// from its ground up to <see cref="TopY"/> (ST4).</summary>
@@ -430,8 +440,8 @@ public sealed record SpawnIntent
     /// <see cref="RoomHouse.Default"/> opened wider on the side of each door it is cut with.</summary>
     public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [.. AskedDoors().Select(door => door.Edge).Distinct()], Point);
 
-    /// <summary>World points where iron cubes are asked for beside the spawn (WX8, WX9).</summary>
-    public List<Pt> Iron { get; init; } = new();
+    /// <summary>The iron cubes asked for beside the spawn (WX8, WX9).</summary>
+    public List<IronCube> Iron { get; init; } = new();
 
     /// <summary>The stated doors, else one centred on the wall the turn faces.</summary>
     public IReadOnlyList<AskedDoor> AskedDoors()
@@ -494,6 +504,33 @@ public sealed record SignHolder
     [JsonIgnore] public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 }
 
+/// <summary>Where a wool is dispensed.</summary>
+public sealed record WoolSpawnIntent
+{
+    /// <summary>East–west position.</summary>
+    [JsonRequired]
+    public double X { get; init; }
+
+    /// <summary>North–south position.</summary>
+    [JsonRequired]
+    public double Z { get; init; }
+
+    /// <summary>The course it stands at; none stands it on the ground.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>The position as a point, at the stated course or zero.</summary>
+    [JsonIgnore]
+    public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
+
+    /// <summary>A spawn at this point, standing at its course.</summary>
+    public static WoolSpawnIntent At(Pt at) => new() { X = at.X, Z = at.Z, Height = new Height.Absolute((int)Math.Floor(at.Y)) };
+
+    /// <summary>The same spawn moved to the column of <paramref name="at"/>.</summary>
+    public WoolSpawnIntent Moved(Pt at) => this with { X = at.X, Z = at.Z };
+}
+
 /// <summary>One goal wool: its owner, room, spawn and monuments.</summary>
 public sealed record WoolIntent
 {
@@ -528,7 +565,8 @@ public sealed record WoolIntent
     /// <summary>The region the wool room owns and stands on, as rings unioned; empty until it is drawn.</summary>
     public List<RegionRing> Protection { get; init; } = new();
     /// <summary>Where the wool is dispensed, floored to whole blocks for the goal's <c>location</c>.</summary>
-    public Pt Spawn { get; init; }
+    [JsonRequired]
+    public WoolSpawnIntent Spawn { get; init; } = new();
 
     /// <summary>What the attackers take the wool from: a spawner at <see cref="Spawn"/>, or the chest standing
     /// there, which a scanned world holds and PGM refills, so no spawner is written for it. Null where nobody has
@@ -547,7 +585,7 @@ public sealed record WoolIntent
 
     /// <summary>The house the room is raised as: <see cref="House"/> where it states a wing, else
     /// <see cref="RoomHouse.Default"/>, which opens no side wider than the rest.</summary>
-    public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [], Spawn);
+    public RoomHouse? Raised() => RoomHouse.Raised(House, Protection, [], Spawn.Point);
 
     /// <summary>The doors the room opens through, already fanned; empty takes one, on the side meeting the most ground.</summary>
     public List<StatedDoor> Doors { get; init; } = new();
@@ -711,12 +749,33 @@ public sealed record MonumentIntent
     /// <summary>The team that captures the wool here, by id.</summary>
     public string Team { get; init; } = "";
 
-    /// <summary>The block the wool is placed on; left at zero to take a seat in the spawn house.</summary>
-    public Pt Location { get; init; }
+    /// <summary>East–west block the wool is placed on; leave both x and z out to take a seat in the spawn
+    /// house.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? X { get; init; }
+
+    /// <summary>North–south block the wool is placed on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Z { get; init; }
+
+    /// <summary>The course the block stands at; none stands it on the ground.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
 
     /// <summary>Whether a column is stated, in the spawn or out of it.</summary>
     [JsonIgnore]
-    public bool Placed => Location != default;
+    public bool Placed => X is not null && Z is not null;
+
+    /// <summary>The stated block, at the stated course or zero; default where none is stated.</summary>
+    [JsonIgnore]
+    public Pt Location
+    {
+        get => Placed ? new Pt(X!.Value, (Height as Height.Absolute)?.Y ?? 0, Z!.Value) : default;
+        init => (X, Z, Height) = value == default
+            ? ((double?)null, (double?)null, (Height?)null)
+            : (value.X, value.Z, new Height.Absolute((int)Math.Floor(value.Y)));
+    }
 }
 
 /// <summary>One monument (DTM) goal, defended by <see cref="Owner"/> and broken by every other team.</summary>
@@ -786,8 +845,17 @@ public sealed record DestroyableIntent
     /// so absent is closed.</summary>
     public bool Seal { get; init; }
 
-    /// <summary>The marker column the structure is centred on.</summary>
-    public Pt Anchor { get; init; }
+    /// <summary>East–west column of the marker the structure is centred on.</summary>
+    [JsonRequired]
+    public double X { get; init; }
+
+    /// <summary>North–south column of that marker.</summary>
+    [JsonRequired]
+    public double Z { get; init; }
+
+    /// <summary>The marker column as a point.</summary>
+    [JsonIgnore]
+    public Pt Anchor { get => new(X, 0, Z); init => (X, Z) = (value.X, value.Z); }
 
     /// <summary>How high it stands: <c>over</c> the ground under it, or <c>at</c> a course with no plate or chest.</summary>
     [JsonConverter(typeof(GoalHeightJson))]
@@ -831,8 +899,17 @@ public sealed record CoreIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>The marker column the casing is centred on.</summary>
-    public Pt Anchor { get; init; }
+    /// <summary>East–west column of the marker the casing is centred on.</summary>
+    [JsonRequired]
+    public double X { get; init; }
+
+    /// <summary>North–south column of that marker.</summary>
+    [JsonRequired]
+    public double Z { get; init; }
+
+    /// <summary>The marker column as a point.</summary>
+    [JsonIgnore]
+    public Pt Anchor { get => new(X, 0, Z); init => (X, Z) = (value.X, value.Z); }
     /// <summary>The lava's own footprint, in blocks (2–5). A core is stated by its <b>interior</b> rather
     /// than by a casing size and a wall thickness: those are two numbers that can disagree, and an author
     /// who typed a 5 against a 3 got a solid block of obsidian nothing could leak. The casing follows.</summary>
@@ -896,9 +973,17 @@ public sealed record ControlPointIntent
     /// unnamed point is left unnamed rather than given a name the author never chose.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>The marker column the pad is centred on. No Y: the pad is cut into whatever ground the world
-    /// build solves under it, so its height is the terrain's answer rather than the author's.</summary>
-    public Pt Anchor { get; init; }
+    /// <summary>East–west column of the marker the pad is centred on.</summary>
+    [JsonRequired]
+    public double X { get; init; }
+
+    /// <summary>North–south column of that marker.</summary>
+    [JsonRequired]
+    public double Z { get; init; }
+
+    /// <summary>The marker column as a point.</summary>
+    [JsonIgnore]
+    public Pt Anchor { get => new(X, 0, Z); init => (X, Z) = (value.X, value.Z); }
 
     /// <summary>The pad's side, or a disc's diameter, in blocks, and bounded by
     /// <see cref="ObjectiveDefaults.MinControlPointSize"/>/<see cref="ObjectiveDefaults.MaxControlPointSize"/>.</summary>

@@ -115,7 +115,7 @@ public sealed class WoolLinesTests
     private static MapIntent Board(string[]? off = null) => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = new Pt(25, 5, 24), Protection = [new Rectangle(20, 20, 30, 28)], StampsOff = off }],
+        Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(25, 5, 24)), Protection = [new Rectangle(20, 20, 30, 28)], StampsOff = off }],
     };
 
     private static BuildGround Of(IEnumerable<Column> land) => BuildGround.Of([.. land.Select(cell => new ColumnSegment(cell.X, cell.Z, 0, 5, LayoutText.GroundId))]);

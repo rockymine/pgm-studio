@@ -56,7 +56,7 @@ public sealed class SymmetryExpanderCarryTests
             Mode = BuildModes.Only, Materials = ["leaves"],
         },
         WaterLanes = new WaterLaneIntent { Rects = [new Rectangle(20, 20, 24, 30)] },
-        Wools = [new WoolIntent { Owner = "red-team", Color = "lime", Spawn = new Pt(5, 12, 5) }],
+        Wools = [new WoolIntent { Owner = "red-team", Color = "lime", Spawn = WoolSpawnIntent.At(new Pt(5, 12, 5)) }],
         Destroyables = [new DestroyableIntent
         {
             Owner = "red-team", Name = "Red Monument", Style = "cube-4", Materials = "emerald block",
@@ -260,14 +260,14 @@ public sealed class SymmetryExpanderCarryTests
                 new SpawnIntent
                 {
                     Team = "red-team", X = 5, Z = 6, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 10, 12)],
-                    House = RoomHouse.Over(new Rectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
+                    House = RoomHouse.Over(new Rectangle(2, 3, 8, 9)), Iron = [IronCube.Around(1, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
                 },
             ],
             Wools =
             [
                 new WoolIntent
                 {
-                    Owner = "red-team", Protection = [new Rectangle(20, 0, 30, 10)], Spawn = new Pt(25, 12, 5),
+                    Owner = "red-team", Protection = [new Rectangle(20, 0, 30, 10)], Spawn = WoolSpawnIntent.At(new Pt(25, 12, 5)),
                     House = RoomHouse.Over(new Rectangle(21, 1, 29, 9)), Doors = [StatedDoor.At(Side.East, 30, 4)],
                 },
             ],

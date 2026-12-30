@@ -20,7 +20,7 @@ public sealed class WalkCriteriaTests
         var intent = new MapIntent
         {
             Spawns = [new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), X = 0.5, Z = 2.5, Height = new Height.Absolute(10) }],
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = new Pt(40.5, 10 + step, 2.5) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = WoolSpawnIntent.At(new Pt(40.5, 10 + step, 2.5)) }],
             Build = build,
         };
         return Failing.Of(new Space(new WorldProvenance(), Ground: new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 41, 5)),

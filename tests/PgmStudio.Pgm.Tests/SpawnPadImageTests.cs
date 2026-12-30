@@ -26,7 +26,7 @@ public sealed class SpawnPadImageTests
         };
         WoolIntent Wool(string owner, int image) => new()
         {
-            Owner = owner, Stamp = new PieceId(PieceKinds.WoolRoom, "wool-1", image), Protection = [fold.Image(Ground, image)], Spawn = Image(fold, x, z, image),
+            Owner = owner, Stamp = new PieceId(PieceKinds.WoolRoom, "wool-1", image), Protection = [fold.Image(Ground, image)], Spawn = WoolSpawnIntent.At(Image(fold, x, z, image)),
         };
         return new MapIntent
         {

@@ -61,6 +61,10 @@ public partial class WoolSpawnStep
         wools = W.ParseWools(Wizard.Intent);
         selectedColor = wools.FirstOrDefault()?.Color;
 
+        // A spawn that states no course is drawn where the ground is.
+        foreach (var w in wools.Where(w => w.SpawnHeight is null))
+            if (await ColumnFloor.RestingYAsync(Http, Slug, w.SpawnX, w.SpawnZ) is { } floor) w.SpawnY = floor;
+
         foreach (var w in wools)
             if (await ChestForAsync(w) is { } chest) chests[W.NormColor(w.Color)] = chest;
         var stated = false;
@@ -108,11 +112,12 @@ public partial class WoolSpawnStep
     private bool FromChest(W.Wool w) => w.Supply == WoolSupplies.Chest;
 
     /// <summary>The wool is taken from <paramref name="chest"/>: its location is the chest's block.</summary>
-    private static void UseChest(W.Wool w, WoolSourceDto chest)
+    private void UseChest(W.Wool w, WoolSourceDto chest)
     {
         w.Supply = WoolSupplies.Chest;
         var stands = new Column(chest.X, chest.Z).At(chest.Y);
         (w.SpawnX, w.SpawnY, w.SpawnZ) = (stands.X, stands.Y, stands.Z);
+        Follow(w);
     }
 
     /// <summary>Switch a wool's supply. An authored wool takes its copies with it, each to the chest in its own
@@ -142,6 +147,7 @@ public partial class WoolSpawnStep
         var refY = (int)Math.Floor(w.SpawnY);
         w.SpawnX = Ctx.Snap(p.X); w.SpawnZ = Ctx.Snap(p.Z);
         if (await ColumnFloor.RestingYAsync(Http, Slug, w.SpawnX, w.SpawnZ, refY) is { } y) w.SpawnY = y;
+        Follow(w);
         if (IsAuthored(w)) ReDerivePartners(w);
         Write();
         await Paint();
@@ -173,10 +179,11 @@ public partial class WoolSpawnStep
         }
         if (axis is "x" or "z" && await ColumnFloor.RestingYAsync(Http, Slug, w.SpawnX, w.SpawnZ, refY) is { } seated)
             w.SpawnY = seated;
+        Follow(w);
         if (IsAuthored(w))
         {
             if (axis is "x" or "z") ReDerivePartners(w);
-            if (axis == "y") foreach (var (p, _, _) in Partners(w)) p.SpawnY = v;
+            if (axis == "y") foreach (var (p, _, _) in Partners(w)) { p.SpawnY = v; Follow(p); }
         }
         Write();
         await Paint();
@@ -185,7 +192,8 @@ public partial class WoolSpawnStep
     private void SetY(W.Wool w, int y)
     {
         w.SpawnY = y;
-        if (IsAuthored(w)) foreach (var (p, _, _) in Partners(w)) p.SpawnY = y;
+        Follow(w);
+        if (IsAuthored(w)) foreach (var (p, _, _) in Partners(w)) { p.SpawnY = y; Follow(p); }
         Write();
     }
 
@@ -203,8 +211,14 @@ public partial class WoolSpawnStep
 
     private void ReDerivePartners(W.Wool authored)
     {
-        foreach (var (partner, x, z) in Partners(authored)) (partner.SpawnX, partner.SpawnY, partner.SpawnZ) = (x, authored.SpawnY, z);
+        foreach (var (partner, x, z) in Partners(authored))
+        {
+            (partner.SpawnX, partner.SpawnY, partner.SpawnZ) = (x, authored.SpawnY, z);
+            Follow(partner);
+        }
     }
+
+    private void Follow(W.Wool w) => w.SpawnHeight = W.HeightAt(w.SpawnHeight, Wizard.FromSketch, w.SpawnY);
 
     private RegionNode SpawnNode(W.Wool w) => new()
     {

@@ -15,13 +15,21 @@ using PgmStudio.Vocabulary;
 // what the export writes, so the steps read and match it as that colour.
 public static class WoolAuthoring
 {
-    public sealed class Monument { public string Team = ""; public double X, Y, Z; }
+    public sealed class Monument
+    {
+        public string Team = "";
+        public double X, Y, Z;
+        // False for a monument that states no column and takes a seat in the spawn.
+        public bool Placed = true;
+        public JsonNode? Height;
+    }
 
     public sealed class Wool
     {
         public string Owner = "";
         public string Color = "";
         public double SpawnX, SpawnY, SpawnZ;
+        public JsonNode? SpawnHeight;
         // What the attackers take it from (a WoolSupplies word); null where no step has stated it yet, which the
         // studio reads as a spawner.
         public string? Supply;
@@ -46,7 +54,8 @@ public static class WoolAuthoring
             {
                 Owner = Ctx.S(w, "owner"),
                 Color = ColorOf(w, teams),
-                SpawnX = Ctx.D(sp, "x"), SpawnY = Ctx.D(sp, "y"), SpawnZ = Ctx.D(sp, "z"),
+                SpawnX = Ctx.D(sp, "x"), SpawnY = CourseOf(sp), SpawnZ = Ctx.D(sp, "z"),
+                SpawnHeight = sp?["height"]?.DeepClone(),
                 Supply = w["supply"]?.GetValue<string>(),
             };
             wool.Rooms.AddRange(Ctx.BoundsOf(w["protection"]));
@@ -57,8 +66,11 @@ public static class WoolAuthoring
                     // step never showed, so the first is kept and the next save states the wool as shown.
                     var team = Ctx.S(m, "team");
                     if (wool.Monuments.Any(kept => kept.Team == team)) continue;
-                    var loc = m["location"] as JsonObject;
-                    wool.Monuments.Add(new Monument { Team = team, X = Ctx.D(loc, "x"), Y = Ctx.D(loc, "y"), Z = Ctx.D(loc, "z") });
+                    wool.Monuments.Add(new Monument
+                    {
+                        Team = team, X = Ctx.D(m, "x"), Y = CourseOf(m), Z = Ctx.D(m, "z"),
+                        Placed = m["x"] is not null, Height = m["height"]?.DeepClone(),
+                    });
                 }
             wools.Add(wool);
         }
@@ -79,16 +91,27 @@ public static class WoolAuthoring
             var o = carry(w.Color);
             o["owner"] = w.Owner;
             o["color"] = w.Color;
-            o["spawn"] = new JsonObject { ["x"] = w.SpawnX, ["y"] = w.SpawnY, ["z"] = w.SpawnZ };
+            o["spawn"] = Stated(new JsonObject { ["x"] = w.SpawnX, ["z"] = w.SpawnZ }, w.SpawnHeight);
             if (w.Supply is { } supply) o["supply"] = supply;
-            o["monuments"] = new JsonArray(w.Monuments.Select(m => (JsonNode)new JsonObject
-            {
-                ["team"] = m.Team,
-                ["location"] = new JsonObject { ["x"] = m.X, ["y"] = m.Y, ["z"] = m.Z },
-            }).ToArray());
+            o["monuments"] = new JsonArray(w.Monuments.Select(m => (JsonNode)(m.Placed
+                ? Stated(new JsonObject { ["team"] = m.Team, ["x"] = m.X, ["z"] = m.Z }, m.Height)
+                : new JsonObject { ["team"] = m.Team })).ToArray());
             o["protection"] = Ctx.RegionOver(o["protection"], w.Rooms);
             return (JsonNode)o;
         }).ToArray());
+    }
+
+    /// <summary>The height a column takes where its course is <paramref name="y"/>: none on a sketched map that
+    /// stated none, whose ground and rooms set it.</summary>
+    public static JsonNode? HeightAt(JsonNode? stated, bool sketched, double y) =>
+        sketched && stated?["at"] is null ? stated?.DeepClone() : new JsonObject { ["at"] = (int)Math.Floor(y) };
+
+    private static double CourseOf(JsonObject? placed) => Ctx.D(placed?["height"] as JsonObject, "at");
+
+    private static JsonObject Stated(JsonObject entry, JsonNode? height)
+    {
+        if (height is not null) entry["height"] = height.DeepClone();
+        return entry;
     }
 
     // ── colour helpers ────────────────────────────────────────────────────────────────

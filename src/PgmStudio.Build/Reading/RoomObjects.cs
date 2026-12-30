@@ -34,7 +34,7 @@ public static class RoomObjects
     private static List<Room> RoomsOf(ReadMap map) =>
     [
         .. map.Intent.Spawns.Select(spawn => new Room(spawn.Id, PieceKinds.Spawn, spawn.Point, spawn.Protection, spawn.Stamp.For(PieceKinds.House), () => RoomPieces.Of(map, spawn))),
-        .. (map.Intent.Wools ?? []).Select(wool => new Room(wool.Id, PieceKinds.WoolRoom, wool.Spawn, wool.Protection, wool.Stamp.For(PieceKinds.House), () => RoomPieces.Of(map, wool))),
+        .. (map.Intent.Wools ?? []).Select(wool => new Room(wool.Id, PieceKinds.WoolRoom, wool.Spawn.Point, wool.Protection, wool.Stamp.For(PieceKinds.House), () => RoomPieces.Of(map, wool))),
     ];
 
     private static string Known(List<Room> rooms) => rooms.Count == 0 ? "the map has none" : $"there are {string.Join(", ", rooms.Select(room => $"'{room.Id}'"))}";

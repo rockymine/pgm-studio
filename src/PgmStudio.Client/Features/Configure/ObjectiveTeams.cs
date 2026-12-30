@@ -44,7 +44,7 @@ internal static class ObjectiveTeams
             foreach (var monument in (wool["monuments"] as JsonArray)?.OfType<JsonObject>() ?? [])
             {
                 var team = Ctx.S(monument, "team");
-                var placing = At(monument["location"] as JsonObject)
+                var placing = (monument["x"] is null ? null : At(monument))
                     ?? (capturers.Count == 1 ? capturers[0] : null);
                 if (placing is null || placing == team || placing == owner) continue;
                 changed.Add($"The {color} wool monument stands where {Name(placing)} captures, not {Name(team)}.");
@@ -55,7 +55,7 @@ internal static class ObjectiveTeams
             foreach (var goal in (intent[key] as JsonArray)?.OfType<JsonObject>() ?? [])
             {
                 var owner = Ctx.S(goal, "owner");
-                if (At(goal["anchor"] as JsonObject) is { } island && island != owner)
+                if (At(goal) is { } island && island != owner)
                 {
                     changed.Add($"A {kind} of {Name(owner)} stands on the island of {Name(island)}.");
                     goal["owner"] = island;

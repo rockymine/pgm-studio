@@ -97,7 +97,7 @@ public sealed class GoalSightCriteriaTests
         {
             Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(10), Stamp = Red }, new SpawnIntent { Team = "red", X = secondFrom + 0.5, Z = 0.5, Height = new Height.Absolute(10), Stamp = Red.At(1) }],
             Destroyables = goal == Monument ? [new DestroyableIntent { Owner = "blue", Stamp = goal }] : null,
-            Wools = goal == Room ? [new WoolIntent { Owner = "blue", Spawn = new Pt(Length + 0.5, 10, 0.5), Stamp = goal }] : null,
+            Wools = goal == Room ? [new WoolIntent { Owner = "blue", Spawn = WoolSpawnIntent.At(new Pt(Length + 0.5, 10, 0.5)), Stamp = goal }] : null,
         };
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.Around(places.Select(place => place.Cell).ToHashSet()), Clear: roof);
         return new Space(record, world, ground, Standing: Standing.Stated(intent));

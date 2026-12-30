@@ -83,14 +83,6 @@ public static class Images
         };
     }
 
-    /// <summary>The middle of the iron cube a marker on the <paramref name="k"/>-th image stands for.</summary>
-    public static Pt CubeMiddle(this Pt iron, Fold fold, int k)
-    {
-        var (x, z) = AuthoredOf(iron, fold, k);
-        var cube = fold.Image(RoomFrames.IronCube(x, z), k);
-        return iron with { X = cube.CentreX, Z = cube.CentreZ };
-    }
-
     /// <summary>Where a room's marker on the <paramref name="k"/>-th image takes its pad, the image of the authored one's place.</summary>
     public static Pt PadMarker(this Pt marker, Fold fold, int k)
     {

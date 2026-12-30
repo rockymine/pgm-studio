@@ -52,8 +52,8 @@ public sealed class BuildCeilingTests
         Spawns = [new SpawnIntent { Team = "red", X = -20, Z = -20, Height = new Height.Absolute(2), Turn = 0 }],
         Wools =
         [
-            new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 2, 10) },
-            new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 2, 10) },
+            new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 2, 10)) },
+            new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(10, 2, 10)) },
         ],
     };
 

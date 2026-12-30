@@ -83,7 +83,7 @@ public static class RoomFraming
         var (markerX, markerZ) = Column.OnHalves(s.Point.X, s.Point.Z);
         return RoomFrames.ResolveRoom(
             ground, s.House?.Room is { } room ? RegionSpan.Blocks(room) : null, style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
-            [.. s.Iron.Select(iron => Column.OnHalves(iron.X, iron.Z))], out raised, style?.Doorway.Width);
+            [.. s.Iron.Select(RoomFrames.IronMarker)], out raised, style?.Doorway.Width);
     }
 
     private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>

@@ -53,6 +53,9 @@ public partial class WoolMonumentsStep
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
         foreach (var kv in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[kv.Key] = kv.Value;
         wools = W.ParseWools(Wizard.Intent);
+        // A monument that states no course is read where the ground is.
+        foreach (var m in wools.SelectMany(w => w.Monuments).Where(m => m.Placed && m.Height is null))
+            if (await ColumnFloor.RestingYAsync(Http, Slug, m.X, m.Z) is { } floor) m.Y = floor;
         selectedColor = wools.FirstOrDefault()?.Color;
         islands = await Ctx.LoadIslandsAsync(Http, Slug);
         if (selectedColor is not null) await SelectMonument(
@@ -124,6 +127,7 @@ public partial class WoolMonumentsStep
     private async Task SetY(W.Monument m, int y)
     {
         m.Y = y;
+        Follow(m);
         Write();
         await SelectMonument(m.Team);
         await Paint();
@@ -132,6 +136,8 @@ public partial class WoolMonumentsStep
     private async Task SetCoord(W.Monument m, string axis, double v)
     {
         switch (axis) { case "x": m.X = v; break; case "y": m.Y = v; break; case "z": m.Z = v; break; }
+        m.Placed = true;
+        Follow(m);
         Write();
         await SelectMonument(m.Team);
         await Paint();
@@ -190,11 +196,15 @@ public partial class WoolMonumentsStep
     // monument for each capturing team (OB32), whether it is detected, dropped in an empty box or boxed again.
     private bool AddMonument(W.Wool w, string team, double x, double y, double z)
     {
-        if (w.Monuments.Any(m => (int)m.X == (int)x && (int)m.Y == (int)y && (int)m.Z == (int)z)) return false;
+        if (w.Monuments.Any(m => m.Placed && (int)m.X == (int)x && (int)m.Y == (int)y && (int)m.Z == (int)z)) return false;
         if (w.Monuments.Any(m => m.Team == team)) return false;
-        w.Monuments.Add(new W.Monument { Team = team, X = x, Y = y, Z = z });
+        var added = new W.Monument { Team = team, X = x, Y = y, Z = z };
+        Follow(added);
+        w.Monuments.Add(added);
         return true;
     }
+
+    private void Follow(W.Monument m) => m.Height = W.HeightAt(m.Height, Wizard.FromSketch, m.Y);
 
     private void SetMonumentTeam(W.Wool w, W.Monument m, string team) { m.Team = team; Write(); _ = Paint(); }
 
@@ -210,7 +220,7 @@ public partial class WoolMonumentsStep
         {
             // the wool source (faint, for orientation)
             markers.Add(CanvasShapes.Marker($"wool-src-{w.Color}", w.SpawnX, w.SpawnZ, W.Hex(w.Color), $"{W.Name(w.Color)} wool spawn", primary: false));
-            foreach (var m in w.Monuments)
+            foreach (var m in w.Monuments.Where(m => m.Placed))
                 markers.Add(CanvasShapes.Marker($"wool-mon-{w.Color}-{m.Team}", m.X, m.Z, W.Hex(w.Color),
                     $"{W.Name(w.Color)} wool monument, {(string.IsNullOrEmpty(m.Team) ? "no team" : TeamName(m.Team))} captures", primary: w.Color == selectedColor));
         }

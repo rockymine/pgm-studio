@@ -38,7 +38,7 @@ public sealed class CarveWorldTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -30, Z = -30, Height = new Height.Absolute(11), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(30, 11, 30) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(30, 11, 30)) }],
     };
 
     [Test]
@@ -108,7 +108,7 @@ public sealed class CarveWorldTests
     [Test]
     public async Task A_tunnel_stops_at_a_wool_rooms_protection_which_holds_its_whole_column()
     {
-        var intent = Intent() with { Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(0, 31, 0) }] };
+        var intent = Intent() with { Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(0, 31, 0)) }] };
         var built = BuiltWorlds.Of(Board(Tunnel), intent);
         var plain = BuiltWorlds.Of(Board(Tunnel), Intent());
 

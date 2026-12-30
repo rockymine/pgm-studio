@@ -74,7 +74,7 @@ public static class DressingScope
         {
             [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
-                wools.SelectMany(wool => wool.Monuments.Where(monument => monument.Placed).Select(monument => monument.Location).Prepend(wool.Spawn))),
+                wools.SelectMany(wool => wool.Monuments.Where(monument => monument.Placed).Select(monument => monument.Location).Prepend(wool.Spawn.Point))),
             [PlayRegions.DoorApproach] = Approaches(standing, shells),
             [PlayRegions.KeptClear] = Columns.Of((keepClear ?? [])),
             [PlayRegions.Goal] = GoalStructures(standing, _ => true),

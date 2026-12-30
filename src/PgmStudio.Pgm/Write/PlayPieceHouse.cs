@@ -26,7 +26,7 @@ public static class PlayPieceHouse
         if (wools.FindIndex(wool => wool.Id == id) is var woolAt and >= 0)
         {
             var wool = wools[woolAt];
-            if (Refused(house, wool.Protection, wool.Spawn, id, spawn: false) is { } refused) return (null, refused);
+            if (Refused(house, wool.Protection, wool.Spawn.Point, id, spawn: false) is { } refused) return (null, refused);
             return (intent with
             {
                 Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry, alone,

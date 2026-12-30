@@ -20,7 +20,7 @@ public sealed class RoomCheckTests
 
     private static WoolIntent Wool(string id, int image = 0) => new()
     {
-        Id = id, Owner = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, id, image), Spawn = new Pt(40.5, 12, 10.5),
+        Id = id, Owner = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, id, image), Spawn = WoolSpawnIntent.At(new Pt(40.5, 12, 10.5)),
         Protection = [new Rectangle(32, 2, 50, 18)], House = RoomHouse.Over(new Rectangle(35, 5, 47, 15)),
         Monuments = [new MonumentIntent { Team = "red" }],
     };
@@ -40,7 +40,7 @@ public sealed class RoomCheckTests
     {
         WoolIntent Near(string id, int image) => Wool(id) with
         {
-            Stamp = new PieceId(PieceKinds.WoolRoom, "wool-lime", image), Spawn = new Pt(35.5, 12, 10.5),
+            Stamp = new PieceId(PieceKinds.WoolRoom, "wool-lime", image), Spawn = WoolSpawnIntent.At(new Pt(35.5, 12, 10.5)),
         };
         var intent = Clean() with { Wools = [Near("wool-lime", 0), Near("wool-lime-2", 1)] };
 
@@ -56,7 +56,7 @@ public sealed class RoomCheckTests
     public async Task A_room_stating_no_house_is_held_to_the_length_of_a_building()
     {
         var field = new Rectangle(20, 0, 50, 30);
-        var wide = Clean() with { Wools = [Wool("wool-lime") with { House = null, Protection = [field], Spawn = new Pt(35, 12, 15) }] };
+        var wide = Clean() with { Wools = [Wool("wool-lime") with { House = null, Protection = [field], Spawn = WoolSpawnIntent.At(new Pt(35, 12, 15)) }] };
 
         await Assert.That(Rules(wide)).Contains(LayoutRules.BuildingFootprint);
     }
@@ -84,7 +84,7 @@ public sealed class RoomCheckTests
     [Test]
     public async Task Iron_with_no_place_for_its_cube_is_complained_of()
     {
-        var stray = Clean() with { Spawns = [Spawn() with { Iron = [new Pt(30.5, 12, 10.5)] }] };
+        var stray = Clean() with { Spawns = [Spawn() with { Iron = [IronCube.Around(30.5, 10.5)] }] };
 
         await Assert.That(Rules(stray)).IsEquivalentTo(new[] { RoomFrameRules.IronFit });
     }

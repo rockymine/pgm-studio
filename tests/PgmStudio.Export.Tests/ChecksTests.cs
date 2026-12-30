@@ -26,7 +26,7 @@ public sealed class ChecksTests
         Spawns = blueSpawns
             ? [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1) }, new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 }]
             : [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1) }],
-        Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10) }],
+        Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)) }],
     };
 
     [Test]

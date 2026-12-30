@@ -19,9 +19,12 @@ public sealed class SpawnIronImageTests
         {
             Team = team, Stamp = new PieceId(PieceKinds.Spawn, "spawn-1", image), Protection = [ground],
             House = RoomHouse.Over(fold.Image(new Rectangle(Math.Floor(x) - 6, 50, Math.Floor(x) + 6, 62), image)),
-            X = at.X, Z = at.Z, Iron = [new Pt(fold.Point(x, 70, image).X, 0, fold.Point(x, 70, image).Z)],
+            X = at.X, Z = at.Z, Iron = [IronCube.Around(x, 70).Image(fold, image)],
         };
     }
+
+    private static ColumnRect CubeOf(SpawnIntent spawn) =>
+        ColumnRect.FromSize(spawn.Iron.Single().MinX, spawn.Iron.Single().MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan);
 
     // Two teams on a centre off the origin or on it, one spawn stated or both.
     private static MapIntent Map(FoldMode mode, double centre, double x, bool both)
@@ -67,7 +70,7 @@ public sealed class SpawnIronImageTests
             new Rectangle(ground.MinX + 4, ground.MinZ + 6, ground.MaxX + 4, ground.MaxZ + 6));
 
         await Assert.That(refused.Count).IsEqualTo(0);
-        await Assert.That(moved!.Spawns[0].Iron.Single()).IsEqualTo(new Pt(4, 0, 76));
-        await Assert.That(moved.Spawns[1].Iron.Single()).IsEqualTo(new Pt(-4, 0, -76));
+        await Assert.That(CubeOf(moved!.Spawns[0])).IsEqualTo(RoomFrames.IronCube(4, 76));
+        await Assert.That(CubeOf(moved.Spawns[1])).IsEqualTo(RoomFrames.IronCube(-4, -76));
     }
 }

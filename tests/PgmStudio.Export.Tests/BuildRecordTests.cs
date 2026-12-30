@@ -40,8 +40,8 @@ public sealed class BuildRecordTests
         ],
         Wools =
         [
-            new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
-            new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 4, 10), Monuments = [new MonumentIntent { Team = "red" }] },
+            new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 4, 10)), Monuments = [new MonumentIntent { Team = "blue" }] },
+            new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(10, 4, 10)), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
         Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30), Turn = 0 },
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
@@ -191,7 +191,7 @@ public sealed class BuildRecordTests
         var stored = Intent() with
         {
             Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", X = -20, Z = 0, Height = new Height.Absolute(4), Turn = 0 }],
-            Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = new Pt(-10, 4, 10), Monuments = [new MonumentIntent { Team = "blue" }] }],
+            Wools = [new WoolIntent { Id = "wool-red", Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 4, 10)), Monuments = [new MonumentIntent { Team = "blue" }] }],
             Destroyables = [new DestroyableIntent { Id = "monument-red", Owner = "red", Anchor = new Pt(-20, 4, -20) }],
             Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = -30.5, Z = 0.5 }] }],
         };

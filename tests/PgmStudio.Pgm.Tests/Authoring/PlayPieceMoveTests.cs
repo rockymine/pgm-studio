@@ -26,7 +26,7 @@ public sealed class PlayPieceMoveTests
                 X = 5, Z = 5, Height = new Height.Absolute(12),
                 Protection = [new Rectangle(0, 0, 10, 10)],
                 House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
-                Iron = [new Pt(1, 12, 1)],
+                Iron = [IronCube.Around(1, 1)],
             },
         ],
         Wools =
@@ -34,7 +34,7 @@ public sealed class PlayPieceMoveTests
             new WoolIntent
             {
                 Id = "wool-red-blue", Owner = "red", Color = "blue",
-                Spawn = new Pt(25, 12, 5),
+                Spawn = WoolSpawnIntent.At(new Pt(25, 12, 5)),
                 Protection = [new Rectangle(20, 0, 30, 10)],
                 House = RoomHouse.Over(new Rectangle(22, 2, 28, 8)),
                 Doors = [StatedDoor.At(Side.West, 20, 5)],
@@ -79,8 +79,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That(spawn.Point.X).IsEqualTo(105);
         await Assert.That(spawn.Point.Z).IsEqualTo(55);
         await Assert.That(spawn.House?.Room).IsEqualTo(new Rectangle(102, 52, 108, 58));
-        await Assert.That(spawn.Iron.Single().X).IsEqualTo(101);
-        await Assert.That(spawn.Iron.Single().Z).IsEqualTo(51);
+        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((101.5, 51.5));
     }
 
     /// <summary>What a marker stands on is measured by the world build against the terrain it laid, so a Y
@@ -222,7 +221,7 @@ public sealed class PlayPieceMoveTests
         await Assert.That(spawn.Protection.Single()).IsEqualTo(new Rectangle(0, 0, 20, 10));
         await Assert.That((spawn.Point.X, spawn.Point.Z)).IsEqualTo((10.0, 5.0));
         await Assert.That(spawn.House!.Room).IsEqualTo(new Rectangle(4, 2, 16, 8));
-        await Assert.That((spawn.Iron.Single().X, spawn.Iron.Single().Z)).IsEqualTo((2.0, 1.0));
+        await Assert.That(RoomFrames.IronMarker(spawn.Iron.Single())).IsEqualTo((2.5, 1.5));
     }
 
     /// <summary>The image of a resized room takes the image of the new rectangle.</summary>
@@ -395,7 +394,7 @@ public sealed class PlayPieceMoveTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", X = 2, Z = 3, Height = new Height.Absolute(12), Turn = 180, Doors = [new StatedDoor("north")],
-                Protection = [new Rectangle(0, 0, 10, 6)], House = RoomHouse.Over(new Rectangle(1, 1, 5, 5)), Iron = [new Pt(9, 12, 5)],
+                Protection = [new Rectangle(0, 0, 10, 6)], House = RoomHouse.Over(new Rectangle(1, 1, 5, 5)), Iron = [IronCube.Around(9, 5)],
             },
         ],
     };
