@@ -45,7 +45,7 @@ public sealed class HouseCriteriaTests
                 for (var z = 0; z <= 2; z++) places.Add(new WalkPlace(x, z, 11));
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-4, -2, 19, 7),
             Clear: places.ToDictionary(place => place, _ => 3));
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(11.5, 11, 1.5) }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 11.5, Z = 1.5, Height = new Height.Absolute(11) }] };
 
         var faults = Failing.Of(new Space(record, world, ground, Standing: Standing.Stated(intent)), HouseCriteria.All);
 

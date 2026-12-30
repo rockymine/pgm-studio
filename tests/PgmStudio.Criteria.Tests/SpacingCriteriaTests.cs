@@ -38,8 +38,8 @@ public sealed class SpacingCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "end", 0), Point = new Pt(0.5, 10, 2.5) },
-                new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "end", 1), Point = new Pt(Length + 0.5, 10, 2.5) },
+                new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "end", 0), X = 0.5, Z = 2.5, Height = new Height.Absolute(10) },
+                new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "end", 1), X = Length + 0.5, Z = 2.5, Height = new Height.Absolute(10) },
             ],
             Destroyables =
             [

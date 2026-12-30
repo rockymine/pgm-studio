@@ -15,7 +15,7 @@ public sealed class RoomCheckTests
     private static SpawnIntent Spawn() => new()
     {
         Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "0", 0), Doors = [new StatedDoor("east")],
-        Point = new Pt(10.5, 12, 10.5), Protection = [new Rectangle(0, 0, 20, 20)], House = RoomHouse.Over(new Rectangle(4, 4, 16, 16)),
+        X = 10.5, Z = 10.5, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)], House = RoomHouse.Over(new Rectangle(4, 4, 16, 16)),
     };
 
     private static WoolIntent Wool(string id, int image = 0) => new()

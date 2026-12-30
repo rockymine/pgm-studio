@@ -23,7 +23,7 @@ public sealed class StandingTests
     private static MapIntent Board() => new()
     {
         Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }],
-        Spawns = [new SpawnIntent { Team = "blue", Stamp = SpawnPiece, Point = new Pt(-20, 0, -20) }],
+        Spawns = [new SpawnIntent { Team = "blue", Stamp = SpawnPiece, X = -20, Z = -20 }],
         Wools = [new WoolIntent { Owner = "red", Stamp = WoolPiece, Spawn = new Pt(40, 0, 40) }],
         Destroyables = [Goal],
         ControlPoints = [Point],

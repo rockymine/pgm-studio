@@ -56,15 +56,15 @@ public sealed class RoomStyleScopeTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
         ],
         Wools =
         [
             new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
             new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 1, 10), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
-        Observer = new ObserverIntent { Point = new Pt(0, 40, 0), Yaw = 0 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(40), Turn = 0 },
     };
 
     // ── what a map binds ───────────────────────────────────────────────────────────────────────────
@@ -194,7 +194,7 @@ public sealed class RoomStyleScopeTests
             [
                 new SpawnIntent
                 {
-                    Team = "red", Point = new Pt(5, 1, 5), Yaw = 0, Protection = [new Rectangle(0, 0, 10, 10)],
+                    Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1), Turn = 0, Protection = [new Rectangle(0, 0, 10, 10)],
                 },
             ],
         };
@@ -229,7 +229,7 @@ public sealed class RoomStyleScopeTests
             [
                 new SpawnIntent
                 {
-                    Team = "red", Point = new Pt(50, 1, 50), Yaw = yaw, Protection = [new Rectangle(45, 45, 55, 55)],
+                    Team = "red", X = 50, Z = 50, Height = new Height.Absolute(1), Turn = yaw, Protection = [new Rectangle(45, 45, 55, 55)],
                 },
             ],
         };

@@ -24,8 +24,8 @@ public sealed class ChecksTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = blueSpawns
-            ? [new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0) }, new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 }]
-            : [new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0) }],
+            ? [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1) }, new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 }]
+            : [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1) }],
         Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10) }],
     };
 

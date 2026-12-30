@@ -48,8 +48,8 @@ public sealed class SymmetryExpanderCarryTests
         MaxPlayers = 8,
         Symmetry = new Fold(FoldMode.Rot180),
         Meta = new MetaIntent { Name = "Carry" },
-        Spawns = [new SpawnIntent { Team = "red-team", Point = new Pt(10, 12, 10) }],
-        Observer = new ObserverIntent { Point = new Pt(0, 60, 0) },
+        Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12) }],
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(60) },
         Build = new BuildIntent
         {
             MaxHeight = 40, Areas = [new Rectangle(0, 0, 10, 10)], Holes = [new Rectangle(4, 4, 6, 6)],
@@ -67,7 +67,7 @@ public sealed class SymmetryExpanderCarryTests
             Owner = "red-team", Anchor = new Pt(40, 12, 40), Lava = 3, LavaHeight = 3,
             OpenTop = true, Height = new Height.Area(6), Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
         }],
-        Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", At = new Pt(0.5, 12, 30.5) }] }],
+        Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", X = 0.5, Z = 30.5, Height = new Height.Absolute(12) }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2) }],
         Zones = [new ZoneIntent { Id = "lobby", Area = [new Rectangle(-4, -4, 4, 4)], Harm = false }],
         ControlPoints = [new ControlPointIntent
@@ -95,7 +95,7 @@ public sealed class SymmetryExpanderCarryTests
         Rage = true,
         KillHeight = 40,
         FallDamage = false,
-        Starts = [new StartIntent { Point = new Pt(12, 12, 12) }],
+        Starts = [new StartIntent { X = 12, Z = 12, Height = new Height.Absolute(12) }],
         Modes = [new ModeIntent("15m", "gold block")],
         LongMatch = LongMatchEndings.EfficiencyVariables,
         IslandTeams = new Dictionary<string, string> { ["1"] = "red-team" },
@@ -259,7 +259,7 @@ public sealed class SymmetryExpanderCarryTests
             [
                 new SpawnIntent
                 {
-                    Team = "red-team", Point = new Pt(5, 12, 6), Protection = [new Rectangle(0, 0, 10, 12)],
+                    Team = "red-team", X = 5, Z = 6, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 10, 12)],
                     House = RoomHouse.Over(new Rectangle(2, 3, 8, 9)), Iron = [new Pt(1, 12, 1)], Doors = [new StatedDoor("east"), new StatedDoor("north")],
                 },
             ],

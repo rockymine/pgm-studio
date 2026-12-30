@@ -131,7 +131,7 @@ public sealed class RecordCriteriaTests
         record.Lay([(away, 0)], 11, 11, ObserverRecipe.Piece, StampParts.Floor);
         var places = Enumerable.Range(-5, 11).Select(x => new WalkPlace(x, 0, 11)).ToHashSet();
         var space = new Space(record, Ground: new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-10, -10, 60, 21)),
-            Standing: Standing.Stated(new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 11, 0.5) }] }));
+            Standing: Standing.Stated(new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(11) }] }));
 
         await Assert.That(CriteriaCatalogue.Judge(space, RecordCriteria.All).Single(judgement => judgement.Criterion.Name == "observer floats").Met).IsEqualTo(floats);
     }

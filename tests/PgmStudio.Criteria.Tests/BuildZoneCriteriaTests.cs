@@ -29,7 +29,7 @@ public sealed class BuildZoneCriteriaTests
         Teams = [new TeamDef { Id = "red" }, new TeamDef { Id = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(redX, 0, redZ) }, new SpawnIntent { Team = "blue", Point = new Pt(blueX, 0, blueZ) },
+            new SpawnIntent { Team = "red", X = redX, Z = redZ }, new SpawnIntent { Team = "blue", X = blueX, Z = blueZ },
         ],
         Build = new BuildIntent { Mode = mode, Areas = [.. zone.Select(cell => PieceArea.Rectangle(cell.X, cell.Z, cell.X + 1, cell.Z + 1))] },
     };

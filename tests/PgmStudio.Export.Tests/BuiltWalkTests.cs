@@ -60,7 +60,7 @@ public sealed class BuiltWalkTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 9, 0), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(9), Turn = 0 }],
         Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 9, 0) }],
     };
 
@@ -184,7 +184,7 @@ public sealed class BuiltWalkTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-15, 8, 0), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = -15, Z = 0, Height = new Height.Absolute(8), Turn = 0 }],
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
         };
         var doc = Doc();
@@ -225,7 +225,7 @@ public sealed class BuiltWalkTests
         MapIntent Intent(List<DestroyableIntent> destroyables) => new()
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-15, 8, 0), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = -15, Z = 0, Height = new Height.Absolute(8), Turn = 0 }],
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
             Destroyables = destroyables,
         };

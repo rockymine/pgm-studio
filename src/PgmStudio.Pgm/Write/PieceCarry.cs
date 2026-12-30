@@ -67,7 +67,7 @@ internal sealed record PieceCarry(
     /// <summary>A spawn carried with all it holds, its players facing as they did.</summary>
     public SpawnIntent Of(SpawnIntent spawn) => spawn with
     {
-        Protection = [.. spawn.Protection.Select(Of)], Point = Of(spawn.Point), House = Of(spawn.House),
+        Protection = [.. spawn.Protection.Select(Of)], X = Of(spawn.Point).X, Z = Of(spawn.Point).Z, House = Of(spawn.House),
         Doors = Of(spawn.Doors), Iron = [.. spawn.Iron.Select(Of)],
     };
 

@@ -37,9 +37,9 @@ public sealed class WorldViewsTests
     private static SpawnIntent Spawn(string team, double minX, double minZ, double yaw) => new()
     {
         Team = team,
-        Point = new Pt(minX + 3, Top + 1, minZ + 3),
+        X = minX + 3, Z = minZ + 3, Height = new Height.Absolute(Top + 1),
         House = RoomHouse.Over(new Rectangle(minX, minZ, minX + 6, minZ + 6)),
-        Yaw = yaw,
+        Turn = yaw,
     };
 
     private static (PieceId Piece, IReadOnlyList<Column> Cells) House(int image, int x) =>
@@ -92,7 +92,7 @@ public sealed class WorldViewsTests
     [Test]
     public async Task A_spawn_with_no_room_still_suggests_the_view_from_it()
     {
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(4.5, Top + 1, 8.5) }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", X = 4.5, Z = 8.5, Height = new Height.Absolute(Top + 1) }] };
 
         var arriving = WorldViews.Suggested(Built(intent)).Single(view => view.Id == "spawn-0-out");
 

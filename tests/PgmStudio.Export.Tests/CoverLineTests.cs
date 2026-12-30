@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
@@ -23,7 +24,7 @@ public sealed class CoverLineTests
 
     private const string Verge = """{"id":"bare verge","for":["flora"],"masks":[{"kind":"blocks","of":"spawn ground","side":"across","within":2,"not":true}]}""";
 
-    private static readonly MapIntent Intent = new() { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-10, 10, -10), Yaw = 0, Protection = [new PgmStudio.Geom.Rectangle(-20, -20, 0, 0)] }] };
+    private static readonly MapIntent Intent = new() { Spawns = [new SpawnIntent { Team = "red", X = -10, Z = -10, Height = new Height.Absolute(10), Turn = 0, Protection = [new PgmStudio.Geom.Rectangle(-20, -20, 0, 0)] }] };
 
     [Test]
     public async Task Nothing_grows_on_kept_clear_ground_and_nothing_is_said_where_the_rest_grows()

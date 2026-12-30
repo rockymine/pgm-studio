@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -31,10 +32,10 @@ public sealed class IntentXmlExportTests
         MaxPlayers = 12,
         Spawns =
         [
-            new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new Rectangle(90, 40, 110, 60)] },
-            new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new Rectangle(-110, -60, -90, -40)] },
+            new SpawnIntent { Team = "red-team", X = 100, Z = 50, Height = new Height.Absolute(12), Protection = [new Rectangle(90, 40, 110, 60)] },
+            new SpawnIntent { Team = "blue-team", X = -100, Z = -50, Height = new Height.Absolute(12), Protection = [new Rectangle(-110, -60, -90, -40)] },
         ],
-        Observer = new ObserverIntent { Point = new(0, 60, 0), Yaw = 180 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(60), Turn = 180 },
         Build = new BuildIntent { MaxHeight = 30, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)] },
         Wools =
         [
@@ -131,7 +132,7 @@ public sealed class IntentXmlExportTests
     {
         Meta = new MetaIntent { Name = "One" },
         Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)] }],
+        Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)] }],
         Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
             Monuments = [new MonumentIntent { Team = "blue", Location = new(10, 13, 2) }] }],
     };
@@ -146,8 +147,8 @@ public sealed class IntentXmlExportTests
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red-team", Point = new(100, 12, 50), Protection = [new Rectangle(90, 40, 110, 60), new Rectangle(110, 45, 120, 55)] },
-                new SpawnIntent { Team = "blue-team", Point = new(-100, 12, -50), Protection = [new Rectangle(-110, -60, -90, -40), new Rectangle(-120, -55, -110, -45)] },
+                new SpawnIntent { Team = "red-team", X = 100, Z = 50, Height = new Height.Absolute(12), Protection = [new Rectangle(90, 40, 110, 60), new Rectangle(110, 45, 120, 55)] },
+                new SpawnIntent { Team = "blue-team", X = -100, Z = -50, Height = new Height.Absolute(12), Protection = [new Rectangle(-110, -60, -90, -40), new Rectangle(-120, -55, -110, -45)] },
             ],
             Wools =
             [
@@ -178,7 +179,7 @@ public sealed class IntentXmlExportTests
         {
             Meta = new MetaIntent { Name = "Holey" },
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12) }, new SpawnIntent { Team = "blue-team", X = -10, Z = -10, Height = new Height.Absolute(12) }],
             Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rectangle(0, 0, 50, 50), new Rectangle(-50, -50, 0, 0)], Holes = [new Rectangle(10, 10, 20, 20)] },
         };
         IntentGenerator.Apply(doc, intent);
@@ -205,7 +206,7 @@ public sealed class IntentXmlExportTests
         {
             Meta = new MetaIntent { Name = "Permanent Void" },
             Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" }, new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 12, -10) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12) }, new SpawnIntent { Team = "blue-team", X = -10, Z = -10, Height = new Height.Absolute(12) }],
             Build = new BuildIntent { Mode = BuildModes.Void, Areas = [new Rectangle(-2, 58, 2, 62)] },
         };
         IntentGenerator.Apply(doc, intent);
@@ -237,7 +238,7 @@ public sealed class IntentXmlExportTests
         {
             Meta = new MetaIntent { Name = "Bare" },
             Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)] }],
+            Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)] }],
             Wools = [new WoolIntent { Owner = "red", Protection = [new Rectangle(5, 5, 15, 15)], Spawn = new(10.5, 13, 10.5),
                 Monuments = [new MonumentIntent { Team = "blue", Location = new(-10, 13, -10) }] }],
         });

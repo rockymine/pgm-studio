@@ -190,7 +190,7 @@ public sealed partial class MapReportTests
                 """).RootElement,
             intent = JsonDocument.Parse("""
                 {"meta":{"name":"Storeys","authors":[]},"teams":[{"id":"red","name":"Red","color":"red"}],"maxPlayers":8,
-                 "spawns":[{"team":"red","point":{"x":-25,"y":4,"z":-25},"yaw":0,"protection":[],"layer":"ground"}],
+                 "spawns":[{"team":"red","x":-25,"z":-25,"turn":0,"protection":[],"layer":"ground"}],
                  "wools":[{"owner":"red","color":"red","spawn":{"x":0,"y":24,"z":0},"protection":[],"monuments":[],"layer":"deck"}]}
                 """).RootElement,
         });

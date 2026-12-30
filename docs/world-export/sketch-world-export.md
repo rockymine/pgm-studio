@@ -374,7 +374,7 @@ team holds, which is why it is one chest rather than two designs.
 
 ### 2b. Observer stand (standalone — not a cube)
 
-The observer/default spawn (`ObserverIntent.Point`) gets its own recipe, `ObserverRecipe`: a **2×2
+The observer/default spawn (`ObserverIntent`) gets its own recipe, `ObserverRecipe`: a **2×2
 bedrock pad** the observer stands on the middle of, and **one, two or four sign holders** beside it. The pad
 covers the four cells round the integer corner the point snaps to, so a board whose middle is the corner (0, 0)
 gets a pad on x and z −1..0.
@@ -385,10 +385,12 @@ Stated, only the pad and the listed holders are laid, so the default platform is
 
 | Field | Says |
 |---|---|
-| `observer.point` | the corner in the middle of the pad; with stated holders `y` is the pad's course, unless `height` states another |
-| `observer.height` | `{"over": n}` over the highest ground under the stand or `{"at": y}`; absent, the course of `point` |
-| `signHolders[].point` | the corner between the holder's two blocks and its two signs; `y` is their course, one over the floor they stand on |
-| `signHolders[].facing` | the side the signs face: `north`, `south`, `west` or `east` |
+| `observer.x`, `observer.z` | the corner in the middle of the pad |
+| `observer.height` | the pad's course: `{"over": n}` over the highest ground under the stand or `{"at": y}`; absent, on top of it |
+| `observer.turn` | where an arriving player looks, in degrees clockwise with 0 south |
+| `signHolders[].x`, `signHolders[].z` | the corner between the holder's two blocks and its two signs |
+| `signHolders[].height` | `{"at": y}` their course, or `{"over": n}` over the pad's level; absent, one over the floor they stand on |
+| `signHolders[].turn` | the way the signs face, in quarter turns with 0 north and 90 east |
 
 **The floor round a stated stand is any piece of the map.** It is an object built out of parts (`recipe`) at a stated
 height, or an island drawn on a layer. A placement or a layer group states `mirrors: false` so that it stands once. The
@@ -397,13 +399,12 @@ holders alone, and the ground matches its image as everywhere. As long as no pla
 image of it and `piece held` lets it hang in the air. Where the floor holds blocks at the pad's four columns and course, the
 pad takes their place.
 
-**The default stand is placed at the observer's authored, floating Y**, *not* terrain-snapped,
-§5 — and lifted above the highest block in its own footprint where the board builds something there, since the
-floor course is bedrock written through whatever occupies those cells; the criterion `observer at height` complains of a lift.
+**A stand stating no height is laid on top of what its footprint holds**, so the pad is never written through a piece
+of the board.
 
 **A stated `height` is kept and never lifted.** `observer point clear` reports a stand whose two courses a piece owns, and
-`observer at height` reports `over` where no ground lies under the pad's column. The sign holders keep their place to the
-pad: their `y` is counted from the course of `point`. A stand over the void takes `at` or no height.
+`observer at height` reports `over` where no ground lies under the pad's column. A holder stating `at` keeps its course, and every
+other one moves with the stand. A stand over the void takes `at` or no height.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default

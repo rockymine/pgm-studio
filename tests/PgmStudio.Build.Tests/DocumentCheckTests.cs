@@ -2,6 +2,7 @@ using PgmStudio.Measures;
 using PgmStudio.Criteria;
 using PgmStudio.Build.Place;
 using System.Text.Json;
+using PgmStudio.World;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
@@ -21,7 +22,7 @@ public sealed class DocumentCheckTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }],
-        Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", Point = new Pt(500, 1, 500) }],
+        Spawns = [new SpawnIntent { Id = "spawn-red", Team = "red", X = 500, Z = 500, Height = new Height.Absolute(1) }],
     };
 
     [Test]

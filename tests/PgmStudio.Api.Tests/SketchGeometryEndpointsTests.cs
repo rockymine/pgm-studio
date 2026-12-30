@@ -506,7 +506,7 @@ public sealed class SketchGeometryEndpointsTests
         using var client = await RingAsync();
         (await client.PutAsync($"/api/map/{SketchBoard.Slug}/intent", Body("""
             {"teams":[{"id":"red","name":"Red","color":"red"}],
-             "spawns":[{"team":"red","point":{"x":5,"y":12,"z":5},
+             "spawns":[{"team":"red","x":5,"z":5,
                         "protection":[{"points":[[0,0],[10,0],[10,10],[0,10]]}]}]}
             """))).EnsureSuccessStatusCode();
 

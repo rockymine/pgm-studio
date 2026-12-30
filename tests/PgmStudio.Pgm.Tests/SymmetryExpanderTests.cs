@@ -32,7 +32,7 @@ public sealed class SymmetryExpanderTests
     [Test]
     public async Task No_symmetry_is_a_passthrough()
     {
-        var intent = new MapIntent { Teams = TwoTeams(), Spawns = [new SpawnIntent { Team = "red-team", Point = new(1, 2, 3) }] };
+        var intent = new MapIntent { Teams = TwoTeams(), Spawns = [new SpawnIntent { Team = "red-team", X = 1, Z = 3, Height = new Height.Absolute(2) }] };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Spawns.Count).IsEqualTo(1);
         await Assert.That(ReferenceEquals(outp, intent)).IsTrue();
@@ -45,7 +45,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = FourTeams(),
             Symmetry = new Fold(FoldMode.Rot90),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)], Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)], Turn = 0 }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -58,7 +58,7 @@ public sealed class SymmetryExpanderTests
         var yellow = outp.Spawns.First(s => s.Team == "yellow-team").Point;
         await Assert.That(yellow.X).IsEqualTo(10.0); await Assert.That(yellow.Z).IsEqualTo(-10.0);
         // yaw rotates with the unit (0 → 90 at the first quarter turn)
-        await Assert.That(outp.Spawns.First(s => s.Team == "blue-team").Yaw).IsEqualTo(90.0);
+        await Assert.That(outp.Spawns.First(s => s.Team == "blue-team").Turn).IsEqualTo(90.0);
         // protection rect is carried + transformed
         await Assert.That(outp.Spawns.First(s => s.Team == "blue-team").Protection.Count).IsEqualTo(1);
     }
@@ -70,7 +70,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldMode.MirrorX),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4), Yaw = 90 }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8), Turn = 90 }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -78,7 +78,7 @@ public sealed class SymmetryExpanderTests
         var blue = outp.Spawns.First(s => s.Team == "blue-team").Point;
         await Assert.That(blue.X).IsEqualTo(-10.0); await Assert.That(blue.Z).IsEqualTo(4.0); await Assert.That(blue.Y).IsEqualTo(8.0);
         // facing -X (yaw 90) mirrored across the X-normal plane → facing +X (yaw 270)
-        await Assert.That(outp.Spawns.First(s => s.Team == "blue-team").Yaw).IsEqualTo(270.0);
+        await Assert.That(outp.Spawns.First(s => s.Team == "blue-team").Turn).IsEqualTo(270.0);
     }
 
     [Test]
@@ -91,7 +91,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = FoldModes.Asked(mode).Order() == 4 ? FourTeams() : TwoTeams(),
             Symmetry = new Fold(FoldModes.Asked(mode)),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(14, 8, 8), House = house }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 14, Z = 8, Height = new Height.Absolute(8), House = house }],
             Wools = [new WoolIntent { Owner = "red-team", Spawn = new(14, 8, 8), House = house }],
         });
 
@@ -109,7 +109,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldModes.Asked(mode)),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) }],
             Wools = [new WoolIntent { Owner = "red-team", Spawn = new(12, 8, 6) }],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -130,7 +130,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldMode.MirrorX),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10.5, 8, 4.5), Protection = [new Rectangle(2, 5, 22, 55)] }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10.5, Z = 4.5, Height = new Height.Absolute(8), Protection = [new Rectangle(2, 5, 22, 55)] }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -151,7 +151,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldMode.MirrorX),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4), Protection = [new Rectangle(2, 0, 12, 10), new Rectangle(12, 0, 18, 6)] }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8), Protection = [new Rectangle(2, 0, 12, 10), new Rectangle(12, 0, 18, 6)] }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -192,8 +192,8 @@ public sealed class SymmetryExpanderTests
             Symmetry = new Fold(FoldMode.MirrorX),
             Spawns =
             [
-                new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) },
-                new SpawnIntent { Team = "blue-team", Point = new(-3, 9, -7) },   // hand-placed, not the mirror
+                new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) },
+                new SpawnIntent { Team = "blue-team", X = -3, Z = -7, Height = new Height.Absolute(9) },   // hand-placed, not the mirror
             ],
         };
         var outp = SymmetryExpander.Expand(intent);
@@ -248,7 +248,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = FourTeams(), MaxPlayers = 12,
             Symmetry = new Fold(FoldMode.Rot90),
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 12, 10), Protection = [new Rectangle(0, 0, 20, 20)] }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 10, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 20)] }],
         };
         IntentGenerator.Apply(doc, intent);
 
@@ -268,7 +268,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Symmetry = new Fold(FoldMode.Rot90),
-            Spawns = [new SpawnIntent { Team = "red", Point = new(10, 12, 10) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 10, Height = new Height.Absolute(12) }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -285,7 +285,7 @@ public sealed class SymmetryExpanderTests
         var intent = new MapIntent
         {
             Symmetry = new Fold(FoldMode.MirrorX),
-            Spawns = [new SpawnIntent { Team = "red", Point = new(8, 9, 8) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 8, Z = 8, Height = new Height.Absolute(9) }],
         };
         var outp = SymmetryExpander.Expand(intent);
         await Assert.That(outp.Teams!.Count).IsEqualTo(2);
@@ -347,7 +347,7 @@ public sealed class SymmetryExpanderTests
         {
             Teams = TwoTeams(),
             Symmetry = fold,
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) }],
             Spawners = [new SpawnerIntent { Id = "iron", X = 33.5, Z = 60, Height = new Height.Absolute(12) }],
         };
 
@@ -386,8 +386,8 @@ public sealed class SymmetryExpanderTests
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldMode.Rot180),
             Spawns = stated
-                ? [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }]
-                : [new SpawnIntent { Team = "red-team", Point = new(10, 8, 4) }, new SpawnIntent { Team = "blue-team", Point = new(-10, 8, -4) }],
+                ? [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) }]
+                : [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) }, new SpawnIntent { Team = "blue-team", X = -10, Z = -4, Height = new Height.Absolute(8) }],
             Spawners = [new SpawnerIntent { Id = "iron", X = 20, Z = 6, Height = new Height.Absolute(12), Drops = [new SpawnerDrop("iron ingot")] }],
         };
 

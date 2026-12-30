@@ -62,7 +62,7 @@ public sealed class OwnPlaceGoalTests
             Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 0, -20) }],
             Cores = [new CoreIntent { Owner = "red", Name = "Core", Anchor = new Pt(20, 0, -20) }],
             ControlPoints = [new ControlPointIntent { Name = "Middle", Anchor = new Pt(-20, 0, 20) }],
-            Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { At = new Pt(20.5, 0, 20.5) }] }],
+            Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = 20.5, Z = 20.5 }] }],
         };
         var built = BuiltWorlds.Of(ProjectedLayout.Of(layout, intent), intent, pastRefusals: true);
 

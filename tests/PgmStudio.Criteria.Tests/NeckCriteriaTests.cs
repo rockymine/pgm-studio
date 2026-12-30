@@ -51,7 +51,7 @@ public sealed class NeckCriteriaTests
             record.Lay([(3, 12)], 9, 9, room, StampParts.Body);
             var intent = new MapIntent
             {
-                Spawns = [new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "far", 0), Point = new Pt(66.5, 10, 12.5) }],
+                Spawns = [new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "far", 0), X = 66.5, Z = 12.5, Height = new Height.Absolute(10) }],
                 Wools = [new WoolIntent { Owner = "red", Stamp = room, Spawn = new Pt(3.5, 10, 12.5) }],
             };
             var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 70, 25), Clear: places.ToDictionary(place => place, _ => 3));

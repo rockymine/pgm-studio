@@ -34,8 +34,8 @@ public sealed class SpawnCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = Walled, Point = new Pt(2.5, 10, 2.5) },
-                new SpawnIntent { Team = "blue", Stamp = Open, Point = new Pt(22.5, 10, 2.5), Yaw = -90 },
+                new SpawnIntent { Team = "red", Stamp = Walled, X = 2.5, Z = 2.5, Height = new Height.Absolute(10) },
+                new SpawnIntent { Team = "blue", Stamp = Open, X = 22.5, Z = 2.5, Height = new Height.Absolute(10), Turn = -90 },
             ],
         };
 
@@ -61,8 +61,8 @@ public sealed class SpawnCriteriaTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Stamp = facing, Point = new Pt(2.5, 10, 2.5), Yaw = -90 },
-                new SpawnIntent { Team = "blue", Stamp = away, Point = new Pt(37.5, 10, 2.5), Yaw = -90 },
+                new SpawnIntent { Team = "red", Stamp = facing, X = 2.5, Z = 2.5, Height = new Height.Absolute(10), Turn = -90 },
+                new SpawnIntent { Team = "blue", Stamp = away, X = 37.5, Z = 2.5, Height = new Height.Absolute(10), Turn = -90 },
             ],
         };
 
@@ -102,7 +102,7 @@ public sealed class SpawnCriteriaTests
         var places = Enumerable.Range(-1, 6 + ahead).SelectMany(x => Enumerable.Range(-beside, 5 + 2 * beside).Select(z => new WalkPlace(x, z, 10))).ToHashSet();
         var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-1, -beside, 6 + ahead, 5 + 2 * beside),
             Clear: places.ToDictionary(place => place, _ => 3));
-        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Stamp = spawn, Point = new Pt(2.5, 10, 2.5), Yaw = -90 }] };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Stamp = spawn, X = 2.5, Z = 2.5, Height = new Height.Absolute(10), Turn = -90 }] };
 
         var faults = Failing.Of(new Space(record, world, ground, Standing: Standing.Stated(intent)), SpawnCriteria.SpawnDoorOffVoid);
 

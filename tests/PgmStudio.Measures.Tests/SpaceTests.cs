@@ -8,7 +8,7 @@ namespace PgmStudio.Measures.Tests;
 /// <summary>A space over flat ground of 21 by 21 columns with one red spawn in its middle.</summary>
 public sealed class SpaceTests
 {
-    private static readonly MapIntent Red = new() { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 9, 0.5) }] };
+    private static readonly MapIntent Red = new() { Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(9) }] };
 
     [Test]
     public async Task A_space_given_other_ground_reads_the_places_reached_again()

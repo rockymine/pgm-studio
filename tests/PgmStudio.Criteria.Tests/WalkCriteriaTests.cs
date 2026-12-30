@@ -19,7 +19,7 @@ public sealed class WalkCriteriaTests
                     places.Add(new WalkPlace(x, z, x < 20 ? 10 : 10 + step));
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), Point = new Pt(0.5, 10, 2.5) }],
+            Spawns = [new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), X = 0.5, Z = 2.5, Height = new Height.Absolute(10) }],
             Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = new Pt(40.5, 10 + step, 2.5) }],
             Build = build,
         };

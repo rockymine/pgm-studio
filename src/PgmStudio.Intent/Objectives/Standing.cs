@@ -17,6 +17,17 @@ public sealed class Standing
     /// <summary>The pieces of an intent no world was built from, each where it states itself.</summary>
     public static Standing Stated(MapIntent intent) => new(intent);
 
+    /// <summary>Whether no world was built, so every piece stands where it states itself.</summary>
+    public bool Unbuilt => _log is null;
+
+    /// <summary>Whether a pad was laid for <paramref name="spawn"/>, which then sets its height.</summary>
+    public bool Seats(SpawnIntent spawn) => PadIn(spawn.Stamp) is not null;
+
+    /// <summary>Whether the stand states no height and was laid on the lowest course, no ground under it.</summary>
+    public bool StandsOverNothing => Intent.Observer is { Height: null } && Ground is { } ground
+        && _log?.Pieces.FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Observer) is { } stand
+        && _log.LaidBox(stand.Id, StampParts.Floor) is { MinY: <= 1 } floor && !Columns.Of(floor.Footprint).Any(ground.ContainsKey);
+
     /// <summary>The intent as its author stated it.</summary>
     public MapIntent Intent { get; }
 
@@ -25,6 +36,9 @@ public sealed class Standing
 
     /// <summary>The build ceiling measured over the built ground, or null where none was built.</summary>
     public int? MeasuredCeiling { get; set; }
+
+    /// <summary>The standing course over each column of the built ground, or null where none was built.</summary>
+    public IReadOnlyDictionary<Column, int>? Ground { get; set; }
 
     /// <summary>The doors a wool room is cut with.</summary>
     public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
@@ -91,7 +105,15 @@ public sealed class Standing
         _log?.PlacesOf(piece, part) is { Count: > 0 } places ? places.Values.Min(courses => courses.Lowest) : null;
 
     /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : spawn.Point;
+    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad
+        ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : StoodAt(spawn.Point, spawn.Height);
+
+    /// <summary>Where a player starts: its stated course, else on the ground of its column.</summary>
+    public Pt PointOf(StartIntent start) => StoodAt(start.Point, start.Height);
+
+    private Pt StoodAt(Pt point, Height? height) =>
+        height is not Height.Absolute && Ground is { } ground && ground.TryGetValue(Column.Holding(point.X, point.Z), out var course)
+            ? new Pt(point.X, course + (height?.OverGround ?? 0), point.Z) : point;
 
     /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
     public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : wool.Spawn;
@@ -157,20 +179,20 @@ public sealed class Standing
             if (Intent.Observer is not { } stated || _log?.Pieces.FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Observer) is not { } stand
                 || _log.LaidBox(stand.Id, StampParts.Floor) is not { } floor) return Intent.Observer;
             var (x, z) = stand.Placement.Frame.Origin;
-            return stated with { Point = new Pt(x, floor.MaxY, z), Yaw = ObserverFacing().Yaw ?? stated.Yaw };
+            return stated with { X = x, Z = z, Height = new Height.Absolute(floor.MaxY), Turn = ObserverFacing().Turn ?? stated.Turn };
         }
     }
 
     /// <summary>The observer where <paramref name="piece"/> is its stand, else null.</summary>
     public ObserverIntent? ObserverOf(PieceId? piece) => piece?.Kind == PieceKinds.Observer ? Observer : null;
 
-    /// <summary>The sides of the observer pad that carry signs, and the yaw that replaces the stated one.</summary>
-    public (IReadOnlyList<Side> Sides, double? Yaw) ObserverFacing()
+    /// <summary>The sides of the observer pad that carry signs, and the turn replacing the stated one.</summary>
+    public (IReadOnlyList<Side> Sides, double? Turn) ObserverFacing()
     {
         var stated = Intent.Observer ?? new ObserverIntent();
         if (stated.SignHolders is not null) return ([], null);
         var (x, z) = ObjectiveFootprint.AnchorCell(stated.Point);
-        return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
+        return ObserverSides.Of(x, z, stated.Turn, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
     }
 
     private BlockCuboid? PadIn(PieceId room) => _log?.ChildrenOf(room.For(PieceKinds.House)).Select(piece => PadOf(piece.Id)).FirstOrDefault(pad => pad is not null);

@@ -376,9 +376,7 @@ public sealed record TeamDef
     public string Color { get; init; } = "";
 }
 
-/// <summary>One team's spawn: where players materialise (<see cref="Point"/>), the region that ground is
-/// (<see cref="Protection"/>) and the house raised on it (<see cref="House"/>). The kit is the fixed
-/// Standard preset (not author-selectable yet — see <c>TeamsGenerator</c>), so it isn't part of the intent.</summary>
+/// <summary>One team's spawn: where its players enter, the region it owns and its house.</summary>
 public sealed record SpawnIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -398,19 +396,27 @@ public sealed record SpawnIntent
     /// <summary>The team that enters here, by id.</summary>
     public string Team { get; init; } = "";
 
-    /// <summary>Where players materialise.</summary>
-    public Pt Point { get; init; }
+    /// <summary>Where it stands along x, west to east.</summary>
+    public double X { get; init; }
+
+    /// <summary>Where it stands along z, north to south.</summary>
+    public double Z { get; init; }
+
+    /// <summary>Its course where the map has no sketch, which else the spawn's pad sets.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>Which way it looks, in degrees clockwise with 0 south.</summary>
+    public double Turn { get; init; }
+
+    /// <summary><see cref="X"/>, <see cref="Z"/> and a stated absolute course, else 0.</summary>
+    [JsonIgnore] public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 
     /// <summary>The region the spawn owns and its room stands on, as rings unioned; empty leaves it unprotected.</summary>
     public List<RegionRing> Protection { get; init; } = new();
 
-    /// <summary>Which way players face on arriving, in degrees. A hall opening on two walls faces the corner
-    /// between them, so this is not a multiple of 90 on every board and no door is derivable from it.</summary>
-    public double Yaw { get; init; }
-
-    /// <summary>The doors the hall opens through, in the order they are cut — the door the team walks out of
-    /// first. Where a piece meets the board on two sides it earns two
-    /// (<c>WX6</c>). Empty leaves the room a door on the wall its yaw leans into.</summary>
+    /// <summary>The doors the hall opens through, in the order they are cut.</summary>
     public List<StatedDoor> Doors { get; init; } = new();
 
     /// <summary>The house raised on the region, which the plan states and the author reshapes. Null leaves
@@ -425,14 +431,12 @@ public sealed record SpawnIntent
     /// <summary>World points where iron cubes are asked for beside the spawn (WX8, WX9).</summary>
     public List<Pt> Iron { get; init; } = new();
 
-    /// <summary>The doors the hall opens through: the ones <see cref="Doors"/> states, in its order. An intent
-    /// stating none gets one centred on the wall its yaw leans into — a yaw is one angle and a board is not
-    /// obliged to have put a door there, so it answers one door rather than a door per wall.</summary>
+    /// <summary>The stated doors, else one centred on the wall the turn faces.</summary>
     public IReadOnlyList<AskedDoor> AskedDoors()
     {
         var stated = StatedDoor.Asked(Doors);
         if (stated.Count > 0) return stated;
-        var facing = Heading.Direction(Heading.FullTurn(Yaw), pitch: 0);
+        var facing = Heading.Direction(Heading.FullTurn(Turn), pitch: 0);
         return Sides.Nearest(((int)Math.Round(facing.X), (int)Math.Round(facing.Z)), Sides.All)
             is { } edge ? [new AskedDoor(edge)] : [];
     }
@@ -441,26 +445,48 @@ public sealed record SpawnIntent
 /// <summary>The observer/default spawn point.</summary>
 public sealed record ObserverIntent
 {
-    /// <summary>Where observers watch from: the middle of their pad, <c>y</c> its course.</summary>
-    public Pt Point { get; init; }
+    /// <summary>Where it stands along x, west to east.</summary>
+    public double X { get; init; }
 
-    /// <summary>Which way they face on arriving, in degrees.</summary>
-    public double Yaw { get; init; }
+    /// <summary>Where it stands along z, north to south.</summary>
+    public double Z { get; init; }
 
-    /// <summary>The pad's height, <c>over</c> the ground or <c>at</c> a course; null takes the course of <see cref="Point"/>.</summary>
+    /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
     [JsonConverter(typeof(OptionalHeightJson))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? Height { get; init; }
+
+    /// <summary>Which way it looks, in degrees clockwise with 0 south.</summary>
+    public double Turn { get; init; }
+
+    /// <summary><see cref="X"/>, <see cref="Z"/> and a stated absolute course, else 0.</summary>
+    [JsonIgnore] public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 
     /// <summary>The sign holders beside the pad, which leave the default platform out; null lays both by default.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SignHolder>? SignHolders { get; init; }
 }
 
-/// <summary>Two blocks of bedrock side by side with two signs on them, the map's name on the left and its authors on the right.</summary>
-/// <param name="Point">The middle of the edge between blocks and signs, <c>y</c> its course.</param>
-/// <param name="Facing">The side its signs face, south where empty.</param>
-public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
+/// <summary>Two blocks of bedrock with two signs, the map's name and its authors.</summary>
+public sealed record SignHolder
+{
+    /// <summary>The middle of the edge between blocks and signs along x.</summary>
+    public double X { get; init; }
+
+    /// <summary>Where it stands along z, north to south.</summary>
+    public double Z { get; init; }
+
+    /// <summary>Its course, <c>at</c> or <c>over</c> the usual one; none is one above the pad's floor.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>Which way its signs face, in degrees clockwise with 0 north.</summary>
+    public int Turn { get; init; } = 180;
+
+    /// <summary><see cref="X"/>, <see cref="Z"/> and a stated absolute course, else 0.</summary>
+    [JsonIgnore] public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
+}
 
 /// <summary>One goal wool: its owner, room, spawn and monuments.</summary>
 public sealed record WoolIntent
@@ -1073,11 +1099,22 @@ public sealed record FlagPostIntent
     /// <summary>What the sidebar calls the post.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>The point the flag stands at: the block its banner is in, at the block's centre.</summary>
-    public Pt At { get; init; }
+    /// <summary>Where it stands along x, west to east.</summary>
+    public double X { get; init; }
 
-    /// <summary>Which way the banner faces, in degrees, or null for the way it stands in the world.</summary>
-    public double? Yaw { get; init; }
+    /// <summary>Where it stands along z, north to south.</summary>
+    public double Z { get; init; }
+
+    /// <summary>Its course where the map has no sketch, which else the ground sets.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>Which way the banner faces, in degrees clockwise with 0 south; null as it stands.</summary>
+    public double? Turn { get; init; }
+
+    /// <summary><see cref="X"/>, <see cref="Z"/> and a stated absolute course, else 0.</summary>
+    [JsonIgnore] public Pt At => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 }
 
 /// <summary>One shop the board sells from: a menu of at least one category, and the keeper that opens it.</summary>
@@ -1211,11 +1248,22 @@ public sealed record ShopkeeperIntent
 /// <summary>A point a player may start at on a map without teams.</summary>
 public sealed record StartIntent
 {
-    /// <summary>The point the feet of the player stand on.</summary>
-    public Pt Point { get; init; }
+    /// <summary>Where it stands along x, west to east.</summary>
+    public double X { get; init; }
 
-    /// <summary>The direction the player looks in, in degrees as PGM counts them.</summary>
-    public double Yaw { get; init; }
+    /// <summary>Where it stands along z, north to south.</summary>
+    public double Z { get; init; }
+
+    /// <summary>Its height, <c>over</c> the ground or <c>at</c> a course; none is on the ground.</summary>
+    [JsonConverter(typeof(OptionalHeightJson))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Height? Height { get; init; }
+
+    /// <summary>Which way it looks, in degrees clockwise with 0 south.</summary>
+    public double Turn { get; init; }
+
+    /// <summary><see cref="X"/>, <see cref="Z"/> and a stated absolute course, else 0.</summary>
+    [JsonIgnore] public Pt Point => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 }
 
 /// <summary>One stack a <see cref="SpawnerIntent"/> drops, every time it fires.</summary>

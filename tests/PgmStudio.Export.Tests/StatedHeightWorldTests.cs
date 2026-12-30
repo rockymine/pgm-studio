@@ -23,8 +23,8 @@ public sealed class StatedHeightWorldTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 5, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 5, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(5), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(5), Turn = 180 },
         ],
         Destroyables = [new DestroyableIntent { Id = "goal", Owner = "red", Anchor = new Pt(-10, 5, 20), MarkerHeight = marker }],
         Wools = [],
@@ -32,8 +32,8 @@ public sealed class StatedHeightWorldTests
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
 
-    private static ObserverIntent Watching(Height? height = null, double z = 0, double y = 20) =>
-        new() { Point = new Pt(0, y, z), Height = height };
+    private static ObserverIntent Watching(Height? height = null, double z = 0, int y = 20) =>
+        new() { X = 0, Z = z, Height = height ?? new Height.Absolute(y) };
 
     private static List<string> ObserverComplaints(BuiltWorld built) =>
     [
@@ -73,6 +73,63 @@ public sealed class StatedHeightWorldTests
 
             await Assert.That(ObserverComplaints(built)).IsEmpty();
         }
+    }
+
+    private static List<(string? Rule, string? Field)> Heights(MapIntent intent, Standing standing) =>
+        [.. MapFileCheck.Heights(new ComposedMap([], standing, Authored: true)).Select(finding => (finding.Rule, finding.Field))];
+
+    [Test]
+    public async Task A_stand_stating_no_height_lies_on_the_hill_under_it()
+    {
+        const string hilled =
+            """
+            {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5},
+                {"id":"hill","type":"rectangle","operation":"add","min_x":-6,"min_z":-6,"max_x":6,"max_z":6,"height":12}],"groups":[]} }]}
+            """;
+        var intent = Intent(new ObserverIntent { X = 0, Z = 0 });
+        intent = intent with { Spawns = [.. intent.Spawns.Select(spawn => spawn with { Height = null })] };
+
+        var built = WorldBuilder.Build(hilled, intent);
+
+        await Assert.That(PadCourse(built)).IsEqualTo(12);
+        await Assert.That(Heights(intent, built.Standing)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_stand_with_no_height_and_no_ground_is_told_a_height_is_missing()
+    {
+        var unstated = Intent(new ObserverIntent { X = 0, Z = 80 });
+        var stated = Intent(Watching(z: 80));
+
+        await Assert.That(Heights(unstated, WorldBuilder.Build(Layout, unstated).Standing)).Contains(((string?)ExportRules.HeightMissing, (string?)"observer.height"));
+        await Assert.That(Heights(stated, WorldBuilder.Build(Layout, stated).Standing).Select(one => one.Field)).DoesNotContain("observer.height");
+    }
+
+    [Test]
+    public async Task A_map_without_ground_misses_every_height_not_stated()
+    {
+        var intent = Intent(new ObserverIntent()) with
+        {
+            Spawns = [new SpawnIntent { Team = "red" }, new SpawnIntent { Team = "blue", Height = new Height.Absolute(9) }],
+            Starts = [new StartIntent()],
+            Flags = [new FlagIntent { Posts = [new FlagPostIntent()] }],
+        };
+
+        await Assert.That(Heights(intent, Standing.Stated(intent))).IsEquivalentTo(new (string?, string?)[]
+        {
+            (ExportRules.HeightMissing, "observer.height"), (ExportRules.HeightMissing, "spawns[0].height"),
+            (ExportRules.HeightMissing, "starts[0].height"), (ExportRules.HeightMissing, "flags[0].posts[0].height"),
+        });
+    }
+
+    [Test]
+    public async Task A_spawn_on_a_laid_pad_is_told_its_height_is_unused()
+    {
+        var intent = Intent(Watching());
+        intent = intent with { Spawns = [.. intent.Spawns.Select(spawn => spawn with { Protection = [new Rectangle(spawn.X - 4, -4, spawn.X + 4, 4)] })] };
+
+        await Assert.That(Heights(intent, WorldBuilder.Build(Layout, intent).Standing))
+            .IsEquivalentTo(new (string?, string?)[] { (ExportRules.HeightUnused, "spawns[0].height"), (ExportRules.HeightUnused, "spawns[1].height") });
     }
 
     [Test]
@@ -119,10 +176,10 @@ public sealed class StatedHeightWorldTests
     public async Task A_stated_height_is_read_and_written_as_a_goals_is()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        var observer = JsonSerializer.Deserialize<ObserverIntent>("""{"point":{"x":0,"y":20,"z":0},"height":{"over":2}}""", options)!;
+        var observer = JsonSerializer.Deserialize<ObserverIntent>("""{"x":0,"z":0,"height":{"over":2}}""", options)!;
 
         await Assert.That(observer.Height).IsEqualTo(new Height.Area(2));
-        await Assert.That(JsonSerializer.Serialize(Watching(), options)).DoesNotContain("height");
+        await Assert.That(JsonSerializer.Serialize(new ObserverIntent(), options)).DoesNotContain("height");
         await Assert.That(JsonSerializer.Deserialize<ObserverIntent>("""{"height":null}""", options)!.Height).IsNull();
         await Assert.That(JsonSerializer.Deserialize<DestroyableIntent>("""{"markerHeight":null}""", options)!.MarkerHeight).IsNull();
         await Assert.That(() => JsonSerializer.Deserialize<DestroyableIntent>("""{"height":null}""", options)).Throws<JsonException>();

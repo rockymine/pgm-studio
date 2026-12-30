@@ -140,7 +140,7 @@ public static class FlagGenerator
             : (post.At.X, post.At.Y, post.At.Z);
         var place = new Dict { ["point"] = new Dict { ["x"] = x, ["y"] = y, ["z"] = z } };
         if (post.Name.Length > 0) place["name"] = post.Name;
-        if (post.Yaw is { } yaw) place["yaw"] = yaw.ToString("0.##", CultureInfo.InvariantCulture);
+        if (post.Turn is { } yaw) place["yaw"] = yaw.ToString("0.##", CultureInfo.InvariantCulture);
         return place;
     }
 

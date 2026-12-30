@@ -62,10 +62,14 @@ public static class SymmetryExpander
         var fold = intent.Symmetry ?? Fold.None;
         return intent with
         {
-            Spawns = [.. intent.Spawns.Select(spawn => spawn with
+            Spawns = [.. intent.Spawns.Select(spawn =>
             {
-                Point = spawn.Point.PadMarker(fold, spawn.Stamp.Image),
-                Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(fold, spawn.Stamp.Image))],
+                var marker = spawn.Point.PadMarker(fold, spawn.Stamp.Image);
+                return spawn with
+                {
+                    X = marker.X, Z = marker.Z,
+                    Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(fold, spawn.Stamp.Image))],
+                };
             })],
             Wools = intent.Wools is { } wools
                 ? [.. wools.Select(wool => wool with { Spawn = wool.Spawn.PadMarker(fold, wool.Stamp.Image) })] : null,
@@ -170,7 +174,8 @@ public static class SymmetryExpander
             {
                 var at = start.Point.Image(fold, k);
                 if (result.Any(seen => ((Vec3)seen.Point).Beside(at, 1))) continue;
-                result.Add(start with { Point = at.PadMarker(fold, k), Yaw = fold.YawImage(start.Yaw, k) });
+                var marker = at.PadMarker(fold, k);
+                result.Add(start with { X = marker.X, Z = marker.Z, Turn = fold.YawImage(start.Turn, k) });
             }
         return result;
     }
@@ -178,12 +183,12 @@ public static class SymmetryExpander
     private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, Fold fold) =>
         Carried(authored, spawn => spawn.Team, teams, fold, (src, team, k) => src with
         {
+            X = src.Point.Image(fold, k).X, Z = src.Point.Image(fold, k).Z,
             Team = team.Id,
             Id = "", Stamp = src.Stamp.At(k),
             Reflected = src.Reflected != fold.Reflects(k),
-            Point = src.Point.Image(fold, k),
             Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
-            Yaw = fold.YawImage(src.Yaw, k),
+            Turn = fold.YawImage(src.Turn, k),
             House = src.House?.Image(fold, k),
             Iron = [.. src.Iron.Select(iron => iron.Image(fold, k))],
             Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
@@ -395,8 +400,8 @@ public static class SymmetryExpander
         FlagPostIntent Turned(FlagPostIntent post, int k) => post with
         {
             Stamp = post.Stamp.At(k),
-            At = post.At.BlockImage(fold, k),
-            Yaw = post.Yaw is { } yaw ? fold.YawImage(yaw, k) : null,
+            X = post.At.BlockImage(fold, k).X, Z = post.At.BlockImage(fold, k).Z,
+            Turn = post.Turn is { } turn ? fold.YawImage(turn, k) : null,
         };
 
         // A post's image on the block beside a placed post, or on it, is that post: about a centre on a grid

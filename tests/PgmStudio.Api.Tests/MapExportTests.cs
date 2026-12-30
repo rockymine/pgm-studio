@@ -70,8 +70,8 @@ public sealed class MapExportTests
             ],
             Spawns =
             [
-                new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) },
-                new PgmStudio.Intent.SpawnIntent { Team = "blue-team", Point = new PgmStudio.Intent.Pt(30, 0, 30) },
+                new PgmStudio.Intent.SpawnIntent { Team = "red-team", X = 10, Z = 10 },
+                new PgmStudio.Intent.SpawnIntent { Team = "blue-team", X = 30, Z = 30 },
             ],
             Destroyables =
             [
@@ -102,7 +102,7 @@ public sealed class MapExportTests
         var intent = new PgmStudio.Intent.MapIntent
         {
             Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }, new PgmStudio.Intent.TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
-            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }, new PgmStudio.Intent.SpawnIntent { Team = "blue-team", Point = new PgmStudio.Intent.Pt(30, 0, 10) }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", X = 10, Z = 10 }, new PgmStudio.Intent.SpawnIntent { Team = "blue-team", X = 30, Z = 10 }],
             Destroyables =
             [
                 new PgmStudio.Intent.DestroyableIntent
@@ -131,7 +131,7 @@ public sealed class MapExportTests
         var intent = new PgmStudio.Intent.MapIntent
         {
             Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", X = 10, Z = 10 }],
             Destroyables =
             [
                 new PgmStudio.Intent.DestroyableIntent
@@ -171,7 +171,7 @@ public sealed class MapExportTests
         var intent = new PgmStudio.Intent.MapIntent
         {
             Teams = [new PgmStudio.Intent.TeamDef { Id = "red-team", Name = "Red", Color = "dark red" }],
-            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", Point = new PgmStudio.Intent.Pt(10, 0, 10) }],
+            Spawns = [new PgmStudio.Intent.SpawnIntent { Team = "red-team", X = 10, Z = 10 }],
             Destroyables =
             [
                 new PgmStudio.Intent.DestroyableIntent
@@ -207,7 +207,7 @@ public sealed class MapExportTests
         {
             meta = new { name = "Farmon" },
             teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
-            spawns = new[] { new { team = "red", point = new { x = 10, y = 0, z = 10 }, yaw = 0 }, new { team = "blue", point = new { x = 30, y = 0, z = 10 }, yaw = 0 } },
+            spawns = new[] { new { team = "red", x = 10, z = 10, turn = 0 }, new { team = "blue", x = 30, z = 10, turn = 0 } },
             destroyables = new[]
             {
                 new
@@ -287,8 +287,8 @@ public sealed class MapExportTests
             teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
             spawns = new[]
             {
-                new { team = "red", point = new { x = 5, y = 0, z = 35 }, yaw = 0 },
-                new { team = "blue", point = new { x = 35, y = 0, z = 35 }, yaw = 0 },
+                new { team = "red", x = 5, z = 35, turn = 0 },
+                new { team = "blue", x = 35, z = 35, turn = 0 },
             },
             destroyables = new[]
             {
@@ -338,8 +338,8 @@ public sealed class MapExportTests
             teams = new[] { new { id = "red", name = "Red", color = "red" }, new { id = "blue", name = "Blue", color = "blue" } },
             spawns = new[]
             {
-                new { team = "red", point = new { x = 5, y = 0, z = 35 }, yaw = 0 },
-                new { team = "blue", point = new { x = 35, y = 0, z = 35 }, yaw = 0 },
+                new { team = "red", x = 5, z = 35, turn = 0 },
+                new { team = "blue", x = 35, z = 35, turn = 0 },
             },
             destroyables = new[]
             {

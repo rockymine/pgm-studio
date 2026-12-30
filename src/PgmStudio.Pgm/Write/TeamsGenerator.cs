@@ -184,12 +184,13 @@ public static class TeamsGenerator
             var starts = intent.Starts!.Select((start, index) =>
             {
                 var id = SpawnNames.Point($"start-{index + 1}");
+                var point = standing.PointOf(start);
                 RegionEditor.CreateRegion(doc, new Dict
                 {
                     ["type"] = "point", ["id"] = id, ["category"] = "spawn",
-                    ["coords"] = new Dict { ["x"] = start.Point.X, ["y"] = start.Point.Y, ["z"] = start.Point.Z },
+                    ["coords"] = new Dict { ["x"] = point.X, ["y"] = point.Y, ["z"] = point.Z },
                 });
-                return (object?)new Dict { ["region"] = id, ["yaw"] = start.Yaw };
+                return (object?)new Dict { ["region"] = id, ["yaw"] = start.Turn };
             }).ToList();
             DocAccess.EnsureList(doc, "spawns").Add(new Dict { ["team"] = "", ["kit"] = SpawnKitId, ["spread"] = true, ["regions"] = starts });
             return;
@@ -209,7 +210,7 @@ public static class TeamsGenerator
             });
             SpawnEditor.AddSpawnLink(doc, new Dict
             {
-                ["region_id"] = pointId, ["team"] = IntentNaming.TeamId(sp.Team), ["kit"] = SpawnKitId, ["yaw"] = sp.Yaw,
+                ["region_id"] = pointId, ["team"] = IntentNaming.TeamId(sp.Team), ["kit"] = SpawnKitId, ["yaw"] = sp.Turn,
             });
 
             if (protection.Count > 0)
@@ -244,24 +245,25 @@ public static class TeamsGenerator
         DocAccess.Regions(doc).Remove(ObserverRegionId);
         doc.Remove("observer_spawn");
 
-        var o = standing.Observer ?? SynthesizeObserver([.. intent.Spawns.Select(standing.PointOf), .. (intent.Starts ?? []).Select(start => start.Point)]);
-        if (o is null) return;   // no spawns and no explicit observer → not a playable map anyway
+        List<Pt> spawns = [.. intent.Spawns.Select(standing.PointOf), .. (intent.Starts ?? []).Select(standing.PointOf)];
+        var observer = standing.Observer;
+        if (observer is null && spawns.Count == 0) return;   // PGM loads no map without a default spawn, and here there is none to make.
+        var (point, turn) = observer is null ? (MiddleOf(spawns), 0) : (observer.Point, observer.Turn);
 
         RegionEditor.CreateRegion(doc, new Dict
         {
             ["type"] = "point", ["id"] = ObserverRegionId, ["category"] = "observer_spawn",
-            ["coords"] = new Dict { ["x"] = o.Point.X, ["y"] = o.Point.Y, ["z"] = o.Point.Z },
+            ["coords"] = new Dict { ["x"] = point.X, ["y"] = point.Y, ["z"] = point.Z },
         });
-        SpawnEditor.SetObserverSpawn(doc, new Dict { ["region_id"] = ObserverRegionId, ["yaw"] = o.Yaw });
+        SpawnEditor.SetObserverSpawn(doc, new Dict { ["region_id"] = ObserverRegionId, ["yaw"] = turn });
     }
 
-    private static ObserverIntent? SynthesizeObserver(IReadOnlyList<Pt> spawns)
+    private static Pt MiddleOf(IReadOnlyList<Pt> spawns)
     {
-        if (spawns.Count == 0) return null;
         double sx = 0, sy = 0, sz = 0;
         foreach (var s in spawns) { sx += s.X; sy += s.Y; sz += s.Z; }
         var n = spawns.Count;
-        return new ObserverIntent { Point = new Pt(Math.Round(sx / n, 1), Math.Round(sy / n, 1), Math.Round(sz / n, 1)) };
+        return new Pt(Math.Round(sx / n, 1), Math.Round(sy / n, 1), Math.Round(sz / n, 1));
     }
 
     // ── cleanup / helpers ──────────────────────────────────────────────────────────────

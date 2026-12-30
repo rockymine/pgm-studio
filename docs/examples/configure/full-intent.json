@@ -16,12 +16,12 @@
     "maxPlayers": 12,
     "islandTeams": { "1": "red", "2": "blue" },
     "spawns": [
-      { "team": "red",  "point": { "x": 0.5, "y": 10, "z": -60.5 }, "yaw": 0,
+      { "team": "red",  "x": 0.5, "z": -60.5, "turn": 0,
         "protection": [ { "points": [[-8, -68], [8, -68], [8, -52], [-8, -52]] } ] },
-      { "team": "blue", "point": { "x": -0.5, "y": 10, "z": 60.5 }, "yaw": 180,
+      { "team": "blue", "x": -0.5, "z": 60.5, "turn": 180,
         "protection": [ { "points": [[-8, 52], [8, 52], [8, 68], [-8, 68]] } ] }
     ],
-    "observer": { "point": { "x": 0.5, "y": 30, "z": 0.5 }, "yaw": 0 },
+    "observer": { "x": 0.5, "z": 0.5,"height": { "at": 30 }, "turn": 0 },
     "build": {
       "maxHeight": 30,
       "areas": [ { "id": "build-1", "points": [[-30, -70], [30, -70], [30, 70], [-30, 70]] } ],

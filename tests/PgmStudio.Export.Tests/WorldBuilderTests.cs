@@ -40,15 +40,15 @@ public sealed class WorldBuilderTests
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns =
         [
-            new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 0 },
-            new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 },
+            new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
+            new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
         ],
         Wools =
         [
             new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
             new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 1, 10), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
-        Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
     };
 
@@ -80,7 +80,7 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(2, 21, 0)).IsEqualTo((Blocks.Bedrock, 0));     // toward blue, east
         await Assert.That(built.World.GetBlock(-1, 21, -3).Id).IsEqualTo(Blocks.Air);        // none to the north
         await Assert.That(built.World.GetBlock(-1, 21, 2).Id).IsEqualTo(Blocks.Air);         // none to the south
-        await Assert.That(built.Standing.Observer!.Yaw).IsEqualTo(0);
+        await Assert.That(built.Standing.Observer!.Turn).IsEqualTo(0);
     }
 
     /// <summary>Stated sign holders take the default platform's place: the pad is set into what the map builds at
@@ -90,8 +90,8 @@ public sealed class WorldBuilderTests
     [Arguments(0)]
     public async Task Stated_sign_holders_leave_the_pad_in_the_floor_the_map_builds(int holders)
     {
-        var holder = new SignHolder(new Pt(0, 2, -2), EdgeWords.South);
-        var intent = SampleIntent() with { Observer = new ObserverIntent { Point = new Pt(0, 1, 0), Yaw = 90, SignHolders = [.. Enumerable.Repeat(holder, holders)] } };
+        var holder = new SignHolder { X = 0, Z = -2, Height = new PgmStudio.World.Height.Absolute(2) };
+        var intent = SampleIntent() with { Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(1), Turn = 90, SignHolders = [.. Enumerable.Repeat(holder, holders)] } };
         var built = WorldBuilder.Build(Layout, intent);
 
         var laid = built.Provenance.BlocksOf(built.Provenance.Pieces.Single(piece => piece.Id.Kind == PieceKinds.Observer).Id);
@@ -99,7 +99,7 @@ public sealed class WorldBuilderTests
         await Assert.That(laid.Sum(cell => cell.Value.Count)).IsEqualTo(holders == 0 ? 4 : 8);   // the pad, two blocks and two signs
         await Assert.That(built.World.GetBlock(-1, 2, -3).Id).IsEqualTo(holders == 0 ? Blocks.Air : Blocks.Bedrock);
         await Assert.That(built.World.GetBlock(-1, 2, -2).Id).IsEqualTo(holders == 0 ? Blocks.Air : Blocks.WallSign);
-        await Assert.That((built.SpawnY, built.Standing.Observer!.Yaw)).IsEqualTo((2, 90d));
+        await Assert.That((built.SpawnY, built.Standing.Observer!.Turn)).IsEqualTo((2, 90d));
     }
 
     /// <summary>An observer off the middle gets one holder, on the side toward the board's centre, and is turned
@@ -111,14 +111,14 @@ public sealed class WorldBuilderTests
         var intent = SampleIntent() with
         {
             Symmetry = new Fold(FoldMode.Rot180),
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 15), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 15, Height = new Height.Absolute(20), Turn = 0 },
         };
         var built = WorldBuilder.Build(Layout, intent);
 
         await Assert.That(built.World.GetBlock(-1, 21, 12)).IsEqualTo((Blocks.Bedrock, 0));   // the holder, north
         await Assert.That(built.World.GetBlock(-1, 21, 13).Id).IsEqualTo(Blocks.WallSign);
         await Assert.That(built.World.GetBlock(-1, 21, 17).Id).IsEqualTo(Blocks.Air);        // none to the south
-        await Assert.That(built.Standing.Observer!.Yaw).IsEqualTo(180);
+        await Assert.That(built.Standing.Observer!.Turn).IsEqualTo(180);
     }
 
     // ── building on a given ground ─────────────────────────────────────────────────────────────
@@ -313,9 +313,9 @@ public sealed class WorldBuilderTests
         };
         var spawn = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
+            Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
         };
-        var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Doors = [new StatedDoor("east")] };
+        var bare = new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Doors = [new StatedDoor("east")] };
         var narrow = HouseStyle.Wool with { Doorway = HouseStyle.Wool.Doorway with { Width = 2 } };
         var narrowSpawn = HouseStyle.Spawn with { Doorway = HouseStyle.Spawn.Doorway with { Width = 2 } };
 
@@ -335,10 +335,10 @@ public sealed class WorldBuilderTests
         // recorded on the intent has to reach it — on the region-framed path and on the default one alike.
         var region = new SpawnIntent
         {
-            Team = "red", Point = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
+            Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Protection = [new Rectangle(-30, -10, -10, 10)], Doors = [new StatedDoor("east")],
             Reflected = reflected,
         };
-        var bare = new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Reflected = reflected };
+        var bare = new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Reflected = reflected };
         var wool = new WoolIntent
         {
             Owner = "red", Spawn = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Reflected = reflected,
@@ -446,10 +446,10 @@ public sealed class WorldBuilderTests
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(-20, 5, 0), Yaw = 0 },
-                new SpawnIntent { Team = "blue", Point = new Pt(20, 5, 0), Yaw = 180 },
+                new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(5), Turn = 0 },
+                new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(5), Turn = 180 },
             ],
-            Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30), Turn = 0 },
             Meta = new MetaIntent { Name = "Islands", Authors = [] },
         };
 
@@ -495,11 +495,11 @@ public sealed class WorldBuilderTests
                      new TeamDef { Id = "green", Color = "green" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 0 },
-                new SpawnIntent { Team = "blue", Point = new Pt(20, 1, 0), Yaw = 180 },
+                new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
+                new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
             ],
             Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [] }],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
         };
 
@@ -521,11 +521,11 @@ public sealed class WorldBuilderTests
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "gold", Color = "gold" }],
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(-20, 1, 0), Yaw = 180 },
-                new SpawnIntent { Team = "gold", Point = new Pt(20, 1, 0), Yaw = 0 },
+                new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
+                new SpawnIntent { Team = "gold", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
             ],
             Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "gold" }] }],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
         };
 
@@ -546,9 +546,9 @@ public sealed class WorldBuilderTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(10, 1, 0), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = 10, Z = 0, Height = new Height.Absolute(1), Turn = 0 }],
             Wools = [],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Tall", Authors = [new AuthorIntent { Name = "alice" }] },
         };
 
@@ -569,7 +569,7 @@ public sealed class WorldBuilderTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(20, 1, 20), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = 20, Z = 20, Height = new Height.Absolute(1), Turn = 0 }],
             Wools = [],
             Observer = null,
             Meta = new MetaIntent { Name = "NoObs", Authors = [new AuthorIntent { Name = "alice" }] },
@@ -690,9 +690,9 @@ public sealed class WorldBuilderTests
         var intent = new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }],
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(30, 4, -30), Yaw = 0 }],
+            Spawns = [new SpawnIntent { Team = "red", X = 30, Z = -30, Height = new Height.Absolute(4), Turn = 0 }],
             Wools = [],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Plaza", Authors = [] },
         };
         var built = WorldBuilder.Build(themedLayout, intent);
@@ -783,7 +783,7 @@ public sealed class WorldBuilderTests
         return WorldBuilder.Build(on ?? plateau, new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
             Wools =
             [
@@ -809,7 +809,7 @@ public sealed class WorldBuilderTests
         return WorldBuilder.Build(plateau, new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }],
-            Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+            Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
             Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0))],
         });
@@ -912,7 +912,7 @@ public sealed class WorldBuilderTests
             new MapIntent
             {
                 Teams = [new TeamDef { Id = "red", Color = "red" }],
-                Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
+                Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
                 Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
                 Walls = [new WallStructure([[-10, 5], [15, 5]], 8, new PieceId("wall", "w0", 0), StampsOff: [StampSwitches.Wall])],
             });

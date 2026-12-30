@@ -95,7 +95,7 @@ public sealed class GoalSightCriteriaTests
         }
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Stamp = Red }, new SpawnIntent { Team = "red", Point = new Pt(secondFrom + 0.5, 10, 0.5), Stamp = Red.At(1) }],
+            Spawns = [new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(10), Stamp = Red }, new SpawnIntent { Team = "red", X = secondFrom + 0.5, Z = 0.5, Height = new Height.Absolute(10), Stamp = Red.At(1) }],
             Destroyables = goal == Monument ? [new DestroyableIntent { Owner = "blue", Stamp = goal }] : null,
             Wools = goal == Room ? [new WoolIntent { Owner = "blue", Spawn = new Pt(Length + 0.5, 10, 0.5), Stamp = goal }] : null,
         };

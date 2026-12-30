@@ -65,7 +65,7 @@ public partial class ScoreBoxesStep
         fold = Ctx.FoldOf(intent) ?? Fold.None;
         killPoints = intent["killPoints"] is null ? null : Ctx.I(intent, "killPoints");
         var spawnHeights = (intent["spawns"] as JsonArray ?? []).OfType<JsonObject>()
-            .Select(spawn => Ctx.D(spawn["point"] as JsonObject, "y")).ToList();
+            .Select(spawn => spawn["height"] as JsonObject).Where(height => height?["at"] is not null).Select(height => Ctx.D(height, "at")).ToList();
         playLevel = spawnHeights.Count > 0 ? (int)Math.Round(spawnHeights.Average()) : null;
         foreach (var o in (intent["scoreBoxes"] as JsonArray ?? []).OfType<JsonObject>())
         {

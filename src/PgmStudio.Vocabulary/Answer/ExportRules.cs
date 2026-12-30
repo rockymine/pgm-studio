@@ -91,4 +91,17 @@ public static class ExportRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Read,
         Name = "team goal without teams", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List, RuleMoments.File])]
     public const string TeamGoalWithoutTeams = "EX15";
+
+    /// <summary>A spawn, a starting point, a flag post or the observer stand states no height and has no ground to
+    /// stand on.</summary>
+    /// <remarks>Set the <c>height</c> the finding names to <c>{"at": y}</c>.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.Intent, RuleConcern.World,
+        Name = "height missing", Group = CriteriaGroups.Reading)]
+    public const string HeightMissing = "EX16";
+
+    /// <summary>A spawn or a flag post states a height, and the ground it is built on sets it.</summary>
+    /// <remarks>Set the <c>height</c> the finding names to <c>null</c>.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.Intent, RuleConcern.World,
+        Name = "height unused", Group = CriteriaGroups.Reading)]
+    public const string HeightUnused = "EX17";
 }

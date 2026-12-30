@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Text.Json;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -57,7 +58,7 @@ public sealed class MapIntentJsonTests
     {
         var intent = new MapIntent
         {
-            Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }],
+            Spawns = [new SpawnIntent { Team = "red-team", X = 0, Z = 0, Height = new Height.Absolute(8), Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 20, 5)] }],
         };
         var json = JsonSerializer.Serialize(intent, Web);
         await Assert.That(json).Contains("\"protection\":[{\"points\":[[0,0],[10,0],[10,10],[0,10]]}");

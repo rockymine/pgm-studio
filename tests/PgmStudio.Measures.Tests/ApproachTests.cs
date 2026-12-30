@@ -29,8 +29,8 @@ public sealed class ApproachTests
         {
             Spawns =
             [
-                new SpawnIntent { Team = "red", Point = new Pt(0.5, Floor, 0.5), Stamp = new PieceId(PieceKinds.Spawn, "red", 0) },
-                new SpawnIntent { Team = "blue", Point = new Pt(30.5, Floor, 0.5), Stamp = new PieceId(PieceKinds.Spawn, "blue", 0) },
+                new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(Floor), Stamp = new PieceId(PieceKinds.Spawn, "red", 0) },
+                new SpawnIntent { Team = "blue", X = 30.5, Z = 0.5, Height = new Height.Absolute(Floor), Stamp = new PieceId(PieceKinds.Spawn, "blue", 0) },
             ],
             Destroyables = [new DestroyableIntent { Owner = "blue", Stamp = Monument }],
         };

@@ -38,9 +38,9 @@ public sealed class SpawnerPadWorldTests
     {
         Symmetry = new Fold(FoldMode.Rot180),
         Teams = [new TeamDef { Id = "red", Color = "red" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-30, Floor, -30), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -30, Z = -30, Height = new Height.Absolute(Floor), Turn = 0 }],
         Wools = [],
-        Observer = new ObserverIntent { Point = new Pt(0, 30, 0), Yaw = 0 },
+        Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30), Turn = 0 },
         Meta = new MetaIntent { Name = "Mint", Authors = [] },
         Spawners = [.. spawners],
     };

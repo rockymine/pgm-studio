@@ -21,12 +21,12 @@ public sealed class PlayPieceHouseTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", Stamp = new PieceId("spawn", "home", 0),
-                Point = new Pt(5, 12, 5), Protection = [new Rectangle(0, 0, 20, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
+                X = 5, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 20, 10)], House = RoomHouse.Over(new Rectangle(2, 2, 8, 8)),
             },
             new SpawnIntent
             {
                 Id = "spawn-blue", Team = "blue", Stamp = new PieceId("spawn", "home", 1),
-                Point = new Pt(95, 12, 5), Protection = [new Rectangle(80, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
+                X = 95, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(80, 0, 100, 10)], House = RoomHouse.Over(new Rectangle(92, 2, 98, 8)),
             },
         ],
     };

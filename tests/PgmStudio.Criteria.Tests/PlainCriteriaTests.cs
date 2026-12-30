@@ -301,7 +301,7 @@ public sealed class PlainCriteriaTests
     [Arguments(5, true, 2)]
     public async Task A_road_ends_at_the_ground_of_an_open_room_and_at_the_walls_of_a_built_one(int from, bool walled, int gap)
     {
-        var spawn = new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Protection = [(Rectangle)ColumnRect.FromSize(-4, -4, 9, 9)] };
+        var spawn = new SpawnIntent { Team = "red", X = 0.5, Z = 0.5, Height = new Height.Absolute(10), Protection = [(Rectangle)ColumnRect.FromSize(-4, -4, 9, 9)] };
         var intent = new MapIntent { Spawns = [spawn] }.Played();
         var room = intent.Spawns[0].Stamp.For(PieceKinds.House);
         var (road, pad) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.SpawnPoint, room.Unit, room.Image));

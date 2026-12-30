@@ -31,7 +31,7 @@ public sealed class StagedWorldTests
     private static MapIntent Intent() => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-30, 11, -30), Yaw = 0 }],
+        Spawns = [new SpawnIntent { Team = "red", X = -30, Z = -30, Height = new Height.Absolute(11), Turn = 0 }],
     };
 
     private static BuiltWorld At(string layoutJson, string stage, bool wool = false) =>
