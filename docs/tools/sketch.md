@@ -2759,7 +2759,8 @@ standard one does. A spawn point needs a full block at 0, 0, 0 and air at 1 and 
 beside the point, leave it on its height and lay only into air, so walls and boxes that stand there stay.
 
 **An observer recipe is the floor of the stand.** It takes the place of the bedrock pad, under the same rule for its point,
-and the signs and the stone under them stay. Its paint covers only its own blocks.
+and the signs stay. The stone square goes, and stone lies only under a sign holder the recipe gives no block at course 0.
+A sign holder takes the place of a block of the recipe, which a complaint names. Its paint covers only its own blocks.
 
 **The team's colour comes from a paint rule.** `paint` names a key of the document's `paints`, and a rule with a
 `teamTint` material paints the wool the team's colour. A rule states `masks`, not `of`, `side`, `parts`, `slope` or

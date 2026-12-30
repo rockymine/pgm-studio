@@ -92,8 +92,10 @@ public sealed class StandardPiecesWorldTests
         var result = Export(new DressingDoc { Pieces = [.. copied], Recipes = [], Paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>> { ["tint"] = StandardForms.All.First(form => form.Paint.Count > 0).Paint } });
         var standard = Export();
 
-        foreach (var kind in new[] { PieceKinds.Marker, PieceKinds.SpawnPoint, PieceKinds.Observer })
+        foreach (var kind in new[] { PieceKinds.Marker, PieceKinds.SpawnPoint })
             await Assert.That(BlocksOf(result, kind)).IsEquivalentTo(BlocksOf(standard, kind));
+        await Assert.That(BlocksOf(result, PieceKinds.Observer).Count(block => block.Id == Blocks.Bedrock))
+            .IsEqualTo(BlocksOf(standard, PieceKinds.Observer).Count(block => block.Id == Blocks.Bedrock));
     }
 
     /// <summary>The columns of each copy's blocks of <paramref name="id"/>, in copy order.</summary>
@@ -141,6 +143,20 @@ public sealed class StandardPiecesWorldTests
         await Assert.That(own.Count(block => block.Id == Blocks.Planks)).IsEqualTo(16);
         await Assert.That(own.Count(block => block.Id == Blocks.WallSign)).IsEqualTo(standard.Count(block => block.Id == Blocks.WallSign));
         await Assert.That(own.Min(block => block.Y)).IsEqualTo(standard.Min(block => block.Y));
+    }
+
+    [Test]
+    public async Task An_observer_recipe_leaves_stone_only_under_holders_it_does_not_floor_and_loses_to_them()
+    {
+        var post = new BlocksRecipe { Parts = [new StatedPart("floor", [.. Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => new[] { x, 0, z, Blocks.Planks, 0 }))]),
+            new StatedPart("roof", [.. Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Where(z => x != 0 || z != 0).Select(z => new[] { x, 1, z, Blocks.Planks, 0 }))])] };
+
+        var floored = Export(Own(StandardPieces.Observer, post));
+        var bare = Export(Own(StandardPieces.Observer, Mat));
+
+        await Assert.That(BlocksOf(floored, PieceKinds.Observer).Count(block => block.Id == Blocks.Stone)).IsEqualTo(0);
+        await Assert.That(BlocksOf(bare, PieceKinds.Observer).Count(block => block.Id == Blocks.Stone)).IsGreaterThan(0).And.IsLessThan(BlocksOf(Export(), PieceKinds.Observer).Count(block => block.Id == Blocks.Stone));
+        await Assert.That((floored.Remarks ?? []).Count(finding => finding.Rule == DressingRules.GroundTaken && finding.Message.StartsWith("observer recipe loses"))).IsEqualTo(1);
     }
 
     [Test]
