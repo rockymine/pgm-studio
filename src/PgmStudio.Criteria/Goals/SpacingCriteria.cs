@@ -63,7 +63,7 @@ public static class SpacingCriteria
     /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>
     public static readonly Criterion GoalOnAPath = Goal("goal on a path",
         "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Line), StampParts.Paving,
-        Limit.Most(nameof(PathReach), PathReach, MeasureUnit.Blocks)) with { Fix = "For example, lead a path to within 6 blocks of the goal." };
+        Limit.Most(nameof(PathReach), PathReach, MeasureUnit.Blocks)) with { Fix = $"For example, lead a path to within {PathReach} blocks of the goal." };
 
     /// <summary>The criteria on walks between goals, wools and spawns, which a drawn board answers too.</summary>
     public static readonly IReadOnlyList<Criterion> Walks = [GoalNearOwnSpawn, OwnGoalsApart, OpposingGoalsApart, WoolsApart, WoolFromSpawn, GoalSpawnRatio];

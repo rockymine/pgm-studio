@@ -43,7 +43,7 @@ public static class StepCriteria
     public static readonly Criterion DoorLevel = Criterion.Complaint("door level", CriteriaGroups.Goals,
         "A player walks the limit straight ahead of the doors on each side of a wool room and a spawn before the ground first goes up; falls are free.",
         Subject.Region(PlayRegions.DoorApproach), new MeasureAsked(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Greatest, MeasuredPlaces.StepUp),
-        Limit.Least(nameof(LevelLeast), LevelLeast, MeasureUnit.Blocks)) with { Fix = "For example, move the first step up at least 3 blocks ahead of the door." };
+        Limit.Least(nameof(LevelLeast), LevelLeast, MeasureUnit.Blocks)) with { Fix = $"For example, move the first step up at least {LevelLeast} blocks ahead of the door." };
 
     /// <summary>A made thing's floor is not dug into the ground where players walk over it.</summary>
     public static readonly Criterion FloorNotSunk = Criterion.Complaint("floor not sunk", CriteriaGroups.Pieces,

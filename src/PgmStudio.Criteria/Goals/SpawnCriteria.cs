@@ -36,7 +36,7 @@ public static class SpawnCriteria
     public static readonly Criterion StartApartFromStart = Criterion.Complaint("start apart from start", CriteriaGroups.Goals,
         "Two starting points are at least 12 blocks apart in a straight line through space.", Subject.Each(PieceKinds.Start),
         new MeasureAsked(MeasureName.Distance, MeasureWay.StraightLine, MeasureValue.Least, MeasuredPlaces.OtherStart),
-        Limit.Least(nameof(StartApart), StartApart, MeasureUnit.Blocks)) with { Fix = "For example, move one of the two starting points to at least 12 blocks from the other." };
+        Limit.Least(nameof(StartApart), StartApart, MeasureUnit.Blocks)) with { Fix = $"For example, move one of the two starting points to at least {StartApart} blocks from the other." };
 
     /// <summary>The fewest blocks between two starting points.</summary>
     public const int StartApart = 12;

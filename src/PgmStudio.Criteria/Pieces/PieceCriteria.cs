@@ -22,7 +22,7 @@ public static class PieceCriteria
     /// <summary>The ladder of a shaft ends where a player on the floor reaches it.</summary>
     public static readonly Criterion LadderReached = Criterion.Complaint("ladder reached", CriteriaGroups.Pieces,
         "Under the lowest rung of a ladder lies at most one block of air.", Subject.Each(PieceKinds.Carve, StampParts.Ladder),
-        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under a ladder", 1, MeasureUnit.Blocks)) with { Fix = "For example, raise the floor under the ladder until at most one block of air lies under the lowest rung." };
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Limit.Most("air under a ladder", 1, MeasureUnit.Blocks)) with { Fix = "For example, raise the floor under the ladder until the air under the lowest rung is within the limit." };
 
     /// <summary>A drawn shape a player stands on is walked onto from a spawn placing no block; a report only.</summary>
     public static readonly Criterion PieceTopReached = new("piece top reached", CriteriaGroups.Pieces,

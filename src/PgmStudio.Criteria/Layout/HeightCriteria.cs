@@ -64,7 +64,7 @@ public static class HeightCriteria
     /// <summary>A stated build ceiling leaves room to build and stays near the ground.</summary>
     public static readonly Criterion CeilingNearGround = Criterion.Complaint("ceiling near ground", CriteriaGroups.Zones,
         "A stated build ceiling lies 20 to 30 blocks over the mean ground.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least),
-        new Limit(nameof(CeilingMost), BuildCeiling.OverGround, CeilingMost, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Fix = "For example, set the build ceiling 25 blocks over the mean ground." };
+        new Limit(nameof(CeilingMost), BuildCeiling.OverGround, CeilingMost, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Fix = "For example, set the build ceiling to a height within the limit over the mean ground." };
 
     /// <summary>A monument or core has the air under it that it states.</summary>
     public static readonly Criterion GoalRaisedAsStated = Criterion.Complaint("goal raised as stated", CriteriaGroups.Goals,

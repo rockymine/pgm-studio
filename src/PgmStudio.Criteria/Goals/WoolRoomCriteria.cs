@@ -34,7 +34,7 @@ public static class WoolRoomCriteria
     /// <summary>A redstone line lies within <see cref="MarkReach"/> blocks of every wool room door.</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("wool door marked", CriteriaGroups.Goals,
         "A redstone line lies within MarkReach blocks of every door of a wool room no enclosure roofs.", Rooms, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door),
-        Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line, Fix = "For example, add a redstone line within 2 blocks of the door." };
+        Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line, Fix = $"For example, add a redstone line within {MarkReach} blocks of the door." };
 
     /// <summary>The fewest blocks from a wool room's door to the edge of its protection: one free, then the line.</summary>
     public const int LineRoomLeast = 2;

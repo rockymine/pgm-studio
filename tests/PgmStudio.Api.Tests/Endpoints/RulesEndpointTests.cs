@@ -341,6 +341,14 @@ public sealed class RulesEndpointTests
     }
 
     [Test]
+    public async Task A_kind_answers_the_rules_on_the_regions_that_are_part_of_it()
+    {
+        await Assert.That((await RulesAsync("?for=destroyable")).Select(rule => rule.Name)).Contains("goal behind front");
+        await Assert.That((await RulesAsync("?for=goal")).Select(rule => rule.Name)).Contains("goal behind front");
+        await Assert.That((await RulesAsync("?for=house")).Select(rule => rule.Name)).Contains("wing wide enough");
+    }
+
+    [Test]
     public async Task A_word_that_is_no_kind_is_refused_with_the_kinds()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

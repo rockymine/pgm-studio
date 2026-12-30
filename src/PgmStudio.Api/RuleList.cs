@@ -54,6 +54,7 @@ public static class RuleList
     {
         { Kind: SubjectKind.Piece, Word: null, Only: null, Part: StampParts.House } => [PieceKinds.House],
         { Kind: SubjectKind.Map, Only: { } counted } => counted,
+        { Kind: SubjectKind.Region, Word: { } region } when RegionPieces.ByWord.TryGetValue(region, out var kinds) => [region, .. kinds],
         _ => PlacementRules.ForOf(rule),
     };
 

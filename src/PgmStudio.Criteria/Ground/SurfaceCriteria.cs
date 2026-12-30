@@ -14,7 +14,7 @@ public static class SurfaceCriteria
     public static readonly Criterion SnowShallow = Criterion.Complaint("snow shallow", CriteriaGroups.Ground,
         "No column of the ground holds more than the limit of snow over each other.", Subject.Map,
         new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest), Limit.Most(nameof(SnowHeightMost), SnowHeightMost, MeasureUnit.Blocks))
-        with { Against = BlockGroups.Snow, Fix = "For example, set the snow to at most 2 layers over each other." };
+        with { Against = BlockGroups.Snow, Fix = "For example, lower the snow until it is within the limit." };
 
     /// <summary>Every surface criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [SnowShallow];
