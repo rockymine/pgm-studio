@@ -45,7 +45,7 @@ public static class RecipeCatalogue
     private static readonly IReadOnlyList<Recipe> Built =
     [
         new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RimSettings>(RimRecipe.Build), Reads: RimSite.Read),
-        new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(WoolSpawnRecipe.Build), Reads: SiteReadings.OnRoomFloor),
+        new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(WoolSpawnRecipe.Build), Reads: SiteReadings.OnRoomFloor, Notes: FormOperations.Noted),
         new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(PadRecipe.Build), Reads: SiteReadings.OnRoomFloor, Notes: FormOperations.Noted),
         new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(WoolMonumentRecipe.Build), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(WallRecipe.Build), Reads: WallSite.Read),

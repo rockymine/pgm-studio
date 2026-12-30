@@ -97,7 +97,7 @@ public sealed class SketchPieceDeleteEndpoint(MapRepository repo, MapArtifactSto
     public override async Task HandleAsync(CancellationToken ct)
     {
         var outcome = await SketchPieceWrite.RunAsync(repo, artifacts, HttpContext, ct,
-            doc => DressingEdit.Remove(doc, Route<string>("pieceId")!));
+            doc => DressingEdit.Remove(doc, Route<string>("pieceId")!), places: false);
         if (outcome.IsAnswered) return;
         if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "piece", ct, Route<string>("pieceId")); return; }
         await Send.OkAsync(new PieceWrittenDto(outcome.Id), ct);

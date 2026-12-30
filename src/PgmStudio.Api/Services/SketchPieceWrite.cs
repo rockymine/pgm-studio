@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Http;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
+using PgmStudio.Data.Schema;
+using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Services;
@@ -14,7 +16,7 @@ internal static class SketchPieceWrite
 {
     public static async Task<PieceWriteOutcome> RunAsync(
         MapRepository repo, MapArtifactStore artifacts, HttpContext http,
-        CancellationToken ct, Func<DressingDoc, DressingEditResult> edit)
+        CancellationToken ct, Func<DressingDoc, DressingEditResult> edit, bool places = true)
     {
         if (await repo.OfRouteAsync(http, ct) is not { } map) return PieceWriteOutcome.Answered;
 
@@ -36,8 +38,15 @@ internal static class SketchPieceWrite
         }
         if (!result.Applied) return PieceWriteOutcome.Missing;
 
-        var written = await SketchPartWrite.StoreAsync(
-            http, artifacts, map.Id, SketchDressingWrite.With(layoutJson, result.Doc!), result.Id, ct);
+        var edited = SketchDressingWrite.With(layoutJson, result.Doc!);
+        if (places && StoredPieces.Refused(edited,
+                await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct)) is { } unnamed)
+        {
+            await Refusals.WriteAsync(http, 400, "malformed piece", [unnamed.Finding], ct);
+            return PieceWriteOutcome.Answered;
+        }
+
+        var written = await SketchPartWrite.StoreAsync(http, artifacts, map.Id, edited, result.Id, ct);
 
         return await SketchPartWrite.RefusedAsync(http, written, ct)
             ? PieceWriteOutcome.Answered

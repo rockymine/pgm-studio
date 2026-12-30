@@ -109,7 +109,8 @@ document — teams, kits, regions, filters, apply-rules, spawns — in one idemp
 what it is built from — its **base** and its **refinement** — under the slug the route names: the drawing
 rasterized into geometry, and the intent projected into the document. A map already
 stored under that slug is **replaced**, because a source names one map and stating it twice is a reload. A map
-stored there that the caller may not edit is refused `403 RQ8`, as every write to a map is (`docs/access.md`).
+stored there that the caller may not edit is refused `403 RQ8`, as every write to a map is (`docs/access.md`). Where the intent states no
+`meta.name`, the source's name is stored there, and the observer's sign, the `map.xml` and the Configure page read it.
 
 **The base is a drawing and what it is played for.** A `layout` and an `intent` stated together are the base
 as they stand. A source stating a `plan` is refused: a map is built from a layout and an intent. Half the pair,

@@ -128,6 +128,12 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // which is the board the build makes.
         Complaints.UnreadModifiers(HttpContext, layoutJson);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
+        if (StoredPieces.Refused(layoutJson, intent) is { } unnamed)
+        {
+            await Refusals.WriteAsync(HttpContext, 400, "malformed piece", [unnamed.Finding], ct);
+            return;
+        }
+
         var document = SketchLayoutCheck.Check(ProjectedLayout.Of(layoutJson, intent));
         Complaints.Add(HttpContext, document.AsComplaints());
 

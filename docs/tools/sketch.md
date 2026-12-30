@@ -2768,14 +2768,18 @@ A sign line wider than the 90 pixels a sign holds is complained of (`WE297`). A 
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
 
-**An object takes the place of a standard piece with `for`.** `for` is `goal marker`, `spawn point` or `observer`, and the recipe of
+**An object takes the place of a standard piece with `for`.** `for` is `goal marker`, `spawn point`, `wool spawn` or `observer`, and the recipe of
 the object, which states at least one block, is laid where the standard piece would be, on every team's copy, or once for the observer. It states no
 `x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid, a recipe of the studio's library.
 
 **The point of the recipe lies where the standard piece has its own.** Block 0, 0, 0 takes the point, and the recipe turns
 with its symmetry copy, as the exact image of the authored one. A marker is moved so that its lowest block hangs where the
-standard one does. A spawn point needs a full block at 0, 0, 0 and air at 1 and 2 above it. Its courses above 0 stand
+standard one does. A spawn point and a wool spawn need a full block at 0, 0, 0 and air at 1 and 2 above it, and a wool
+spawn needs a full block under every chest that stands on its pad. Its courses above 0 stand
 beside the point, leave it on its height and lay only into air, so walls and boxes that stand there stay.
+
+**One recipe can stand for all three pads.** Each of three pieces names it, with `for` `spawn point`, `wool spawn` and `observer`.
+A wool spawn's team tint takes the colour of the wool there.
 
 **An observer recipe is the floor of the stand.** It takes the place of the bedrock pad, under the same rule for its point,
 and the signs stay. The stone square goes, and stone lies only under a sign holder the recipe gives no block at course 0.
@@ -2798,7 +2802,8 @@ build record, and every image of the object belongs to the image of the room it 
   so state the object's own rectangle there, or state the cells in `house.chests` and `house.monuments`.
 - **What a player can break.** The room's protection covers the object as it covers a house the studio builds.
 
-The document is refused (`DR-DOC`) for a `for` that no spawn or wool has, a recipe with another label, a room that still builds its own
+Storing the piece is refused for a `for` that names no spawn, wool or standard piece. A map stored with one before is read with
+422. The document is refused (`DR-DOC`) for a `for` that no spawn or wool has, a recipe with another label, a room that still builds its own
 house, and an image of the object with no room to stand for. An object of one side states `mirrors: false`.
 
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
