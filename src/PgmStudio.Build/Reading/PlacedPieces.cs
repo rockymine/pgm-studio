@@ -14,9 +14,9 @@ public static class PlacedPieces
 {
     /// <summary>The pieces of every piece of one kind; a piece without an id takes its place in the list.</summary>
     public static IEnumerable<Piece> Of(ReadMap map, string word) =>
-        map.Options.Pieces.SelectMany((placed, index) => PlacedPiece.PieceOf(placed) == word
+        map.Options.Pieces.SelectMany((placed, index) => PlacedPiece.PieceOf(placed) == word && placed is not ObjectPiece { Replaces: true }
             ? Copies(placed, new PieceId(word, placed.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold, map.Options.Lines)
-                .Select(piece => placed is RecipedPiece { Blocks: not null, Room: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
+                .Select(piece => placed is HousePiece { Blocks: not null, For: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
             : []);
 
     /// <summary>One piece as a piece on every side of the symmetry.</summary>
@@ -83,7 +83,7 @@ public static class PlacedPieces
         IReadOnlyList<PlacedPiece> placements;
         try { placements = DressingScope.PiecesOf(layoutJson); }
         catch (DressingParseException) { return Columns.Empty; }
-        return Columns.Of(placements.Where(placed => kinds.Contains(PlacedPiece.PieceOf(placed))).SelectMany(placed =>
+        return Columns.Of(placements.Where(placed => kinds.Contains(PlacedPiece.PieceOf(placed)) && placed is not ObjectPiece { Replaces: true }).SelectMany(placed =>
         {
             var drawn = CoveredBy(placed).ToList();
             var copies = new PieceCopies<PlacedPiece>(placed, [.. Copies(placed, fold)]);

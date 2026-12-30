@@ -200,7 +200,7 @@ public static class PlacementQuestion
     private static IReadOnlyDictionary<string, Columns> RegionsFor(BuiltWorld built, WorldProvenance record, AskedPiece asked)
     {
         var regions = built.Regions ?? DressingScope.Regions(built.Standing, built.Shells);
-        if (asked.Placed is not RecipedPiece { Blocks: not null, Room: { } room }) return regions;
+        if (asked.Placed is not HousePiece { Blocks: not null, For: { } room }) return regions;
         var rooms = built.Provenance.Pieces.Where(piece => piece.Id.Unit == asked.Id).Select(piece => piece.Parent).OfType<PieceId>().ToHashSet();
         return rooms.Count == 0 ? regions : Questions.BesideItsRooms(record, built.Standing, regions, rooms);
     }

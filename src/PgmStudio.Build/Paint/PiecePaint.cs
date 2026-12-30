@@ -1,6 +1,7 @@
 using PgmStudio.Build.Masks;
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Houses;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
@@ -70,6 +71,19 @@ public static class PiecePaint
         foreach (var rule in PaintRuleReader.OfHouse(house.Paint ?? [], placed.Id.Unit))
         {
             var blocks = Over(world, log, around, rule, placed, floored, carry, (_, _) => house.Color);
+            Write(world, log, placed.Id, [(rule.Part, blocks)]);
+            painted.AddRange(blocks);
+        }
+        return painted;
+    }
+
+    /// <summary>Lays the paint of a map's own recipe on the standard piece it replaced.</summary>
+    public static IReadOnlyList<LaidBlock> LayForm(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedForm form)
+    {
+        var painted = new List<LaidBlock>();
+        foreach (var rule in PaintRuleReader.OfForm(form.Paint))
+        {
+            var blocks = Over(world, log, around, rule, placed, null, placed.Placement.Frame, (_, _) => form.Colour);
             Write(world, log, placed.Id, [(rule.Part, blocks)]);
             painted.AddRange(blocks);
         }

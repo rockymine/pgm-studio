@@ -1,4 +1,5 @@
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -14,4 +15,5 @@ namespace PgmStudio.Build.Recipes.Markers;
 /// <param name="Depth">Its columns along z.</param>
 /// <param name="Stated">Whether its goal states where it hangs.</param>
 /// <param name="Layer"><inheritdoc cref="IOnLayer.Layer" path="/summary"/></param>
-public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size, bool Stated = false, string? Layer = null) : IOnLayer;
+/// <param name="Form">The recipe laid for the standard marker, or null.</param>
+public sealed record MarkerSettings(string Color, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size, bool Stated = false, string? Layer = null, StatedForm? Form = null) : IOnLayer;

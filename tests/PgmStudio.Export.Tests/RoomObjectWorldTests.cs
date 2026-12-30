@@ -59,7 +59,7 @@ public sealed class RoomObjectWorldTests
         MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Room Object", ["version"] = "1.0.0" }, layout, board.Intent(), overrideRefusals: true);
 
     private static RecipedPiece Hall(BlocksRecipe? style = null, string? room = Spawn, bool? mirrors = null, string kind = PieceKinds.House) =>
-        RecipedPiece.Of(kind, style ?? Hut()) with { Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors };
+        RecipedPiece.Of(kind, style ?? Hut()) with { Id = "hall", X = 15, Z = -27, For = room, Mirrors = mirrors };
 
     private static IEnumerable<string> Failed(MapExportResult result, string piece) =>
         result.Remarks!.Where(remark => remark.SubjectIds.Contains(piece)).Select(remark => remark.Name!);
@@ -142,7 +142,7 @@ public sealed class RoomObjectWorldTests
     {
         var refused = await Assert.That(() => Export(Board(null), Hall(room: room))).Throws<DressingParseException>();
 
-        await Assert.That(refused!.Field).IsEqualTo("room");
+        await Assert.That(refused!.Field).IsEqualTo("for");
         await Assert.That(refused.Message).Contains(says);
     }
 
