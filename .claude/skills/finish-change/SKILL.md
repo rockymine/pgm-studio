@@ -42,7 +42,8 @@ dotnet run --no-build --project tools/PgmStudio.CodeCheck -- gate writing --code
 dotnet run --no-build --project tests/PgmStudio.<Project>.Tests
 ```
 
-- Run the test projects of what changed. CI runs them all.
+- Run the test projects of what changed, or one class with `--treenode-filter "/*/*/<Class>/*"`. CI runs them all.
+  Where a new test goes is in `docs/testing.md`.
 - `bash tools/js-test.sh` where JavaScript changed.
 - `bash tools/build-scripts.sh` where a name used by a script in `tools/` changed. The solution build skips those.
 - `./tools/e2e.sh all` where a page changed (skill `run-studio`).
