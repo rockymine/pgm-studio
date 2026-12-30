@@ -60,17 +60,17 @@ public static class RoadWidths
     }
 
     private static bool InTheWay(ColumnPiece held, int road) =>
-        !held.Courses.Intersect(CourseSet.Span(road, road + Step.MaxWalk + Walk.Headroom)).IsEmpty;
+        !held.Courses.Intersect(CourseSet.Span(road, road + Player.Step + Player.Height)).IsEmpty;
 
     private static PieceId? Standing(Space space, Column cell, int road, Other other)
     {
-        if (Enumerable.Range(road, Step.MaxWalk + 1).Any(Walked)) return null;
+        if (Enumerable.Range(road, Player.Step + 1).Any(Walked)) return null;
         return space.Record.StackAt(cell.X, cell.Z)
             .Where(held => InTheWay(held, road))
             .Select(held => (Piece: space.Record.WholePieceOf(held.Piece), held.Part)).Where(held => other.Names(space.Record, held.Piece, held.Part))
             .Select(held => (PieceId?)held.Piece).LastOrDefault();
 
         bool Walked(int floor) => BlockRead.Of(space.World!, cell.X, floor, cell.Z).InTheWay
-            && Cover.Above(space.World!, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Walk.Headroom;
+            && Cover.Above(space.World!, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Player.Height;
     }
 }

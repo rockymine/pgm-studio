@@ -54,7 +54,7 @@ public sealed class SharedReadingsTests
         var place = new WalkPlace(0, 0, 10);
         var record = SpaceFixtures.Record();
         record.Lay(0, 0, 9, 9, House, StampParts.HouseFoundation);
-        var first = place.Y + Walk.Headroom;
+        var first = place.Y + Player.Height;
         record.Lay(0, 0, first + over, first + over, House, $"{StampParts.House}/{StampParts.Roof}");
         var ground = new WalkGround(new HashSet<WalkPlace> { place }, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 1, 1));
 

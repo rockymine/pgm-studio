@@ -77,7 +77,7 @@ public sealed class CaveRuleTests
         await Assert.That(mushrooms.Count).IsGreaterThan(0);
         await Assert.That(mushrooms.All(at => at.Y == Floor)).IsTrue();
         await Assert.That(hung.Count).IsGreaterThan(0);
-        await Assert.That(hung.All(at => Enumerable.Range(1, Walk.Headroom).All(down => map.World.GetBlock(at.X, at.Y - down, at.Z).Id is 0 or 39))).IsTrue();
+        await Assert.That(hung.All(at => Enumerable.Range(1, Player.Height).All(down => map.World.GetBlock(at.X, at.Y - down, at.Z).Id is 0 or 39))).IsTrue();
     }
 
     [Test]

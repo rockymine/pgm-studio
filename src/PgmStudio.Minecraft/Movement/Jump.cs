@@ -17,16 +17,9 @@ public static class Jump
     private const double JumpSpeed = 0.42;
     private const double AirPush = 0.026;
 
-    /// <summary>A player's width, in blocks: a gap is cleared when it is shorter than the reach less this.</summary>
-    public const double PlayerWidth = 0.6;
-
     /// <summary>The widest gap a jump is tried over, in blocks, edge to edge. A level jump clears 3.85 and a
     /// jump down a block 4.52, so a jump down more than that is still held to this.</summary>
     public const int MaxGap = 4;
-
-    /// <summary>How much open air a jump needs over its take-off, in blocks: the feet rise a block and a quarter
-    /// and the player is 1.8 tall.</summary>
-    public const int Headroom = 3;
 
     /// <summary>The lowest rise the table holds; a jump down further reaches as far as one down this much.</summary>
     private const int DeepestRise = -64;
@@ -39,9 +32,8 @@ public static class Jump
     /// reaches.</summary>
     public static double Reach(int rise) => rise > 1 ? 0 : Reaches[Math.Max(rise, DeepestRise) - DeepestRise];
 
-    /// <summary>Whether a gap of <paramref name="gap"/> blocks, edge to edge, is cleared by a jump landing
-    /// <paramref name="rise"/> blocks over the take-off.</summary>
-    public static bool Clears(double gap, int rise) => gap <= Reach(rise) - PlayerWidth;
+    /// <summary>Whether a jump clears a gap of <paramref name="gap"/> blocks, landing <paramref name="rise"/> up.</summary>
+    public static bool Clears(double gap, int rise) => gap <= Reach(rise) - Player.Width;
 
     private static double Simulate(int rise)
     {

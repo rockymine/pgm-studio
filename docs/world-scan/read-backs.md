@@ -474,7 +474,7 @@ stands below them. No single block or arm is named beside a column that is not g
 house.
 
 **An `uneven-seam` is where ground two build steps laid meets at a difference no walk takes.** Its cells are the upper columns of
-every block edge between two steps whose tops differ by more than `Step.MaxWalk`, the one step function the
+every block edge between two steps whose tops differ by more than `Player.Step`, the one step function the
 spawn door, the wool room entry, a flight's end and a flat entry plate's rim are measured with. One uneven seam is a run of
 equal step between the same two steps, `size` is the step, and `beside` names the step that laid the lower side.
 

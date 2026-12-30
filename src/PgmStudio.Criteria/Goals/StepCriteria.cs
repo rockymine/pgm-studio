@@ -8,7 +8,7 @@ namespace PgmStudio.Criteria;
 public static class StepCriteria
 {
     /// <summary>The most blocks a player may go up or down between two columns.</summary>
-    public const int DifferenceMost = Step.MaxWalk;
+    public const int DifferenceMost = Player.Step;
 
     /// <summary>The fewest level blocks ahead of a door.</summary>
     public const int LevelLeast = 3;

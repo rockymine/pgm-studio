@@ -217,7 +217,7 @@ internal static class Readings
             : between && index > 0 && own.TryGetValue(line[index - 1], out var last) && RoomAt(line[index], last.Highest + heights[index]!.Value) ? line[index - 1] : null;
 
         bool RoomAt(Column cell, int floor) =>
-            space.World is not { } world || Cover.Above(world, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Walk.Headroom;
+            space.World is not { } world || Cover.Above(world, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Player.Height;
     }
 
     private static IReadOnlyDictionary<Column, int>? Ground(Space space) =>
