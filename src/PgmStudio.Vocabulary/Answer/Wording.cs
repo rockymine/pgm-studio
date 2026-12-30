@@ -19,6 +19,22 @@ public static class Wording
         return quoted.Count <= 1 ? string.Concat(quoted) : $"{string.Join(", ", quoted[..^1])} and {quoted[^1]}";
     }
 
+    /// <summary>Whether two names differ by at most two letters put in, left out or changed.</summary>
+    public static bool Near(string one, string other)
+    {
+        if (Math.Abs(one.Length - other.Length) > 2) return false;
+        var above = Enumerable.Range(0, other.Length + 1).ToArray();
+        for (var i = 1; i <= one.Length; i++)
+        {
+            var row = new int[other.Length + 1];
+            row[0] = i;
+            for (var j = 1; j <= other.Length; j++)
+                row[j] = Math.Min(Math.Min(row[j - 1], above[j]) + 1, above[j - 1] + (one[i - 1] == other[j - 1] ? 0 : 1));
+            above = row;
+        }
+        return above[other.Length] <= 2;
+    }
+
     /// <summary>The edge of a band of blocks a measured number broke: "less than 10 blocks", "more than 20
     /// blocks".</summary>
     public static string Beyond(int value, int low, int high) =>
