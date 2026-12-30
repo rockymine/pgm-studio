@@ -205,17 +205,17 @@ public sealed class RulesEndpointTests
     /// <b>The escalation as a query.</b> <c>refusals.md</c> § <i>One question, asked at every grain</i> says
     /// reachability is asked at five grains by four gates and that nothing but that paragraph says so. Asking
     /// for the two concerns answers the plan half of it — <c>WX6</c> over one piece and <c>CT14</c> over the
-    /// whole board — and leaves out the two that ask it of built ground.
+    /// whole map — and leaves out the two that ask it of built ground.
     /// </summary>
     [Test]
     public async Task Concerns_narrow_rather_than_widen()
     {
-        var both = (await RulesAsync("?concerns=objective&concerns=board")).Select(rule => rule.Rule).ToList();
+        var both = (await RulesAsync("?concerns=objective&concerns=map")).Select(rule => rule.Rule).ToList();
 
         await Assert.That(both).Contains("WX6");
         await Assert.That(both).Contains("CT14");
-        await Assert.That(both).DoesNotContain("EX1");        // the built world, not the board
-        await Assert.That(both).DoesNotContain("PC-C");       // the board, but not an objective
+        await Assert.That(both).DoesNotContain("EX1");        // the built world, not the map
+        await Assert.That(both).DoesNotContain("PC-C");       // the map, but not an objective
     }
 
     /// <summary>A word outside the closed set is refused rather than answered with nothing. An empty list is

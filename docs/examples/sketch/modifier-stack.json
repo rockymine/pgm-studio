@@ -14,7 +14,7 @@
           { "type": "polyline", "vertices": [[-58, -20], [-20, -12], [20, -18], [58, -26]], "radius": 3 } ], "mirror": true } },
       { "id": "plaza", "op": "level", "mask": { "areas": [ { "type": "ellipse", "center_x": 0, "center_z": 0, "radius": 10, "radius_z": 7 } ],
           "mirror": false }, "top": 12, "seed": 1 },
-      { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
+      { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "map" } ] },
         "sizes": [ { "cell": 12, "octaves": 2, "rise": 1 } ], "seed": 7 }
     ]
   }

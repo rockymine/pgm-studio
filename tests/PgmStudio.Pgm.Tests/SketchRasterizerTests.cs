@@ -555,7 +555,7 @@ public sealed class SketchRasterizerTests
             {"id":"terrace","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":30,"max_z":50,
              "floor":0,"height":18,"relief_scope":"hold"}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["meadow","terrace"]}]}}],
-         "modifiers":[{"id":"flat","op":"level","top":15,"mask":{"areas":[{"type":"board"}],"mirror":true}}]}
+         "modifiers":[{"id":"flat","op":"level","top":15,"mask":{"areas":[{"type":"map"}],"mirror":true}}]}
         """);
 
         int Top(int x, int z) => columns.Single(column => column.X == x && column.Z == z).YTop;

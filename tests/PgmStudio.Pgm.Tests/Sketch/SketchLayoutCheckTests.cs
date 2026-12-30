@@ -143,7 +143,7 @@ public sealed class SketchLayoutCheckTests
 
         await Assert.That(huge.Refuses).IsTrue();
         var refusal = huge.Refusals.Single();
-        await Assert.That(refusal.Rule).IsEqualTo(SketchRules.BoardTooLarge);
+        await Assert.That(refusal.Rule).IsEqualTo(SketchRules.MapTooLarge);
         // It says the span it measured — the board the author actually drew.
         await Assert.That(refusal.Message).Contains("4,000 by 4,000 columns");
         // And the ceiling it broke, as every rule states its number.
@@ -165,7 +165,7 @@ public sealed class SketchLayoutCheckTests
             """{"id":"s1","type":"rectangle","min_x":700,"max_x":2100,"min_z":-700,"max_z":700}"""));
 
         await Assert.That(offCentre.Refuses).IsTrue();
-        await Assert.That(offCentre.Refusals.Single().Rule).IsEqualTo(SketchRules.BoardTooLarge);
+        await Assert.That(offCentre.Refusals.Single().Rule).IsEqualTo(SketchRules.MapTooLarge);
     }
 
     [Test]
@@ -360,7 +360,7 @@ public sealed class SketchLayoutCheckTests
 
         foreach (var reading in Enum.GetValues<LayoutReading>())
             await Assert.That(SketchLayoutCheck.Check(huge, reading).Select(finding => finding.Rule))
-                .Contains(SketchRules.BoardTooLarge).Because($"{reading} must still refuse a board this size");
+                .Contains(SketchRules.MapTooLarge).Because($"{reading} must still refuse a board this size");
     }
 
     // ── SK9: a layer holds one span per column ───────────────────────────────────────────────────────────

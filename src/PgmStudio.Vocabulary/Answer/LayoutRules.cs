@@ -8,90 +8,90 @@ public static class LayoutRules
     /// <summary>A build zone is less than 10 blocks across its shorter side.</summary>
     /// <remarks>Widen the <c>rect</c> of the build zone in <c>zones</c> until its shorter side is at least 10
     /// blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map)]
     public const string CorridorWidth = "G2";
 
     /// <summary>The gap between two islands on one team's side that a build zone links is not between 10 and 20
     /// blocks.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until the gap is between 10
     /// and 20 blocks, or add a piece to <c>pieces</c> in the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map)]
     public const string VoidHop = "G5";
 
     /// <summary>The width of the narrowest lane leading to a wool room is not between 10 and 30 blocks.</summary>
     /// <remarks>Change the <c>rect</c> of the pieces in <c>pieces</c> that form the lane until its width is between
     /// 10 and 30 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string LaneWidth = "LN1";
 
     /// <summary>The longest lane, the walking distance from where it begins to the wool room, is not between 20 and
     /// 60 blocks.</summary>
     /// <remarks>Move the wool room along the lane until the lane is between 20 and 60 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string LaneLength = "LN2";
 
     /// <summary>The share of a layout's ground that lies off every route between waypoints is more than 12
     /// percent.</summary>
     /// <remarks>Either delete a piece that no route crosses from <c>pieces</c>, or add a marker on it to
     /// <c>placements</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string GroundOffRoutes = "LN5";
 
     /// <summary>A hole with ground all round is, away from the rooms, less than 12 blocks across at its narrowest.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the hole is at least 12 blocks
     /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the hole.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string HoleWidth = "LN6";
 
     /// <summary>The void beside the floor of an underground section holds a block under the roof, or an underground
     /// section has no void beside its floor.</summary>
     /// <remarks>Either move what stands in the void out of it, or delete an entry from the <c>entries</c> of the
     /// shape until an edge of its outline has no entry.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.World, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.World, Measured = true)]
     public const string LaneVoidClosed = "LN7";
 
     /// <summary>A layout has more than 3 build zones that join two team sides.</summary>
     /// <remarks>Either merge two build zones between the same team sides into one entry in <c>zones</c>, or
     /// delete one from <c>zones</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string CrossingCount = "CT1";
 
     /// <summary>A team has more than 4 stepping stones that both teams can reach.</summary>
     /// <remarks>Either delete a stepping stone from <c>pieces</c>, or move its <c>rect</c> until it touches the
     /// ground beside it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string SharedSteppingStones = "CT4";
 
     /// <summary>A team side has more than 6 isolation cuts.</summary>
     /// <remarks>Move the <c>rect</c> of the piece an isolation cut separates until it touches its team side, then
     /// delete the cut's build zone from <c>zones</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string TeamSideCuts = "CT5";
 
     /// <summary>A layout has more than 15 holes.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> that fills a hole, or delete a piece from <c>pieces</c> or a
     /// build zone from <c>zones</c> around it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string RotationHoles = "CT8";
 
     /// <summary>The gap between the two team sides of a two-team wool layout is not between 15 and 40
     /// blocks.</summary>
     /// <remarks>Move the <c>rect</c> of a piece in <c>pieces</c>, or in a sketch the shape of an island, until the
     /// gap is between 15 and 40 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Terrain, Measured = true)]
     public const string TeamGapWidth = "CT12";
 
     /// <summary>A team has more than 2 stepping stones that only that team can reach.</summary>
     /// <remarks>Either delete a stepping stone from <c>pieces</c>, or move its <c>rect</c> until it touches the
     /// ground beside it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string TeamSteppingStones = "CT13";
 
     /// <summary>The attackers' route covers more than 87.5 percent of the defenders' route to a goal,
     /// averaged over all goals.</summary>
     /// <remarks>Add a piece to <c>pieces</c> that gives the attackers a way to the goal off the defenders'
     /// route.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string SharedAttackRoute = "CT14";
 
     /// <summary>The way of a team to a wool past the room of a spawn is less than 10 blocks wide, and no wider way is
@@ -111,46 +111,46 @@ public static class LayoutRules
     /// <summary>Every way out of a spawn's room has a step of 2 or more blocks up or down.</summary>
     /// <remarks>Either set the <c>surface</c> of the ground ahead of the spawn's door within 1 block of the spawn's
     /// floor, or draw a ramp or a stair ahead of the door.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Spawn, RuleConcern.Terrain)]
     public const string SpawnExitStep = "SP8";
 
     /// <summary>Void lies less than 8 blocks ahead of a spawn's door, so a player leaving the spawn falls
     /// off.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> or a build zone to <c>zones</c> beside the door, or delete the
     /// door from the <c>doors</c> of the spawn.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Spawn)]
     public const string SpawnDoorGround = "SP9";
 
     /// <summary>The walking distance from a spawn to where its team's ground meets the build zone between the teams is
     /// less than 55 blocks.</summary>
     /// <remarks>Either move the spawn in <c>placements.spawns</c> to a piece farther from the build zone, or lengthen
     /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the build zone.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Spawn)]
     public const string SpawnFrontDistance = "SP10";
 
     /// <summary>The walking distance between a team's two nearest wools is not between 50 and 227 blocks.</summary>
     /// <remarks>Move the <c>rect</c> of one of the two wools' room pieces in <c>pieces</c> until the walking
     /// distance between them is between 50 and 227 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string WoolWoolDistance = "WL7";
 
     /// <summary>The walking distance from a spawn to its team's farthest wool is more than 73 blocks longer than to
     /// its nearest wool.</summary>
     /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the spawn,
     /// or move the nearest one farther from it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string WoolSpawnSpread = "WL9";
 
     /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
     /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomFrontGapWidth = "WL12";
 
     /// <summary>A gap beside a room piece is less than 12 blocks across toward its own team side.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 12 blocks
     /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomHomeGapWidth = "WL20";
 
     /// <summary>A wool room's door has no place a player stands within 1 block of its sill outside it.</summary>
@@ -169,113 +169,113 @@ public static class LayoutRules
     /// blocks.</summary>
     /// <remarks>Move the <c>rect</c> of that wool's room piece in <c>pieces</c> until its walking distance from
     /// the spawn is between 30 and 175 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string WoolSpawnDistance = "WL13";
 
     /// <summary>A wool's room touches the room of its team's spawn along an edge.</summary>
     /// <remarks>Either move the wool's room until it no longer touches the spawn's room, or add a shape to
     /// <c>shapes</c> between them.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string WoolRoomTouchesSpawn = "WL14";
 
     /// <summary>The walking distance from a spawn to its team's farthest wool is more than 1.22 times that to its
     /// nearest wool.</summary>
     /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the spawn,
     /// or move the nearest one farther from it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string WoolSpawnRatio = "WL15";
 
     /// <summary>The walking distance from the spawn minus the walking distance to where its team's ground meets the build
     /// zone between the teams differs by more than 116 blocks between two wools of a team.</summary>
     /// <remarks>Move the <c>rect</c> of one wool's room piece in <c>pieces</c> until the two wools differ by at
     /// most 116 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontBalance = "WL16";
 
     /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build zone
     /// between the teams is more than 1.44 times that from its nearest wool.</summary>
     /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the build
     /// zone, or move the nearest one farther from it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontRatio = "WL17";
 
     /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build zone
     /// between the teams is more than 130 blocks.</summary>
     /// <remarks>Move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> until its walking distance to
     /// the build zone is at most 130 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string WoolRemoteness = "WL18";
 
     /// <summary>The walking distance from a wool to where its team's ground meets the build zone between the teams is
     /// less than 59 blocks.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the build zone, or
     /// lengthen the <c>rect</c> of a piece in <c>pieces</c> between them.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontFloor = "WL19";
 
     /// <summary>A team has no front line, or more than 8 front lines.</summary>
     /// <remarks>Either merge the pieces behind two neighbouring front lines into one entry in <c>pieces</c>, or
     /// split a front line with a notch in the <c>rect</c> of a piece in <c>pieces</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string FrontlineFaceCount = "FR4";
 
     /// <summary>A front line is more than 80 blocks wide.</summary>
     /// <remarks>Either shorten the <c>rect</c> of a piece in <c>pieces</c> along the front line until it is at most
     /// 80 blocks, or split the front line with a notch in the <c>rect</c> of the piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string FrontlineFaceWidth = "FR6";
 
     /// <summary>The front lines on one side of an island, 10 or more blocks together, take less than a third of its
     /// edge facing void.</summary>
     /// <remarks>Either widen the <c>rect</c> of the build zone in <c>zones</c>, or shrink the <c>rect</c> of the
     /// island's pieces in <c>pieces</c>, until the front line covers at least a third of the side.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string FrontlineShare = "FR8";
 
     /// <summary>A front line is less than 15 blocks wide and faces no wider one of another team.</summary>
     /// <remarks>Either widen the <c>rect</c> of the build zone in <c>zones</c> along the shore until the front line is
     /// at least 15 blocks wide, or move it until it no longer touches the ground there.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string MinimumFrontline = "FR9";
 
     /// <summary>The mid build zone is less than 24 blocks wide along the front lines at nano, 32 at micro, 40 at
     /// milli or 48 at centi.</summary>
     /// <remarks>Widen the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c> until it is at least 24 blocks
     /// at nano, 32 at micro, 40 at milli or 48 at centi.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string ThinMiddle = "MD7";
 
     /// <summary>The mid build zone is more than 2 times as long from front line to front line as it is
     /// wide.</summary>
     /// <remarks>Either widen the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c>, or shorten its
     /// <c>rect</c> from front line to front line, until it is at most 2 times as long as it is wide.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, Measured = true)]
     public const string LongMiddle = "MD8";
 
     /// <summary>A build zone or water lane touches a spawn's room piece.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build zone or water lane in <c>zones</c>, or move it, until
     /// void lies between it and the spawn's room piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Spawn)]
     public const string ZoneTouchesSpawn = "BZ5";
 
     /// <summary>The build zone between the fronts is less than 10 blocks from a wool's room, in any symmetry
     /// copy.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build zone between the fronts, or move the wool's room,
     /// until the gap is at least 10 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Objective)]
     public const string MidZoneNearWool = "BZ6";
 
     /// <summary>A build zone runs past the last piece it touches, along the side it touches.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build zone in <c>zones</c> to the span of the pieces it
     /// touches, or lengthen the <c>rect</c> of a piece in <c>pieces</c> until it meets the build zone's
     /// end.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map)]
     public const string ZoneOverhang = "BZ9";
 
     /// <summary>A water lane overlaps a piece that makes ground.</summary>
     /// <remarks>Shrink the <c>rect</c> of the water lane in <c>zones</c> until it no longer overlaps the
     /// piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Terrain)]
     public const string WaterLaneOverGround = "BZ12";
 
     /// <summary>The walking distance from a monument or core to the nearest enemy spawn is not between 3 and 4
@@ -323,34 +323,34 @@ public static class LayoutRules
     /// <summary>The seam an approach wall bars is not between 10 and 20 blocks long.</summary>
     /// <remarks>Change the pair in <c>walls</c> to one whose seam is between 10 and 20 blocks
     /// long.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallEdgeLength = "ST8";
 
     /// <summary>The footprint of a spawn room or wool room is more than 20 blocks across on either side.</summary>
     /// <remarks>Either set the <c>footprint</c> of the marker to at most 20 by 20 blocks, or shrink the <c>rect</c>
     /// of the room piece in <c>pieces</c> that sets the default footprint.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Structure)]
     public const string BuildingFootprint = "ST9";
 
     /// <summary>A room piece is more than 20 blocks across its shorter side or more than 30 blocks along its longer
     /// side.</summary>
     /// <remarks>Shrink the <c>rect</c> of the room piece in <c>pieces</c> until it is at most 20 by 30
     /// blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string RoomRegionSize = "ST10";
 
     /// <summary>The distance from an approach wall to its wool room's nearest parallel entrance is not between 10
     /// and 20 blocks.</summary>
     /// <remarks>Change the pair in <c>walls</c> to one whose seam is between 10 and 20 blocks in front of
     /// the wool room's entrance.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallStandoff = "ST11";
 
     /// <summary>An approach wall has less than 15 blocks of air between its top and the ground or piece over
     /// it.</summary>
     /// <remarks>Either delete the pair from <c>walls</c>, or change the pair in <c>walls</c> to one with at least 15
     /// blocks of air over the wall.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Map, RuleConcern.Structure, RuleConcern.World)]
     public const string WallUnderRoof = "ST12";
 
     /// <summary>A map has an approach wall and has no wool.</summary>

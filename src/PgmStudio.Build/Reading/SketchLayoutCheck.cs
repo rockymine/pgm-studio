@@ -318,7 +318,7 @@ public static class SketchLayoutCheck
         var columns = Columns(extent);
         if (extent.Width <= 0 || columns <= SketchRules.MaxBoardColumns) return null;
 
-        return new Finding(SketchRules.BoardTooLarge,
+        return new Finding(SketchRules.MapTooLarge,
             $"the layout spans {Span(extent.Width)} by {Span(extent.Depth)} columns "
             + $"across its symmetry copies, {columns:N0} columns, more than {SketchRules.MaxBoardColumns:N0} "
             + "columns");

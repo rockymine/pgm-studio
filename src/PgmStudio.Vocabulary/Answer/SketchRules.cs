@@ -8,19 +8,19 @@ public static class SketchRules
     /// <summary>The extent of a layout across its symmetry copies is more than 4,000,000 columns.</summary>
     /// <remarks>Either delete a shape from <c>shapes</c>, or move the shape closer to the symmetry centre until the
     /// layout covers fewer columns.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio, Stops = RuleStop.Read,
-        Name = "board too large", Group = CriteriaGroups.Ground,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Studio, Stops = RuleStop.Read,
+        Name = "map too large", Group = CriteriaGroups.Ground,
         RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
-    public const string BoardTooLarge = "SK2";
+    public const string MapTooLarge = "SK2";
 
-    /// <summary>The extent, in columns, that <see cref="BoardTooLarge"/> refuses past.</summary>
+    /// <summary>The extent, in columns, that <see cref="MapTooLarge"/> refuses past.</summary>
     public const int MaxBoardColumns = 4_000_000;
 
     /// <summary>A layout names a shape kind, mirror mode, theme, shape or group that does not
     /// exist.</summary>
     /// <remarks>Either change the field the finding names to a name that exists, or add the theme to
     /// <c>themes</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unknown, RuleConcern.Map, RuleConcern.Terrain, RuleConcern.Theme, Stops = RuleStop.Read,
         Name = "names nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string NamesNothing = "SK3";
 
@@ -28,7 +28,7 @@ public static class SketchRules
     /// than 2, or an ellipse or polyline has a radius of 0 blocks or less.</summary>
     /// <remarks>Either set the missing field, or set the <c>radius</c> to more than 0, or add points to
     /// <c>vertices</c> until it has at least 3, or delete the shape from <c>shapes</c> or the area from <c>areas</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Terrain, Stops = RuleStop.Read,
         Name = "shape draws nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string DrawsNothing = "SK4";
 
@@ -36,21 +36,21 @@ public static class SketchRules
     /// less than 0.</summary>
     /// <remarks>Change the <c>floor</c> and the <c>height</c> of the shape until the floor is at least 0, the
     /// thickness is at least 0 and the top is at most 255 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.World,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Terrain, RuleConcern.World,
         Name = "unbuildable height", Group = CriteriaGroups.Ground)]
     public const string UnbuildableHeight = "SK5";
 
     /// <summary>A map has no stored sketch.</summary>
     /// <remarks>Either send a sketch for the map, or send a plan for the map to compile, then send the request
     /// again.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Map, Stops = RuleStop.Read,
         Name = "no stored sketch", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string NothingStored = "SK6";
 
     /// <summary>A stored sketch has no shape that draws ground.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> that encloses ground, or change a shape the finding names until
     /// it encloses ground.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Terrain, Stops = RuleStop.Read,
         Name = "nothing drawn", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string NothingDrawn = "SK7";
 
@@ -225,14 +225,14 @@ public static class SketchRules
     /// <summary>The centre of the symmetry puts a copy where it is not on whole blocks.</summary>
     /// <remarks>Either set both <c>centerX</c> and <c>centerZ</c> of the game settings' <c>symmetry</c> to whole
     /// numbers or both to halves, or set its <c>mode</c> to rot_180, mirror_x or mirror_z.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, Stops = RuleStop.Read,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, Stops = RuleStop.Read,
         Name = "centre splits blocks", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string CentreSplitsBlocks = "SK39";
 
     /// <summary>A polygon or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain,
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map, RuleConcern.Terrain,
         Name = "shape without area", Group = CriteriaGroups.Ground)]
     public const string DrawsNoArea = "SK31";
 

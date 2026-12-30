@@ -162,7 +162,7 @@ export function withAreaPoints(modifier, index, points, was) {
 
 /** `modifier` with its whole mask moved by `(dx, dz)`. */
 export function translateModifier(modifier, dx, dz) {
-  const areas = (modifier.mask?.areas ?? []).map(area => area.type === "board" ? area : translateShape(area, dx, dz));
+  const areas = (modifier.mask?.areas ?? []).map(area => area.type === "map" ? area : translateShape(area, dx, dz));
   return { ...modifier, mask: { ...modifier.mask, areas } };
 }
 

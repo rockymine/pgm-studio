@@ -11,7 +11,7 @@ namespace PgmStudio.Api.Tests;
 /// endpoint for it: <c>PUT /map/{slug}/intent</c> takes the whole intent, and a board that sells things is
 /// that intent carrying <c>shops</c>.
 ///
-/// <para>The flow is the one the <c>pgm-board</c> skill runs — compile a plan, store its layout, finish it,
+/// <para>The flow is the one the <c>pgm-map</c> skill runs — compile a plan, store its layout, finish it,
 /// then state the intent — with the shop stated on that last call. What is proved here and nowhere else is
 /// that the wire shape an agent posts is the one the record deserializes from, and that
 /// <c>GET …/xml</c> answers a map PGM would load with the menu in it and a keeper at every spawn.</para>

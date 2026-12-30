@@ -28,7 +28,7 @@ public sealed class RecordQuestionEndpointTests
     private const string Rolled = """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":10}],"groups":[]} }],
-         "modifiers": [ {"id":"roll","op":"noise","seed":1,"sizes":[{"cell":8,"octaves":2,"rise":4}],"mask":{"areas":[{"type":"board"}]}} ]}
+         "modifiers": [ {"id":"roll","op":"noise","seed":1,"sizes":[{"cell":8,"octaves":2,"rise":4}],"mask":{"areas":[{"type":"map"}]}} ]}
         """;
 
     // A plate with a basin of water in one half and a shape marked as kept clear in the other.

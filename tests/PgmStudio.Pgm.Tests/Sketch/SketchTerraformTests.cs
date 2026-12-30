@@ -96,7 +96,7 @@ public sealed class SketchTerraformTests
     {
         var plain = SketchRasterizer.RasterizeColumns(Layout("").ToJson());
         var unknown = SketchRasterizer.RasterizeColumns(Layout(
-            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "type": "board" }], "mirror": false } }""").ToJson());
+            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "type": "map" }], "mirror": false } }""").ToJson());
 
         await Assert.That(unknown.SequenceEqual(plain)).IsTrue();
     }
@@ -222,7 +222,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task Modifiers_run_in_list_order_and_over_each_others_result()
     {
-        const string level = """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "board" }], "mirror": false } }""";
+        const string level = """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "map" }], "mirror": false } }""";
         var hillThenLevel = Layout(Hill() + "," + level);
         var levelThenHill = Layout(level + "," + Hill());
 
@@ -332,7 +332,7 @@ public sealed class SketchTerraformTests
         tops.Count == others.Count && tops.All(column => others.TryGetValue(column.Key, out var top) && top == column.Value);
 
     private const string BoardLevel =
-        """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "board" }], "mirror": false } }""";
+        """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "map" }], "mirror": false } }""";
 
     [Test]
     public async Task Step_zero_is_the_ground_the_shapes_alone_build()
@@ -609,11 +609,11 @@ public sealed class SketchTerraformTests
     [Arguments(ModifierOps.River, LineThroughTheHill)]
     [Arguments(ModifierOps.Road, LineThroughTheHill)]
     [Arguments(ModifierOps.Gullies, AreaOnTheHill)]
-    [Arguments(ModifierOps.Warp, """{ "type": "board" }""")]
+    [Arguments(ModifierOps.Warp, """{ "type": "map" }""")]
     [Arguments(ModifierOps.Profile, LineThroughTheHill)]
     [Arguments(ModifierOps.Coast, AreaOnTheHill)]
     [Arguments(ModifierOps.Lumps, AreaOnTheHill)]
-    [Arguments(ModifierOps.Shatter, """{ "type": "board" }""")]
+    [Arguments(ModifierOps.Shatter, """{ "type": "map" }""")]
     public async Task Every_landform_word_the_vocabulary_names_runs_over_the_ground_a_hill_left(string op, string area)
     {
         var hill = Hill(radius: 14, rise: 10);

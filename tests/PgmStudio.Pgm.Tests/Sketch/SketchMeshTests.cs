@@ -50,7 +50,7 @@ public sealed class SketchMeshTests
         """;
 
     private const string Rough = """
-        { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
+        { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "map" } ] },
           "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
         """;
 

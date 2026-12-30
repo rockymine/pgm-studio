@@ -12,7 +12,7 @@ public static class GroundRules
     /// another standing shape, a modifier the ground of a held shape.</summary>
     /// <remarks>Either move the shape in <c>shapes</c> or the modifier in <c>modifiers</c> until it cuts no ground
     /// of the stage the finding names, or delete the modifier from <c>modifiers</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain,
+    [Rule(RuleCategory.Conflict, RuleConcern.Map, RuleConcern.Terrain,
         Name = "cuts it may not make", Group = CriteriaGroups.Ground, Verdict = Verdicts.Report)]
     public const string CutsUnread = "GS1";
 
@@ -25,7 +25,7 @@ public static class GroundRules
 
     /// <summary>A stage of the ground moves a column that has no drawn shape of the layout under it.</summary>
     /// <remarks>Add a shape to <c>shapes</c> that covers the column the finding names.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain,
+    [Rule(RuleCategory.Conflict, RuleConcern.Map, RuleConcern.Terrain,
         Name = "ground off the land", Group = CriteriaGroups.Ground)]
     public const string OffTheLand = "GS3";
 }

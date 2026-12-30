@@ -82,8 +82,8 @@ public enum RuleConcern
     /// <summary>The call itself.</summary>
     Request,
 
-    /// <summary>How a board is arranged: its lanes, its rooms, its mid and the ground between them.</summary>
-    Board,
+    /// <summary>How a map is arranged: its lanes, its rooms, its mid and the ground between them.</summary>
+    Map,
 
     /// <summary>How the map is meant to be played; says nothing about how it looks.</summary>
     Intent,

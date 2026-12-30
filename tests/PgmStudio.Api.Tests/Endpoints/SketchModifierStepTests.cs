@@ -32,7 +32,7 @@ public sealed class SketchModifierStepTests
 
     private const string Flat = """
         {"id":"flat","op":"level","top":40,
-         "mask":{"areas":[{"type":"board"}],"mirror":false}}
+         "mask":{"areas":[{"type":"map"}],"mirror":false}}
         """;
 
     private static string Layout(params string[] modifiers) =>

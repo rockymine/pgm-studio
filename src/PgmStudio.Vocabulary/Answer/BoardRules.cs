@@ -18,6 +18,6 @@ public static class BoardRules
     /// <summary>Two parts of the ground touch at a single point and share no edge.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> that shares an edge with each of the two, or move one of the
     /// two shapes until it no longer touches the other.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Map)]
     public const string CornerContact = "PC-C";
 }
