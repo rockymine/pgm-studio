@@ -923,7 +923,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
                                + "stacked column is meant. Snapped onto the nearest ground."),
             new QueryWord("to", "Where it ends, as `x,z`, or `x,z,y`."),
             new QueryWord("via", "Places to pass in order, apart by `;`. Each of `from`, `to` and `via` may also be a piece id or a word: "
-                               + "`spawn`, `wool`, `monument`, `core`, `hill`, `flag`, `score box`, `spawner` or `goal`, after `own` or `enemy` "
+                               + "`spawn`, `wool`, `monument`, `core`, `hill`, `flag`, `score box`, `spawner` or `goal` (a monument or core), after `own` or `enemy` "
                                + "for one team's. A word takes the nearest by walk."),
             new QueryWord("wide", "The blocks across the way must have, 1 to 8, 1 where absent. No width is asked within 8 blocks of its "
                                + "ends. Where none is wide enough, the widest is answered with its narrowest place.", Min: 1, Max: 8),

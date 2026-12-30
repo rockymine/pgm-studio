@@ -222,6 +222,12 @@ public static class MeasuredPlaces
     /// <summary>The other starting points of a map without teams.</summary>
     public const string OtherStart = "other start";
 
+    /// <summary>The way from one place to another.</summary>
+    public const string Way = "way";
+
+    /// <summary>The one place of a way that takes the most blocks.</summary>
+    public const string OnePlaceOnAWay = "one place on a way";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -232,6 +238,6 @@ public static class MeasuredPlaces
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
         LostByAPiece, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides, OtherStart,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides, OtherStart, Way, OnePlaceOnAWay,
     ];
 }

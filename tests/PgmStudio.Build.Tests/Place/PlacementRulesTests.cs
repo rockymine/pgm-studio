@@ -46,6 +46,22 @@ public sealed class PlacementRulesTests
         await Assert.That(narrowed).IsEquivalentTo(["symmetry held", "road laid whole", "path outside buildings", "wool room in corner", "wool door marked"]);
     }
 
+    [Test]
+    public async Task A_line_of_the_ways_under_a_new_id_states_its_own_ways()
+    {
+        var line = new PlacementRuleJson
+        {
+            Id = "cart way", For = [PlacementRules.MapWord], Measure = MeasureName.Extent, Way = MeasureWay.Across, Value = null,
+            At = MeasuredPlaces.Way, From = ["spawn"], To = ["enemy wool"], Via = ["hill"], High = 4, Least = 6,
+        };
+
+        var rule = PlacementRules.OwnOf(line)!;
+
+        await Assert.That(rule.Model).IsEqualTo(WayCriteria.WayWideEnough.Name);
+        await Assert.That(string.Join('|', string.Join(',', rule.Ways!.From), string.Join(',', rule.Ways.To), string.Join(',', rule.Ways.Via!), rule.Ways.High))
+            .IsEqualTo("spawn|enemy wool|hill|4");
+    }
+
     private static MeasureAsked Named(MeasureName? measure, MeasureWay? way, MeasureValue? value, string? at) => MeasureCatalogue.All.Single(row =>
         (row.Asked.Measure, row.Asked.Way, row.Asked.Found) == (measure, way, at) && (value is null || row.Asked.Value == value)).Asked;
 

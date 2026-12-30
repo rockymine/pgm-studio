@@ -48,7 +48,7 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
     public static IReadOnlyList<string> Words { get; } = [.. Kinds.Keys, Goal];
 
     /// <summary>Whether it is what <paramref name="word"/> of <see cref="Words"/> names.</summary>
-    public bool Answers(string word) => Kinds.TryGetValue(word, out var kind) ? Word == kind || Kind == kind : Role == PlayRole.Goal && Covers;
+    public bool Answers(string word) => Kinds.TryGetValue(word, out var kind) ? Word == kind || Kind == kind : word == Goal && Word == PlayRegions.Goal;
 
     /// <summary>Whether <paramref name="piece"/> is the ground.</summary>
     public static bool IsGround(PieceId piece) => piece.Kind == PieceKinds.Ground;
