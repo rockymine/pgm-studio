@@ -174,7 +174,7 @@ public static class DressingRules
     public const string UnreadableField = "DR-DOC";
 
     /// <summary>A line of a sign is wider than the 90 pixels a sign holds, and the game cuts it off.</summary>
-    /// <remarks>Shorten the line in the <c>contents</c> of the recipe, or give the rest its own line.</remarks>
+    /// <remarks>Either set the <c>text</c> the finding names to at most 90 pixels, or add the rest of it to <c>lines</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, Name = "sign line fits", Group = CriteriaGroups.Blocks)]
     public const string SignLineWide = "WE297";
 }

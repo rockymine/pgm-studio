@@ -65,7 +65,7 @@ public static partial class ContentsCheck
         foreach (var (name, _) in stated.Where(one => one.Stated && !takes.Contains(one.Field)))
             throw new DressingParseException(subject, $"{field}.{name}",
                 takes.Length == 0 ? $"is stated at {named}, where the block is id {row.Id}, which holds nothing"
-                    : $"is stated at {named}, where the block is a {kind} (id {row.Id}), which takes {string.Join(" and ", takes.Select(one => $"`{one}`"))}");
+                    : $"is stated at {named}, where the block is a {kind} of id {row.Id}, which takes {string.Join(" and ", takes.Select(one => $"`{one}`"))}");
         if (takes.Length == 0)
             throw new DressingParseException(subject, field, $"is stated at {named}, where the block is id {row.Id}, which holds nothing");
 
@@ -101,7 +101,7 @@ public static partial class ContentsCheck
         if (held.Turn is not { } turn) return;
         if (row.Data != 1)
             throw new DressingParseException(subject, $"{field}.turn",
-                $"is stated at {named}, where the head hangs on a wall (data {row.Data}) and looks the way that states");
+                $"is stated at {named}, where the head hangs on a wall with data {row.Data} and looks the way that states");
         if (turn is < 0 or >= 360 || turn % 22.5 != 0)
             throw new DressingParseException(subject, $"{field}.turn", $"is {turn}, not 0 to 337.5 in steps of 22.5");
     }
