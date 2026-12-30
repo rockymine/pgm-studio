@@ -96,7 +96,7 @@ public sealed record WalkStepDto(int X, int Z, int Difference, string Word);
 /// <param name="Distance">The distance from that cell to the route, in cells.</param>
 public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X, int Z, int Distance);
 
-/// <summary>What one walk over a built board answers.</summary>
+/// <summary>What one walk over a built map answers.</summary>
 /// <param name="Reachable">Whether there is a way at all.</param>
 /// <param name="Distance">How far it is in blocks, as walked.</param>
 /// <param name="Blocks">Blocks placed to climb and bridge the void.</param>
@@ -219,41 +219,29 @@ public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int L
 public sealed record GoalStationDto(int[] At, double Along, double Facing, bool SeenAhead, bool SeenTurningRound,
     bool Roofed, int Width, int Grade);
 
-/// <summary>One picture of the board from a player's eye (<c>GET /api/map/{slug}/views</c>): what it looks at,
-/// where the eye stands where the view says so, and the <c>render/eye</c> query words that draw it.</summary>
-/// <param name="Id">The view's id — <c>view-N</c> for one an author kept, a word naming the thing for one
-/// the studio suggests.</param>
+/// <summary>One picture of the map from a player's eye (<c>GET /api/map/{slug}/views</c>).</summary>
+/// <param name="Id"><c>view-N</c> for a kept view, else a suggestion's word.</param>
 /// <param name="Name">What the gallery calls it.</param>
-/// <param name="Kept">Whether an author kept it; false for one the studio suggests from the board.</param>
-/// <param name="LookX">The thing looked at, east–west.</param>
-/// <param name="LookZ">The same, north–south.</param>
-/// <param name="FromX">Where the eye stands, east–west, or null for a view that leaves the eye to find its
-/// own place.</param>
-/// <param name="FromZ">The same, north–south.</param>
-/// <param name="Y">The eye's height, or null for a player's eye over the ground it stands on.</param>
-/// <param name="Pitch">How far the eye tips down, in degrees, or null to tip it to the middle of what it
-/// looks at.</param>
-/// <param name="Query">The query words <c>GET …/render/eye</c> draws this view with; a caller adds its own
-/// <c>width</c> and <c>height</c>.</param>
-/// <param name="Eye">The camera the view resolves to on the board as it is built — where the eye ends up
-/// standing when the view leaves it to find its own place — or null where the server has no block textures to
-/// resolve it with, or no place sees what the view looks at.</param>
-/// <param name="Own">Whether this is the board's own straight-down view, which every board keeps: it can be
-/// changed, and it is never let go.</param>
-/// <param name="Yaw">Which way the eye turns, in the game's degrees, where the view states it whole; null for a
-/// view that faces what it looks at.</param>
-/// <param name="Picture">Whether the map's picture — the <c>map.png</c> an export carries — is drawn from this
-/// view: the kept view marked as it, else the board's overview.</param>
+/// <param name="Kept">Whether an author kept it.</param>
+/// <param name="LookX">The thing looked at, east to west.</param>
+/// <param name="LookZ">The same, north to south.</param>
+/// <param name="FromX">Where the eye stands, east to west, or null to find it.</param>
+/// <param name="FromZ">The same, north to south.</param>
+/// <param name="Y">The eye's height; null is a player's eye over ground.</param>
+/// <param name="Pitch">Downward tilt in degrees; null aims at the looked middle.</param>
+/// <param name="Query">The <c>render/eye</c> query words; add <c>width</c> and <c>height</c>.</param>
+/// <param name="Eye">The camera on the built map; null without textures or place.</param>
+/// <param name="Own">The map's straight-down view, which can be changed, never removed.</param>
+/// <param name="Yaw">The eye's turn in degrees; null faces what it looks at.</param>
+/// <param name="Picture">Whether the exported <c>map.png</c> is drawn from this view.</param>
 public sealed record MapViewDto(string Id, string Name, bool Kept, int LookX, int LookZ,
     int? FromX, int? FromZ, double? Y, double? Pitch, string Query, EyeCameraDto? Eye = null, bool Own = false,
     double? Yaw = null, bool Picture = false);
 
 /// <summary>Every view a map has: the studio's suggestions first, then the ones kept.</summary>
 /// <param name="Views">The views, suggestions first.</param>
-/// <param name="Undrawable">Why none of them can be drawn on this server — the block textures are not
-/// there — or null where they can.</param>
-/// <param name="Change">The map's latest change when the views were listed: the board their pictures are of,
-/// and the change a note written on one of them was written at. 0 is before the map's first kept change.</param>
+/// <param name="Undrawable">Why none can be drawn on this server, or null.</param>
+/// <param name="Change">The map's latest change when listed; 0 before the first.</param>
 public sealed record MapViewsDto(IReadOnlyList<MapViewDto> Views, string? Undrawable, long Change);
 
 /// <summary>A view to keep (<c>POST /api/map/{slug}/views</c>), or what a kept view becomes

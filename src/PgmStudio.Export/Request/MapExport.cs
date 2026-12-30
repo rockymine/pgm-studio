@@ -110,7 +110,7 @@ public static class MapExport
     /// <summary>The refusal of a board whose extent is past what the studio builds, or null; no override lifts it.</summary>
     /// <param name="layoutJson">The sketch layout.</param>
     public static Refusal? TooLarge(string layoutJson) => SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized
-        ? new Refusal(422, "the board cannot be built as drawn", [.. oversized.Refusals]) : null;
+        ? new Refusal(422, "the map cannot be built as drawn", [.. oversized.Refusals]) : null;
 
     /// <summary>Writes the intent of a built map into its document and asks all an export of it asks.</summary>
     /// <param name="doc">The map document written into.</param>

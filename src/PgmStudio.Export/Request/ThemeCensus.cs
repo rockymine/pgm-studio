@@ -11,11 +11,7 @@ namespace PgmStudio.Export;
 /// <summary>Counts a built board's ground cells by the theme of the paint step that set their ground (<c>GET /map/{slug}/themes/census</c>).</summary>
 public static class ThemeCensus
 {
-    /// <summary>One theme's share of the board — a registered theme id, the map default where no shape claims a
-    /// cell, <c>material:</c> and a shape's id where the shape states what it is made of, or <c>unpainted</c>
-    /// where the paint stage decided nothing. <see cref="Materials"/> is the distinct surface blocks its cells
-    /// carry, as <c>id:data name</c>, most frequent first and cut at twelve; <see cref="MaterialCount"/> is the true
-    /// count whether or not the list was cut.</summary>
+    /// <summary>One theme's share: a theme id, the map default, <c>material:</c> shape, or <c>unpainted</c>.</summary>
     public sealed record Row(string Id, int Cells, double Share, IReadOnlyList<string> Materials, int MaterialCount);
 
     /// <summary>Two themes with a seam, named once, and the cell pairs crossing it.</summary>

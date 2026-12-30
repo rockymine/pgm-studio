@@ -9,7 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>What a board states that its plan cannot, applied onto a layout and intent.</summary>
+/// <summary>What a map states that its plan cannot, applied onto a layout and intent.</summary>
 public sealed record Refinement
 {
     /// <summary>The materials the refinement states once, by name. A <c>{"use": name}</c> wherever a material is
@@ -32,9 +32,7 @@ public sealed record Refinement
     /// <c>below</c>.</summary>
     [JsonPropertyName("addLayers")] public List<AddedLayer>? AddLayers { get; init; }
 
-    /// <summary>Shapes drawn onto the board: each a shape, with the <c>layer</c> and <c>group</c> it joins
-    /// beside its own fields — what <c>POST …/sketch/layers/{layerId}/shapes?group=</c> takes. A shape naming
-    /// no layer joins the compiled ground, and one naming no group joins its layer's first.</summary>
+    /// <summary>Shapes added with their <c>layer</c> and <c>group</c>.</summary>
     [JsonPropertyName("addShapes")] public List<JsonElement>? AddShapes { get; init; }
 
     /// <summary>Outlines and lines reshaped one point at a time, by the id of what they belong to.</summary>
@@ -46,7 +44,7 @@ public sealed record Refinement
     /// <summary>Outlines stated by their form, written before the point edits, by the same ids.</summary>
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
-    /// <summary>The pieces the board's layers draw, replacing those the layout held.</summary>
+    /// <summary>The pieces the map's layers draw, replacing those the layout held.</summary>
     [JsonPropertyName("pieces")] public List<SketchPiece>? DrawnPieces { get; init; }
 
     /// <summary>The modifier stack, as <c>SketchLayout.modifiers</c> takes it; it replaces what the layout held.</summary>
@@ -633,11 +631,9 @@ public sealed record StatedName(
     public const string UseKey = "use", LibraryKey = "library", RowKey = "row", HashKey = "hash";
 }
 
-/// <summary>Where a shape drawn by <see cref="Refinement.AddShapes"/> joins the board, stated beside the shape's
-/// own fields.</summary>
-/// <param name="Layer">The layer it is drawn onto. Absent is the compiled ground.</param>
-/// <param name="Group">The group it joins, which is a new group where the layer has none by that id. Absent is
-/// the layer's first.</param>
+/// <summary>Where a shape of <see cref="Refinement.AddShapes"/> joins the map.</summary>
+/// <param name="Layer">The layer drawn onto; absent is the compiled ground.</param>
+/// <param name="Group">The group joined, made if missing; absent is the first.</param>
 public sealed record ShapeJoin(
     [property: JsonPropertyName(ShapeJoin.LayerKey)] string? Layer = null,
     [property: JsonPropertyName(ShapeJoin.GroupKey)] string? Group = null)
@@ -645,22 +641,14 @@ public sealed record ShapeJoin(
     public const string LayerKey = "layer", GroupKey = "group";
 }
 
-/// <summary>One point edit to an outline: exactly one of <see cref="After"/> (insert a point on that edge, at its
-/// midpoint where no <c>x</c>/<c>z</c> is stated), <see cref="Index"/> (move that point to <c>x</c>/<c>z</c>),
-/// <see cref="Remove"/> (drop that point) or <see cref="Pulls"/> (insert points along named edges, each pulled
-/// across its edge). Every other point stays exactly where it was drawn.</summary>
-/// <param name="After">Insert a point on the edge after this one.</param>
+/// <summary>One point edit to an outline: exactly one of insert, move, remove or pull; fractions lie between 0 and 1.</summary>
+/// <param name="After">Insert on the edge after this one, at its midpoint without x/z.</param>
 /// <param name="Index">Move this point to <c>x</c>/<c>z</c>.</param>
 /// <param name="Remove">Drop this point.</param>
-/// <param name="Pulls">Points stated where they stand, by edge: each edge named by the vertex it leaves on the
-/// outline as this edit finds it, holding <c>[fraction, blocks]</c> pairs — a point that fraction of the way along
-/// the edge, above 0 and below 1, moved that many blocks across it, into the ring where positive and out of it
-/// where negative (<see cref="RingPull"/>). Every edge's points land together, so no pull renumbers another.</param>
+/// <param name="Pulls"><c>[fraction, blocks]</c> per edge, positive into the ring (<see cref="RingPull"/>).</param>
 /// <param name="X">Where the point goes on the x axis, in blocks.</param>
 /// <param name="Z">Where the point goes on the z axis, in blocks.</param>
-/// <param name="Fan">False makes this edit alone. Absent, an edit to an outline the board's symmetry carries
-/// onto itself — a shape on the axis — is made at every image of the point it names, so the outline stays its
-/// own image.</param>
+/// <param name="Fan">Absent fans an axis shape's edit; false edits this point alone.</param>
 public sealed record VertexEdit(
     [property: JsonPropertyName("after")] int? After = null,
     [property: JsonPropertyName("index")] int? Index = null,

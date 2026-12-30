@@ -199,8 +199,6 @@ public partial class SketchTool
         await notes.LoadAsync();
     }
 
-    /// <summary>Draw Review's pictures again over the board as it is stored now. The views are asked for before
-    /// the round moves, so the build queue answers them ahead of the pictures the new round asks for.</summary>
     private async Task RedrawReview()
     {
         await views.LoadAsync(clear: false);
@@ -975,19 +973,6 @@ public partial class SketchTool
 
     private sealed record IsoLayersMessage(IReadOnlyList<string> Layers, IReadOnlyList<string> Hidden);
 
-    /// <summary>The shapes the build did not take as they were drawn.
-    ///
-    /// <para>The picture is the world the export builds, so where the drawing and the build disagree the
-    /// screen shows the build and says nothing about the difference — and on a board of grey mass an absence
-    /// is indistinguishable from ground nobody drew. Naming the shapes is what lets an author tell the two
-    /// apart.</para>
-    ///
-    /// <para><b>Which of them lost is not derivable here, and the note does not claim it.</b> `SK13` carries
-    /// its two shapes as <c>[add, subtract]</c> either way, and the same pair means opposite things: an
-    /// override add on another layer fills the void and the <em>subtract</em> is what the world does not
-    /// hold, while a plain add on the subtract's own layer draws nothing and the <em>add</em> is. So the
-    /// note names the pair and the finding's own sentence, on hover, says what happened to which.</para>
-    /// </summary>
     private IReadOnlyList<Finding> isoNotBuilt = [];
 
     /// <summary>Every finding behind the note, in full, for the tooltip: the rule and its own sentence.</summary>

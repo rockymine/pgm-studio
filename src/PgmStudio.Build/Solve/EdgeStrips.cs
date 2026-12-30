@@ -4,7 +4,7 @@ namespace PgmStudio.Build.Solve;
 
 /// <summary>A riser two columns wide across the board's edge: the outermost column and the one inside it stand level under it and over it.</summary>
 /// <param name="First">The outermost column of the upper step's first row.</param>
-/// <param name="Inward">The side the board lies on.</param>
+/// <param name="Inward">The side the map lies on.</param>
 /// <param name="Along">The side the edge climbs to.</param>
 /// <param name="Rows">The rows the upper step runs for along the edge.</param>
 public readonly record struct EdgeStrip(Column First, Side Inward, Side Along, int Rows)

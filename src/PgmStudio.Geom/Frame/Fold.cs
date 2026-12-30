@@ -2,9 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Geom;
 
-/// <summary>One board's symmetry: the one place the making of a map asks which orbit member stands for all, where
+/// <summary>One map's symmetry: the one place the making of a map asks which orbit member stands for all, where
 /// images lie, how things turn.</summary>
-/// <param name="Mode">How the board repeats.</param>
+/// <param name="Mode">How the map repeats.</param>
 /// <param name="CentreX">The x of the symmetry centre.</param>
 /// <param name="CentreZ">The z of the symmetry centre.</param>
 public sealed record Fold(

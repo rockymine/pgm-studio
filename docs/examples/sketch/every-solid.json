@@ -1,5 +1,5 @@
 {
-  "summary": "A board with a box, a sphere and a cylinder standing on a plate",
+  "summary": "A box, a sphere and a cylinder standing on a plate",
   "route": "PUT /api/map/{slug}/sketch",
   "body": {
     "layers": [

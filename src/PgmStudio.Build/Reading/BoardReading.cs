@@ -10,7 +10,7 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The board reading as regions: every <see cref="BoardRegions"/> word a sketch and its intent make, in blocks.</summary>
 public static class BoardReading
 {
-    /// <summary>The regions of the board <paramref name="layoutJson"/> and <paramref name="intent"/> make, or null where the layout builds no ground.</summary>
+    /// <summary>The regions of the map <paramref name="layoutJson"/> and <paramref name="intent"/> make, or null where the layout builds no ground.</summary>
     public static IReadOnlyList<BoardRegion>? Of(string layoutJson, MapIntent intent) =>
         Structure(layoutJson, intent) is { } board ? Regions(board, intent) : null;
 

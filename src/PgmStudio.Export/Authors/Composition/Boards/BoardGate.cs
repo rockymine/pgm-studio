@@ -5,7 +5,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
 
-/// <summary>What a composed board must meet; one that fails is dropped.</summary>
+/// <summary>What a composed map must meet; one that fails is dropped.</summary>
 public static class BoardGate
 {
     /// <summary>The criteria that drop a board, a complaint on a drawn one.</summary>
@@ -23,7 +23,7 @@ public static class BoardGate
     {
         var (layout, intent) = ComposedSketch.Of(plan, unit);
         var layoutJson = layout.ToJson();
-        var space = BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a composed board builds no ground");
+        var space = BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a composed map builds no ground");
         return Asked.SelectMany(criterion => Judge.Ask(space, criterion)).FirstOrDefault(judgement => !judgement.Met)?.Raised()
             ?? RoomCheck.Check(intent, RoomShells.BuiltIn).FirstOrDefault(finding => finding.Rule == RoomFrameRules.FootprintTooSmall)
             ?? SketchPlayCheck.Check(layoutJson, intent).Refusals.FirstOrDefault();

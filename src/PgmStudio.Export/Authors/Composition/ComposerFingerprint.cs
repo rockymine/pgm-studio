@@ -66,7 +66,7 @@ public static class ComposerFingerprint
         return new ComposerFingerprintFile(ComposerVersion.Current, boards);
     }
 
-    /// <summary>The sketch of a composed board as the digest reads it.</summary>
+    /// <summary>The sketch of a composed map as the digest reads it.</summary>
     public static string SketchText(ComposedStages stages) => ComposedSketch.Of(stages).Text();
 
     private static string Digest(string sketchText) =>

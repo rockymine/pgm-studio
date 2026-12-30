@@ -14,26 +14,15 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// A map's source (<c>PUT /map/{slug}/source</c>): the base it is built from, a drawn layout and intent; the
-/// refinement stating everything the base cannot; and what the source says about itself.
-///
-/// <para>Each document is read as it was written, by the reader that takes it, so what binds to this record is
-/// the rest; the documents' types are here to name them in the schema.</para>
-/// </summary>
+/// <summary>A map's source for <c>PUT /map/{slug}/source</c>: layout, intent, refinement and what describes them.</summary>
 /// <param name="Layout">The drawing; stated with its intent.</param>
-/// <param name="Intent">What the drawn board is played for; stated with its layout.</param>
-/// <param name="Refinement">Everything the base cannot state, applied onto it before anything is judged, and kept
-/// as the map's refinement.</param>
-/// <param name="Places">What the map is for, as named shapes over its ground, checked against the play pieces the
-/// source stores. Absent keeps the places the map holds.</param>
-/// <param name="After">The change the source was built against. Every later change is one it has not seen, and a
-/// map made from a refinement refuses a source over one (<c>SR1</c>). Absent takes the change the map's source was
-/// last applied as.</param>
-/// <param name="Name">What to call the map. Falls back to the intent's own <c>meta.name</c>.</param>
-/// <param name="Origin">Where the documents were built from, kept on the change the source lands as.</param>
-/// <param name="Note">What this source is, in a sentence — a pass, the notes it answers — kept on the change it
-/// lands as. At most 1,000 characters.</param>
+/// <param name="Intent">What the drawn map is played for; stated with its layout.</param>
+/// <param name="Refinement">What the base cannot state; kept as the map's refinement.</param>
+/// <param name="Places">Named shapes over the ground, checked against play pieces; absent keeps them.</param>
+/// <param name="After">The change built against, absent the last applied (<c>SR1</c>).</param>
+/// <param name="Name">What to call the map; absent takes <c>meta.name</c>.</param>
+/// <param name="Origin">Where the documents were built from, kept on the change.</param>
+/// <param name="Note">What this source is, at most 1,000 characters.</param>
 public sealed record MapSourceRequest(
     SketchLayout? Layout = null,
     MapIntent? Intent = null,

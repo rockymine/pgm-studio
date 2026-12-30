@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Geom;
 
-/// <summary>How a board repeats about its centre.</summary>
+/// <summary>How a map repeats about its centre.</summary>
 [JsonConverter(typeof(FoldModeConverter))]
 public enum FoldMode
 {

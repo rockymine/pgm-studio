@@ -91,7 +91,7 @@ public sealed class OperationSummaryTests
         using var client = ApiTestFactory.Shared.CreateClient();
         using var document = JsonDocument.Parse(await client.GetStringAsync("/api/openapi/v1.json"));
         var found = Descriptions(document.RootElement, "")
-            .SelectMany(entry => Writing.RetiredIn(Writing.Prose(entry.Text.Replace("<objective>", "")))
+            .SelectMany(entry => Writing.RetiredIn(Writing.Prose(entry.Text.Replace("<objective>", "").Replace("debug board", "").Replace("?term=board", "").Replace("`board` answers", "")))
                 .Where(hit => Swapped.Contains(hit.Name))
                 .Select(hit => $"{entry.Path}: '{hit.Name}', which the glossary calls '{hit.Term}'"))
             .ToList();
@@ -100,7 +100,7 @@ public sealed class OperationSummaryTests
     }
 
     private static readonly HashSet<string> Swapped = new(StringComparer.OrdinalIgnoreCase)
-        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning", "dressing", "destroyable" };
+        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning", "dressing", "destroyable", "board" };
 
     private static IEnumerable<(string Path, string Text)> Descriptions(JsonElement element, string path) => element.ValueKind switch
     {

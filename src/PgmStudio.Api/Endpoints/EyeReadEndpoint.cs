@@ -12,16 +12,8 @@ using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/render/eye — the built world seen from a player's eye, drawn with the game's
-/// own block sprites (<see cref="EyeScene"/>). <c>look</c> names a thing to see and the eye finds a place to
-/// see it from; <c>from</c> says where to stand; both together stand there and face it; <c>eye</c> stands the
-/// camera exactly (<see cref="EyeAim"/>). <c>flat</c> draws the
-/// same frame with every sprite reduced to its mean. <c>?format=text</c> answers where the eye ended up and
-/// what fills the frame, by share. Without the sprites it is a 503 (<c>RQ10</c>).
-///
-/// <para>Pictures are drawn one at a time and kept with the world they were drawn from
-/// (<see cref="EyeRenders"/>), so asking again for a picture of an unchanged board answers at once.</para></summary>
-[Operation(Area.World, "Draw the board from a player's eye")]
+/// <summary>GET /api/map/{slug}/render/eye: the built world seen from a player's eye, in block sprites.</summary>
+[Operation(Area.World, "Draw the map from a player's eye")]
 internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts,
                                       BlockTextureStore textures)
     : WorldRenderEndpoint(repo, reader, artifacts)

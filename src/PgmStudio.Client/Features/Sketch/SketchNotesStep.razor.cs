@@ -9,8 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>Review's Notes step: one picture of the board enlarged with its camera over it, the gallery under it,
-/// and the notes column beside it for a caller who may read and answer notes.</summary>
+/// <summary>Review's Notes step: one picture enlarged, the gallery, and the notes column.</summary>
 public partial class SketchNotesStep
 {
     /// <summary>The size the enlarged picture is drawn at, which every mark on it is counted in.</summary>
@@ -43,7 +42,7 @@ public partial class SketchNotesStep
     /// <summary>Open what changed after a thread's last message.</summary>
     [Parameter] public EventCallback<long> OnChangesSince { get; set; }
 
-    /// <summary>Draw the pictures again over the board as it is stored now.</summary>
+    /// <summary>Draw the pictures again over the map as it is stored now.</summary>
     [Parameter] public EventCallback OnRedraw { get; set; }
 
     /// <summary>A mark on the picture: the tool that drew it and its pixels.</summary>

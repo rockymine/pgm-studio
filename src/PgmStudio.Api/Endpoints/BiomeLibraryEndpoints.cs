@@ -125,8 +125,7 @@ public sealed class BiomePatternUpdateEndpoint(ThemeStore store, BlockTextureSto
     }
 }
 
-/// <summary>DELETE /api/biome-patterns/{id} — forget a pattern. Nothing is asked first: a map took a copy, so
-/// no board changes when the row goes.</summary>
+/// <summary>DELETE /api/biome-patterns/{id}: forgets a pattern at once, and no map changes.</summary>
 [OwnedRow]
 [Operation(Area.Library, "Delete a biome pattern")]
 public sealed class BiomePatternDeleteEndpoint(ThemeStore store) : EndpointWithoutRequest

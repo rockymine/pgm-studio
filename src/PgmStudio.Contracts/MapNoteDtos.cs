@@ -24,22 +24,15 @@ public sealed record BlockAtDto(int X, int Y, int Z);
 public sealed record PixelDto(int X, int Y);
 
 /// <summary>What a mark drawn on a picture is on the ground (<c>GET …/render/eye/pick</c>).</summary>
-/// <param name="Camera">The camera the picture is drawn with, whatever the query left to the eye.</param>
-/// <param name="Query">The <c>render/eye</c> query words that draw that camera again, exactly.</param>
-/// <param name="Hit">For a point, the block the pixel's ray hits; null for sky or for an area.</param>
-/// <param name="Ground">For a point, the ground under that block — the grass under a floating tree's
-/// leaves; null where the column holds none.</param>
-/// <param name="Columns">For an area, every ground column its pixels' rays hit, each <c>[x, y, z]</c> with
-/// <c>y</c> the height the ground was hit at, sorted by <c>x</c> then <c>z</c>. Empty for a point.</param>
+/// <param name="Camera">The camera the picture is drawn with.</param>
+/// <param name="Query">The <c>render/eye</c> query words that draw that camera again.</param>
+/// <param name="Hit">For a point, the block hit; null for sky or area.</param>
+/// <param name="Ground">For a point, the ground under that block; may be null.</param>
+/// <param name="Columns">For an area, hit ground columns as <c>[x, y, z]</c>, sorted.</param>
 /// <param name="Sky">How many of the mark's pixels hit nothing.</param>
-/// <param name="OverVoid">For an area, where the pixels that hit nothing and look down meet the level of the
-/// ground — the median height of <paramref name="Columns"/>, else of the board's ground — each <c>[x, y, z]</c>
-/// with <c>y</c> that level, sorted by <c>x</c> then <c>z</c>: the void beside a board a mark was drawn over,
-/// every one a column that holds no block. Empty for a point.</param>
-/// <param name="Standing">The height of the ground under the camera — the top block a player would stand on
-/// there — or null where the camera is over the void; a camera at a player's eye is 2.62 over it.</param>
-/// <param name="Change">The map's latest change when the pick was cast: the board it read. A picture listed at an
-/// earlier change shows a board this one may not be.</param>
+/// <param name="OverVoid">For an area, empty columns where downward sky pixels meet ground level.</param>
+/// <param name="Standing">Ground under the camera, eye 2.62 above; null over void.</param>
+/// <param name="Change">The map's latest change when the pick was cast.</param>
 public sealed record EyePickDto(
     EyeCameraDto Camera, string Query, BlockAtDto? Hit, BlockAtDto? Ground, IReadOnlyList<int[]> Columns, int Sky,
     IReadOnlyList<int[]> OverVoid, int? Standing, long Change);

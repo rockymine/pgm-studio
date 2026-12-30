@@ -211,8 +211,6 @@ public partial class BiomeEditor
     /// <summary>The one drawn a save's answer is read for.</summary>
     private sealed record BiomeSaved(long Id);
 
-    /// <summary>Forget the open pattern. Nothing asks first: a map holds a snapshot rather than a key into
-    /// this library, so no board changes when the row goes.</summary>
     private async Task Delete()
     {
         if (editingId is not { } id) return;

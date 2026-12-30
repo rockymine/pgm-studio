@@ -172,7 +172,7 @@ public sealed class SegmentsEndpoint(MapRepository repo, FeatureData feature) : 
     {
         Get("/map/{slug}/segments");
         Description(b => b.Refuses(404).Reads(
-            new QueryWord("axis", "The side the board is looked at from: `nz` and `pz` from the negative and the "
+            new QueryWord("axis", "The side the map is looked at from: `nz` and `pz` from the negative and the "
                 + "positive side of z, `nx` and `px` of x. Absent is `nz`.", [.. SideView.Directions]),
             new QueryWord("xmin", "Only the columns at or east of this x. Absent bounds nothing.",
                 Value: QueryValue.Integer),

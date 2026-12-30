@@ -4,7 +4,7 @@ namespace PgmStudio.Vocabulary;
 
 /// <summary>A map's places: what the map is for, drawn over its ground as named outlines that build nothing themselves.</summary>
 /// <param name="Places">The places, in the order they are listed.</param>
-/// <param name="Area">The ground the board should fill, <c>[minX, minZ, maxX, maxZ]</c>.</param>
+/// <param name="Area">The ground the map should fill, <c>[minX, minZ, maxX, maxZ]</c>.</param>
 /// <param name="Verdict">Where the places stand with the author, <c>proposed</c> where absent.</param>
 public sealed record PlacesDocument(
     List<Place>? Places = null,

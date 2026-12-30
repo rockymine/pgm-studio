@@ -123,9 +123,9 @@ public sealed class SketchRoomStyleDeleteEndpoint(MapRepository repo, MapArtifac
     }
 }
 
-/// <summary>GET /api/map/{slug}/sketch/biome — the field every column answers to. 404 where the board states
-/// none, which is plains everywhere and what every board that never opened the question exports as.</summary>
-[Operation(Area.Sketch, "Read the biome field")]
+/// <summary>GET /api/map/{slug}/sketch/biome: the biome field; 404 where the map states none.</summary>
+[Operation(Area.Sketch, "Read the biome field",
+    Description = "The field every column answers to. 404 where the map states none, which is plains everywhere and what such a map exports as.")]
 public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BiomeField>
 {
@@ -186,8 +186,7 @@ public sealed class SketchBiomeWriteEndpoint(MapRepository repo, MapArtifactStor
     }
 }
 
-/// <summary>DELETE /api/map/{slug}/sketch/biome — take the field off the board, which is plains
-/// everywhere.</summary>
+/// <summary>DELETE /api/map/{slug}/sketch/biome: removes the biome field, leaving plains everywhere.</summary>
 [Operation(Area.Sketch, "Delete the biome field")]
 public sealed class SketchBiomeDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>

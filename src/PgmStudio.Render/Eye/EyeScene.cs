@@ -365,17 +365,7 @@ public sealed class EyeScene
         return new EyeHit((column.X, cell.Y, column.Z), ground);
     }
 
-    /// <summary>The ground <paramref name="pixels"/>' rays hit in a <paramref name="pixelsWide"/> ×
-    /// <paramref name="pixelsHigh"/> picture from <paramref name="camera"/>: each column once, at the highest
-    /// block a ray hit in it. Ground hidden behind a hill is not in it, because no ray reached it, and a pixel of
-    /// sky adds nothing but to <see cref="EyeArea.Sky"/>.
-    ///
-    /// <para>A pixel of sky whose ray points down is met with a level plane instead — the median height of the
-    /// columns the same pixels hit, else of the board's ground — and the cell it crosses that plane in is kept in
-    /// <see cref="EyeArea.OverVoid"/> where that column holds no block, so a mark drawn over the void beside a
-    /// board still says where it is. A ray
-    /// pointing up, or meeting the plane farther into the world than a drawn ray is followed, stays sky
-    /// alone.</para></summary>
+    /// <summary>The ground the pixels' rays hit, each column once at its highest hit block.</summary>
     public EyeArea Project(EyeCamera camera, int pixelsWide, int pixelsHigh, IReadOnlyList<(int X, int Y)> pixels)
     {
         var origin = new Vec3(camera.X, camera.Y, camera.Z) - Offset;

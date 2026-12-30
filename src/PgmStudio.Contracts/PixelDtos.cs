@@ -40,30 +40,10 @@ public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRu
 public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true,
     string Paints = "");
 
-/// <summary>
-/// A built world as the solid runs of every column holding anything, which is what the 3-D preview meshes.
-/// The client decides what is visible, because only the client knows which way the camera points; this says
-/// what is there.
-///
-/// <para><see cref="Cols"/> is one flat integer array walked with its own stride —
-/// <c>[x, z, runCount, (yTop, yBottom, paletteIndex, layerIndex) × runCount, …]</c> — rather than a record
-/// per run, because a board is over a hundred thousand runs and four field names each would be most of the
-/// bytes. The bounds are the footprint the columns cover, degenerate when there are none, so a caller
-/// decodes one shape either way.</para>
-///
-/// <para><b>Every run says which layer drew it</b>, so a viewer can hide a storey without asking for the
-/// board again. The index is into <see cref="Layers"/>; <c>-1</c> is a run no layer accounts for — a house,
-/// a tree, anything standing on the ground rather than being it — which is the honest answer rather than
-/// attributing a structure to the terrain it happens to sit over.</para>
-/// </summary>
-/// <param name="Palette">The distinct colours, once each, indexed by the values inside
-/// <paramref name="Cols"/>.</param>
-/// <param name="Cols">One flat array walked with its own stride —
-/// <c>[x, z, runCount, (yTop, yBottom, paletteIndex, layerIndex) × runCount, …]</c> — rather than a record
-/// per run, because a board is over a hundred thousand runs.</param>
-/// <param name="Layers">The sketch layers that drew this world, bottom-most first, indexed by the layer
-/// values inside <paramref name="Cols"/>. Empty for a world built from something other than a stack of
-/// layers, and then every run answers <c>-1</c>.</param>
+/// <summary>A built world as the solid runs of every column holding anything, for the 3-D preview.</summary>
+/// <param name="Palette">The distinct colours, indexed by values in <paramref name="Cols"/>.</param>
+/// <param name="Cols">Flat <c>[x, z, runCount, (yTop, yBottom, paletteIndex, layerIndex)…]</c> per column.</param>
+/// <param name="Layers">Sketch layers bottom-most first; a run of no layer says <c>-1</c>.</param>
 /// <param name="MinX">The west edge of the ground it covers, in blocks.</param>
 /// <param name="MinZ">The north edge.</param>
 /// <param name="MaxX">The east edge.</param>

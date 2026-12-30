@@ -1,22 +1,19 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>What each theme of a board covers, is made of and meets.</summary>
-/// <param name="Themes">How many distinct themes the board's ground carries.</param>
+/// <summary>What each theme of a map covers, is made of and meets.</summary>
+/// <param name="Themes">How many distinct themes the map's ground carries.</param>
 /// <param name="Palette">The count of distinct <c>id:data</c> surface blocks over every theme.</param>
 /// <param name="ByTheme">One row per theme, largest first.</param>
 /// <param name="Adjacency">Every pair of themes with a seam, largest first.</param>
 public sealed record ThemeCensusResultDto(
     int Themes, int Palette, IReadOnlyList<ThemeCensusDto> ByTheme, IReadOnlyList<ThemeSeamDto> Adjacency);
 
-/// <summary>One theme's share of the board — a registered theme id, or the map default where no shape
-/// claims a cell.</summary>
+/// <summary>One theme's share of a map: a registered theme id, or the map default.</summary>
 /// <param name="Id">The theme id.</param>
 /// <param name="Cells">How many ground cells it paints.</param>
-/// <param name="Share">That, over the board's ground cells, 0–1.</param>
-/// <param name="Materials">The distinct surface blocks its cells carry in the built world, as <c>id:data
-/// name</c>, most frequent first, cut at twelve.</param>
-/// <param name="MaterialCount">How many distinct surface blocks it carries, whether or not the list above
-/// was cut.</param>
+/// <param name="Share">That, over the map's ground cells, 0 to 1.</param>
+/// <param name="Materials">Surface blocks as <c>id:data name</c>, most frequent first, at most twelve.</param>
+/// <param name="MaterialCount">Distinct surface blocks, counted before the cut.</param>
 public sealed record ThemeCensusDto(
     string Id, int Cells, double Share, IReadOnlyList<string> Materials, int MaterialCount);
 

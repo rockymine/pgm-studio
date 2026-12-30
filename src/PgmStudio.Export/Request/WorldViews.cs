@@ -12,14 +12,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
-/// <summary>
-/// One picture of a board from a player's eye, by name: the thing it looks at, and where the eye stands, how
-/// high, and how far it tips down, where the view says. A view without <see cref="FromX"/> leaves the eye to
-/// find its own place when the picture is drawn, which is <c>render/eye</c>'s <c>look</c>. A view that states
-/// its <see cref="Yaw"/> is a camera stated whole — where it stands, how high, which way it turns and how far it
-/// tips — and its look point is only where that camera's middle lands, kept to draw and list it by.
-/// <see cref="Picture"/> marks the kept view the map's picture is drawn from.
-/// </summary>
+/// <summary>One picture of a map from a player's eye, by name, look point and stand.</summary>
 public sealed record WorldView(string Id, string Name, int LookX, int LookZ,
                                int? FromX = null, int? FromZ = null, double? Y = null, double? Pitch = null,
                                double? Yaw = null, bool Picture = false)
@@ -187,8 +180,7 @@ public static class WorldViews
         Blocks.SnowLayer, Blocks.Vine, Blocks.DoublePlant,
     ];
 
-    /// <summary>The view a board's picture — the <c>map.png</c> a server shows it by — is drawn from: the kept
-    /// view marked as it, else the whole board seen from above its long side.</summary>
+    /// <summary>The view the map's <c>map.png</c> is drawn from: the marked view, else overview.</summary>
     public static WorldView? PictureOf(BuiltWorld built, IEnumerable<WorldView> kept) =>
         kept.FirstOrDefault(view => view.Picture) ?? Overview(built.Surface);
 
@@ -200,22 +192,13 @@ public static class WorldViews
         var back = (int)Math.Ceiling(0.45 * (bounds.LongSide - 1)) + 8;
         var off = bounds.Grown(back);
         var (fromX, fromZ) = bounds.Width >= bounds.Depth ? (x, off.LastZ) : (off.LastX, z);
-        return new WorldView("overview", "The whole board", x, z, fromX, fromZ, surface.Values.Max() + 0.6 * back);
+        return new WorldView("overview", "The whole map", x, z, fromX, fromZ, surface.Values.Max() + 0.6 * back);
     }
 
     /// <summary>The id of every board's own straight-down view.</summary>
     public const string StraightDownId = "above";
 
-    /// <summary>
-    /// Every board's own view, kept by default rather than suggested: the whole board seen straight down,
-    /// north at the top: the eye over the board's middle, high enough that
-    /// its width fits across a 16:9 frame at the default field of view and its depth fits down it. From there
-    /// almost nothing is hidden, so a mark drawn on it reads like a mark on a map while the picture is still the
-    /// board as it is built.
-    ///
-    /// <para>The eye stands one block south of the middle and looks at it, which is what turns it to face north;
-    /// tipped straight down, the block of offset is lost in the frame.</para>
-    /// </summary>
+    /// <summary>The map's own view: straight down, north at the top, framed to the whole map.</summary>
     public static WorldView? StraightDown(BuiltWorld built)
     {
         var surface = built.Surface;

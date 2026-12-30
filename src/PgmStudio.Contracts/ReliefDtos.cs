@@ -2,13 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// The ground a posted layout builds, drawn as contour lines (<c>POST /map/{slug}/sketch/relief</c>) — the
-/// preview the sketch canvas strokes while an author shapes the ground. Every group answers the surface the
-/// build gives it.
-/// </summary>
-/// <param name="Interval">The height step between one contour and the next, as asked for.</param>
-/// <param name="Groups">One entry per group with ground on the board.</param>
+/// <summary>The contour lines of a posted layout's ground (<c>POST /map/{slug}/sketch/relief</c>).</summary>
+/// <param name="Interval">The height step between contours, as asked for.</param>
+/// <param name="Groups">One entry per group with ground on the map.</param>
 public sealed record ReliefContoursDto(double Interval, IReadOnlyList<ReliefGroupContoursDto> Groups);
 
 /// <summary>One group's surface: how far it ranges, the box it covers, and the lines across it. The bounds are
@@ -43,14 +39,8 @@ public sealed record ReliefGroupContoursDto(
     IReadOnlyList<ContourLineDto> Lines,
     IReadOnlyList<int?>? Heights = null);
 
-/// <summary>
-/// One contour at one height. <see cref="Points"/> is a flat <c>[x, z, x, z, …]</c> run rather than a list of
-/// pairs: a line is hundreds of points and a board carries dozens of lines, so an object per point would
-/// multiply the payload by the length of the words <c>x</c> and <c>z</c> — and the client strokes them in
-/// pairs either way.
-/// </summary>
-/// <param name="Closed">Whether the line closes on itself — a group's outline does, a line running off the
-/// footprint does not.</param>
+/// <summary>One contour at one height, as a flat run of coordinates.</summary>
+/// <param name="Closed">Whether the line closes on itself.</param>
 /// <param name="Level">The height the contour traces.</param>
 /// <param name="Points">A flat <c>[x, z, x, z, …]</c> run, strokable in pairs.</param>
 public sealed record ContourLineDto(double Level, bool Closed, IReadOnlyList<double> Points);

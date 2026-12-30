@@ -82,11 +82,11 @@ public static class ComposedBoardLibrary
         foreach (var symmetry in LibraryBoard.Symmetries)
             complete &= (await store.SeedsAsync(ComposerVersion.Current, band, symmetry, ComposeRequest.DefaultCell, ct)).Count >= PerBand;
         if (complete && await store.DeleteOtherVersionsAsync(ComposerVersion.Current, ct) is > 0 and var dropped)
-            log($"deleted {dropped} boards other composer versions made");
+            log($"deleted {dropped} maps other composer versions made");
         if (await JudgeAsync(store, ct) is > 0 and var judged)
-            log($"counted the complaints of {judged} boards");
+            log($"counted the complaints of {judged} maps");
         if (await RedrawAsync(store, ct) is > 0 and var redrawn)
-            log($"redrew the pictures of {redrawn} boards");
+            log($"redrew the pictures of {redrawn} maps");
         return composed;
     }
 

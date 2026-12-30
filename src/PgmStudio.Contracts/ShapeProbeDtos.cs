@@ -21,21 +21,12 @@ public sealed record ShapeProbeSchema(
     int MinLaneWidth,
     int MaxLaneWidth);
 
-/// <summary>One family's probe surface: its token, the minimum box it needs at the default corridor width,
-/// which optional knobs it accepts, and whether the production menu admits it at all.
-///
-/// <para><paramref name="MinW"/>/<paramref name="MinH"/> are in the <b>dock frame</b> — the box a fill through a
-/// top or bottom mouth needs — which is the frame a size refusal reports and therefore the only one that can
-/// agree with it. A lateral-mouth family (the donut and clamp open sideways) transposes between this and the
-/// emitter's canonical frame, so the two differ for those and picking the wrong one puts a chip and a refusal
-/// visibly at odds. A left or right mouth swaps the pair.</para></summary>
+/// <summary>One family's probe surface: its token, minimum box, optional knobs and production admission.</summary>
 /// <param name="Token">What the probe names the family by.</param>
 /// <param name="Label">The family as an author reads it.</param>
-/// <param name="MinW">The minimum box width it needs at the default corridor width, in the dock
-/// frame.</param>
-/// <param name="MinH">The minimum box depth, likewise.</param>
-/// <param name="OnProductionMenu">Whether a composed board can draw it at all, or only a direct probe
-/// can.</param>
+/// <param name="MinW">Minimum box width at default corridor width, in dock frame.</param>
+/// <param name="MinH">The minimum box depth, likewise; side mouths swap both.</param>
+/// <param name="OnProductionMenu">Whether a composed map can draw it.</param>
 /// <param name="Knobs">The optional knobs it accepts.</param>
 public sealed record ShapeFamilyDto(
     string Token,

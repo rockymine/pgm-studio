@@ -4,20 +4,7 @@ namespace PgmStudio.Minecraft.Palette;
 /// the three multipliers the client applies under it — to grass, to leaves and vines, and to water.</summary>
 public readonly record struct BiomeRow(byte Id, string Name, uint Grass, uint Foliage, uint Water);
 
-/// <summary>
-/// Every biome 1.8 can store, by name and by what it does to colour. A biome places nothing and costs nothing:
-/// it is the byte the client reads to tint grass, leaves, vines and water, so a board painted with them varies
-/// in colour without a single extra block.
-///
-/// <para>The colours are the 1.8 grass and foliage colour maps read at each biome's own temperature and
-/// rainfall. Three biomes override the maps: mesa states its grass and foliage outright, swampland states
-/// both and tints water, and roofed forest darkens its grass by averaging it with a fixed brown. A mutated
-/// biome (an id past 128) takes its parent's colours, which is what the game does.</para>
-///
-/// <para>Many biomes share one colour — plains and beach, the eight frozen and cold ones, every savanna and desert — and
-/// all of them are listed anyway, so a board may name the biome it means; <see cref="SharingTint"/> says which
-/// are the same on the ground.</para>
-/// </summary>
+/// <summary>Every biome 1.8 can store, by name and by the colours it tints.</summary>
 public static class Biome
 {
     /// <summary>The default every chunk carries where nothing else is said, and the tint every static render

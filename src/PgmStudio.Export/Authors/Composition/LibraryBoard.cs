@@ -37,7 +37,7 @@ public sealed record LibraryBoard(
     /// <summary>The complaints about the ground of a composed layout, read in cells of <paramref name="cell"/> blocks.</summary>
     public static IReadOnlyList<Finding> ComplaintsOf(string layoutJson, MapIntent intent, int cell) =>
     [
-        .. SketchMeasures.Failed(BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a library board builds no ground"), SketchMeasures.Asked)
+        .. SketchMeasures.Failed(BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a library map builds no ground"), SketchMeasures.Asked)
             .Where(judgement => judgement.Criterion.Verdict is not null)
             .Select(judgement => judgement.Raised()),
     ];

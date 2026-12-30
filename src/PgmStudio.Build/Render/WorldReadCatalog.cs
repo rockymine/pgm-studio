@@ -67,7 +67,7 @@ public static class WorldReadCatalog
             + "treads. Counts by kind and by step, then one line per artefact with its middle cell, box and size. "
             + "`kind` and `box` narrow it; `limit` caps the lines.",
             "It names shapes, not faults: a straight edge on a level place or an enclosure is what was asked for, "
-            + "and the step column is how to tell. A symmetric board lists every artefact once per image."),
+            + "and the step column is how to tell. A symmetric map lists every artefact once per image."),
 
         new("reach", null,
             "Which standing ground no player can get to, and which is reached only by placing blocks. The walk from "
@@ -80,7 +80,7 @@ public static class WorldReadCatalog
             + "it answers 422."),
 
         new("render/isometric", null,
-            "The board from above at 2:1, every block a cube in the colour the 3-D preview gives it, the faces "
+            "The map from above at 2:1, every block a cube in the colour the 3-D preview gives it, the faces "
             + "falling away from the top. `corner` stands the camera at any of the four, and `box` frames the "
             + "picture to one place. The read for whether a piece has the bulk it should — a ship with its masts "
             + "up, a hill that rises — which every plan-shaped read answers as a patch.",
@@ -88,7 +88,7 @@ public static class WorldReadCatalog
             + "read that opens it."),
 
         new("render/xray", null,
-            "The board's underground: only what lines a void the ground roofs — a tunnel, a crypt, a cave, not a "
+            "The map's underground: only what lines a void the ground roofs — a tunnel, a crypt, a cave, not a "
             + "house's rooms or the shade under a crown — its floor, its walls and whatever stands in it, with the "
             + "ceiling lifted off so it is seen into from above. A roofed void is air "
             + "with solid over it in its own column, six blocks or more, no run of it taller than twenty-four — "
@@ -96,8 +96,8 @@ public static class WorldReadCatalog
             + "do the isometric. `?format=text` answers the void scan the picture is drawn from: every roofed "
             + "void, largest first, its size, its bounds and whether any air reaching the sky reaches it — a "
             + "SEALED void is a space nothing can walk into.",
-            "The voids are found over the whole board before a box frames the drawing, so a void the box cuts "
-            + "is still the void it is. The text scan names every roofed void, a building's included; a board "
+            "The voids are found over the whole map before a box frames the drawing, so a void the box cuts "
+            + "is still the void it is. The text scan names every roofed void, a building's included; a map "
             + "with no underground has no x-ray picture."),
 
         new("record", null,
@@ -134,7 +134,7 @@ public static class WorldReadCatalog
             + "markers deep inside walls is measured between the cells outside them."),
 
         new("goals", null,
-            "How each monument, core, wool room, control point and flag of a built board is found, as numbers: the location the way to it ends "
+            "How each monument, core, wool room, control point and flag of a built map is found, as numbers: the location the way to it ends "
             + "at, how many blocks of walking distance lie between it and open sky and what roofs it, the share "
             + "of the locations within 48 blocks whose eye sees it, the ways into the ground within 4 blocks of its "
             + "box with their widths, and every spawn's way to it with the share "
@@ -172,11 +172,11 @@ public static class WorldReadCatalog
         new("themes/census", null,
             "Every ground cell counted by the theme that paints it: cells per theme and their share, the "
             + "distinct surface materials each carries, which theme borders which and over how many cells, "
-            + "and how many different surface blocks they use together. The number for a board that mashes its themes, which "
+            + "and how many different surface blocks they use together. The number for a map that mashes its themes, which "
             + "`render/debug?tone=paint`'s tone-family legend has no count for."),
 
         new("render/eye", null,
-            "The board seen from a player's eye, drawn with the game's own block sprites: `look=x,z` names a "
+            "The map seen from a player's eye, drawn with the game's own block sprites: `look=x,z` names a "
             + "piece and the eye finds a place on ground that sees it whole, `from=x,z` stands the eye there, "
             + "and both together face the one from the other; `look=x0,y0,z0,x1,y1,z1` holds a box in the frame, and "
             + "`look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names; `eye=x,y,z` with `yaw` and `pitch` stands it "
@@ -190,10 +190,10 @@ public static class WorldReadCatalog
 
         new("render/picture", null,
             "The picture a PGM server shows the map by, drawn with the game's own block sprites: the view the "
-            + "map keeps as its picture, else the whole board seen from above the middle of its long side. "
+            + "map keeps as its picture, else the whole map seen from above the middle of its long side. "
             + "`width` and `height` size it (default 960x540). The picture a card or a list is headed with, and "
             + "the one `map.png` in an export is drawn from.",
-            "It answers 422 where the board has no ground to frame, and 503 (`RQ10`) on a studio with no "
+            "It answers 422 where the map has no ground to frame, and 503 (`RQ10`) on a studio with no "
             + "block textures."),
 
         new("render/debug", null,
@@ -213,7 +213,7 @@ public static class WorldReadCatalog
             + "crop the heights thin to absolute multiples of a step."),
 
         new("report", null,
-            "Everything a drive reads back about a stored map, off one build: the three numbers a board is wrong "
+            "Everything a drive reads back about a stored map, off one build: the three numbers a map is wrong "
             + "or right by — how much of its ground steps further than a player walks, how many of its pieces "
             + "were declined, and the greatest difference on any route from a spawn to a goal — then every reading in the "
             + "order a reader meets them, each beside the route that answers it alone: the findings, the plan's "
@@ -228,11 +228,11 @@ public static class WorldReadCatalog
         new("diff", null,
             "What changed between two of a map's changes (`from`, `to`; unasked, what the latest change did): "
             + "every edit to its plan, layout and intent, named by the path it lands on and carrying the value "
-            + "it replaced. `world=true` builds the board at both and adds the columns they disagree on — "
+            + "it replaced. `world=true` builds the map at both and adds the columns they disagree on — "
             + "`ground` where the ground rose, fell, came or went, `surface` where it held its height and its "
             + "top block is another, `structure` where both held and something else in the column changed — "
             + "each as a count and its largest runs with the box to find each in. `?format=png` draws those "
-            + "columns over both boards' ground; `?format=text` answers the edits one a line with the runs "
+            + "columns over both maps' ground; `?format=text` answers the edits one a line with the runs "
             + "beneath.",
             "A column is counted once, under the first of the three that changed in it, so ground that rose "
             + "under a house reads as `ground` however much of the house changed with it."),

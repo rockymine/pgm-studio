@@ -1,5 +1,5 @@
 {
-  "summary": "The descriptor of a composed board",
+  "summary": "The descriptor of a composed map",
   "shape": "ComposeRequestDto",
   "body": { "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
     "composerVersion": "line-before-the-door-1", "schema": 1 }

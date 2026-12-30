@@ -54,8 +54,7 @@ public static class SketchFinishWrite
         return root.ToJsonString();
     }
 
-    /// <summary>The layout with its biome field set, or without one where it is null — which is plains
-    /// everywhere, and what every board that states none already exports as.</summary>
+    /// <summary>The layout with its biome field set, or without one where it is null.</summary>
     public static string WithBiome(string? layoutJson, JsonNode? biome)
     {
         var root = SketchGeometryEdit.Root(layoutJson);

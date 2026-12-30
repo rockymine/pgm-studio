@@ -75,15 +75,7 @@ public sealed class MapChangeDocumentsEndpoint(MapRepository repo, MapChangeLog 
     }
 }
 
-/// <summary>GET /api/map/{slug}/diff — what changed between two of the map's changes: every edit taking the plan,
-/// the refinement, the layout and the intent at <c>from</c> to those at <c>to</c>, each named by the path it lands on and
-/// carrying the value it replaced. Unasked, it is what the latest change did.
-///
-/// <para><c>world=true</c> builds the board at both changes and adds the columns the two disagree on, sorted
-/// into ground, surface block and structure, each as a count and its largest runs with the box to find each
-/// in. <c>?format=png</c> draws those columns over both boards' ground, and <c>?format=text</c> answers the
-/// edits one a line with the columns beneath. A side with no layout has no world to build, and asking for one
-/// there is a 422.</para></summary>
+/// <summary>GET /api/map/{slug}/diff: the edits from one change of a map to another.</summary>
 [Queued]
 [Operation(Area.Maps, "Say what changed between two of the map's changes")]
 public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : EndpointWithoutRequest<MapDiffDto>
@@ -96,7 +88,7 @@ public sealed class MapDiffEndpoint(MapRepository repo, MapChangeLog log) : Endp
             new QueryWord("from", "The change to compare from. Absent is the change before `to`, and 0 is before "
                 + "the map's first change, where nothing was stated.", Min: 0),
             new QueryWord("to", "The change to compare to. Absent is the map's latest change.", Min: 1),
-            new QueryWord("world", "Build the board at both changes and add the columns whose ground, surface "
+            new QueryWord("world", "Build the map at both changes and add the columns whose ground, surface "
                 + "block or structure differs. Absent compares the documents alone; a picture always builds.",
                 ["true", "false"]),
             new QueryWord("scale", "For the picture, pixels a block takes, 1 to 16. Absent draws at 4, and out "

@@ -25,9 +25,7 @@ public sealed class SketchLayout
     [JsonPropertyName("symmetry"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Fold? Symmetry { get; set; }
 
-    /// <summary>The drawing, as ordered layers of shapes. Later layers are drawn over earlier ones, and a
-    /// shape's operation says whether it adds ground or takes it away. A flat board is a stack of one — the
-    /// ground is a layer like any other, which is what <see cref="Stack"/> reads.</summary>
+    /// <summary>The drawing as ordered layers of shapes, later over earlier.</summary>
     [JsonPropertyName("layers")] public List<SketchLayer>? Layers { get; set; }
 
     /// <summary>Every piece drawn from layers, by id; an enclosure is derived and never stated here.</summary>
@@ -43,13 +41,7 @@ public sealed class SketchLayout
     /// a sketch that never picked one, which paints unthemed stone.</summary>
     [JsonPropertyName("themes")]   public Dictionary<string, JsonElement>? Themes { get; set; }
 
-    /// <summary>Which library row each of <see cref="Themes"/> was copied from, id → row id. A theme authored
-    /// on the board has no entry, and neither has one whose row has since been forgotten.
-    ///
-    /// <para><b>It is what makes a snapshot answerable about the row behind it.</b> A copy is matched back to
-    /// its row by this and never by its name, so a theme renamed on the board or in the library is still the
-    /// one theme — copying it in again replaces the snapshot it made rather than growing a second — and
-    /// whether the snapshot is behind the row is answered by reading that row and comparing.</para></summary>
+    /// <summary>The library row each theme in <see cref="Themes"/> was copied from.</summary>
     [JsonPropertyName("themeSources")] public Dictionary<string, long>? ThemeSources { get; set; }
 
     /// <summary>Which of <see cref="Themes"/> covers every cell no shape's own theme scope claims.</summary>
@@ -66,10 +58,7 @@ public sealed class SketchLayout
     /// <summary>The biome field of the map, plains where absent.</summary>
     [JsonPropertyName("biome")] public JsonElement? Biome { get; set; }
 
-    /// <summary>Which library row <see cref="Biome"/> was copied from, or absent for a board whose field came
-    /// from none — one written over HTTP, or none at all. The field itself is the snapshot the export reads;
-    /// this only says which row it came from, so the phase that picked it can show which one is held. It is
-    /// the note a copied theme carries in <see cref="ThemeSources"/>, for one field rather than a registry.</summary>
+    /// <summary>The library row <see cref="Biome"/> was copied from, or absent.</summary>
     [JsonPropertyName("biomeSource")] public long? BiomeSource { get; set; }
 
     /// <summary>Every <see cref="PaintRuleJson"/>, a later one over an earlier one.</summary>

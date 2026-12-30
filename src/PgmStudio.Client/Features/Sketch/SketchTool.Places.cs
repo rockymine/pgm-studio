@@ -8,9 +8,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>Draw's Places step, an admin's only: the map's places, drawn over the board with the notes step's tools, listed, picked
-/// and named, and stored whole through <c>PUT /map/{slug}/places</c> after every change. Review's Cameras step
-/// draws them too.</summary>
+/// <summary>Draw's Places step for admins: draws, names and stores the map's places.</summary>
 public partial class SketchTool
 {
     private PlacesDocument placesDocument = new();

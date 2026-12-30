@@ -407,13 +407,9 @@ public sealed class MapNoteCreateEndpoint(
     }
 }
 
-/// <summary>POST /api/map/{slug}/notes/{id}/replies — a reply in a thread, optionally carrying a picture and a
-/// mark of its own on a picture, held to what a note's point, box or lasso anchor is. The
-/// reply leaves the thread where its <c>status</c> says: an agent answers, asks or declines, and the author's
-/// reply hands it back to an agent. A thread is resolved only through <c>PATCH</c>. An agent's answer to a note
-/// written on a picture, at the board's latest change and stating no picture of its own, carries the note's
-/// camera drawn over the board as stored: the after to the note's before.</summary>
-[Operation(Area.Notes, "Reply in a note's thread")]
+/// <summary>POST /api/map/{slug}/notes/{id}/replies: a reply in a thread, with an optional picture and mark.</summary>
+[Operation(Area.Notes, "Reply in a note's thread",
+    Description = "A mark is held to what a note's point, box or lasso anchor is. The reply leaves the thread where its `status` says: an agent answers, asks or declines, and the author's reply hands it back to an agent. A thread is resolved only through `PATCH`. An agent's answer to a note on a picture, at the latest change and without a picture of its own, carries the note's camera drawn over the map as stored.")]
 public sealed class NoteReplyEndpoint(
     MapRepository repo, MapNoteStore notes, NotePictures pictures, Callers callers, MapChangeLog log,
     MapReader reader, MapArtifactStore artifacts, BlockTextureStore textures, BuildQueue queue)
@@ -471,8 +467,6 @@ public sealed class NoteReplyEndpoint(
         await Send.OkAsync(await NoteWire.DtoAsync(notes, caller, (await notes.GetAsync(map.Slug, stored.Note.Id, ct))!, map.Name, ct), ct);
     }
 
-    /// <summary>The note's own camera drawn over the board as stored and kept, answering the picture's hash; null
-    /// where none can be drawn here — no block textures, no world, or a camera that finds nothing.</summary>
     private async Task<string?> AfterAsync(MapRow map, NoteAnchorDto anchor, CancellationToken ct)
     {
         if (anchor.Camera is not { } camera) return null;

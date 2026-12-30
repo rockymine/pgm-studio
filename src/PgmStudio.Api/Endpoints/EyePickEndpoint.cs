@@ -11,15 +11,10 @@ using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/render/eye/pick — what a mark drawn on a <c>render/eye</c> picture is on the
-/// ground. It takes the picture's own query words, so it resolves the same camera, and re-casts the ray through
-/// each pixel of the mark against the board as stored: <c>at</c> is one pixel and answers the block it hits and
-/// the ground under it, <c>box</c> and <c>lasso</c> answer every ground column their pixels' rays hit. With none
-/// of the three it answers the camera alone, which is what a note on a whole picture keeps. Every answer names
-/// the camera exactly, since a picture that leaves the eye to find its own place may find another once the board
-/// changes, and the change it read, since a picture of an earlier one is not of this board.</summary>
+/// <summary>GET /api/map/{slug}/render/eye/pick: what a mark on an eye picture is on the ground.</summary>
 [Queued]
-[Operation(Area.World, "Say what a mark on an eye picture stands on")]
+[Operation(Area.World, "Say what a mark on an eye picture stands on",
+    Description = "Takes the picture's own query words, so it resolves the same camera, and casts the ray through each pixel of the mark against the map as stored. `at` is one pixel and answers the block it hits and the ground under it. `box` and `lasso` answer every ground column their pixels' rays hit. Without the three it answers the camera alone, which a note on a whole picture keeps. Every answer names the camera exactly and the change it read.")]
 public sealed class EyePickEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts,
                                     BlockTextureStore textures, MapChangeLog log)
     : EndpointWithoutRequest<EyePickDto>

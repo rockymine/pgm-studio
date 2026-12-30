@@ -80,7 +80,7 @@ public static class HeightmapText
 {
     private const int Bands = 36;
 
-    /// <summary>The heights as text, or null where the board has no ground column.</summary>
+    /// <summary>The heights as text, or null where the map has no ground column.</summary>
     public static string? Render(IReadOnlyDictionary<Column, int> surface, WorldProvenance provenance,
         IReadOnlyList<(string Kind, int X, int Z)> markers, int every)
     {

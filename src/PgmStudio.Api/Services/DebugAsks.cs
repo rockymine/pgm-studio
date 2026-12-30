@@ -20,7 +20,7 @@ internal static class DebugAsks
     /// <summary>The query words the debug board reads, as the schema publishes them.</summary>
     public static readonly QueryWord[] Words =
     [
-        new("box", "The blocks to draw, as `x0,z0,x1,z1` with both corners included; in a `cut`, `a0,y0,a1,y1` along the cut and up. Absent draws the whole board."),
+        new("box", "The blocks to draw, as `x0,z0,x1,z1` with both corners included; in a `cut`, `a0,y0,a1,y1` along the cut and up. Absent draws the whole map."),
         new("cell", "Pixels a block takes, 2 to 64. Absent picks one from the width of the crop, large enough for every height to be read.", Min: 2, Max: 64),
         new("from", "With `to`, draws the walk between the two as a route labelled with its length in blocks, `x,z`."),
         new("to", "Where the walk ends, `x,z`."),
@@ -40,7 +40,7 @@ internal static class DebugAsks
         new("path", "Draws a route through the blocks `x,z;x,z;…`, as the player would move."),
         new("shapes", "`1` outlines every shape the sketch is drawn from, each symmetry copy apart, "
             + "labelled with its id; a shape that takes ground away is dashed. Absent leaves them off."),
-        new("regions", "Outlines the regions of the board reading, each with its number and team: the named ones joined by `;`, "
+        new("regions", "Outlines the regions of the map reading, each with its number and team: the named ones joined by `;`, "
             + $"or every one for `1`. The words are {string.Join(", ", BoardRegions.All)}. Absent leaves them off."),
         new("rulers", "`0` leaves the coordinates round the picture off. Absent prints them."),
         new("tone", "What the colour of a column says, lit as the heights are. `blocks` is its top ground block, `top` the "
@@ -50,7 +50,7 @@ internal static class DebugAsks
             + "whether a column matches its images. `placed`, `distance` and `drops` "
             + "are the walk from `from`: the blocks a player places, the blocks they walk, and the blocks they fall. In a `cut`, "
             + "`blocks` draws every block in its own colour. Absent draws height and light alone.", Tones),
-        new("mode", "With `tone=mirror`, the symmetry to compare against. Absent takes the one the board was laid to.", SymmetryModes.All),
+        new("mode", "With `tone=mirror`, the symmetry to compare against. Absent takes the one the map was laid to.", SymmetryModes.All),
         new("roofs", "`0` leaves the hatch over roofed blocks off, `1` draws it. Absent draws it unless `tone` colours the "
             + "columns by what stands on them or by a walk, where it would hide the colours."),
         new("only", "With a `tone` that has names, keeps the colour of the named ones and greys the rest: "

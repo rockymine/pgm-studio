@@ -16,7 +16,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>GET /api/compose: a page of <see cref="ComposedBoardLibrary"/> for a size band and a symmetry, fewest complaints first.</summary>
-[Operation(Area.Generator, "Browse composed boards for a player count and a symmetry")]
+[Operation(Area.Generator, "Browse composed maps for a player count and a symmetry")]
 public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : EndpointWithoutRequest<ComposePage>
 {
     private const int MaxPage = 48;
@@ -26,24 +26,24 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
         Get("/compose");
         Description(b => b.Reads(
             new QueryWord("players", "The player count the cards are labelled for, which picks the size band the "
-                + "boards come from. Absent is 12, and out of range clamps.",
+                + "maps come from. Absent is 12, and out of range clamps.",
                 Min: 6, Max: SizeBands.Players(SizeBands.Centi).High),
-            new QueryWord("teams", $"The team count. The library holds {LibraryBoard.Teams}-team boards, "
+            new QueryWord("teams", $"The team count. The library holds {LibraryBoard.Teams}-team maps, "
                 + "and any other count is refused.", Min: LibraryBoard.Teams, Max: LibraryBoard.Teams),
-            new QueryWord("symmetry", "The symmetry the boards are laid to. Absent is `rot_180`.",
+            new QueryWord("symmetry", "The symmetry the maps are laid to. Absent is `rot_180`.",
                 [.. LibraryBoard.Symmetries]),
             new QueryWord("from", "Where the page starts, as the `next` the page before it answered. Absent is 0.",
                 Min: 0),
             new QueryWord("count", $"How many cards the page holds. Absent is 12, and out of range clamps.",
                 Min: 1, Max: MaxPage),
-            new QueryWord("maxComplaints", "Only the boards with at most this many complaints. Absent caps nothing.",
+            new QueryWord("maxComplaints", "Only the maps with at most this many complaints. Absent caps nothing.",
                 Min: 0),
-            new QueryWord("woolCount", "Wool counts between commas, any one of which a board may carry. Absent "
+            new QueryWord("woolCount", "Wool counts between commas, any one of which a map may carry. Absent "
                 + "takes any."),
-            new QueryWord("wools", "Wool forms between commas, every one of which a board must carry. Absent "
+            new QueryWord("wools", "Wool forms between commas, every one of which a map must carry. Absent "
                 + "requires none."),
-            new QueryWord("hub", "Hub forms between commas, any one of which a board may have. Absent takes any."),
-            new QueryWord("front", "Front forms between commas, any one of which a board may have. Absent takes "
+            new QueryWord("hub", "Hub forms between commas, any one of which a map may have. Absent takes any."),
+            new QueryWord("front", "Front forms between commas, any one of which a map may have. Absent takes "
                 + "any.")));
     }
 
@@ -98,14 +98,9 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
         ];
 }
 
-/// <summary>
-/// POST /api/compose/map — make a map of a browse card: the library board its descriptor names, whichever composer
-/// version made it, labelled for the descriptor's player count and stored as a map's source would be
-/// (<see cref="MapSource"/>) — its layout and intent as the base, each island given its team — under the first free
-/// slug its name gives. Answers the slug; the Sketch tool opens it. 404 for a
-/// board the library does not hold.
-/// </summary>
-[Operation(Area.Generator, "Make a map from a composed board")]
+/// <summary>POST /api/compose/map: stores a browse card's composed map and answers its slug.</summary>
+[Operation(Area.Generator, "Store a composed map as a map of your own",
+    Description = "The composed map the card's descriptor names, from whichever composer version made it, labelled for the descriptor's player count and stored as a map source is: its layout and intent as the base, each island given its team, under the first free slug its name gives. Answers the slug, which the Sketch tool opens. 404 for a map the library does not hold.")]
 public sealed class ComposeMapEndpoint(
     ComposedBoardStore library, MapRepository repo, MapReader reader, MapWriter writer, MapArtifactStore artifacts,
     WorldFeatureWriter features, PgmDb db, PlayerLookup players, MapChangeLog log, LibraryNames names)
