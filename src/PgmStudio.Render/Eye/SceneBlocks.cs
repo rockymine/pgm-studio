@@ -9,7 +9,10 @@ namespace PgmStudio.Render.Eye;
 /// <summary>How one block is drawn.</summary>
 /// <param name="Solid">Whether it stands in the way of sight.</param>
 /// <param name="Ground">Whether a player stands on it, leaves aside.</param>
-internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untextured, bool Solid, bool Ground);
+/// <param name="Kind">What it shares no side with, or 0.</param>
+/// <param name="Top">How high its shared sides reach, from 0 to 1.</param>
+internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untextured, bool Solid, bool Ground, int Kind,
+                               double Top = 1);
 
 /// <summary>A world read once for drawing.</summary>
 /// <param name="Cells">Each cell's slot in the materials, 0 for air.</param>
@@ -76,17 +79,30 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
         var lookedPast = Blocks.Is(id, data, BlockTag.LookedPast);
         var ground = !lookedPast && id is not (Blocks.Leaves or Blocks.Leaves2);
         if (id == Blocks.Barrier)
-            return new Material(id, data, BlockMesh.Of([], _ => null), Untextured: false, !lookedPast, ground);
+            return new Material(id, data, BlockMesh.Of([], _ => null), Untextured: false, !lookedPast, ground, Kind: 0);
         var mesh = sprites.Quads(id, data, around) is { } quads
-            ? BlockMesh.Of(quads, quad => sprites.Get(quad.Texture, quad.Tinted ? tint : 0xFFFFFF))
+            ? BlockMesh.Of(quads, quad => sprites.Get(quad.Texture, quad.Tinted ? tint : 0xFFFFFF), Blends(id))
             : null;
         if (mesh is { Empty: false })
-            return new Material(id, data, mesh, Untextured: false, !lookedPast, ground);
+            return new Material(id, data, mesh, Untextured: false, !lookedPast, ground, KindOf(id, data),
+                Blocks.Is(id, BlockTag.Liquid) ? HandModels.Height(data, around) / 16 : 1);
 
         var colour = sprites.Solid((uint)Blocks.PackedRgb(id, data));
         var whole = new ModelElement(new Vec3(0, 0, 0), new Vec3(16, 16, 16),
             ModelElement.Sides.ToDictionary(side => side, side => new ModelFace("")));
         return new Material(id, data, BlockMesh.Of([.. whole.Quads()], _ => colour), Untextured: true, !lookedPast,
-            ground);
+            ground, Kind: 0);
     }
+
+    private static bool Blends(int id) => id is Blocks.Water or Blocks.StationaryWater or Blocks.Ice
+        or Blocks.StainedGlass or Blocks.StainedGlassPane or Blocks.NetherPortal or Blocks.SlimeBlock;
+
+    private static int KindOf(int id, int data) => id switch
+    {
+        Blocks.Water or Blocks.StationaryWater => Blocks.Water * 16,
+        Blocks.Lava or Blocks.StationaryLava => Blocks.Lava * 16,
+        Blocks.StainedGlass => id * 16 + data,
+        Blocks.Glass or Blocks.Ice or Blocks.SlimeBlock => id * 16,
+        _ => 0,
+    };
 }

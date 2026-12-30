@@ -9,10 +9,11 @@ public static class HandModels
 {
     /// <summary>The boxes of <paramref name="id"/>:<paramref name="data"/>, or null for a block not listed
     /// here.</summary>
-    public static IReadOnlyList<ModelElement>? Of(int id, int data) => id switch
+    public static IReadOnlyList<ModelElement>? Of(int id, int data,
+                                                  IReadOnlyDictionary<string, string>? around = null) => id switch
     {
-        Blocks.Water or Blocks.StationaryWater => [Box(0, 0, 0, 16, 16, 16, "water_still", tinted: true)],
-        Blocks.Lava or Blocks.StationaryLava => [Box(0, 0, 0, 16, 16, 16, "lava_still")],
+        Blocks.Water or Blocks.StationaryWater => [Box(0, 0, 0, 16, Height(data, around), 16, "water_still", tinted: true)],
+        Blocks.Lava or Blocks.StationaryLava => [Box(0, 0, 0, 16, Height(data, around), 16, "lava_still")],
         Blocks.Chest => Chest("normal", data),
         Blocks.TrappedChest => Chest("trapped", data),
         Blocks.EnderChest => Chest("ender", data),
@@ -23,6 +24,10 @@ public static class HandModels
         Blocks.MobHead => [Skull(data)],
         _ => null,
     };
+
+    /// <summary>How high a liquid stands in its cell, in sixteenths.</summary>
+    internal static double Height(int data, IReadOnlyDictionary<string, string>? around) =>
+        data >= 8 || around?.GetValueOrDefault("full") == "true" ? 16 : Math.Round(14.0 * (8 - data) / 8);
 
     private static ModelElement Box(double x1, double y1, double z1, double x2, double y2, double z2, string texture,
                                     bool tinted = false) =>

@@ -24,6 +24,8 @@ public sealed class EyeSceneTests
             ["gold_block"] = Uniform(200, 180, 0),
             ["cobblestone"] = Uniform(90, 90, 90),
             ["glass"] = new(2, new byte[16]),
+            ["glass_red"] = new(1, [255, 0, 0, 128]),
+            ["water_still"] = new(1, [0, 0, 255, 128]),
             ["planks_oak"] = Uniform(150, 120, 70),
             ["log_oak_top"] = Uniform(180, 150, 100),
             ["log_oak"] = new(2, [40, 40, 40, 255, 200, 200, 200, 255, 40, 40, 40, 255, 200, 200, 200, 255]),
@@ -108,6 +110,63 @@ public sealed class EyeSceneTests
         var picture = EyeScene.Of(world, Sprites()).Draw(FacingTheGold, 64, 36);
 
         await Assert.That(Centre(picture)).IsEqualTo((160, 144, 0));
+    }
+
+    [Test]
+    public async Task A_half_opaque_texel_tints_what_is_behind_it_and_is_the_block_seen()
+    {
+        var world = FloorWorld();
+        world.SetBlock(16, Floor + 1, 20, GoldBlock);
+        world.SetBlock(16, Floor + 1, 16, Blocks.StainedGlass, 14);
+
+        var scene = EyeScene.Of(world, Sprites());
+        var (red, green, blue) = Centre(scene.Draw(FacingTheGold, 64, 36));
+
+        await Assert.That((red, green, blue)).IsEqualTo((208, 72, 0));
+        await Assert.That(scene.Pick(FacingTheGold, 64, 36, 32, 18)!.Value.Block).IsEqualTo(new BlockPlace(16, Floor + 1, 16));
+    }
+
+    [Test]
+    public async Task The_side_two_equal_see_through_blocks_share_is_not_there()
+    {
+        var one = FloorWorld();
+        one.SetBlock(16, Floor + 1, 20, GoldBlock);
+        one.SetBlock(16, Floor + 1, 16, Blocks.StainedGlass, 14);
+        var two = FloorWorld();
+        two.SetBlock(16, Floor + 1, 20, GoldBlock);
+        two.SetBlock(16, Floor + 1, 16, Blocks.StainedGlass, 14);
+        two.SetBlock(16, Floor + 1, 17, Blocks.StainedGlass, 14);
+
+        await Assert.That(Centre(EyeScene.Of(two, Sprites()).Draw(FacingTheGold, 64, 36)))
+            .IsEqualTo(Centre(EyeScene.Of(one, Sprites()).Draw(FacingTheGold, 64, 36)));
+    }
+
+    [Test]
+    public async Task A_source_of_water_stops_short_of_its_cells_top_and_water_under_water_does_not()
+    {
+        var level = new EyeCamera(16.5, Floor + 1.93, 12.5, Yaw: 0, Pitch: 0, Fov: 40);
+        var open = FloorWorld();
+        open.SetBlock(16, Floor + 1, 20, GoldBlock);
+        open.SetBlock(16, Floor + 1, 16, Blocks.StationaryWater);
+        var covered = FloorWorld();
+        covered.SetBlock(16, Floor + 1, 20, GoldBlock);
+        covered.SetBlock(16, Floor + 1, 16, Blocks.StationaryWater);
+        covered.SetBlock(16, Floor + 2, 16, Blocks.StationaryWater);
+
+        await Assert.That(Centre(EyeScene.Of(open, Sprites()).Draw(level, 64, 36))).IsEqualTo((160, 144, 0));
+        await Assert.That(Centre(EyeScene.Of(covered, Sprites()).Draw(level, 64, 36)).Blue).IsGreaterThan(50);
+    }
+
+    [Test]
+    public async Task Water_standing_higher_than_the_water_before_it_shows_above_it()
+    {
+        var level = new EyeCamera(16.5, Floor + 1.7, 12.5, Yaw: 0, Pitch: 0, Fov: 40);
+        var world = FloorWorld();
+        world.SetBlock(16, Floor + 1, 20, GoldBlock);
+        world.SetBlock(16, Floor + 1, 15, Blocks.Water, 4);
+        world.SetBlock(16, Floor + 1, 16, Blocks.StationaryWater);
+
+        await Assert.That(Centre(EyeScene.Of(world, Sprites()).Draw(level, 64, 36)).Blue).IsGreaterThan(50);
     }
 
     [Test]

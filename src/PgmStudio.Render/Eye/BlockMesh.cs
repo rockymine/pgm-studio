@@ -25,10 +25,14 @@ internal sealed class BlockMesh
     /// <summary>Whether no rectangle of it has a sprite.</summary>
     public bool Empty => _faces.Length == 0;
 
-    private BlockMesh(Face[] faces, Face[][]? cube) => (_faces, _cube) = (faces, cube);
+    private readonly bool _blends;
+
+    private BlockMesh(Face[] faces, Face[][]? cube, bool blends) => (_faces, _cube, _blends) = (faces, cube, blends);
 
     /// <summary>The mesh of <paramref name="quads"/>, leaving out those with no sprite.</summary>
-    public static BlockMesh Of(IReadOnlyList<ModelQuad> quads, Func<ModelQuad, BlockSprite?> spriteOf)
+    /// <param name="blends">Whether a texel covers by its alpha.</param>
+    public static BlockMesh Of(IReadOnlyList<ModelQuad> quads, Func<ModelQuad, BlockSprite?> spriteOf,
+                               bool blends = false)
     {
         var faces = new List<Face>(quads.Count);
         var sides = new List<Face>[6];
@@ -50,7 +54,7 @@ internal sealed class BlockMesh
             else cube = false;
         }
         cube &= sides.All(side => side is not null);
-        return new BlockMesh([.. faces], cube ? [.. sides.Select(side => side!.ToArray())] : null);
+        return new BlockMesh([.. faces], cube ? [.. sides.Select(side => side!.ToArray())] : null, blends);
     }
 
     private static double ShadeOf(ModelQuad quad)
@@ -77,37 +81,59 @@ internal sealed class BlockMesh
         return null;
     }
 
-    /// <summary>The colour of the first opaque texel a ray meets in the cell, or null.</summary>
+    /// <summary>Lays into <paramref name="colour"/> what a ray meets in the cell, and says whether it met
+    /// anything.</summary>
     /// <param name="local">The ray's origin from the cell's minimum corner.</param>
     /// <param name="axis">The side it entered the cell through.</param>
-    public int? Hit(Vec3 local, Vec3 ray, double entered, int axis, double leaves)
+    /// <param name="joined">Whether that side is shared, and so missing.</param>
+    public bool Hit(Vec3 local, Vec3 ray, double entered, int axis, double leaves, bool joined, ref RayColour colour)
     {
         if (_cube is { } cube)
         {
+            if (joined) return false;
             var side = axis * 2 + ((axis == 0 ? ray.X : axis == 1 ? ray.Y : ray.Z) > 0 ? 0 : 1);
             var point = local + ray * entered;
-            int? found = null;
+            var found = 0u;
+            var shade = 1.0;
             foreach (var face in cube[side])
-                if (face.Texel(point) is var texel && texel >> 24 >= 128)
-                    found = Shade(texel, face.Shade);
-            return found;
+                if (face.Texel(point) is var texel && Covers(texel))
+                    (found, shade) = (texel, face.Shade);
+            if (found == 0) return false;
+            colour.Add(Shade(found, shade), Alpha(found));
+            return true;
         }
 
-        var nearest = double.MaxValue;
-        int? colour = null;
+        var from = joined ? entered + 1e-5 : entered - 1e-5;
+        var met = false;
+        while (!colour.Full && Nearest(local, ray, from, leaves + 1e-5) is var (at, texel, shade))
+        {
+            colour.Add(Shade(texel, shade), Alpha(texel));
+            met = true;
+            from = at + 1e-5;
+        }
+
+        return met;
+    }
+
+    private (double At, uint Texel, double Shade)? Nearest(Vec3 local, Vec3 ray, double from, double to)
+    {
+        (double At, uint Texel, double Shade)? nearest = null;
         foreach (var face in _faces)
         {
             var facing = face.Normal.Dot(ray);
             if (facing > -1e-12) continue;
             var t = (face.Origin - local).Dot(face.Normal) / facing;
-            if (t < entered - 1e-5 || t > leaves + 1e-5 || t > nearest + 1e-9) continue;
+            if (t < from || t > to || t > (nearest?.At ?? double.MaxValue) + 1e-9) continue;
             var texel = face.Texel(local + ray * t);
-            if (texel >> 24 < 128) continue;
-            nearest = t;
-            colour = Shade(texel, face.Shade);
+            if (Covers(texel)) nearest = (t, texel, face.Shade);
         }
-        return colour;
+
+        return nearest;
     }
+
+    private bool Covers(uint texel) => texel >> 24 >= (_blends ? 1u : 128u);
+
+    private double Alpha(uint texel) => _blends ? (texel >> 24) / 255.0 : 1;
 
     private static int Shade(uint texel, double shade) =>
         ((int)(((texel >> 16) & 0xFF) * shade) << 16) | ((int)(((texel >> 8) & 0xFF) * shade) << 8)
