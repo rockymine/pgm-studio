@@ -1,6 +1,6 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Signs;
-using PgmStudio.Build.Recipes.Pads;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -24,7 +24,7 @@ public static class ObserverRecipe
         var holder = SideBySide(stand);
         IReadOnlyList<StampPiece> floor = stand.Form is { } form
             ? form.Build(StampParts.Floor, top: 0).Parts
-            : [PadRecipe.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0)];
+            : StandardForms.Laid(StandardPieces.Observer).Parts;
         var taken = floor.OfType<StampPart>().SelectMany(part => part.Blocks).Where(block => block.Y == 0).Select(block => new Column(block.X, block.Z)).ToHashSet();
         List<StampPart> holders = [.. stand.Holders.SelectMany(place => holder.Select(part => part.At(place.At, _ => place.Course)))];
         return new Stamp([

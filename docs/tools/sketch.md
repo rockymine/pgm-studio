@@ -2757,7 +2757,7 @@ so it serves a piece off the play, as the floor of the observer spawn is, or a p
 
 **An object takes the place of a standard piece with `for`.** `for` is `goal marker`, `spawn point` or `observer`, and the recipe of
 the object, which states at least one block, is laid where the standard piece would be, on every team's copy, or once for the observer. It states no
-`x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid.
+`x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid, a recipe of the studio's library.
 
 **The point of the recipe lies where the standard piece has its own.** Block 0, 0, 0 takes the point, and the recipe turns
 with its symmetry copy, as the exact image of the authored one. A marker is moved so that its lowest block hangs where the
