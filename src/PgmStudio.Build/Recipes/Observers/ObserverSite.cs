@@ -1,5 +1,6 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Recipes.Stated;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -22,6 +23,11 @@ public static class ObserverSite
         var (frame, observer) = (piece.Placement.Frame, (ObserverIntent)piece.Settings!);
         var sides = observer.SignHolders is null ? site.Standing.ObserverFacing().Sides : [];
         var footprint = frame.ToMap(ObserverRecipe.Footprint(sides));
+        var form = site.Map.Options.Pieces.OfType<ObjectPiece>().FirstOrDefault(own => own.For == StandardPieces.Observer) is { } own
+            ? new StatedForm(own.Blocks!, own.Paint, -1)
+            : null;
+        if (form is not null)
+            footprint = footprint.Around(frame.ToMap(ColumnRect.Around(form.Recipe.Parts.SelectMany(part => part.Cells).Select(row => new Column(row.At.X, row.At.Z)))));
         var course = observer.Height switch
         {
             Height.Absolute stated => stated.Y,
@@ -36,8 +42,8 @@ public static class ObserverSite
                     Height.Absolute held => held.Y - course,
                     Height.Area above => 1 + above.Difference,
                     _ => 1,
-                }))], null, name, authors, intent.Gamemodes));
-        return Seated(ObserverRecipe.Default(sides, name, authors, intent.Gamemodes));
+                }))], null, name, authors, intent.Gamemodes, form));
+        return Seated(ObserverRecipe.Default(sides, name, authors, intent.Gamemodes) with { Form = form });
 
         SiteReading Seated(ObserverSettings settings) => observer.Height is Height.Area or Height.Local ? new(settings) : At(piece, course, settings);
     }

@@ -2755,8 +2755,8 @@ a stated recipe is its label and its number of blocks.
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
 
-**An object takes the place of a standard piece with `for`.** `for` is `goal marker` or `spawn point`, and the recipe of
-the object, which states at least one block, is laid where the standard piece would be, on every team's copy. It states no
+**An object takes the place of a standard piece with `for`.** `for` is `goal marker`, `spawn point` or `observer`, and the recipe of
+the object, which states at least one block, is laid where the standard piece would be, on every team's copy, or once for the observer. It states no
 `x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid.
 
 **The point of the recipe lies where the standard piece has its own.** Block 0, 0, 0 takes the point, and the recipe turns
@@ -2764,9 +2764,13 @@ with its symmetry copy, as the exact image of the authored one. A marker is move
 standard one does. A spawn point needs a full block at 0, 0, 0 and air at 1 and 2 above it. Its courses above 0 stand
 beside the point, leave it on its height and lay only into air, so walls and boxes that stand there stay.
 
+**An observer recipe is the floor of the stand.** It takes the place of the bedrock pad, under the same rule for its point,
+and the signs stay. The stone square goes, and stone lies only under a sign holder the recipe gives no block at course 0.
+A sign holder takes the place of a block of the recipe, which a complaint names. Its paint covers only its own blocks.
+
 **The team's colour comes from a paint rule.** `paint` names a key of the document's `paints`, and a rule with a
 `teamTint` material paints the wool the team's colour. A rule states `masks`, not `of`, `side`, `parts`, `slope` or
-`depth`. `GET /api/library/standard-pieces` answers both standard forms as a recipe in white wool with their paint.
+`depth`. `GET /api/library/standard-pieces` answers the standard forms as recipes with their paint.
 
 **A piece of kind `house` built of blocks can stand for the house of a room.** Its placement states `for`, the id of a spawn or a wool.
 The room itself states `house.style` null, so the studio builds none of its own. The object's piece has the room's house as its parent in the

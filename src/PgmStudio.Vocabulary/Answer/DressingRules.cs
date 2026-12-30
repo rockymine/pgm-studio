@@ -134,6 +134,13 @@ public static class DressingRules
         Name = "fluid over kept clear ground", Group = CriteriaGroups.Ground)]
     public const string HeldDry = "DR-HELD";
 
+    /// <summary>A block of an observer recipe overlaps a sign holder or its sign, and the sign keeps the place.</summary>
+    /// <remarks>Either move the holder in <c>observer.signHolders</c>, or delete the block from the <c>recipes</c>
+    /// entry of the observer.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World,
+        Name = "observer block under a sign", Group = CriteriaGroups.Pieces)]
+    public const string UnderSign = "DR-SIGN";
+
     /// <summary>A boulder shares more than 65 percent of its tones with the ground round it, every grey counted as one.</summary>
     /// <remarks>Change the <c>rock</c> of the boulder's recipe in <c>dressing.recipes</c> to a material of a tone
     /// family that the ground round it does not have.</remarks>

@@ -72,7 +72,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Object, [typeof(RecipedPiece)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<BlocksRecipe>(StatedRecipe.Build), Reads: StatedSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
         new(PieceKinds.Flora, [typeof(PaintRules)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudPiece)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: CloudSite.Read, Asks: OfPieces, Notes: PieceOperations.Noted),
-        new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ObserverSettings>(ObserverRecipe.Build), Reads: ObserverSite.Read),
+        new(PieceKinds.Observer, [typeof(ObserverIntent)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ObserverSettings>(ObserverRecipe.Build), Reads: ObserverSite.Read, Notes: FormOperations.Noted),
         new(PieceKinds.Soil, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.BlockList),
         new(PieceKinds.Biome, [typeof(BiomeField)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
     ];

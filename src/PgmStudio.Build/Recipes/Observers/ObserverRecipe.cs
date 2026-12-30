@@ -22,14 +22,24 @@ public static class ObserverRecipe
     public static Stamp Build(ObserverSettings stand)
     {
         var holder = SideBySide(stand);
+        IReadOnlyList<StampPiece> floor = stand.Form is { } form
+            ? form.Build(StampParts.Floor, top: 0).Parts
+            : [PadRecipe.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0)];
+        var taken = floor.OfType<StampPart>().SelectMany(part => part.Blocks).Where(block => block.Y == 0).Select(block => new Column(block.X, block.Z)).ToHashSet();
+        List<StampPart> holders = [.. stand.Holders.SelectMany(place => holder.Select(part => part.At(place.At, _ => place.Course)))];
         return new Stamp([
-            PadRecipe.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0),
+            .. floor,
             .. stand.Platform is { } platform
-                ? [StampPart.Of(StampParts.Platform, platform.Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone)]
+                ? [StampPart.Of(StampParts.Platform, Stone(platform, stand.Form is null ? null : holders)
+                    .Where(cell => !taken.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone)]
                 : Array.Empty<StampPart>(),
-            .. stand.Holders.SelectMany(place => holder.Select(part => part.At(place.At, _ => place.Course))),
+            .. holders,
         ]);
     }
+
+    private static IEnumerable<Column> Stone(ColumnRect platform, IReadOnlyList<StampPart>? holders) =>
+        holders is null ? platform.Cells()
+            : platform.Cells().Intersect(holders.SelectMany(part => part.Blocks).Select(block => new Column(block.X, block.Z)));
 
     /// <summary>The stand of a map that states no sign holder, with one on each of <paramref name="sides"/>.</summary>
     public static ObserverSettings Default(IReadOnlyList<Side> sides, string mapName, IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes) =>

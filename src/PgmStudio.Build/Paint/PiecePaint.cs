@@ -78,12 +78,13 @@ public static class PiecePaint
     }
 
     /// <summary>Lays the paint of a map's own recipe on the standard piece it replaced.</summary>
-    public static IReadOnlyList<LaidBlock> LayForm(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedForm form)
+    public static IReadOnlyList<LaidBlock> LayForm(VoxelWorld world, WorldProvenance log, MaskSurroundings around, Piece placed, StatedForm form, string[]? parts = null)
     {
         var painted = new List<LaidBlock>();
         foreach (var rule in PaintRuleReader.OfForm(form.Paint))
         {
-            var blocks = Over(world, log, around, rule, placed, null, placed.Placement.Frame, (_, _) => form.Colour);
+            var blocks = Over(world, log, around, rule, placed, null, placed.Placement.Frame, (_, _) => form.Colour)
+                .Where(block => parts is null || parts.Contains(PartOf(log, new Column(block.X, block.Z), block.Y))).ToList();
             Write(world, log, placed.Id, [(rule.Part, blocks)]);
             painted.AddRange(blocks);
         }
