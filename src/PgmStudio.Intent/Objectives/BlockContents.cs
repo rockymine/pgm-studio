@@ -40,7 +40,9 @@ public sealed record BlockContents
 /// <c>team</c>) and bold and italic flags.</summary>
 public readonly record struct SignLine(string Text, string? Color = null, bool Bold = false, bool Italic = false);
 
-/// <summary>One pattern of a banner: a Minecraft pattern code and its dye, or <c>team</c>.</summary>
+/// <summary>One pattern of a banner.</summary>
+/// <param name="Pattern">A Minecraft pattern code, such as <c>bl</c>.</param>
+/// <param name="Color">Its dye, or <c>team</c>.</param>
 public readonly record struct BannerPattern(string Pattern, string Color);
 
 /// <summary>One stack in a chest.</summary>
