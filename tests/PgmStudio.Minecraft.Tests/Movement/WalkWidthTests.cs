@@ -53,6 +53,18 @@ public sealed class WalkWidthTests
     }
 
     [Test]
+    [Arguments(2, true)]
+    [Arguments(3, true)]
+    [Arguments(4, false)]
+    public async Task A_wide_way_drops_as_far_as_a_player_falls_unharmed(int drop, bool found)
+    {
+        var ground = Ground((x, _) => x < 20 ? 1 + drop : 1);
+        var (from, to) = (new WalkPlace(0, 3, 1 + drop), new WalkPlace(Long - 1, 3, 1));
+
+        await Assert.That(Walk.Between(from, to, WalkWidth.Narrowed(ground, 4, Player.Height, [from, to])) is not null).IsEqualTo(found);
+    }
+
+    [Test]
     public async Task A_bridge_across_the_void_is_as_wide_as_asked_whatever_levels_it_takes()
     {
         var places = new HashSet<WalkPlace>([new(0, 0, 1), new(1, 0, 1), new(0, 1, 6), new(1, 1, 6)]);

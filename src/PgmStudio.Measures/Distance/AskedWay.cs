@@ -24,8 +24,23 @@ public sealed record WayStop(string Name, WalkPlace Start, IReadOnlyList<WalkPla
     [
         .. from place in Seated.All(space)
            where place.Answers(word) && (whose is null || (place.Team.Length > 0 && place.Of(team!) == (whose == Whose.Own)))
-           select new WayStop($"{word} {place.Id}", place.Seat, place.Ends(space), place.Reached is not null),
+           select Of(space, $"{word} {place.Id}", place, team),
     ];
+
+    /// <summary>A place as a stop for <paramref name="team"/>; its own closed place ends at the edge.</summary>
+    public static WayStop Of(Space space, string name, Seated place, string? team)
+    {
+        var stop = new WayStop(name, place.Seat, place.Ends(space), place.Reached is not null);
+        if (team is not { Length: > 0 } || !string.Equals(place.Team, team, StringComparison.OrdinalIgnoreCase)) return stop;
+        var ground = TeamWays.Ground(space, team);
+        if (stop.Ends.Any(ground.Passable.Contains)) return stop;
+        var round = TeamWays.Round(space, team, place.Seat);
+        var edge = ground.Ground.Where(at => ground.Passable.Contains(at) && round.Any(area => area.Contains(at.X, at.Z))).ToList();
+        if (edge.Count == 0) return stop;
+        var storey = edge.Min(at => Math.Abs(at.Y - place.Seat.Y)) + Player.Step;
+        edge = [.. edge.Where(at => Math.Abs(at.Y - place.Seat.Y) <= storey)];
+        return stop with { Start = edge.MinBy(at => at.Cell.StepsTo(place.Seat.Cell)), Ends = edge };
+    }
 }
 
 /// <summary>A narrow place on a way.</summary>
@@ -80,15 +95,15 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
         for (var across = wide; across >= 1; across--)
         {
             var narrowed = WalkWidth.Narrowed(ground, across, high, ends);
-            if (Through(narrowed, froms, [.. via, tos], aim) is not var (path, from, to)) continue;
+            if (Along(narrowed, froms, [.. via, tos], aim) is not var (path, from, to)) continue;
             var most = Walk.Climbed(path.Places, narrowed).Where((_, index) => narrowed.Ground.Contains(path.Places[index])).DefaultIfEmpty(0).Max();
             var bridged = path.Places.Count(place => ground.Bridgeable.Contains(place) && !ground.Ground.Contains(place));
-            return new WayFound(path, from, to, across, most, bridged, across < wide ? Narrow(space, ground, path, ends, wide, high) : null);
+            return new WayFound(path, from, to, across, most, bridged, across < wide ? NarrowestOn(space, ground, path, ends, wide, high) : null);
         }
         return null;
     }
 
-    private static (WalkPath Path, WayStop From, WayStop To)? Through(WalkGround ground, IReadOnlyList<WayStop> froms,
+    internal static (WalkPath Path, WayStop From, WayStop To)? Along(WalkGround ground, IReadOnlyList<WayStop> froms,
         IReadOnlyList<IReadOnlyList<WayStop>> legs, WalkAim aim)
     {
         (WalkPath Path, WayStop From, WayStop To)? best = null;
@@ -125,7 +140,7 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
     private static (int First, int Then) Rank(WalkCost cost, WalkAim aim) =>
         aim == WalkAim.Reach ? (cost.Blocks, cost.Distance) : (cost.Distance, cost.Blocks);
 
-    private static WayNarrow? Narrow(Space space, WalkGround ground, WalkPath path, IReadOnlyList<WalkPlace> ends, int wide, int high)
+    internal static WayNarrow? NarrowestOn(Space space, WalkGround ground, WalkPath path, IReadOnlyList<WalkPlace> ends, int wide, int high)
     {
         var free = Enumerable.Range(2, wide - 1).Select(across => (across, places: WalkWidth.Free(ground, across, high))).ToList();
         var open = Walk.Field(path.Places[0], WalkWidth.Narrowed(ground, wide, high, ends));

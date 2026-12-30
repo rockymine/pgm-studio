@@ -42,6 +42,7 @@ public static class Judge
 
     private static TakesReading? Taking(Criterion criterion)
     {
+        if (criterion.Ways is { } ways) return ways.Takes(criterion.Reads!);
         var first = criterion.Relation is { } relation ? MeasureCatalogue.Taking(relation) : MeasureCatalogue.Row(criterion.Reads)?.Read;
         if (first is null || criterion.Over is not { } over) return first;
         return MeasureCatalogue.Row(over.Reads)?.Read is not { } second ? null : (space, subject, against, broken) =>
