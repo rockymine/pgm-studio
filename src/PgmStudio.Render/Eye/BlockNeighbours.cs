@@ -67,13 +67,11 @@ public static class BlockNeighbours
                 .Any(side => Block(Beside(side)).Id == Blocks.CobblestoneWall);
             if (walled) words["in_wall"] = "true";
         }
-        else if (id is Blocks.Water or Blocks.StationaryWater)
+        else if (Blocks.Is(id, BlockTag.Liquid))
         {
-            if (Above().Id is Blocks.Water or Blocks.StationaryWater) words["full"] = "true";
-        }
-        else if (id is Blocks.Lava or Blocks.StationaryLava)
-        {
-            if (Above().Id is Blocks.Lava or Blocks.StationaryLava) words["full"] = "true";
+            var lava = id is Blocks.Lava or Blocks.StationaryLava;
+            if (lava ? Above().Id is Blocks.Lava or Blocks.StationaryLava : Above().Id is Blocks.Water or Blocks.StationaryWater)
+                words["full"] = "true";
         }
         else if (id is Blocks.Grass or Blocks.Mycelium || id == Blocks.Dirt && (data & 3) == 2)
         {

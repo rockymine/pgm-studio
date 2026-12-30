@@ -155,6 +155,11 @@ public sealed class EyeSceneTests
 
         await Assert.That(Centre(EyeScene.Of(open, Sprites()).Draw(level, 64, 36))).IsEqualTo((160, 144, 0));
         await Assert.That(Centre(EyeScene.Of(covered, Sprites()).Draw(level, 64, 36)).Blue).IsGreaterThan(50);
+
+        var falling = FloorWorld();
+        falling.SetBlock(16, Floor + 1, 20, GoldBlock);
+        falling.SetBlock(16, Floor + 1, 16, Blocks.Water, 8);
+        await Assert.That(Centre(EyeScene.Of(falling, Sprites()).Draw(level, 64, 36))).IsEqualTo((160, 144, 0));
     }
 
     [Test]
