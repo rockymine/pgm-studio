@@ -34,8 +34,6 @@ public sealed class ObjectiveVocabularyEndpointTests
         await Assert.That(core.GetProperty("recipes").GetArrayLength()).IsEqualTo(5);
         await Assert.That(core.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreOver);
         await Assert.That(core.GetProperty("leak").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLeak);
-        // A capped casing is the norm; open-top is the minority style, so it is a flag rather than a default.
-        await Assert.That(core.GetProperty("openTop").GetBoolean()).IsFalse();
     }
 
     [Test]
@@ -53,7 +51,7 @@ public sealed class ObjectiveVocabularyEndpointTests
     {
         var destroyable = (await GetAsync()).GetProperty("destroyable");
         var recipes = destroyable.GetProperty("recipes").EnumerateArray().Select(s => s.GetString()!).ToList();
-        await Assert.That(recipes).IsEquivalentTo(GoalLibrary.All.Select(recipe => recipe.Name).ToList());
+        await Assert.That(recipes).IsEquivalentTo(GoalLibrary.All.Select(recipe => recipe.Name).Where(name => !name.StartsWith("core-")).ToList());
 
         // A picker's default has to be one of its own options, or the select renders with nothing chosen.
         await Assert.That(recipes).Contains(destroyable.GetProperty("recipe").GetString()!);

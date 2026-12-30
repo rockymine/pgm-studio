@@ -5,15 +5,7 @@ namespace PgmStudio.Client.Features.Configure;
 using Ctx = AuthoringContext;
 using PgmStudio.Client.Components;
 
-// The core slice (intent.cores) the two Cores steps (Objectives / Casing) share, the wool slice's shape with
-// a smaller model: a core is defended by one team and breached by every other, so there is nothing to map
-// per capturing team — no monuments, no colour, no room. What a wool spends four steps on, a core states in
-// an anchor, a recipe and a leak.
-//
-// The BOX is the field that decides whether anything is emitted at all. CoreGenerator writes the core's
-// <region> straight from it (OB8) and skips a core that has none, so an imported world's confirmed
-// suggestion carries the casing volume the detector measured. A plan-authored core has no box until the
-// world-export path stamps it, which is why the box rides through untouched instead of being invented here.
+/// <summary>The cores of the intent, as the two Cores steps read and write them.</summary>
 public static class CoreAuthoring
 {
     /// <summary>What a hand-placed core starts as, served by <c>GET /core-suggestions</c>.</summary>

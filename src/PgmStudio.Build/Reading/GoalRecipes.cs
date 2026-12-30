@@ -23,8 +23,8 @@ public static class GoalRecipes
         return intent with
         {
             Destroyables = intent.Destroyables is { } monuments
-                ? [.. monuments.Select((goal, at) => goal with { Shape = Held(named.Destroyables![at].Recipe, goal.Stamp.Image) })] : null,
-            Cores = intent.Cores is { } cores ? [.. cores.Select(core => core with { Shape = Held(core.Recipe, core.Stamp.Image) })] : null,
+                ? [.. monuments.Select((goal, at) => goal with { Shape = Held(named.Destroyables![at].Recipe, goal.Stamp.Image) ?? goal.Shape })] : null,
+            Cores = intent.Cores is { } cores ? [.. cores.Select(core => core with { Shape = Held(core.Recipe, core.Stamp.Image) ?? core.Shape })] : null,
         };
     }
 

@@ -52,7 +52,7 @@ public sealed record GoalRecipe(IReadOnlyList<StatedPart> Parts, Turn Turn = Tur
     /// <summary>The number of lava blocks.</summary>
     public int Lava => Cells.Count(row => HeldLava.IsLava(row.Id));
 
-    /// <summary>The lava blocks with a side or the bottom open.</summary>
+    /// <summary>How many of the lava blocks are not held.</summary>
     public int OpenLava => HeldLava.Open([.. Cells.Select(row => (row.At, row.Id))]);
 
     /// <summary>The recipe turned further by <paramref name="turn"/>.</summary>

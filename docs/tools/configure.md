@@ -40,8 +40,8 @@ prior output first, so re-saving a corrected intent rewrites cleanly rather than
 
 **It never touches the world.** No block is placed, moved or removed by anything in this tool. That is not an
 omission but the line that decides what is editable here: a core's casing on an imported map is obsidian that
-already exists, so its dimensions are read out rather than set, and on a plan-built map they are what the
-world export is about to stamp, which is the plan's statement to make.
+already exists, so its box is the one that was measured, and on a sketch map the recipe says what the world
+export builds.
 
 **An edit reaches the studio within seconds, and never over someone else's.** A phase body patches its slice on
 the working intent and marks it dirty; the wizard re-PUTs the whole object three seconds after the last edit, and
@@ -444,8 +444,8 @@ room region, the spawner and the room wiring.
 
 ### Monuments — Goals
 
-One step, because a monument states less than a core does: what shape it is, what it is built of, and how
-far it stands over the ground solved under its anchor. There is no casing to describe and, like a core, no
+One step, because a monument states less than a core does: which recipe it is, what counts, and how
+far it stands over the ground solved under its anchor. Like a core, it has no
 per-attacking-team mapping — one team defends it and the rest break it.
 
 **It is a confirm list, and the precision is why.** The ingest scan proposes monuments from what surrounds
@@ -487,19 +487,13 @@ in four, so a core can also be placed by drawing its casing footprint over obsid
 volume is then derived the way the world-export stamper derives one, so a core described here and one built
 from a plan sit at the same height over the same terrain.
 
-**A scanned casing is read back as the nearest offered one.** A map the studio did not build carries whatever
-its own author made — a 7×7 shell two blocks thick is a real corpus core — while an authored core is chosen
-from four lava footprints and four heights (`docs/pgm/destroyables-and-cores.md` DC1). The detection is
-therefore mapped onto the preset it fits rather than kept as a size nothing can now state, and the measured
-volume it came from stays the core's region.
+**A detected or drawn core starts as the default recipe.** A map that ships its own world keeps the measured
+casing as the core's `box`, so the recipe lays no blocks there. A sketch map names the recipe the export builds
+(`docs/pgm/destroyables-and-cores.md` §5).
 
-**Casing** reads out the obsidian and the lava inside it — footprint, height, capped or flush, and height —
-and edits exactly one field: **`leak`**. The reasoning is the tool's own boundary. The others describe blocks — on an imported
-map they are measurements of obsidian that exists, and changing them would recompute a region that no longer
-scopes it; on a plan-built map they are what the export is about to place, which is the plan's statement.
-Leak is not a block: it is an attribute on the `<core>` element and nowhere else, so it belongs to the tool
-that authors the element. Paired with the measured height it states the dig: a leak greater than the height
-means breaching the casing is not enough and players must cut the ground out from under it.
+**Casing** reads out the recipe and the box, and edits exactly one field: **`leak`**. Leak is an attribute on
+the `<core>` element and nowhere else. A leak greater than the height means breaching the casing is not enough
+and players must cut the ground out from under it.
 
 ### Flags — Posts
 

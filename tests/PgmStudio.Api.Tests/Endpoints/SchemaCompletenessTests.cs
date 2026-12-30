@@ -300,7 +300,7 @@ public sealed class SchemaCompletenessTests
 
     /// <summary>The count of fields publishing a default the code states, and it only moves up: a default
     /// the code drops leaves the document with it.</summary>
-    private const int PublishedDefaults = 146;
+    private const int PublishedDefaults = 144;
 
     /// <summary><b>A field the code gives a default publishes it</b>, written the way the wire writes it — what
     /// a body that leaves the field out is read as.</summary>

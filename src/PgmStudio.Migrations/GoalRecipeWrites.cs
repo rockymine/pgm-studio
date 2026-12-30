@@ -7,10 +7,10 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Migrations;
 
-/// <summary>Writes the recipe each goal of one list is built as onto the goal and into its map's layout.</summary>
+/// <summary>Writes each goal's recipe onto the goal and into the layout.</summary>
 /// <param name="List">The intent's list of goals.</param>
 /// <param name="Old">The fields the recipe replaces.</param>
-/// <param name="Read">What a stored goal is carried to, or null where it is left as it is.</param>
+/// <param name="Read">The carried goal, or null to leave it as it is.</param>
 internal sealed record GoalRecipeWrites(string List, string[] Old, Func<JsonSpan, Fold, GoalRecipeWrites.Carried?> Read)
 {
     /// <summary>A goal's recipe, null where the studio built none, and the column a copy moves to.</summary>
@@ -99,8 +99,6 @@ internal sealed record GoalRecipeWrites(string List, string[] Old, Func<JsonSpan
             ? list.Items.Where(goal => goal.IsObject && goal.Member("recipe") is null)
             : [];
 
-    /// <summary>Takes a free name in <paramref name="names"/> for every recipe a layout document holds under its name
-    /// with other blocks.</summary>
     private static void TakeNames(byte[] document, IReadOnlyDictionary<string, JsonObject> recipes, Dictionary<string, string> names)
     {
         if (Parsed(document)?["dressing"] is not JsonObject dressing || dressing["recipes"] is not JsonObject own) return;
@@ -114,7 +112,6 @@ internal sealed record GoalRecipeWrites(string List, string[] Old, Func<JsonSpan
         }
     }
 
-    /// <summary>The layout with the recipes it lacks written in, or null where nothing is written.</summary>
     private static byte[]? Held(byte[] document, IReadOnlyDictionary<string, JsonObject> recipes,
         IReadOnlyDictionary<string, string>? names = null)
     {

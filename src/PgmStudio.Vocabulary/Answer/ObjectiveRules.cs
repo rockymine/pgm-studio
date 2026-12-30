@@ -214,15 +214,15 @@ public static class ObjectiveRules
     public const string GoalUnderARoof = "OB51";
 
     /// <summary>A core's recipe has no lava.</summary>
-    /// <remarks>Either add lava to the core's recipe in <c>dressing.recipes</c> of the layout, or set the core's
-    /// <c>recipe</c> in <c>cores</c> to <c>core-5</c>.</remarks>
+    /// <remarks>Either add lava blocks to <c>dressing.recipes</c> of the layout, or set the <c>recipe</c> of the core
+    /// in <c>cores</c> to <c>core-5</c>.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
         Name = "core without lava", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string CoreWithoutLava = "OB64";
 
     /// <summary>A core's lava has a side or the bottom open.</summary>
-    /// <remarks>Add blocks of obsidian to the core's recipe in <c>dressing.recipes</c> of the layout, until every
-    /// side and the bottom of the lava is closed.</remarks>
+    /// <remarks>Add blocks of obsidian to <c>dressing.recipes</c> of the layout until the sides and the bottom of
+    /// the lava are closed.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,
         Name = "core with open lava", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string CoreLavaOpen = "OB65";
