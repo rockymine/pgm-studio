@@ -69,8 +69,7 @@ public static class IntentWrite
     {
         if (intent.Destroyables is not { Count: > 0 }
             || await artifacts.LoadAsync(mapId, ArtifactKind.SketchLayoutJson, ct) is not { } layout) return (null, intent);
-        var before = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(mapId, ArtifactKind.MapIntentJson, ct);
-        return GoalRecipes.Copied(Encoding.UTF8.GetString(layout), intent, before);
+        return GoalRecipes.Copied(Encoding.UTF8.GetString(layout), intent);
     }
 
     /// <summary>The refusal the projection answers for <paramref name="intent"/> over the map's document as it

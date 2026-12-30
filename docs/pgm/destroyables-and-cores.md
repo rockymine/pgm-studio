@@ -305,9 +305,7 @@ is the default and the cubes are the alternatives. Bespoke sculpture above 4³ (
 Obsidian is the slowest block in the game to break, which is what makes it right for the one-to-three-block
 pillar half the corpus builds, a raid, and wrong for anything bigger: 27 obsidian on a cube is a grind nobody
 performs. A monument with more than **three blocks** of obsidian is complained of (`DC3`) and
-built as stated. A monument whose `materials` names nothing the studio builds is complained of, and the
-`map.xml` declares `obsidian`, so it never loads at zero health (OB3). A recipe that holds no block of its
-material is refused (`OB63`).
+built as stated.
 
 The material vocabulary is also what a team's kit is paired to: an iron pickaxe breaks obsidian, it just does
 not drop it, so a destroy map's kit still upgrades its pickaxe to match the goal's material — obsidian to
@@ -484,14 +482,19 @@ blocks and declares them a goal.
 **Every monument names a `recipe`**: a recipe of blocks in the layout's `dressing.recipes`, or one the studio's
 library holds. A missing or unknown name is refused (`PL10`). Only a goal of a map that ships its own world
 states `box` in its place. When a goal is saved on a map with a layout, the studio copies the library recipe
-into the layout, so a later change to the library leaves the map as it is. A material changed on the goal page
-is written into that copy.
+into the layout, so a later change to the library leaves the map as it is.
+
+**A recipe the map states is never changed.** A library form given one of obsidian, emerald block, gold block or
+ender stone that it lacks is copied in that material under its own name, `cube-3-gold-block`, and the goal names
+the copy.
 
 **Point 0, 0, 0 of a recipe stands on the column of the goal's anchor.** Height counts from the recipe's lowest
 block, and each copy of the goal is the exact image of the first, turned with the map's symmetry.
 
-**`materials` names the blocks that count**, and every other block is trim: PGM takes every block of that
-material inside the region, so the shape is free. The region is the box round the recipe.
+**`materials` names the blocks that count**, any block of the recipe with its data value, and every other block
+is trim: PGM takes every block of that material inside the region, so the shape is free. The region is the box
+round the recipe. A goal stating no `materials` counts the block its recipe holds most of. A material naming no
+block of the recipe that a player can break is refused (`OB63`), so a goal never loads at zero health (OB3).
 
 **A monument longer than 4 on any side stands only as a seal (`OB48`).** Four is the longest side of any
 library recipe. Only a barricade players break into to get past is wanted that large.

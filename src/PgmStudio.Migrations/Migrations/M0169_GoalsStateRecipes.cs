@@ -25,10 +25,21 @@ public sealed class M0169_GoalsStateRecipes : Migration
             Gather(document, recipes);
             return null;
         });
+        var renamed = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         StoredJson.RewriteMapsWhole(conn, tx, "\"", slug => document =>
         {
-            var recipes = held.GetValueOrDefault(slug);
-            return StoredJson.Carry(document, Goals) ?? (recipes is null ? null : Held(document, recipes));
+            if (held.TryGetValue(slug, out var recipes))
+            {
+                if (!renamed.TryGetValue(slug, out var names)) renamed[slug] = names = new(StringComparer.Ordinal);
+                TakeNames(document, recipes, names);
+            }
+            return null;
+        });
+        StoredJson.RewriteMapsWhole(conn, tx, "\"", slug => document =>
+        {
+            var names = renamed.GetValueOrDefault(slug);
+            return StoredJson.Carry(document, (root, edits) => Goals(root, edits, names))
+                ?? (held.GetValueOrDefault(slug) is { } recipes ? Held(document, recipes, names) : null);
         });
         Composed(conn, tx);
     });
@@ -45,8 +56,23 @@ public sealed class M0169_GoalsStateRecipes : Migration
                     recipes[recipe.Name] = recipe.Stated;
         });
 
+    /// <summary>Takes a free name in <paramref name="names"/> for every recipe a layout document holds under its name
+    /// with other blocks.</summary>
+    internal static void TakeNames(byte[] document, IReadOnlyDictionary<string, JsonObject> recipes, Dictionary<string, string> names)
+    {
+        if (Parsed(document)?["dressing"] is not JsonObject dressing || dressing["recipes"] is not JsonObject own) return;
+        foreach (var (name, recipe) in recipes)
+        {
+            if (names.ContainsKey(name) || own[name] is not { } taken || JsonNode.DeepEquals(taken, recipe)) continue;
+            var free = $"{name}-2";
+            for (var next = 3; recipes.ContainsKey(free) || own[free] is { } other && !JsonNode.DeepEquals(other, recipe); next++)
+                free = $"{name}-{next}";
+            names[name] = free;
+        }
+    }
+
     /// <summary>Carries the monuments of one stored intent document.</summary>
-    internal static void Goals(JsonSpan root, JsonEdits edits)
+    internal static void Goals(JsonSpan root, JsonEdits edits, IReadOnlyDictionary<string, string>? names = null)
     {
         var fold = StoredSymmetry.OfIntent(root, Fold.None);
         foreach (var goal in Monuments(root))
@@ -55,7 +81,7 @@ public sealed class M0169_GoalsStateRecipes : Migration
             var added = "";
             if (carried.Recipe is { } recipe)
             {
-                added = $"\"recipe\":{JsonSerializer.Serialize(recipe.Name)},";
+                added = $"\"recipe\":{JsonSerializer.Serialize(names?.GetValueOrDefault(recipe.Name) ?? recipe.Name)},";
                 if (goal.Member("materials")?.Value is { } material) edits.Restate(material, recipe.Material);
                 else added += $"\"materials\":{JsonSerializer.Serialize(recipe.Material)},";
             }
@@ -120,7 +146,8 @@ public sealed class M0169_GoalsStateRecipes : Migration
     private static int Side(JsonSpan size, string name) => (int)(size.Member(name)?.Value.Integer ?? 0);
 
     /// <summary>The layout with the recipes it lacks written in, or null where nothing is written.</summary>
-    internal static byte[]? Held(byte[] document, IReadOnlyDictionary<string, JsonObject> recipes)
+    internal static byte[]? Held(byte[] document, IReadOnlyDictionary<string, JsonObject> recipes,
+        IReadOnlyDictionary<string, string>? names = null)
     {
         if (Parsed(document) is not { } layout || layout["layers"] is null && layout["setup"] is null) return null;
         var dressing = layout["dressing"] as JsonObject;
@@ -128,14 +155,10 @@ public sealed class M0169_GoalsStateRecipes : Migration
         var stored = dressing["recipes"] as JsonObject;
         if (stored is null) dressing["recipes"] = stored = new JsonObject();
         var written = false;
-        foreach (var (name, recipe) in recipes)
+        foreach (var (held, recipe) in recipes)
         {
-            if (stored[name] is { } own)
-            {
-                if (!JsonNode.DeepEquals(own, recipe))
-                    throw new InvalidOperationException($"the layout already holds a recipe '{name}' of other blocks than the monument is built of");
-                continue;
-            }
+            var name = names?.GetValueOrDefault(held) ?? held;
+            if (stored[name] is not null) continue;
             stored[name] = recipe.DeepClone();
             written = true;
         }
@@ -153,10 +176,12 @@ public sealed class M0169_GoalsStateRecipes : Migration
         {
             var recipes = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
             Gather(Encoding.UTF8.GetBytes(intent), recipes);
-            if (StoredJson.Carry(Encoding.UTF8.GetBytes(intent), Goals) is { } carried)
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            TakeNames(Encoding.UTF8.GetBytes(layout), recipes, names);
+            if (StoredJson.Carry(Encoding.UTF8.GetBytes(intent), (root, edits) => Goals(root, edits, names)) is { } carried)
                 StoredJson.Run(conn, tx, "UPDATE composed_board SET intent_json = @text WHERE id = @id",
                     ("@text", Encoding.UTF8.GetString(carried)), ("@id", id));
-            if (Held(Encoding.UTF8.GetBytes(layout), recipes) is { } drawn)
+            if (Held(Encoding.UTF8.GetBytes(layout), recipes, names) is { } drawn)
                 StoredJson.Run(conn, tx, "UPDATE composed_board SET layout_json = @text WHERE id = @id",
                     ("@text", Encoding.UTF8.GetString(drawn)), ("@id", id));
         }

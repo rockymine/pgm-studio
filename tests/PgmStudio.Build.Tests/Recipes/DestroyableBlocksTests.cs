@@ -1,50 +1,49 @@
 using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Destroyables;
-using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>
-/// The materials a generated destroyable can be built from. The list is the authoring vocabulary <i>and</i>
-/// the stamper's capability, which is why it is one list: a picker offering a material the stamper cannot
-/// place would build obsidian while the map.xml says emerald, and the goal would be unbreakable by the
-/// material its own rule names.
-/// </summary>
+/// <summary>Which blocks of its recipe a destroyable counts, out of the material its intent states.</summary>
 public sealed class DestroyableBlocksTests
 {
+    private static readonly StatedPart[] Banded =
+    [
+        new("body", [[0, 0, 0, 159, 14], [0, 1, 0, 159, 14], [0, 2, 0, 159, 0]]),
+        new("core", [[0, 3, 0, Blocks.Bedrock, 0]]),
+    ];
+
+    private static DestroyableIntent Goal(string? materials, IReadOnlyList<StatedPart>? parts = null) =>
+        new() { Id = "m", Recipe = "own", Materials = materials, Shape = new GoalRecipe(parts ?? Banded) };
+
     [Test]
-    public async Task Each_offered_material_resolves_to_its_own_block()
+    public async Task A_goal_stating_no_material_counts_the_block_its_recipe_holds_most_of()
     {
-        await Assert.That(DestroyableBlocks.BlockId("obsidian")).IsEqualTo(49);
-        await Assert.That(DestroyableBlocks.BlockId("emerald block")).IsEqualTo(133);
-        await Assert.That(DestroyableBlocks.BlockId("gold block")).IsEqualTo(41);
-        await Assert.That(DestroyableBlocks.BlockId("ender stone")).IsEqualTo(121);
+        await Assert.That((Goal(null).Counted, Goal(null).CountedBlocks)).IsEqualTo(("STAINED_CLAY:14", 2));
+        var cube = new DestroyableIntent { Recipe = "cube-3" };
+        await Assert.That((cube.Counted, cube.CountedBlocks)).IsEqualTo(("ender stone", 26));
     }
 
     [Test]
-    public async Task The_spellings_PGM_treats_as_one_name_are_one_material_here_too()
-    {
-        // PGM's material lookup is case- and separator-insensitive, so an author who writes end_stone means
-        // the same block as one who writes "Ender Stone"; resolving only the literal offered string would
-        // silently drop an imported plan to obsidian.
-        await Assert.That(DestroyableBlocks.BlockId("end_stone")).IsEqualTo(121);
-        await Assert.That(DestroyableBlocks.BlockId("ENDER-STONE")).IsEqualTo(121);
-        await Assert.That(DestroyableBlocks.BlockId("emerald_block")).IsEqualTo(133);
-    }
+    [Arguments("stained clay:0", 1)]
+    [Arguments("stained clay", 3)]
+    [Arguments("stained clay:14;stained clay:0", 3)]
+    public async Task A_material_names_any_block_of_the_recipe_with_its_data(string materials, int counted) =>
+        await Assert.That(Goal(materials).CountedBlocks).IsEqualTo(counted);
 
     [Test]
-    public async Task A_material_the_stamper_cannot_build_falls_back_to_obsidian()
+    [Arguments("gold block")]
+    [Arguments("not a block")]
+    [Arguments("stained clay:14;not a block")]
+    [Arguments("bedrock")]
+    public async Task A_material_no_breakable_block_of_the_recipe_answers_is_refused(string materials)
     {
-        // Both directions of "cannot build": a real block outside the vocabulary, and a name nothing knows.
-        await Assert.That(DestroyableBlocks.BlockId("diamond block")).IsEqualTo(49);
-        await Assert.That(DestroyableBlocks.IsBuildable("gold block:4")).IsFalse();
-        await Assert.That(DestroyableBlocks.IsBuildable("gold block:0")).IsTrue();
-        await Assert.That(DestroyableBlocks.BlockId("not a block")).IsEqualTo(49);
-        await Assert.That(DestroyableBlocks.BlockId("")).IsEqualTo(49);
-        await Assert.That(DestroyableBlocks.BlockId(null)).IsEqualTo(49);
+        var fault = Faults(Goal(materials)).Single();
+
+        await Assert.That(fault.Rule).IsEqualTo(ObjectiveRules.NothingToBreak);
+        await Assert.That(fault.Refuses).IsTrue();
     }
 
     [Test]
@@ -65,52 +64,12 @@ public sealed class DestroyableBlocksTests
             await Assert.That(Blocks.MatchesFully(material)).IsTrue();
     }
 
-    [Test]
-    public async Task Every_offered_material_is_buildable()
-    {
-        foreach (var material in DestroyableMaterials.All)
-            await Assert.That(DestroyableBlocks.IsBuildable(material)).IsTrue();
-    }
-
-    [Test]
-    public async Task A_name_the_stamper_cannot_build_is_not_buildable()
-    {
-        // The whole point of IsBuildable: catch, before authoring, exactly the case BlockId's own fallback
-        // hides — a declared material that would silently become obsidian in the world.
-        await Assert.That(DestroyableBlocks.IsBuildable("diamond block")).IsFalse();
-        await Assert.That(DestroyableBlocks.IsBuildable("not a block")).IsFalse();
-    }
-
-    [Test]
-    public async Task Empty_is_buildable_the_obsidian_default()
-    {
-        await Assert.That(DestroyableBlocks.IsBuildable((string?)null)).IsTrue();
-        await Assert.That(DestroyableBlocks.IsBuildable("")).IsTrue();
-    }
-
-    [Test]
-    public async Task A_compound_match_is_buildable_if_any_pattern_is()
-    {
-        // Mirrors BlockId's own "first buildable pattern wins" reading of a ; separated match.
-        await Assert.That(DestroyableBlocks.IsBuildable("gold block;iron block")).IsTrue();
-        await Assert.That(DestroyableBlocks.IsBuildable("iron block;coal block")).IsFalse();
-    }
-
     // ── what a recipe may be built of ──────────────────────────────────────────────────────────────
     [Test]
     public async Task A_recipe_holding_its_material_is_left_alone()
     {
         await Assert.That(Faults("pillar-3", "obsidian")).IsEmpty();
         await Assert.That(Faults("cube-3", "ender stone")).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_recipe_holding_none_of_its_material_is_refused()
-    {
-        var fault = Faults("cube-3", "obsidian").Single();
-
-        await Assert.That(fault.Rule).IsEqualTo(ObjectiveRules.NothingToBreak);
-        await Assert.That(fault.Refuses).IsTrue();
     }
 
     [Test]
@@ -123,12 +82,6 @@ public sealed class DestroyableBlocksTests
         await Assert.That(fault.Rule).IsEqualTo(ObjectiveRules.StyleMaterial);
         await Assert.That(fault.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(fault.Measured).IsEqualTo(new Measurement(4, High: DestroyableBlocks.ObsidianLimit));
-    }
-
-    [Test]
-    public async Task A_name_the_stamper_cannot_build_is_said_so()
-    {
-        await Assert.That(Faults("pillar-3", "diamond block").Single().Message).Contains("diamond block");
     }
 
     [Test]

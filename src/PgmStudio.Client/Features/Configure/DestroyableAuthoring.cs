@@ -23,14 +23,14 @@ public static class DestroyableAuthoring
         /// <summary>What the step shows before the route answers. Named as <c>DestroyableDefaultsDto</c>
         /// names them, so the two halves of one answer cannot drift apart.</summary>
         public static readonly Defaults Empty =
-            new("pillar-3", "obsidian", 4,
-                ["pillar-1", "pillar-2", "pillar-3", "cube-3", "cube-4"], DestroyableMaterials.All);
+            new("", "obsidian", 4, [], DestroyableMaterials.All);
     }
 
     public sealed class Destroyable : ScannedGoal
     {
         public string Recipe = Defaults.Empty.Recipe;
-        public string Materials = Defaults.Empty.Materials;
+        /// <summary>Null counts the block the recipe holds most of.</summary>
+        public string? Materials;
 
         /// <summary>Why the scan proposed it, carried so the row that offered it can still say so after it is
         /// accepted. Null for one placed by hand.</summary>
@@ -49,8 +49,10 @@ public static class DestroyableAuthoring
     public static void Write(JsonObject intent, IEnumerable<Destroyable> destroyables) =>
         ScannedGoal.Write(intent, "destroyables", destroyables, (goal, entry) =>
         {
-            entry["recipe"] = goal.Recipe;
-            entry["materials"] = goal.Materials;
+            if (goal.Recipe.Length > 0) entry["recipe"] = goal.Recipe;
+            else entry.Remove("recipe");
+            if (goal.Materials is { Length: > 0 } counted) entry["materials"] = counted;
+            else entry.Remove("materials");
         });
 
     private static Destroyable DestroyableOf(JsonObject entry)

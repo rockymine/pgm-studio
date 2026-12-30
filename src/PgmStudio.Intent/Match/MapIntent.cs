@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -830,8 +831,15 @@ public sealed record DestroyableIntent
     public ColumnRect Footprint => Shape?.FootprintAt(ObjectiveFootprint.AnchorCell(Anchor))
         ?? ObjectiveFootprint.Anchored(Anchor, (Extent.Width, Extent.Depth));
 
-    /// <summary>A PGM material match — the goal is these blocks, not the region that holds them.</summary>
-    public string Materials { get; init; } = ObjectiveDefaults.Materials;
+    /// <summary>A PGM material match naming blocks of the recipe; null counts the commonest block.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Materials { get; init; }
+
+    /// <summary>The material the goal counts.</summary>
+    [JsonIgnore] public string Counted => Materials is { Length: > 0 } stated ? stated : Shape?.Majority ?? ObjectiveDefaults.Materials;
+
+    /// <summary>The blocks of the recipe a player breaks for the goal; 0 where the material names no block.</summary>
+    [JsonIgnore] public int CountedBlocks => Shape is { } shape && Blocks.MatchesFully(Counted) ? shape.Count(Blocks.Matching(Counted)) : 0;
 
     /// <summary>Whether the defending team may put a broken block back. Off by the studio's own ruling
     /// (<see cref="ObjectiveDefaults.Repairable"/>): obsidian the attacker drops is obsidian the defender

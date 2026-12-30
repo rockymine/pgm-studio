@@ -51,12 +51,12 @@ public sealed class DestroyableWorldTests
 
     // ── the material a recipe is built of ──────────────────────────────────────────────
     [Test]
-    public async Task A_cube_asking_for_obsidian_holds_none_and_is_refused()
+    public async Task A_cube_asking_for_obsidian_is_the_cube_in_obsidian_and_draws_the_complaint()
     {
         var built = Built(Marker with { Recipe = "cube-3", Materials = "obsidian" });
 
-        var refused = built.Declines.Where(f => f.Rule == ObjectiveRules.NothingToBreak).ToList();
-        await Assert.That(refused).IsNotEmpty();
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.StyleMaterial)).IsTrue();
+        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.NothingToBreak)).IsFalse();
     }
 
     [Test]
@@ -68,15 +68,12 @@ public sealed class DestroyableWorldTests
     }
 
     [Test]
-    public async Task A_material_the_studio_cannot_build_is_corrected_rather_than_written_through()
+    public async Task A_material_the_recipe_lacks_is_refused_and_named()
     {
         var built = Built(Marker with { Materials = "diamond block" });
 
-        var complaint = built.Declines.First(f => f.Rule == ObjectiveRules.StyleMaterial);
-        await Assert.That(complaint.Message).Contains("diamond block");
-        // A declared material matching nothing inside its own region is a goal at zero health (OB3).
-        await Assert.That(built.Intent.Destroyables!.All(
-            destroyable => built.Standing.MaterialOf(destroyable) == "obsidian")).IsTrue();
+        var refused = built.Declines.First(f => f.Rule == ObjectiveRules.NothingToBreak);
+        await Assert.That(refused.Refuses).IsTrue();
     }
 
     [Test]

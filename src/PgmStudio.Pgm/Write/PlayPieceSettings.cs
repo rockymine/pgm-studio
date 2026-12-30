@@ -56,11 +56,11 @@ public static class PlayPieceSettings
             }
             Func<DestroyableIntent, DestroyableIntent>? set = key switch
             {
-                PieceSettings.Recipe when stated is null => goal => goal with { Recipe = ObjectiveDefaults.Recipe, Shape = null },
+                PieceSettings.Recipe when stated is null => goal => goal with { Recipe = ObjectiveDefaults.Recipe, Materials = null, Shape = null },
                 PieceSettings.Recipe when Text(stated).Length > 0 =>
-                    goal => goal with { Recipe = Text(stated), Shape = null },
-                PieceSettings.Materials when stated is null => goal => goal with { Materials = ObjectiveDefaults.Materials },
-                PieceSettings.Materials when DestroyableMaterials.All.Contains(Text(stated)) =>
+                    goal => goal with { Recipe = Text(stated), Materials = null, Shape = null },
+                PieceSettings.Materials when stated is null || Text(stated).Length == 0 => goal => goal with { Materials = null },
+                PieceSettings.Materials when PgmStudio.Minecraft.Palette.Blocks.MatchesFully(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
                 PieceSettings.Height when Raised(stated, ObjectiveDefaults.DestroyableOver) is { } height =>
                     goal => goal with { Height = height, Box = null },

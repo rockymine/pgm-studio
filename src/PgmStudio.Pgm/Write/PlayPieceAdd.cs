@@ -86,7 +86,7 @@ public static class PlayPieceAdd
                 {
                     Owner = owner, Stamp = stamp, Anchor = Middle(stood),
                     Name = PieceDefaults.MonumentName(named, (intent.Destroyables ?? []).Count(goal => goal.Owner == owner)),
-                    Recipe = ObjectiveDefaults.Recipe, Materials = ObjectiveDefaults.Materials,
+                    Recipe = ObjectiveDefaults.Recipe,
                 };
                 var images = Orbit(new MapIntent { Destroyables = [authored] }).Destroyables ?? [];
                 added = intent with

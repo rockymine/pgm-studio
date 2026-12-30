@@ -28,7 +28,7 @@ public static class WorldBuilder
         var standing = new Standing(intent, provenance)
         {
             Fold = map.Fold, DoorsOf = options.DoorsOf ?? (wool => wool.Doors),
-            MaterialOf = goal => DestroyableBlocks.IsBuildable(goal.Materials) ? goal.Materials : ObjectiveDefaults.Materials,
+            MaterialOf = goal => goal.Counted,
         };
         var site = new BuildSite(map, world, provenance, standing);
         var built = site.Answers;

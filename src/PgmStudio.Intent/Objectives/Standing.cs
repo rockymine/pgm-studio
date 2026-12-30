@@ -44,7 +44,7 @@ public sealed class Standing
     public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
 
     /// <summary>The material a destroyable declares.</summary>
-    public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
+    public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Counted;
 
     /// <summary>The build rules played by, the default ones where a built, scored or built-on map states none.</summary>
     public BuildIntent? Build => Intent.Build ?? (MeasuredCeiling is null && !MatchEnd.Scores(Intent) && !BuildIntent.IsBuiltOn(Intent) ? null : new BuildIntent());

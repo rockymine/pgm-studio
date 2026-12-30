@@ -9,8 +9,7 @@ namespace PgmStudio.Build.Recipes.Destroyables;
 /// <summary>What a monument is laid from.</summary>
 public static class DestroyableRecipe
 {
-    /// <summary>A monument: the blocks of its recipe, the bedrock as its core and the rest as its body, over a plate
-    /// where it floats.</summary>
+    /// <summary>A monument: its recipe's bedrock as core, the rest as body, a plate where it floats.</summary>
     public static Stamp Build(DestroyableSettings goal)
     {
         var cells = goal.Parts.SelectMany(part => part.Cells).ToList();

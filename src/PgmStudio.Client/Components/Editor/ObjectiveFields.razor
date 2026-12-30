@@ -75,7 +75,7 @@
   </Field>
   <Field Label="Material">
     <Select Slim="false" Options="DestroyableMaterialOptions" Value="@DestroyableMaterials"
-            ValueChanged="@(value => SetText(PieceSettings.Materials, value, Vocabulary.Destroyable.Materials))" />
+            ValueChanged="@(value => SetText(PieceSettings.Materials, value, string.Empty))" />
   </Field>
   @if (Values.At is { } course)
   {

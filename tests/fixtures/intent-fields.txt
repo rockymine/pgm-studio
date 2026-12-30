@@ -49,7 +49,6 @@ DestroyableIntent.box
 DestroyableIntent.height
 DestroyableIntent.id
 DestroyableIntent.layer
-DestroyableIntent.materials
 DestroyableIntent.name
 DestroyableIntent.owner
 DestroyableIntent.repairable

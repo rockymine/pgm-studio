@@ -234,7 +234,8 @@ public static class ReaderTable
         var frame = new Frame(ObjectiveFootprint.AnchorCell(goal.Anchor), map.CarryTo(goal.Stamp.Image).Turn);
         return new Piece(goal.Stamp, new Placement(frame, goal.Height),
             Settings: new DestroyableSettings(goal.Shape!.Parts, goal.Height.OverGround, goal.Layer),
-            Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(goal.Materials)));
+            Material: Blocks.FromMaterial(goal.Counted.Split(';')[0]) is { } counted
+                ? Blocks.MaterialOf(new BlockState(counted.Id, counted.Data)) : goal.Counted);
     });
 
     private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => goal.Height.OverGround is not null && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))

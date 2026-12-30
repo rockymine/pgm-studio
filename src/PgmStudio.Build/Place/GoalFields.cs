@@ -15,12 +15,8 @@ public static class GoalFields
                 .Where(entry => entry.goal.Box is null && IntentCheck.Authored(entry.goal.Stamp))
                 .Select(entry => new FieldPlace<object?>($"destroyables[{entry.at}].recipe", entry.goal.Shape,
                     $"monument '{entry.goal.GoalName}'", [entry.goal.Stamp.Unit])), MustState: true),
-        new FieldRow<MapIntent, string?>("intent", "destroyables[].materials", "material", ObjectiveRules.StyleMaterial, Severity.Complaint,
-            new WordOf(DestroyableMaterials.All, DestroyableBlocks.IsBuildable), intent => Monuments<string?>(intent, goal => goal.Materials),
-            Reason: $"{DestroyableMaterials.All[0]} is counted in its place"),
         new FieldRow<MapIntent, double?>("intent", "destroyables[].materials", "count of its material", ObjectiveRules.NothingToBreak, Severity.Refusal,
-            new NumberIn("blocks", Least: 1), intent => Monuments<double?>(intent, goal =>
-                DestroyableBlocks.IsBuildable(goal.Materials) ? goal.Shape!.Count(DestroyableBlocks.BlockId(goal.Materials)) : null)),
+            new NumberIn("blocks", Least: 1), intent => Monuments<double?>(intent, goal => goal.CountedBlocks)),
         new FieldRow<MapIntent, double?>("intent", "destroyables[].materials", "size in obsidian", ObjectiveRules.StyleMaterial, Severity.Complaint,
             new NumberIn("blocks", Most: DestroyableBlocks.ObsidianLimit), intent => Monuments<double?>(intent, goal => DestroyableBlocks.InObsidian(goal))),
     ];

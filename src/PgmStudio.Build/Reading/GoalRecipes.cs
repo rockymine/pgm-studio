@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
-using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -11,30 +10,29 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The recipes of blocks an intent's goals name, looked up in the layout and then in the studio's library.</summary>
 public static class GoalRecipes
 {
-    /// <summary>The intent with each goal holding the blocks of the recipe it names.</summary>
+    /// <summary>The intent with each goal holding the blocks of its recipe, as it is stored.</summary>
     public static MapIntent Resolved(MapIntent intent, string? layoutJson)
     {
         if (intent.Destroyables is not { Count: > 0 } goals) return intent;
-        var own = Of(layoutJson);
+        var (layout, named) = Copied(layoutJson ?? "{}", intent);
+        var own = Of(layout ?? layoutJson);
         var fold = intent.Symmetry ?? Fold.None;
         GoalRecipe? Held(string? name, int image) =>
             name is not null && (own.GetValueOrDefault(name) ?? GoalLibrary.Find(name)) is { } parts
                 ? new GoalRecipe(parts, fold.Frames[image % fold.Order].Turn) : null;
-        return intent with { Destroyables = [.. goals.Select(goal => goal with { Shape = Held(goal.Recipe, goal.Stamp.Image) })] };
+        return intent with { Destroyables = [.. goals.Select((goal, at) => goal with { Shape = Held(named.Destroyables![at].Recipe, goal.Stamp.Image) })] };
     }
 
-    /// <summary>Copies every recipe the goals name into the layout, writing a material its blocks lack into the
-    /// copy.</summary>
+    /// <summary>Copies the goals' recipes into the layout, and a library form in another material under its own
+    /// name.</summary>
     /// <param name="layoutJson">The map's layout.</param>
     /// <param name="intent">The intent about to be stored.</param>
-    /// <param name="stored">The intent it replaces, or null.</param>
     /// <returns>The new layout, null where unchanged, and the intent.</returns>
-    public static (string? Layout, MapIntent Intent) Copied(string layoutJson, MapIntent intent, MapIntent? stored)
+    public static (string? Layout, MapIntent Intent) Copied(string layoutJson, MapIntent intent)
     {
         if (intent.Destroyables is not { Count: > 0 } stated || Parsed(layoutJson) is not JsonObject layout) return (null, intent);
         var dressing = layout["dressing"] as JsonObject ?? [];
         var recipes = dressing["recipes"] as JsonObject ?? [];
-        var before = (stored?.Destroyables ?? []).GroupBy(goal => goal.Id).ToDictionary(held => held.Key, held => held.First());
         var goals = stated.ToList();
         var written = false;
 
@@ -49,30 +47,14 @@ public static class GoalRecipes
                 written = true;
             }
 
-            if (recipes[name] is not JsonObject recipe || !DestroyableBlocks.IsBuildable(goal.Materials)) continue;
-            var wanted = DestroyableBlocks.BlockId(goal.Materials);
-            var built = Ids(recipe).Where(id => Counting.ContainsKey(id)).ToList();
-            if (built.Count == 0 || built.Contains(wanted)) continue;
-
-            var was = before.GetValueOrDefault(goal.Id);
-            if (was is not null && was.Recipe != name && was.Materials == goal.Materials)
-            {
-                goals[at] = goal with { Materials = Counting[built.GroupBy(id => id).MaxBy(held => held.Count())!.Key] };
-                continue;
-            }
-
-            var counted = was is not null && built.Contains(DestroyableBlocks.BlockId(was.Materials))
-                ? DestroyableBlocks.BlockId(was.Materials) : built.GroupBy(id => id).MaxBy(held => held.Count())!.Key;
-            var recoloured = Recoloured(recipe, counted, wanted);
-            if (goals.Any(other => other.Recipe == name && DestroyableBlocks.BlockId(other.Materials) != wanted))
-            {
-                var fork = $"{name}-{Counting[wanted].Replace(' ', '-')}";
-                for (var next = 2; recipes[fork] is { } taken && !JsonNode.DeepEquals(taken, recoloured); next++)
-                    fork = $"{name}-{Counting[wanted].Replace(' ', '-')}-{next}";
-                recipes[fork] = recoloured;
-                goals[at] = goal with { Recipe = fork, Shape = null };
-            }
-            else recipes[name] = recoloured;
+            if (recipes[name] is not JsonObject recipe || goal.Materials is not { } material || !Offered.TryGetValue(material, out var wanted)
+                || Ids(recipe).Contains(wanted) || FormOf(name, recipe) is not var (form, parts, own)) continue;
+            var made = wanted == own ? Stated(parts) : Recoloured(Stated(parts), own, wanted);
+            var copy = wanted == own ? form : $"{form}-{material.Replace(' ', '-')}";
+            var free = copy;
+            for (var next = 2; recipes[free] is { } taken && !JsonNode.DeepEquals(taken, made); next++) free = $"{copy}-{next}";
+            recipes[free] = made;
+            goals[at] = goal with { Recipe = free, Shape = null };
             written = true;
         }
 
@@ -83,8 +65,21 @@ public static class GoalRecipes
         return (layout.ToJsonString(), intent);
     }
 
-    private static readonly IReadOnlyDictionary<int, string> Counting =
-        DestroyableMaterials.All.ToDictionary(Blocks.IdOf, word => word);
+    private static readonly IReadOnlyDictionary<string, int> Offered =
+        DestroyableMaterials.All.ToDictionary(word => word, Blocks.IdOf);
+
+    private static (string Name, IReadOnlyList<StatedPart> Parts, int Own)? FormOf(string held, JsonObject recipe)
+    {
+        foreach (var (name, parts) in GoalLibrary.All)
+        {
+            if (held != name && !held.StartsWith($"{name}-", StringComparison.Ordinal)) continue;
+            var own = new GoalRecipe(parts).Cells.Where(row => row.Id != Blocks.Bedrock).GroupBy(row => row.Id).MaxBy(held => held.Count())!.Key;
+            var form = Stated(parts);
+            if (JsonNode.DeepEquals(recipe, form) || Offered.Values.Any(id => JsonNode.DeepEquals(recipe, Recoloured(form, own, id))))
+                return (name, parts, own);
+        }
+        return null;
+    }
 
     private static JsonObject Stated(IReadOnlyList<StatedPart> parts) => new()
     {

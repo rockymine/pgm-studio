@@ -79,6 +79,25 @@ public sealed class PieceMoveRouteTests
             .GetProperty("spawns").EnumerateArray().First();
 
     [Test]
+    public async Task A_monument_of_the_maps_own_recipe_is_listed_at_the_rectangle_the_recipe_takes()
+    {
+        var (client, slug) = await BoardAsync();
+        using var _ = client;
+        const string layout = """{"layers":[],"dressing":{"recipes":{"wide":{"kind":"blocks","parts":[{"name":"body","blocks":[[-1,0,0,49,0],[0,0,0,49,0],[1,0,0,49,0]]}]}}}}""";
+        var drawn = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(layout, Encoding.UTF8, "application/json"));
+        await Assert.That(drawn.IsSuccessStatusCode).IsTrue().Because(await drawn.Content.ReadAsStringAsync());
+        var stored = await client.PutAsync($"/api/map/{slug}/intent", new StringContent(
+            """{"teams":[{"id":"red","name":"Red","color":"red"}],"destroyables":[{"id":"m","owner":"red","x":20,"z":20,"recipe":"wide"}]}""",
+            Encoding.UTF8, "application/json"));
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var piece = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/intent/pieces")).EnumerateArray()
+            .Single(entry => entry.GetProperty("id").GetString() == "m");
+
+        await Assert.That(piece.GetProperty("maxX").GetDouble() - piece.GetProperty("minX").GetDouble()).IsEqualTo(3);
+    }
+
+    [Test]
     public async Task A_rooms_house_is_set_whole_and_a_wing_it_cannot_stand_is_refused()
     {
         var (client, slug) = await BoardAsync();

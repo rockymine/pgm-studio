@@ -47,7 +47,7 @@ public partial class DestroyableObjectivesStep
     }
 
     protected override D.Destroyable Placed(ColumnRect drawn) =>
-        new() { Recipe = defaults.Recipe, Materials = defaults.Materials, Over = defaults.Over };
+        new() { Recipe = defaults.Recipe, Over = defaults.Over };
 
     protected override int CoursesOf(D.Destroyable goal) => 1;
 
@@ -73,11 +73,12 @@ public partial class DestroyableObjectivesStep
     };
 
     private IReadOnlyList<SelectOption> MaterialOptions
-        => [.. defaults.MaterialOptions.Select(materials => new SelectOption(materials, Wording.Capitalised(materials)))];
+        => [new SelectOption("", "The recipe's own"),
+            .. defaults.MaterialOptions.Select(materials => new SelectOption(materials, Wording.Capitalised(materials)))];
 
-    private void SetRecipe(D.Destroyable goal, string recipe) { goal.Recipe = recipe; Write(); }
+    private void SetRecipe(D.Destroyable goal, string recipe) { goal.Recipe = recipe; goal.Materials = null; Write(); }
 
-    private void SetMaterials(D.Destroyable goal, string materials) { goal.Materials = materials; Write(); }
+    private void SetMaterials(D.Destroyable goal, string materials) { goal.Materials = materials.Length > 0 ? materials : null; Write(); }
 
     private void SetHeight(D.Destroyable goal, double stated)
     {

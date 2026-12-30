@@ -47,7 +47,7 @@ public partial class ObjectiveFields
 
     // The effective value of each knob: what the author set, else what the generator will use.
     private string DestroyableRecipe => Values.Recipe ?? Vocabulary.Destroyable.Recipe;
-    private string DestroyableMaterials => Values.Materials ?? Vocabulary.Destroyable.Materials;
+    private string DestroyableMaterials => Values.Materials ?? "";
     private int DestroyableHeight => Values.Height ?? Vocabulary.Destroyable.Height.Over ?? 0;
 
     private string PointShape => Values.Shape ?? Vocabulary.ControlPoint.Shape;
@@ -99,7 +99,9 @@ public partial class ObjectiveFields
         => [.. Vocabulary.Destroyable.Recipes.Append(DestroyableRecipe).Distinct().Select(name => new SelectOption(name, name))];
 
     private IReadOnlyList<SelectOption> DestroyableMaterialOptions
-        => [.. Vocabulary.Destroyable.MaterialChoices.Select(material => new SelectOption(material, material))];
+        => [new SelectOption("", "The recipe's own"),
+            .. Vocabulary.Destroyable.MaterialChoices.Append(DestroyableMaterials).Where(material => material.Length > 0).Distinct()
+                .Select(material => new SelectOption(material, material))];
 
     private IReadOnlyList<SelectOption> LavaOptions
         => [.. Vocabulary.Core.LavaRange.Select(size => new SelectOption(size.ToString(), $"{size} × {size}"))];

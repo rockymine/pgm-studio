@@ -31,10 +31,9 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Style)]
     public const string Casing = "DC1";
 
-    /// <summary>A monument's material is not one of obsidian, emerald block, gold block or ender stone, or an
-    /// obsidian monument has more than 3 blocks.</summary>
-    /// <remarks>Set the <c>materials</c> of the monument in <c>placements.destroyables</c> to obsidian on a pillar,
-    /// or to emerald block, gold block or ender stone.</remarks>
+    /// <summary>A monument counted in obsidian has more than 3 blocks of it.</summary>
+    /// <remarks>Name a recipe of fewer obsidian blocks, or set the <c>materials</c> of the monument in
+    /// <c>destroyables</c> to another block of its recipe.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Material,
         Name = "monument material", Group = CriteriaGroups.Goals)]
     public const string StyleMaterial = "DC3";
@@ -295,7 +294,8 @@ public static class ObjectiveRules
         Name = "wool that does not refill", Group = CriteriaGroups.Goals, Verdict = Verdicts.Report)]
     public const string WoolNotRefilled = "OB62";
 
-    /// <summary>A monument's recipe holds no block of the material it counts.</summary>
+    /// <summary>A monument's recipe holds no block of the material it counts that a player can break, or the
+    /// material names no block.</summary>
     /// <remarks>Either set the monument's <c>materials</c> in <c>destroyables</c> to a material its recipe is built of,
     /// or add blocks of that material to the recipe in <c>dressing.recipes</c> of the layout.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Read,

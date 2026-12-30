@@ -1,4 +1,5 @@
 using PgmStudio.Build.Place;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Cores;
 using PgmStudio.Build.Recipes.Destroyables;
 using PgmStudio.Vocabulary;
@@ -179,10 +180,55 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task Bedrock_is_the_core_and_every_other_block_the_body()
     {
-        StatedPart[] parts = [new("rim", [[0, 0, 0, Blocks.Obsidian, 0], [0, 1, 0, Blocks.Bedrock, 0]]), new("top", [[0, 2, 0, Blocks.Obsidian, 0]])];
+        StatedPart[] parts = [new("rim", [[0, 0, 0, Blocks.Obsidian, 0], [0, 1, 0, Blocks.Bedrock, 0]]), new("plate", [[0, 2, 0, Blocks.Obsidian, 0]])];
         var laid = DestroyableRecipe.Build(new DestroyableSettings(parts)).Walk(Goal).ToDictionary(entry => entry.Part.Name, entry => entry.Part.Blocks.Count);
 
         await Assert.That((laid[StampParts.Body], laid[StampParts.Core])).IsEqualTo((2, 1));
+    }
+
+    // ── the copy in the layout ──────────────────────────────────────────────────────
+
+    private const string Gold = """{"dressing":{"recipes":{"mine":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,41,0]]}]}}}}""";
+
+    private static MapIntent Monuments(params (string Recipe, string? Materials)[] goals) => new()
+    {
+        Destroyables = [.. goals.Select((goal, at) => new DestroyableIntent { Id = $"m{at}", Recipe = goal.Recipe, Materials = goal.Materials })],
+    };
+
+    [Test]
+    public async Task A_stated_recipe_is_never_changed()
+    {
+        var (layout, intent) = GoalRecipes.Copied(Gold, Monuments(("mine", "obsidian")));
+
+        await Assert.That(layout).IsNull();
+        await Assert.That(intent.Destroyables![0].Recipe).IsEqualTo("mine");
+        var (kept, _) = GoalRecipes.Copied(Gold.Replace("mine", "pillar-1"), Monuments(("pillar-1", "gold block")));
+        await Assert.That(kept).IsNull();
+    }
+
+    [Test]
+    public async Task A_library_form_in_another_material_is_a_copy_under_its_own_name()
+    {
+        var (layout, intent) = GoalRecipes.Copied("{}", Monuments(("cube-3", null), ("cube-3", "gold block")));
+        var recipes = GoalRecipes.Of(layout);
+
+        await Assert.That(intent.Destroyables!.Select(goal => goal.Recipe!)).IsEquivalentTo(new[] { "cube-3", "cube-3-gold-block" });
+        await Assert.That(new GoalRecipe(recipes["cube-3"]).Count(121)).IsEqualTo(26);
+        await Assert.That(new GoalRecipe(recipes["cube-3-gold-block"]).Count(41)).IsEqualTo(26);
+
+        var (again, renamed) = GoalRecipes.Copied(layout!, Monuments(("cube-3-gold-block", "emerald block")));
+        await Assert.That(renamed.Destroyables![0].Recipe).IsEqualTo("cube-3-emerald-block");
+        await Assert.That(new GoalRecipe(GoalRecipes.Of(again)["cube-3-gold-block"]).Count(41)).IsEqualTo(26);
+    }
+
+    [Test]
+    public async Task A_recipe_of_the_layout_is_resolved_for_the_piece_it_takes()
+    {
+        const string wide = """{"dressing":{"recipes":{"wide":{"kind":"blocks","parts":[{"name":"body","blocks":[[-1,0,0,49,0],[0,0,0,49,0],[1,0,0,49,0]]}]}}}}""";
+
+        var resolved = GoalRecipes.Resolved(Monuments(("wide", null)), wide);
+
+        await Assert.That(resolved.Destroyables![0].Shape!.Bounds.Width).IsEqualTo(3);
     }
 
     // ── the core (DC1) ──────────────────────────────────────────────────────────────

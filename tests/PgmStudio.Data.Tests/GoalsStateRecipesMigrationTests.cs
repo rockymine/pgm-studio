@@ -55,7 +55,19 @@ public sealed class GoalsStateRecipesMigrationTests
         await Assert.That(goal.ContainsKey("style")).IsFalse();
     }
 
-    private static async Task<(JsonNode Intent, JsonNode Layout)> Carried(string intent)
+    [Test]
+    public async Task A_recipe_of_the_maps_own_keeps_its_name_and_the_monument_takes_a_free_one()
+    {
+        const string own = """{"layers":[],"dressing":{"recipes":{"pillar-2":{"kind":"blocks","parts":[{"name":"body","blocks":[[0,0,0,41,0]]}]}}}}""";
+        var (intent, layout) = await Carried("""{"destroyables":[{"owner":"red","x":1,"z":1,"style":"pillar-2"}]}""", own);
+
+        await Assert.That(intent["destroyables"]![0]!["recipe"]!.GetValue<string>()).IsEqualTo("pillar-2-2");
+        var recipes = layout["dressing"]!["recipes"]!;
+        await Assert.That(recipes["pillar-2"]!["parts"]![0]!["blocks"]!.AsArray().Count).IsEqualTo(1);
+        await Assert.That(recipes["pillar-2-2"]!["parts"]![0]!["blocks"]!.AsArray().Count).IsEqualTo(2);
+    }
+
+    private static async Task<(JsonNode Intent, JsonNode Layout)> Carried(string intent, string drawn = Layout)
     {
         await TestDb.ResetSchemaAsync();
         SchemaMigrator.MigrateDown(TestDb.ConnectionString, 168);
@@ -65,7 +77,7 @@ public sealed class GoalsStateRecipesMigrationTests
             await using (var db = TestDb.Connect())
             {
                 intentId = StoredDocumentRows.Artifact(db, "board", "map_intent_json", intent);
-                layoutId = StoredDocumentRows.Beside(db, intentId, "sketch_layout_json", Layout);
+                layoutId = StoredDocumentRows.Beside(db, intentId, "sketch_layout_json", drawn);
             }
             SchemaMigrator.MigrateUp(TestDb.ConnectionString, 169);
             await using (var db = TestDb.Connect())

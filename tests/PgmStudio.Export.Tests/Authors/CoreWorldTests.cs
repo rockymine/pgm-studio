@@ -211,7 +211,7 @@ public sealed class CoreWorldTests
     {
         var destroyable = new DestroyableIntent { Owner = "red-team", Anchor = new Pt(0, 12, 0) };
 
-        await Assert.That(destroyable.Materials).IsEqualTo(ObjectiveDefaults.Materials);
+        await Assert.That(destroyable.Counted).IsEqualTo(ObjectiveDefaults.Materials);
         await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableOver);
     }
 }
