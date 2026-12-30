@@ -11,7 +11,7 @@ near-zero false positives.
 > **Implementation:** `src/PgmStudio.Pgm/Write/RegionCategorizer.cs` — `DeriveFacets` →
 > `{id: RegionFacet(Category, Roles, Subtype)}`; `Categorize` → flat `{id: category}` with
 > `region_categories` user overrides applied. Verified by synthetic unit tests
-> (`tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`).
+> (`tests/PgmStudio.Pgm.Tests/Write/RegionCategorizerTests.cs`).
 
 ---
 
@@ -327,5 +327,5 @@ surfaces *that it is a build zone* and *that it opens after 30s*.
 - Build `subtype` (`footprint` vs `traversal`) is **not emitted yet** — build zones carry
   `subtype = null`. When added it will be best-effort from geometry/naming.
 
-Verification is by synthetic-fixture unit tests in `tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`
+Verification is by synthetic-fixture unit tests in `tests/PgmStudio.Pgm.Tests/Write/RegionCategorizerTests.cs`
 (per the repo's "synthetic fixtures only" rule — no real game files under `tests/`).
