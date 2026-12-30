@@ -10,12 +10,21 @@ namespace PgmStudio.Api.Endpoints;
 /// </summary>
 internal static class WireJson
 {
+    private static readonly Lock Writing = new();
+
     /// <summary>The options the wire is written with, for code that publishes a value outside a route.</summary>
     public static JsonSerializerOptions Options { get; } = Configured();
 
-    /// <summary>A closed set crosses as its words, camelCased: <c>"solid"</c>, never <c>0</c>.</summary>
-    public static void Configure(JsonSerializerOptions json) =>
-        json.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    /// <summary>A closed set crosses as camelCased words such as <c>"solid"</c>, and options already
+    /// stating that are left unwritten.</summary>
+    public static void Configure(JsonSerializerOptions json)
+    {
+        lock (Writing)
+        {
+            if (!json.Converters.OfType<JsonStringEnumConverter>().Any())
+                json.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        }
+    }
 
     private static JsonSerializerOptions Configured()
     {
