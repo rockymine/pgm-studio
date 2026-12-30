@@ -57,6 +57,7 @@ public sealed record Icosphere(IReadOnlyList<Vec3> Points, IReadOnlyList<(int A,
     public HashSet<BlockPlace> Blocks(Vec3 centre)
     {
         var blocks = new HashSet<BlockPlace>();
+        var last = new BlockPlace(int.MinValue, int.MinValue, int.MinValue);
         foreach (var (a, b, c) in Faces)
         {
             var (cornerA, cornerB, cornerC) = (Points[a], Points[b], Points[c]);
@@ -64,20 +65,27 @@ public sealed record Icosphere(IReadOnlyList<Vec3> Points, IReadOnlyList<(int A,
             for (var step = 0; step < steps; step++)
             {
                 var from = cornerB + (cornerA - cornerB) * ((double)step / steps);
-                foreach (var surface in Between(from, cornerC))
-                    foreach (var point in Between(surface, centre))
-                        blocks.Add(Column.BlockHolding(point.X + 0.5, point.Y + 0.5, point.Z + 0.5));
+                var across = cornerC - from;
+                var surfaces = Samples(across);
+                for (var index = 0; index <= surfaces; index++)
+                {
+                    var surface = from + across * ((double)index / surfaces);
+                    var inward = centre - surface;
+                    var depths = Samples(inward);
+                    for (var depth = 0; depth <= depths; depth++)
+                    {
+                        var point = surface + inward * ((double)depth / depths);
+                        var block = Column.BlockHolding(point.X + 0.5, point.Y + 0.5, point.Z + 0.5);
+                        if (block != last) blocks.Add(last = block);
+                    }
+                }
             }
         }
         return blocks;
     }
 
+    private static int Samples(Vec3 span) => Math.Max(1, (int)(span.Length * 5));
+
     /// <summary>The course the middle block of a ball stands at with its foot on <paramref name="floor"/>.</summary>
     public static int MiddleCourse(double radius, double floor) => (int)Math.Round(floor + radius - 0.5);
-
-    private static IEnumerable<Vec3> Between(Vec3 from, Vec3 to)
-    {
-        var count = Math.Max(1, (int)((to - from).Length * 5));
-        for (var index = 0; index <= count; index++) yield return from + (to - from) * ((double)index / count);
-    }
 }
