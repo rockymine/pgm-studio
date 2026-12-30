@@ -110,6 +110,18 @@ public sealed class SharedReadingsTests
         await Assert.That(goal.Ends(space).Min(place => place.X)).IsEqualTo(4);
     }
 
+    [Test]
+    public async Task Glass_stops_the_hand_though_an_eye_passes_it()
+    {
+        var places = Enumerable.Range(0, 9).Select(x => new WalkPlace(x, 1, 0)).ToHashSet();
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, 9, 1));
+        var world = new VoxelWorld();
+        foreach (var course in Enumerable.Range(0, 5)) world.SetBlock(7, course, 0, Blocks.GlassPane, 0);
+        var goal = new Seated("g", PieceKinds.Destroyable, PlayRegions.Goal, "red", PlayRole.Goal, 0, new WalkPlace(8, 1, 0)) { Reached = [(8, 1, 0)] };
+
+        await Assert.That(goal.Ends(new Space(new WorldProvenance(), world, ground)).Min(place => place.X)).IsEqualTo(7);
+    }
+
     // Ground of courses 0..3 at x 0, 0..9 at x 1, a chest on the floor of the world at x 2 and nothing past it, killed at course 5.
     private static Space Killed()
     {

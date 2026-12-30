@@ -24,7 +24,7 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
     {
         if (Reached is not { } blocks || space is not { World: { } world, Ground: { BlocksPerCell: 1 } ground }) return [Seat];
         var round = ColumnRect.Around([.. blocks.Select(block => new Column(block.X, block.Z))]).Grown((int)Player.Reach + 1);
-        var stops = Sightline.Stops(world);
+        var stops = Sightline.StopsHand(world);
         return [.. from cell in round.CellsAlongZ()
                    where ground.Stacks.ContainsKey(cell)
                    from place in ground.Stacks[cell]
@@ -33,7 +33,7 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
                    select place];
     }
 
-    /// <summary>Whether the ways that cover the ground lead to it.</summary>
+    /// <summary>Whether the ways that cover the ground and the board's distances take it.</summary>
     public bool Covers { get; init; } = true;
 
     /// <summary>Whether <paramref name="team"/> is its team.</summary>
@@ -57,7 +57,12 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
            select new Seated(string.IsNullOrEmpty(place.Id) ? place.Stamp.Unit : place.Id, place.Stamp.Kind, place.Word, place.Team, place.Role, place.Stamp.Image, seat.Value)
            {
                Covers = place.Word != PieceKinds.Spawner,
-               Reached = place.Body is { } body && Extent.Box(space.Record, body) is { } box ? [.. box.Blocks()] : null,
+               Reached = place.Body is { } body && body.BlocksIn(space.Record) is { Count: > 0 } held
+                   ? [.. from column in held
+                         from course in Enumerable.Range(column.Value.Lowest, column.Value.Highest - column.Value.Lowest + 1)
+                         where column.Value.Contains(course)
+                         select new BlockPlace(column.Key.X, course, column.Key.Z)]
+                   : null,
            },
         .. from delivery in space.Deliveries
            where delivery.Seat is not null && delivery.Subject.Piece is not null

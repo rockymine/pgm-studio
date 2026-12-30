@@ -57,7 +57,7 @@ public static class WayGround
         var starts = Seated.All(space).Where(place => place.Role == PlayRole.Start).ToList();
 
         var shared = new List<(Seated, Columns, Columns)>();
-        foreach (var goal in Seated.All(space).Where(place => place.Word == word && place.Image == 0))
+        foreach (var goal in Seated.All(space).Where(place => place.Covers && place.Word == word && place.Image == 0))
         {
             var home = TeamWays.Ground(space, goal.Team).Narrowed(place => !middle.Contains(place.Cell));
             var doors = TeamWays.Round(space, goal.Team, goal.Seat, Neighbours.Four);
