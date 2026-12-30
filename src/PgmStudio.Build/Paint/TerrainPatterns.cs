@@ -234,18 +234,7 @@ public sealed record WallFrameMaterial(TerrainMaterial Edge, TerrainMaterial Fil
     }
 }
 
-/// <summary>
-/// A checkerboard: two materials alternating over squares <paramref name="Size"/> blocks on a side.
-///
-/// <para>The board is laid <b>in the face it paints</b>, which is what keeps it a checkerboard on both a wall
-/// and the ground. On the outer wall the two axes are the perimeter arc and height, so the squares tile the
-/// face an author is looking at; anywhere else they are the two ground axes, so the squares tile the plane
-/// underfoot. Taking world x and z everywhere would be simpler and wrong: a plane pattern gives every block in
-/// a column the same answer, and a wall painted with one comes out as vertical stripes rather than squares.</para>
-///
-/// <para>Parity is the sum of the two square indices, floored so it does not fold at the origin — the
-/// arithmetic negative of a truncating divide would put two squares of a colour together across x = 0.</para>
-/// </summary>
+/// <summary>Two materials alternating over squares <paramref name="Size"/> blocks wide, laid in the face painted.</summary>
 public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMaterial Odd) : TerrainMaterial
 {
     /// <inheritdoc/>

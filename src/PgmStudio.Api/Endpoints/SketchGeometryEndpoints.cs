@@ -106,8 +106,7 @@ public sealed class SketchLayerWriteEndpoint(MapRepository repo, MapArtifactStor
     }
 }
 
-/// <summary>DELETE /api/map/{slug}/sketch/layers/{layerId} — take one layer and everything drawn on it
-/// off the board.</summary>
+/// <summary>DELETE /api/map/{slug}/sketch/layers/{layerId}: removes a layer and everything drawn on it.</summary>
 [Operation(Area.Sketch, "Delete a layer and everything drawn on it")]
 public sealed class SketchLayerDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
@@ -129,9 +128,9 @@ public sealed class SketchLayerDeleteEndpoint(MapRepository repo, MapArtifactSto
     }
 }
 
-/// <summary>GET /api/map/{slug}/sketch/groups — every group the board carries, across all its layers. The
-/// list a caller reads before naming a group to draw into.</summary>
-[Operation(Area.Sketch, "List every group on the board")]
+/// <summary>GET /api/map/{slug}/sketch/groups: every group the map carries, across all its layers.</summary>
+[Operation(Area.Sketch, "List every group on the map",
+    Description = "Every group the map carries, across all its layers. Read it before naming a group to draw into.")]
 public sealed class SketchGroupListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<IReadOnlyList<SketchGroupAt>>
 {
@@ -295,16 +294,9 @@ public sealed class SketchShapeOfIdEndpoint(MapRepository repo, MapArtifactStore
     }
 }
 
-/// <summary>PATCH /api/map/{slug}/sketch/shapes/{shapeId} — change one shape without restating the board.
-///
-/// <para>A stated field replaces what the shape carried and a stated <c>null</c> takes the field off, so the
-/// one call both writes a height and clears a relief scope. <c>id</c> is the address and is kept whatever the
-/// body says.</para>
-///
-/// <para><c>role</c> and <c>height_authored</c> are refused: the first says a shape is a play room drawn in
-/// from the intent, which no patch can make or unmake, and the second is the mark that a floor was corrected
-/// by hand. A caller has no way to state a coherent value for either.</para></summary>
-[Operation(Area.Sketch, "Change one shape")]
+/// <summary>PATCH /api/map/{slug}/sketch/shapes/{shapeId}: changes one shape.</summary>
+[Operation(Area.Sketch, "Change one shape",
+    Description = "A stated field replaces what the shape carried, and a stated `null` takes the field off. `id` is the address and is kept whatever the body says. `role` and `height_authored` are refused.")]
 public sealed class SketchShapeUpdateEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<PartWrittenDto>
 {

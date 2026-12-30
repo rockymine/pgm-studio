@@ -13,7 +13,7 @@ public sealed record ComposedBoardQuery(
     int? MaxComplaints = null, IReadOnlyList<int>? WoolCounts = null,
     IReadOnlyList<string>? Wools = null, IReadOnlyList<string>? Hubs = null, IReadOnlyList<string>? Frontlines = null);
 
-/// <summary>The composed-board library's rows (<see cref="ComposedBoardRow"/>): read in pages fewest complaints first,
+/// <summary>The composed-map library's rows (<see cref="ComposedBoardRow"/>): read in pages fewest complaints first,
 /// seed breaking ties, and filled by <c>--compose-library</c>.</summary>
 public sealed class ComposedBoardStore(PgmDb db)
 {

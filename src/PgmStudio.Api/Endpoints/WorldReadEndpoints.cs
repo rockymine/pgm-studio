@@ -186,9 +186,9 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
         + "before with the one it ended after.");
 
     internal static QueryWord LayerWord => new("layer",
-        "Draw one layer of a stacked board: the named sketch layer's own ground and everything standing on "
+        "Draw one layer of a stacked map: the named sketch layer's own ground and everything standing on "
         + "it, up to whatever the next layer starts at. Absent draws the whole world, which on a stacked "
-        + "board is the topmost layer and whatever shows past it.");
+        + "map is the topmost layer and whatever shows past it.");
 
     /// <summary>Whether this read narrows to a layer.</summary>
     protected virtual bool Layered => false;
@@ -558,7 +558,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
         Description(b => b.AlsoText().Refuses(400, 404, 422).Reads(
             new QueryWord("kind", "Only these kinds, comma-separated: "
                 + string.Join(", ", PgmStudio.Vocabulary.ArtefactKinds.All) + ". Absent reads every kind."),
-            new QueryWord("box", "Only artefacts whose middle cell lies in `x0,z0,x1,z1`. Absent reads the whole board."),
+            new QueryWord("box", "Only artefacts whose middle cell lies in `x0,z0,x1,z1`. Absent reads the whole map."),
             new QueryWord("limit", "The most artefacts listed, 0 to 2000. Absent lists 200; the counts are always whole.",
                 Min: 0, Max: 2000)));
     }
@@ -691,7 +691,7 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
     : WorldRenderEndpoint(repo, reader, artifacts)
 {
     internal static QueryWord Corner => new("corner",
-        "Which corner of the board the camera stands at, above it and looking across to the far one. Absent "
+        "Which corner of the map the camera stands at, above it and looking across to the far one. Absent "
         + "stands it at the south-east, over +x and +z.", [.. BoardIsometric.Corners]);
 
     internal static QueryWord Cube => new("scale",
@@ -700,7 +700,7 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
 
     protected static QueryWord Framing => new("box",
         "Draw only the blocks inside this volume, as `x0,y0,z0,x1,y1,z1` in either corner order, the far corner "
-        + "one past the last block as in a PGM cuboid. Absent draws the whole board.");
+        + "one past the last block as in a PGM cuboid. Absent draws the whole map.");
 
     protected int Scale => Math.Clamp(OptionalInt("scale") ?? 3, 1, 8);
 
@@ -737,10 +737,8 @@ internal abstract class BoardIsometricEndpoint(MapRepository repo, MapReader rea
     }
 }
 
-/// <summary>GET /api/map/{slug}/render/isometric — the board from above at 2:1, every block a cube in the colour
-/// the 3-D preview gives it, from one of its four corners, framed to a box where one is given. The read for
-/// whether a thing has the bulk it should, which every plan-shaped read answers as a patch.</summary>
-[Operation(Area.World, "Draw the board from above at an angle")]
+/// <summary>GET /api/map/{slug}/render/isometric: the map from above at 2:1, from one corner.</summary>
+[Operation(Area.World, "Draw the map from above at an angle")]
 internal sealed class IsometricReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : BoardIsometricEndpoint(repo, reader, artifacts)
 {
@@ -769,7 +767,7 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
         Description(b => b.Png().AlsoText().Refuses(400, 404, 422).Reads(Stage, Corner, Cube, Framing));
     }
 
-    protected override string Empty => Box is null ? "the board has no roofed void" : base.Empty;
+    protected override string Empty => Box is null ? "the map has no roofed void" : base.Empty;
 
     protected override byte[]? Draw(BuiltRead read) =>
         BoardIsometric.XRay(read.Built.World, LaidColumns.Ground(read.Built), Quarter, Scale, read.Name, Box)?.Png;
@@ -1013,7 +1011,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
-/// <summary>GET /api/map/{slug}/goals: how every goal of a built board is found, with each team's walk to it.</summary>
+/// <summary>GET /api/map/{slug}/goals: how every goal of a built map is found, with each team's walk to it.</summary>
 [Queued]
 [Operation(Area.World, "Measure how each goal is found from the spawns")]
 internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
@@ -1047,7 +1045,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var answers = GoalAnswer.All(WalkReads.Space(read), aim);
         if (TextAnswer.Wanted(HttpContext))
         {
-            IEnumerable<string> lines = answers.Count == 0 ? ["the board has no monument, core, wool room, control point or flag"] : answers.SelectMany(answer => answer.Lines());
+            IEnumerable<string> lines = answers.Count == 0 ? ["the map has no monument, core, wool room, control point or flag"] : answers.SelectMany(answer => answer.Lines());
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
             return;
         }
@@ -1212,7 +1210,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
     }
 }
 
-/// <summary>GET /api/map/{slug}/themes/census: what each theme of a board covers and borders.</summary>
+/// <summary>GET /api/map/{slug}/themes/census: what each theme of a map covers and borders.</summary>
 [Queued]
 [Operation(Area.World, "Count the ground cells by the theme that paints them")]
 internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)

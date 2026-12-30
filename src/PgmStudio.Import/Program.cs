@@ -83,9 +83,9 @@ if (args.Contains("--compose-library"))
     if (symmetries.Except(LibraryBoard.Symmetries).FirstOrDefault() is { } symmetry)
     { Console.Error.WriteLine($"--symmetries names '{symmetry}', which the library does not hold ({string.Join(", ", LibraryBoard.Symmetries)})."); return 1; }
 
-    Console.WriteLine($"composing the board library for composer {ComposerVersion.Current}, {perBand} per band and symmetry");
+    Console.WriteLine($"composing the map library for composer {ComposerVersion.Current}, {perBand} per band and symmetry");
     var composed = await ComposedBoardLibrary.FillAsync(new ComposedBoardStore(db), perBand, bands, symmetries, Console.WriteLine);
-    Console.WriteLine($"composed {composed} boards");
+    Console.WriteLine($"composed {composed} maps");
     return 0;
 }
 var artifacts = new MapArtifactStore(db);

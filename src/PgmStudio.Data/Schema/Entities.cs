@@ -121,7 +121,7 @@ public sealed class MapNoteReadRow
     [Column("last_message_id"), NotNull] public long LastMessageId { get; set; }
 }
 
-/// <summary>One board of the composed-board library (M0047, M0083, M0123); <c>complaints</c> is NULL until the board is judged.</summary>
+/// <summary>One map of the composed-map library (M0047, M0083, M0123); <c>complaints</c> is NULL until the map is judged.</summary>
 [Table("composed_board")]
 public sealed class ComposedBoardRow
 {

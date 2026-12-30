@@ -1,5 +1,5 @@
 {
-  "summary": "A board with a stack of modifiers over its ground",
+  "summary": "A stack of modifiers over the ground",
   "route": "PUT /api/map/{slug}/sketch",
   "body": {
     "layers": [ { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [

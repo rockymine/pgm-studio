@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
 
-/// <summary>How wide and how long the regions of the board reading lie, in blocks.</summary>
+/// <summary>How wide and how long the regions of the map reading lie, in blocks.</summary>
 public static class RegionWidth
 {
     /// <summary>The region of <paramref name="word"/> whose edges reach farthest along one axis, or null where there is none.</summary>

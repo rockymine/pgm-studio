@@ -122,7 +122,7 @@ public sealed record CoveragePatchDto(int Area, int CentroidX, int CentroidZ, in
 /// <param name="HaveRoutes">Whether any journey was walked.</param>
 /// <param name="Traffic">How many journeys cover each cell, one base-36 digit, at most 35.</param>
 /// <param name="Journeys">How many journeys were walked.</param>
-/// <param name="Busiest">The highest traffic count on the board.</param>
+/// <param name="Busiest">The highest traffic count on the map.</param>
 /// <param name="Markers">The places the journeys were walked between.</param>
 public sealed record CoverageDto(
     Bounds2dDto Bbox, int Width, int Height,
@@ -160,14 +160,13 @@ public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int Max
 public sealed record SlopesDto(Bounds2dDto Bounds, int Every, int Width, int Height, IReadOnlyList<string> Rows,
     int Walked, int ClimbOne, int ClimbMore, IReadOnlyList<CellRunDto> ClimbRuns);
 
-/// <summary>GET /api/map/{slug}/artefacts — the small-scale artefacts of a built board's ground.</summary>
+/// <summary>What the artefact read answers for a built map's ground.</summary>
 /// <param name="Columns">How many ground columns were read.</param>
-/// <param name="Counts">How many artefacts of each kind were found, every kind named, in the order the read
-/// lists them.</param>
-/// <param name="Artefacts">The artefacts, kind by kind and largest first, at most <c>limit</c> of them.</param>
+/// <param name="Counts">Artefacts of each kind, every kind named, in read order.</param>
+/// <param name="Artefacts">Kind by kind, largest first, at most <c>limit</c>.</param>
 public sealed record ArtefactsDto(int Columns, IReadOnlyList<ArtefactCountDto> Counts, IReadOnlyList<ArtefactDto> Artefacts);
 
-/// <summary>How many artefacts of one kind a board holds, and over how many cells.</summary>
+/// <summary>How many artefacts of one kind a map holds, and over how many cells.</summary>
 /// <param name="Kind">The kind.</param>
 /// <param name="Found">How many artefacts of it.</param>
 /// <param name="Cells">How many cells they cover.</param>

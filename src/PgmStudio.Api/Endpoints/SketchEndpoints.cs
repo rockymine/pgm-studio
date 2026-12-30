@@ -357,21 +357,10 @@ public sealed class SketchPlacementEndpoint(MapRepository repo, MapArtifactStore
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/probe-footprint — whether a ring stands on ground, asked of the
-/// <b>rasterised</b> footprint the build actually produces rather than of a model of the coast rebuilt outside
-/// the studio. The two disagree by a cell or two, and a cell or two is the whole failure: a lift with no
-/// ground under it reads no terrain, falls back to the shape's own floor and stands a stub of cobble in open
-/// void, which nothing declines because a shape is terrain and terrain over void is a spur.
-///
-/// <para>The ring is not a shape the layout carries — that is the point, since the question is asked before a
-/// shape is built on it. The answer separates <c>void</c> past the coast from a <c>hole</c> the footprint
-/// encloses: a hub's slots and a U-shaped room's notch are made by <b>arrangement</b>, so no region marks one
-/// and a shape dropped on top fills in the gap the layout was composed to have, silently.</para>
-///
-/// <para>Body: <c>{ "layout": {…}, "ring": [[x, z], …] }</c>, three points or more. 422 on a ring with fewer,
-/// on a layout that will not read, and on a board too large.</para></summary>
+/// <summary>POST /api/map/{slug}/sketch/probe-footprint: whether a ring stands on rasterised ground.</summary>
 [CostlyRead]
-[Operation(Area.Sketch, "Say whether a ring stands on ground")]
+[Operation(Area.Sketch, "Say whether a ring stands on ground",
+    Description = "Asks the footprint the build produces, before a shape is drawn on the ring. The answer separates `void` past the coast from a `hole` the footprint encloses, such as a hub's slot or a U-shaped room's notch. Body: `{ \"layout\": {…}, \"ring\": [[x, z], …] }` with three points or more. 422 on a ring with fewer, on a layout that will not read, and on a map too large.")]
 public sealed class SketchProbeFootprintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<FootprintProbeDto>
 {
     public override void Configure()
@@ -537,16 +526,9 @@ public sealed class SketchModifierChangesEndpoint(MapRepository repo, MapArtifac
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/finish — rasterize the stored layout into the world geometry
-/// artifacts (layer.parquet / groups.json / segments) so the draft flows into the Configure wizard.
-/// 422 only if the layout rasterizes to no ground at all.
-///
-/// <para>It does <b>not</b> ask for two groups. A group is a connected landmass, not a side: over the 320
-/// readable worlds of the destroy-the-monument corpus, 17% are a single group and 26% carry a single major
-/// one, so the commonest shape in that category — one continent both teams stand on — is exactly what a
-/// two-group floor rejected. Symmetry decides whether a board has two sides, and it is stated in the setup
-/// rather than counted in the ground.</para></summary>
-[Operation(Area.Sketch, "Turn the stored sketch into world geometry")]
+/// <summary>POST /api/map/{slug}/sketch/finish: rasterizes the stored layout into world geometry for Configure.</summary>
+[Operation(Area.Sketch, "Turn the stored sketch into world geometry",
+    Description = "Writes the world geometry the Configure wizard reads. 422 only if the layout rasterizes to no ground. It does not ask for two groups: a group is a connected landmass, and the setup states the symmetry that gives a map two sides.")]
 public sealed class SketchFinishEndpoint(MapRepository repo, MapArtifactStore artifacts, WorldFeatureWriter writer)
     : EndpointWithoutRequest<SketchFinishedDto>
 {

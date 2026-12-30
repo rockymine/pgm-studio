@@ -49,7 +49,7 @@ public static class BuiltWalk
         return (walk, zones.SealedVoid(), GoalEdits.Check(doc!, zones));
     }
 
-    /// <summary>The blocks of every seal of a built board that a player can break.</summary>
+    /// <summary>The blocks of every seal of a built map that a player can break.</summary>
     public static IEnumerable<BlockPlace> Seals(BuiltWorld built)
     {
         foreach (var destroyable in built.Intent.Destroyables ?? [])

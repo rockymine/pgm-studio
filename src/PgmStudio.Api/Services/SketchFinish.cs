@@ -69,7 +69,7 @@ public static class SketchFinish
     {
         var checkedBoard = SketchLayoutCheck.Judge(layoutJson);
         if (checkedBoard.Refuses)
-            return Refused(Refusal.At(422, "the board cannot be built as drawn", [.. checkedBoard.Refusals]));
+            return Refused(Refusal.At(422, "the map cannot be built as drawn", [.. checkedBoard.Refusals]));
 
         var cells = SketchRasterizer.RasterizeColumns(layoutJson);
         var islands = IslandDetector.Detect(cells.Select(cell => new Column(cell.X, cell.Z)), minIslandSize: 1);
@@ -93,11 +93,7 @@ public static class SketchFinish
         return new(null, prepared.Cells.Count, prepared.Islands.Count, prepared.Judged);
     }
 
-    /// <summary>Rasterize a finished sketch again where the stored layout or the intent has moved past the scan:
-    /// a vertex moved, a coast bent, a shape redrawn or a room moved after Finish. Every read of the board's ground — editability,
-    /// traversability, the pre-flight, the export — goes through the scan, so a stale one answers for a board
-    /// that is no longer drawn. A map never finished, and an imported world's scan, are left alone. True where
-    /// the scan was written again.</summary>
+    /// <summary>Rasterizes a finished sketch again where the layout or intent moved past the scan.</summary>
     public static async Task<bool> RefreshAsync(long mapId, MapArtifactStore artifacts, WorldFeatureWriter writer,
         CancellationToken ct)
     {

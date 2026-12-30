@@ -8,10 +8,7 @@ using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/render/picture — the picture a server shows the map by (<see cref="MapPicture"/>):
-/// the kept view marked as the picture, else the whole board from above its long side, drawn at
-/// <c>width</c> by <c>height</c>. 422 where the board has no ground to frame; 503 (<c>RQ10</c>) without block
-/// textures. Kept with the world like every eye picture.</summary>
+/// <summary>GET /api/map/{slug}/render/picture: the picture a server shows the map by.</summary>
 [Operation(Area.World, "Draw the picture a server shows the map by")]
 internal sealed class PictureReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts,
                                           BlockTextureStore textures)
@@ -54,7 +51,7 @@ internal sealed class PictureReadEndpoint(MapRepository repo, MapReader reader, 
     protected override Task PrepareAsync(BuiltRead read, CancellationToken ct) =>
         textures.FetchHeadsAsync(_textures!, read.Built.World, ct);
 
-    protected override string Empty => "the board has no ground to frame, or its picture finds no place to stand";
+    protected override string Empty => "the map has no ground to frame, or its picture finds no place to stand";
 
     protected override byte[]? Draw(BuiltRead read) =>
         MapPicture.Draw(read.Built, _kept, _textures!,

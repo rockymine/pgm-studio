@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
 
-/// <summary>The walls a spawn room of a composed board opens through; a wool room opens at every opening.</summary>
+/// <summary>The walls a spawn room of a composed map opens through; a wool room opens at every opening.</summary>
 public static class RoomDoors
 {
     /// <summary>The most doors a spawn room is cut with.</summary>

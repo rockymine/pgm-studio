@@ -422,7 +422,7 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
-    public async Task The_goals_read_answers_a_board_with_no_goals_as_empty()
+    public async Task The_goals_read_answers_a_map_with_no_goals_as_empty()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await FinishedAsync(client);
@@ -434,7 +434,7 @@ public sealed class WorldReadEndpointTests
         var text = await client.GetAsync($"/api/map/{slug}/goals?format=text");
         var body = await text.Content.ReadAsStringAsync();
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        await Assert.That(body).Contains("the board has no monument, core, wool room, control point or flag");
+        await Assert.That(body).Contains("the map has no monument, core, wool room, control point or flag");
     }
 
     [Test]

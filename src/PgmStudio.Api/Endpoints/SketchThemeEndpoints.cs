@@ -11,7 +11,7 @@ using PgmStudio.Build.Paint;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>A map's themes, and which of them the board defaults to.</summary>
+/// <summary>A map's themes, and which of them the map defaults to.</summary>
 /// <param name="Themes">Every theme that reads, by its id.</param>
 /// <param name="MapTheme">The theme of every cell no shape claims, or null.</param>
 public sealed record SketchThemesDto(

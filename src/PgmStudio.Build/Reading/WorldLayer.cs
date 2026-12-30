@@ -6,22 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// One layer of a built world, as a world of its own: the blocks a named sketch layer laid down, and
-/// everything standing on them up to whatever the next layer starts at.
-///
-/// <para>The reads that project a column to one cell — top-down, heightmap, surface, structures — draw the
-/// highest thing in it, so on a stacked board they draw the topmost layer and nothing else. <c>ymax</c> is
-/// the only cut they had, and a single height separates two layers only where the upper one happens to be
-/// flat: on <c>opus5-mineshaft</c> the deck roofs all 6,400 cells and the gallery under it is reachable at
-/// <c>ymax=19</c> because that deck is level, which is a property of that board rather than of stacking.</para>
-///
-/// <para><b>A layer's view is its own span plus what stands on it.</b> Keeping only the span would drop the
-/// houses, the trees and the goal markers — which is most of what a picture of a layer is for — so the
-/// window runs from the layer's floor up to the block below the next layer's floor in that same column, and
-/// to the world ceiling for the topmost. A column the layer never drew contributes nothing, which is what
-/// makes a gallery under a deck read as the gallery's own footprint rather than as the whole board.</para>
-/// </summary>
+/// <summary>One sketch layer of a built world as its own world, with everything standing on it.</summary>
 public static class WorldLayer
 {
     /// <summary>One layer as a read of it sees it: the narrowed world, the provenance record that describes

@@ -232,8 +232,7 @@ public sealed class ModifierMaskJson
     /// <summary>The outlines, a column under several taking each in turn where a Hill melts them by its join.</summary>
     [JsonPropertyName("areas")] public List<StatedOutline> Areas { get; set; } = [];
 
-    /// <summary>Whether every area also stands at each of its images under the map's symmetry, which is what a
-    /// fair board wants; off, the modifier works where it is drawn and nowhere else.</summary>
+    /// <summary>Whether every area also stands at its symmetry images.</summary>
     [JsonPropertyName("mirror")] public bool Mirror { get; set; } = true;
 
 }

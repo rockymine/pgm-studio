@@ -16,14 +16,7 @@ namespace PgmStudio.Api.Services;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// The one reader of a map's scan — its segment rows, surface layer, islands, configuration and bounds — and of
-/// the feature rows beside it, in the analysis layer's shapes. A finished sketch's scan is a copy of the stored
-/// layout, so it is brought up to that layout before anything is read from it
-/// (<see cref="SketchFinish.RefreshAsync"/>): whichever route asks, it answers for the board as it is drawn now.
-/// An endpoint reads the scan here and nowhere else, since a read that skips the refresh answers for the board
-/// Finish saw.
-/// </summary>
+/// <summary>The one reader of a map's scan and feature rows, refreshing a finished sketch's scan first.</summary>
 public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.Data.Features.WorldFeatureWriter writer)
 {
     /// <summary>The maps this request has already brought up to their layout.</summary>

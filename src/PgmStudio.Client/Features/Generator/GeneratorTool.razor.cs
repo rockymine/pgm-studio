@@ -7,11 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Generator;
 
-/// <summary>
-/// The generator browse feed: page through the composed-board library the server holds, sieve it by
-/// size band/symmetry/wool count, and make a map of the one worth taking. Cards carry only their descriptor + SVG;
-/// opening a card makes a map of the stored board the descriptor names.
-/// </summary>
+/// <summary>The generator browse feed: pages and sieves the library, and opens a card as a map.</summary>
 public partial class GeneratorTool : IAsyncDisposable
 {
     [Inject] private HttpClient Http { get; set; } = default!;

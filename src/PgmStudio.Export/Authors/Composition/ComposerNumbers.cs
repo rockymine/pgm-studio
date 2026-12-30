@@ -13,7 +13,7 @@ public sealed record Chance(string Name, double Share);
 public static class ComposerNumbers
 {
     /// <summary>How often a board is drawn before its request is refused.</summary>
-    public static readonly Limit Attempts = Limit.Most("attempts at a board", 60, MeasureUnit.Count, "attempts");
+    public static readonly Limit Attempts = Limit.Most("attempts at a map", 60, MeasureUnit.Count, "attempts");
 
     /// <summary>The land of one team, by size band.</summary>
     public static readonly IReadOnlyDictionary<string, Limit> TeamLand = ByBand("land of a team", MeasureUnit.Columns, 2250, 4025, 7075, 8730);
@@ -31,19 +31,19 @@ public static class ComposerNumbers
     public static readonly Limit FormCover = Limit.Exactly("box covered by its form", 0.75, MeasureUnit.Share);
 
     /// <summary>How much of a board its land covers.</summary>
-    public static readonly Limit BoardCover = new("board covered by land", 0.30, 0.42, MeasureUnit.Share);
+    public static readonly Limit BoardCover = new("map covered by land", 0.30, 0.42, MeasureUnit.Share);
 
     /// <summary>The length of a board of two teams over its width.</summary>
-    public static readonly Limit BoardAspect = new("board length over width", 1.4, 2.6, MeasureUnit.Times);
+    public static readonly Limit BoardAspect = new("map length over width", 1.4, 2.6, MeasureUnit.Times);
 
     /// <summary>The width of a board of two teams.</summary>
-    public static readonly Limit BoardWidth = new("board width", 40, 300, MeasureUnit.Blocks);
+    public static readonly Limit BoardWidth = new("map width", 40, 300, MeasureUnit.Blocks);
 
     /// <summary>The length of a board of two teams.</summary>
-    public static readonly Limit BoardLength = new("board length", 100, 620, MeasureUnit.Blocks);
+    public static readonly Limit BoardLength = new("map length", 100, 620, MeasureUnit.Blocks);
 
     /// <summary>The side of a board of four teams.</summary>
-    public static readonly Limit BoardSide = new("board side", 90, 340, MeasureUnit.Blocks);
+    public static readonly Limit BoardSide = new("map side", 90, 340, MeasureUnit.Blocks);
 
     /// <summary>The hub's part of its team's land.</summary>
     public static readonly Limit HubLand = Limit.Least("hub share of the land", 0.30, MeasureUnit.Share);

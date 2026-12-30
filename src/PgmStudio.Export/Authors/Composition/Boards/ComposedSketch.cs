@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
 
-/// <summary>What a composed board is handed over as: the sketch layout this writes and the intent it is played by.</summary>
+/// <summary>What a composed map is handed over as: the sketch layout this writes and the intent it is played by.</summary>
 /// <param name="Layout">The board's ground, each box a shape, in one mirrored group.</param>
 /// <param name="Intent">The game played on it.</param>
 public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)

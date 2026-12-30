@@ -93,8 +93,7 @@ public static class Composer
     /// <summary>How many cells the pieces of a team cover.</summary>
     public static int LandCells(TeamUnit unit) => Columns.Of([.. unit.Rects.Select(piece => piece.Rect)]).Count;
 
-    /// <summary>The intent of a composed board with the player count it is for written into its name and its
-    /// <c>maxPlayers</c> — the only two places a board differs across the player counts of one size band.</summary>
+    /// <summary>The intent of a composed map with its player count in name and <c>maxPlayers</c>.</summary>
     public static MapIntent Label(MapIntent intent, int playersPerTeam, int teams, ulong seed) => intent with
     {
         MaxPlayers = playersPerTeam,

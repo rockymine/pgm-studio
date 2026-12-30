@@ -51,19 +51,11 @@ public sealed record MapArtifacts(bool Sketch, bool World, bool Intent);
 /// once and only some are the one the author was about to make.</param>
 public sealed record MapMove(string Does, string Route, bool Next);
 
-/// <summary>Where a map has got to, what it holds, and what may be done to it from here.
-///
-/// <para>The artifacts were always an affordance answer — a tool reads them to tell an origination from a
-/// rebuild <em>before</em> offering the action — and they were half of one: which documents exist says what
-/// a move can read, and the progress says which move is the one being waited on. Both, and the moves they
-/// imply, are answered together so a driver reads its options instead of learning them.</para></summary>
-/// <param name="Progress">How far the map has got. A progress marker rather than a lock: nothing refuses on
-/// it, so a configured map that holds a sketch is still offered the move that draws it again.</param>
-/// <param name="Artifacts">Which documents the map holds, which is what says what a move can read.</param>
-/// <param name="Moves">What may be done from here, each with the route that does it.</param>
-/// <param name="Behind">The library names the map's refinement holds whose row has moved on since its source was
-/// applied. The board keeps the copy it was built with; the next apply takes the row as it is now, and its diff
-/// shows what that changes.</param>
+/// <summary>Where a map has got to, what it holds, and what may be done next.</summary>
+/// <param name="Progress">How far the map has got; nothing refuses on it.</param>
+/// <param name="Artifacts">Which documents the map holds.</param>
+/// <param name="Moves">What may be done from here, each with its route.</param>
+/// <param name="Behind">Library names whose row changed since the source was applied.</param>
 public sealed record MapState(
     [property: WordSet(typeof(MapProgress))] string Progress, MapArtifacts Artifacts, IReadOnlyList<MapMove> Moves,
     IReadOnlyList<LibraryBehindDto> Behind);

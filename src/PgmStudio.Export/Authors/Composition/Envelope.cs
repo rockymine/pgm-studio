@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export.Authors.Composition;
 
 /// <summary>What a plan derives from its player count alone, before a piece is placed.</summary>
-/// <param name="Symmetry">The symmetry the board is folded by.</param>
+/// <param name="Symmetry">The symmetry the map is folded by.</param>
 /// <param name="Teams">2 or 4.</param>
 /// <param name="PlayersPerTeam">The players of a team, brought into the size ladder.</param>
 /// <param name="Band">The <see cref="SizeBands"/> word the player count falls in.</param>

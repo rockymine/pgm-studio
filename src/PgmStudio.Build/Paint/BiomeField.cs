@@ -7,29 +7,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Paint;
 
-/// <summary>
-/// Which biome each chunk of the exported world carries — the byte a client reads to tint grass, leaves and
-/// water, so a board varies in colour without a single extra block.
-///
-/// <para><b>It is answered per column, and its numbers are in blocks</b> — the same units a terrain pattern
-/// is written in, so one vocabulary covers both. A chunk carries 256 of these bytes and they need not agree:
-/// answering one per chunk turns any field into a grid of rectangles, and a board a few chunks across has too
-/// few of them to hold a pattern at all.</para>
-///
-/// <para><b>What a boundary costs is softness, not correctness.</b> The client blends a biome's tint across a
-/// small neighbourhood, so a region never reaches its own colour within a few blocks of its edge. That is a
-/// reason to choose a <em>scale</em> — a pattern whose features are a handful of blocks across blends into an
-/// even wash — and not a reason to quantise the field: at any scale worth looking at, the blend reads as a
-/// soft edge rather than as a lost one.</para>
-///
-/// <para><b>It is a family of its own rather than a <see cref="TerrainMaterial"/> read for its id.</b> A
-/// biome is not a block: reusing a material would put a block picker in front of a choice between forest and
-/// river, and a <c>solid</c> of 4 would mean cobblestone to every reader of the document and forest to the one
-/// pass that consumed it. The shapes are named after the material ones on purpose — an author who knows what
-/// <c>cell</c> and <c>noise</c> do to a wall knows what they do here — and both rest on the same
-/// <see cref="Voronoi"/> and <see cref="PatternNoise"/> primitives underneath, which is where the sharing
-/// belongs.</para>
-/// </summary>
+/// <summary>Which biome each chunk of the exported world carries, answered per column with numbers in blocks.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SolidBiome), BiomeKinds.Solid)]
 [JsonDerivedType(typeof(CellBiome), BiomeKinds.Cell)]

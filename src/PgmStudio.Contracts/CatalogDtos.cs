@@ -1,22 +1,15 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>One catalog card: a shape the pipeline can build, its parameters, and how far it actually gets.
-/// <paramref name="Tier"/> is <c>in-mix</c> (a sampler draws it), <c>reachable</c> (the filler accepts it but
-/// nothing asks) or <c>emitter-only</c> (only a direct emitter call builds it); <paramref name="Note"/> says
-/// why for the latter two, so a badge is never bare. <paramref name="Knobs"/> are display tokens
-/// (<c>flipped</c>, <c>side-tuck</c>, <c>attach 4</c>). <paramref name="Svg"/> is ready to inject.</summary>
+/// <summary>One catalog card: a shape the pipeline can build, its parameters and how far it gets.</summary>
 /// <param name="Id">What the catalog names the card by.</param>
-/// <param name="Kind">Which slot of a board the shape fills.</param>
+/// <param name="Kind">Which slot of a map the shape fills.</param>
 /// <param name="Family">The emitter family it comes from.</param>
 /// <param name="BoxW">The box it needs, in cells across.</param>
 /// <param name="BoxH">The box it needs, in cells down.</param>
 /// <param name="LaneWidth">The corridor width it was drawn at.</param>
-/// <param name="Tier">How far the shape gets: <c>in-mix</c> (a sampler draws it), <c>reachable</c> (the
-/// filler accepts it but nothing asks) or <c>emitter-only</c> (only a direct emitter call builds it).</param>
-/// <param name="Knobs">Display tokens for what was set — <c>flipped</c>, <c>side-tuck</c>,
-/// <c>attach 4</c>.</param>
-/// <param name="Note">Why the shape sits at its tier, so a badge is never bare. Absent for
-/// <c>in-mix</c>.</param>
+/// <param name="Tier"><c>in-mix</c> (sampled), <c>reachable</c> (accepted) or <c>emitter-only</c> (direct call).</param>
+/// <param name="Knobs">What was set, such as <c>flipped</c> or <c>attach 4</c>.</param>
+/// <param name="Note">Why the shape has its tier; absent for <c>in-mix</c>.</param>
 /// <param name="Svg">The card picture, ready to inject.</param>
 public sealed record CatalogShapeDto(
     string Id,

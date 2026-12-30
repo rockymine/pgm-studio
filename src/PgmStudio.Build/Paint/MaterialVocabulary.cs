@@ -113,7 +113,7 @@ public static class MaterialVocabulary
             [CellFact.Position, CellFact.Arc, CellFact.Height]),
         ("logChecker", "Log checkerboard",
             "A checkerboard of one log or quartz pillar, turning it upright on one square and on its side on the "
-          + "next, so the board reads as grain rather than as colour. Laid in the face it paints, like any "
+          + "next, so the map reads as grain rather than as colour. Laid in the face it paints, like any "
           + "checkerboard.",
             [CellFact.Position, CellFact.Arc, CellFact.Height]),
         ("laidLog", "Laid log",

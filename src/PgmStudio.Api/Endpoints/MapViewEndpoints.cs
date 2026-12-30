@@ -49,9 +49,7 @@ internal static class KeptViews
             if (kept[index].Picture) kept[index] = kept[index] with { Picture = false };
     }
 
-    /// <summary>Every view the board keeps: its own straight-down view first — the author's adjustment of it
-    /// where one is stored, else the one framed from the built board — then the others kept, in the order
-    /// they were kept.</summary>
+    /// <summary>Every view the map keeps, its own straight-down view first, then in kept order.</summary>
     public static List<WorldView> Of(List<WorldView> stored, BuiltWorld? built)
     {
         var straightDown = stored.FirstOrDefault(view => view.Id == WorldViews.StraightDownId)
@@ -85,14 +83,10 @@ internal static class KeptViews
         req.Name?.Trim() is { Length: > 0 } stated ? stated[..Math.Min(stated.Length, LongestName)] : null;
 }
 
-/// <summary>GET /api/map/{slug}/views — every picture of the board worth drawing: the board's own
-/// straight-down view, kept by default; the studio's suggestions from the built board
-/// (<see cref="WorldViews"/>); then the other views kept. A map with no sketch layout has no world to frame
-/// or suggest from and answers only what it kept. Each view carries the camera it resolves to on the board as
-/// built, which is where an eye left to find its own place ends up; <c>undrawable</c> says why no picture can
-/// be drawn here, where the server has no block textures.</summary>
+/// <summary>GET /api/map/{slug}/views: every picture of the map worth drawing.</summary>
 [Queued]
-[Operation(Area.Maps, "List the pictures of the board worth drawing")]
+[Operation(Area.Maps, "List the pictures of the map worth drawing",
+    Description = "The map's own straight-down view, kept by default, then the studio's suggestions from the built map, then the other views kept. A map with no sketch layout answers only what it kept. Each view carries the camera it resolves to on the map as built. `undrawable` says why no picture can be drawn where the server has no block textures.")]
 public sealed class MapViewListEndpoint(
     MapRepository repo, MapReader reader, MapArtifactStore artifacts, BlockTextureStore textures, MapChangeLog log)
     : EndpointWithoutRequest<MapViewsDto>
@@ -144,10 +138,9 @@ public sealed class MapViewListEndpoint(
     }
 }
 
-/// <summary>POST /api/map/{slug}/views — keep a view, answering it with the id it was given. 400 where a
-/// stand point states one coordinate without the other, a coordinate is off any board, the eye's height is
-/// outside the world, or its pitch is past straight up or down.</summary>
-[Operation(Area.Maps, "Keep a view of the board")]
+/// <summary>POST /api/map/{slug}/views: keeps a view and answers it with its id.</summary>
+[Operation(Area.Maps, "Keep a view of the map",
+    Description = "Keeps a view and answers it with the id it was given. 400 where a stand point states one coordinate without the other, a coordinate is off any map, the eye's height is outside the world, or its pitch is past straight up or down.")]
 public sealed class MapViewKeepEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : Endpoint<MapViewKeepRequest, MapViewDto>
 {
@@ -181,11 +174,9 @@ public sealed class MapViewKeepEndpoint(MapRepository repo, MapArtifactStore art
     }
 }
 
-/// <summary>PUT /api/map/{slug}/views/{viewId} — change a kept view: where it stands, what it looks at, how
-/// high and how far tipped, and its name, which a blank keeps. The board's own straight-down view is changed
-/// the same way, and from then on the change is what is kept in place of the framed one. 404 where no kept
-/// view has that id; 400 as for keeping one.</summary>
-[Operation(Area.Maps, "Change a kept view")]
+/// <summary>PUT /api/map/{slug}/views/{viewId}: changes a kept view.</summary>
+[Operation(Area.Maps, "Change a kept view",
+    Description = "Changes where a kept view stands, what it looks at, how high and how far tipped, and its name, which a blank keeps. A change to the map's own straight-down view is kept in place of the framed one. 404 where no kept view has that id, and 400 as for keeping one.")]
 public sealed class MapViewChangeEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : Endpoint<MapViewKeepRequest, MapViewDto>
 {
@@ -223,11 +214,9 @@ public sealed class MapViewChangeEndpoint(MapRepository repo, MapArtifactStore a
     }
 }
 
-/// <summary>DELETE /api/map/{slug}/views/{viewId} — stop keeping a view, answering the view let go. 404 where
-/// no kept view has that id; a suggestion is not kept, so it cannot be deleted. The board's own straight-down
-/// view is never let go: deleting an adjusted one puts the framed one back, and deleting the framed one is a
-/// 409.</summary>
-[Operation(Area.Maps, "Stop keeping a view")]
+/// <summary>DELETE /api/map/{slug}/views/{viewId}: stops keeping a view and answers it.</summary>
+[Operation(Area.Maps, "Stop keeping a view",
+    Description = "Answers the view let go. 404 where no kept view has that id, and a suggestion cannot be deleted. Deleting an adjusted straight-down view puts the framed one back, and deleting the framed one is a 409.")]
 public sealed class MapViewDeleteEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<MapViewDto>
 {
@@ -246,7 +235,7 @@ public sealed class MapViewDeleteEndpoint(MapRepository repo, MapArtifactStore a
         {
             if (id == WorldViews.StraightDownId)
             {
-                await Refusals.WriteAsync(HttpContext, 409, "kept by every board",
+                await Refusals.WriteAsync(HttpContext, 409, "kept by every map",
                     [new Vocabulary.Finding(RequestRules.KeptView, $"view '{id}' is the straight-down view of the map",
                         Field: "id")], ct);
                 return;

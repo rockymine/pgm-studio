@@ -29,17 +29,7 @@ using PgmStudio.Render.Isometric;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// Everything a drive reads back about a stored map, off one build (<c>docs/world-scan/read-backs.md</c>): the
-/// three numbers a board is wrong or right by, then the findings, what the
-/// build could not do, pre-flight, coverage and every text read of the built world — a transect each way
-/// through every thing on it and a walk from every spawn to every goal — and the pictures, named by the routes
-/// that draw them and drawn too where they are asked for.
-///
-/// <para>Each reading is the one its own route answers, made by the same call with the same words, and the
-/// report names that route beside it: a reading can be asked again alone, and the two cannot say different
-/// things.</para>
-/// </summary>
+/// <summary>Builds a stored map once and gathers the readings <c>docs/world-scan/read-backs.md</c> lists.</summary>
 internal sealed class MapReport(
     MapReader reader, MapArtifactStore artifacts, FeatureData feature, MapChangeLog log,
     BlockTextureStore textures)

@@ -1,6 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>The parts of a composed board a box or a size limit is for.</summary>
+/// <summary>The parts of a composed map a box or a size limit is for.</summary>
 public static class TeamRoles
 {
     /// <summary>The ground of a team every other part of it lies against.</summary>

@@ -64,11 +64,7 @@ public sealed record MapIntent
     /// <summary>The shops the map sells from, one catalogue for every team, each with the keeper set at every spawn.</summary>
     public List<ShopIntent>? Shops { get; init; }
 
-    /// <summary>What the board <b>mints</b>: the generators that drop items on a clock for players to pick up
-    /// (<c>docs/pgm/shops.md</c> §10). A spawn kit and the kill reward derived from it are the only other item
-    /// sources a generated board has, so a shop priced in anything else — which is 764 of the corpus's 907
-    /// icons — needs one of these. Null/empty is a board that mints nothing, which is every map with no
-    /// economy. They do not fan: a board's mints differ in place, rate and tier, so each is stated.</summary>
+    /// <summary>Stated generators that drop items on a clock; none fans, empty mints nothing.</summary>
     public List<SpawnerIntent>? Spawners { get; init; }
 
     /// <summary>The score that ends the match, null for the default of <see cref="MatchEnd"/> and zero for none.</summary>
@@ -83,9 +79,7 @@ public sealed record MapIntent
     /// <summary>How the dead come back. Null leaves the map's own respawn untouched.</summary>
     public RespawnIntent? Respawn { get; init; }
 
-    /// <summary>The lives each player has: a team with nobody left alive is out, so a board that states them is
-    /// played to the last team standing as well as to its goals. Null leaves the map's blitz untouched; zero states
-    /// none.</summary>
+    /// <summary>Lives per player, also played to the last team standing; null keeps blitz, zero none.</summary>
     public int? Lives { get; init; }
 
     /// <summary>Whether the kit's sword and bow kill at once; null leaves the map's rage untouched.</summary>
@@ -156,33 +150,23 @@ public sealed record MapIntent
     public List<ChestMarker> Chests { get; init; } = new();
 }
 
-/// <summary>An entrance redstone line: a straight wire row between the two block ends (inclusive), a torch at
-/// each end, laid on top of the surface.</summary>
-/// <param name="X1">One end of the wire row, east–west.</param>
-/// <param name="Z1">That end, north–south.</param>
-/// <param name="X2">The other end, east–west.</param>
-/// <param name="Z2">That end, north–south.</param>
-/// <param name="Stamp">Which stamping of the structure this is, so the same line lays identically on every
-/// export.</param>
-/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
-/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+/// <summary>An entrance redstone line: a wire row between two inclusive ends, torched at each.</summary>
+/// <param name="X1">One end of the wire row, east to west.</param>
+/// <param name="Z1">That end, north to south.</param>
+/// <param name="X2">The other end, east to west.</param>
+/// <param name="Z2">That end, north to south.</param>
+/// <param name="Stamp">Which stamping of the structure this is.</param>
+/// <param name="Layer">The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the map's.</param>
 [method: JsonConstructor]
 public readonly record struct RedstoneLine(int X1, int Z1, int X2, int Z2, PieceId Stamp = default, string? Layer = null);
 
-/// <summary>A resolved iron cube: <see cref="RoomFrames.IronSpan"/> blocks square, standing on the surface
-/// its footprint spans (ST3). The corner rather than the marker, because the marker is what an author places
-/// and this is what the world gets — <see cref="RoomFrames.PlaceIron"/> is the one thing that turns one into
-/// the other, and a marker whose cube would not fit its piece produces none at all (WX9).
-/// <see cref="Renew"/> flags a marker inside a spawn-role piece — its cube regrows via the map.xml renewables
-/// wiring (ST2).</summary>
-/// <param name="MinX">The cube's minimum corner, east–west.</param>
-/// <param name="MinZ">That corner, north–south.</param>
-/// <param name="Renew">Whether the marker sits inside a spawn-role piece, in which case the cube regrows
-/// through the map's renewables wiring.</param>
+/// <summary>A resolved <see cref="RoomFrames.IronSpan"/> iron cube, none where it cannot fit (ST3, WX9).</summary>
+/// <param name="MinX">The cube's minimum corner, east to west.</param>
+/// <param name="MinZ">That corner, north to south.</param>
+/// <param name="Renew">A marker in a spawn-role piece, whose cube regrows (ST2).</param>
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
-/// <param name="Layer">The layer whose ground it stands on, or null for the board's ground. A hall's floor is the
-/// layer <c>enclosure &lt;id&gt;</c>; with no layer named, a thing over a hall stands on the ground over its roof.</param>
+/// <param name="Layer">The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the map's.</param>
 [method: JsonConstructor]
 public readonly record struct IronCube(
     [property: JsonRequired] int MinX, [property: JsonRequired] int MinZ, [property: JsonRequired] bool Renew,
@@ -203,7 +187,7 @@ public readonly record struct IronCube(
 /// <param name="Stamp">Which stamping of the structure this is.</param>
 /// <param name="Id">The piece's id, which the piece route finds it by.</param>
 /// <param name="StampsOff">The stamps switched off for it; null runs every one.</param>
-/// <param name="Layer">The layer whose ground it stands on; null for the board's.</param>
+/// <param name="Layer">The layer whose ground it stands on; null for the map's.</param>
 [method: JsonConstructor]
 public readonly record struct WallStructure(
     int[][] Points, int TopY, PieceId Stamp = default, string Id = "",
@@ -342,8 +326,7 @@ public sealed record BuildIntent
     [WordSet(typeof(BuildModes))]
     public string? Mode { get; init; }
 
-    /// <summary>The materials an <see cref="BuildModes.Only"/> board lets players place and break, as PGM
-    /// material names.</summary>
+    /// <summary>PGM material names players may place and break on an <see cref="BuildModes.Only"/> map.</summary>
     public List<string> Materials { get; init; } = new();
 
     /// <summary>The mode this intent's board is played under: the stated one, or the default its goals
@@ -392,9 +375,7 @@ public sealed record SpawnIntent
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -550,9 +531,7 @@ public sealed record WoolIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -744,9 +723,7 @@ public sealed record RoomHouse
 /// <summary>A wool monument: the team that captures this wool, and where they place it.</summary>
 public sealed record MonumentIntent
 {
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The team that captures the wool here, by id.</summary>
@@ -795,9 +772,7 @@ public sealed record DestroyableIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -849,9 +824,7 @@ public sealed record DestroyableIntent
     /// picks up, and a monument rebuilt as fast as it is broken is not a goal.</summary>
     public bool Repairable { get; init; } = ObjectiveDefaults.Repairable;
 
-    /// <summary>Whether the monument is a seal: a barricade in the way to a wool room that players break part of
-    /// to get past. The walk over the built board passes a seal's blocks and stops at every other monument's,
-    /// so absent is closed.</summary>
+    /// <summary>A breakable wool room barricade the walk passes; absent is closed.</summary>
     public bool Seal { get; init; }
 
     /// <summary>East-west column of the marker the structure is centred on.</summary>
@@ -891,9 +864,7 @@ public sealed record CoreIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -965,9 +936,7 @@ public sealed record ControlPointIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>Which layer's surface this stands on, or null for the top one. A stacked board has a surface
-    /// per layer, and a thing stated for a hall lands on the deck roofing it unless it says which layer it
-    /// meant.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -1219,7 +1188,7 @@ public sealed record FlagPostIntent
     [JsonIgnore] public Pt At => new(X, (Height as Height.Absolute)?.Y ?? 0, Z);
 }
 
-/// <summary>One shop the board sells from: a menu of at least one category, and the keeper that opens it.</summary>
+/// <summary>One shop the map sells from: a menu of at least one category, and the keeper that opens it.</summary>
 public sealed record ShopIntent
 {
     /// <summary>The id every reference to this shop uses — a keeper's <c>shop</c>, and an
@@ -1376,16 +1345,7 @@ public sealed record StartIntent
 [method: JsonConstructor]
 public readonly record struct SpawnerDrop([property: RegularExpression(PgmWordings.Material)] string Material, int Amount = 1);
 
-/// <summary>
-/// A generator: a place that drops items on a clock while somebody is near enough to collect them, and the
-/// only thing on a studio-authored board that mints a currency a spawn kit does not carry.
-///
-/// <para><b>It states a place, and the generator mints the three regions around it</b> — where the stack
-/// lands, how near a player has to be standing for the clock to run, and the ground nobody may build in or
-/// dig out. PGM's element names the first two by region id rather than taking coordinates, and the third is
-/// an apply rule over a region of its own, so a spawner naming them itself would be naming something the
-/// intent cannot define.</para>
-/// </summary>
+/// <summary>A generator dropping items on a clock while somebody is near, stated by its place.</summary>
 public sealed record SpawnerIntent
 {
     /// <summary>The name its regions are minted from, unique among the spawners.</summary>

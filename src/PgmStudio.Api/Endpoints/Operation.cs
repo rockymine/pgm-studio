@@ -29,6 +29,9 @@ public sealed class OperationAttribute(Area area, string summary) : Attribute
 {
     public Area Area { get; } = area;
     public string Summary { get; } = summary;
+
+    /// <summary>The published description, in place of the docstring where a route needs more than one sentence.</summary>
+    public string? Description { get; init; }
 }
 
 /// <summary>
@@ -46,7 +49,8 @@ internal sealed class OperationSummaries : IOperationProcessor
                 .FirstOrDefault() is not OperationAttribute declared) return true;
 
         var operation = context.OperationDescription.Operation;
-        if (string.IsNullOrWhiteSpace(operation.Description) && !string.IsNullOrWhiteSpace(operation.Summary))
+        if (declared.Description is not null) operation.Description = declared.Description;
+        else if (string.IsNullOrWhiteSpace(operation.Description) && !string.IsNullOrWhiteSpace(operation.Summary))
             operation.Description = Docstring(operation.Summary);
         operation.Summary = declared.Summary;
         operation.Tags = [declared.Area.ToString()];
@@ -58,12 +62,7 @@ internal sealed class OperationSummaries : IOperationProcessor
     private static string Docstring(string text)
     {
         text = System.Text.RegularExpressions.Regex.Replace(text.Trim(), @"\s*\n\s*", " ");
-        var dash = text.IndexOf(" — ", StringComparison.Ordinal);
-        var opening = dash > 0 ? text[..dash] : "";
-        var body = opening.Contains("/api", StringComparison.Ordinal)
-                   && opening.Split(' ')[0] is "GET" or "POST" or "PUT" or "PATCH" or "DELETE"
-            ? text[(dash + 3)..]
-            : text;
+        var body = System.Text.RegularExpressions.Regex.Replace(text, @"^(GET|POST|PUT|PATCH|DELETE) /api/\S+?(:| —) ", "");
         return Wording.Capitalised(body);
     }
 }

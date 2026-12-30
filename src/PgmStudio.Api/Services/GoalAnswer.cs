@@ -9,7 +9,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>How one goal of a built board is found, as text and on the wire.</summary>
+/// <summary>How one goal of a built map is found, as text and on the wire.</summary>
 /// <param name="space">The built board.</param>
 /// <param name="kind">What it is, as <see cref="Contracts.GoalReadDto"/> names kinds.</param>
 /// <param name="name">Its own name.</param>

@@ -1,5 +1,5 @@
 {
-  "summary": "A small board for two teams with one layer",
+  "summary": "A small map for two teams with one layer",
   "route": "PUT /api/map/{slug}/sketch",
   "body": {
     "setup": { "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
