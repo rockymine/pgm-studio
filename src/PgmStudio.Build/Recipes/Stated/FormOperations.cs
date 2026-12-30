@@ -3,6 +3,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Build.Recipes.Markers;
 using PgmStudio.Build.Recipes.Observers;
 using PgmStudio.Build.Recipes.Pads;
+using PgmStudio.Build.Recipes.WoolSpawns;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -13,6 +14,7 @@ namespace PgmStudio.Build.Recipes.Stated;
 public static class FormOperations
 {
     private static readonly string[] ObserverFloor = [StampParts.Floor, StampParts.Body];
+    private static readonly string[] PadParts = [StampParts.Pad, StampParts.Body];
 
     private static Finding? LostToHolders(ReadyPiece built)
     {
@@ -35,6 +37,7 @@ public static class FormOperations
             {
                 MarkerSettings marker => (marker.Form, null),
                 PadSettings pad => (pad.Form, null),
+                WoolSpawnSettings wool => (wool.Pad.Form, PadParts),
                 ObserverSettings stand => (stand.Form, ObserverFloor),
                 _ => (null, (string[]?)null),
             };

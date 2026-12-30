@@ -132,6 +132,8 @@ public static class MapSource
                 return Refuse(400, "name too long", new Finding(RequestRules.Unreadable,
                     $"the name of `{field}` is {length} characters, more than {MapRepository.NameLength}", Field: field));
 
+        if (string.IsNullOrWhiteSpace(NameOf(intentJson))) intentJson = Named(intentJson, name);
+
         // The gate every other road to a stored layout runs: a house is stamped from the style that arrives here.
         var styles = MaterialCheck.Check(layoutJson);
         if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
@@ -140,6 +142,8 @@ public static class MapSource
         if (StatedIntent.Read(intentJson) is { } intent
             && (StatedIntent.Refused(intent, "intent") ?? IntentWrite.Unprojectable([], PlayIds.Assign(intent))) is { } unstorable)
             return new(unstorable);
+        if (StoredPieces.Check(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent(), _ => true).Refused is { } unnamed)
+            return new(new Refusal(400, "malformed piece", [unnamed.Finding]));
         var prepared = SketchFinish.Prepare(
             ProjectedLayout.Of(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent()));
         if (prepared.Refusal is { } unbuildable) return new(unbuildable);
@@ -334,6 +338,14 @@ public static class MapSource
     private static string? NameOf(string intentJson) =>
         (JsonNode.Parse(intentJson) as JsonObject)?["meta"]?["name"] is JsonValue name && name.TryGetValue<string>(out var text)
             ? text : null;
+
+    private static string Named(string intentJson, string name)
+    {
+        if (JsonNode.Parse(intentJson) is not JsonObject intent) return intentJson;
+        if (intent["meta"] is not JsonObject meta) intent["meta"] = meta = new JsonObject();
+        meta["name"] = name;
+        return intent.ToJsonString();
+    }
 
     private static MapSourceApplied Refuse(int status, string error, params Finding[] findings) =>
         new(Refusal.At(status, error, findings));

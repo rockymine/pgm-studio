@@ -176,13 +176,27 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> WoolSpawns(ReadMap map) => (map.Intent.Wools ?? []).Select(wool =>
     {
-        var frame = RoomPieces.FrameOf(map, wool);
-        var pad = new Frame(frame.Pad.Footprint.Centre);
-        var chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, frame, out _).Chests : [];
-        return Within(PieceKinds.WoolSpawn, wool.Stamp, pad, new WoolSpawnSettings(new PadSettings(frame.Pad.Size, TeamColours.SlugOf(wool, map.Intent.Teams)),
-            [.. chests.Select(chest => new Frame(pad.ToLocal((chest.X, chest.Z)), chest.Facing.NorthOnto()))],
+        var room = RoomPieces.FrameOf(map, wool);
+        var colour = TeamColours.SlugOf(wool, map.Intent.Teams);
+        var authored = (map.Intent.Wools ?? []).FirstOrDefault(other => wool.Stamp.Image != 0 && other.Stamp.Unit == wool.Stamp.Unit && other.Stamp.Image == 0) ?? wool;
+        var (pad, form) = Formed(map, StandardPieces.WoolSpawn, new Frame(room.Pad.Footprint.Centre),
+            new Frame(RoomPieces.FrameOf(map, authored).Pad.Footprint.Centre), colour, wool.Stamp.Image);
+        var chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, room, out _).Chests : [];
+        var stacks = chests.Select(chest => new Frame(pad.ToLocal((chest.X, chest.Z)), chest.Facing.NorthOnto().Then(pad.Turn.Inverse()))).ToList();
+        if (form is not null) CheckUnderChests(map, form, stacks);
+        return Within(PieceKinds.WoolSpawn, wool.Stamp, pad, new WoolSpawnSettings(new PadSettings(room.Pad.Size, colour, form), stacks,
             map.Options.Loadouts.Of(ChestLoadouts.WoolLower), map.Options.Loadouts.Of(ChestLoadouts.WoolUpper)));
     });
+
+    private static void CheckUnderChests(ReadMap map, StatedForm form, IReadOnlyList<Frame> stacks)
+    {
+        var blocks = form.Recipe.Blocks.Where(row => row.Id != Blocks.Air).ToList();
+        var over = ColumnRect.Around(blocks.Select(row => new Column(row.At.X, row.At.Z)));
+        foreach (var chest in stacks.Select(stack => stack.Origin).Where(over.Contains))
+            if (!blocks.Any(row => row.At.X == chest.X && row.At.Z == chest.Z && row.At.Y == 0 && Blocks.Is(row.Id, row.Data, BlockTag.Full)))
+                throw new DressingParseException($"piece '{map.Options.Pieces.OfType<ObjectPiece>().First(piece => piece.For == StandardPieces.WoolSpawn).Id}'",
+                    "recipe", $"holds no full block at {chest.X}, 0, {chest.Z}, where a chest stands");
+    }
 
     private static IEnumerable<Piece> SpawnPoints(ReadMap map) => map.Intent.Spawns.Select(spawn =>
     {

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Xml.Linq;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Recipes.Stated;
@@ -69,6 +71,102 @@ public sealed class StandardPiecesWorldTests
         await Assert.That(BlocksOf(own, PieceKinds.SpawnPoint).Count(block => block.Id == Blocks.Planks)).IsEqualTo(6);
         await Assert.That(own.World!.SpawnY).IsEqualTo(standard.World!.SpawnY);
     }
+
+    private static TestBoard Wooled(string mirror) => Board(mirror).Wool(new Rectangle(-30, -38, -14, -22), new Pt(-22, Ground, -30), Side.South);
+
+    private static readonly BlocksRecipe Disc = new() { Parts = [new StatedPart("pad", [[0, 0, 0, Blocks.Wool, 0], [1, 0, 0, Blocks.Wool, 0]])] };
+
+    [Test]
+    [Arguments("rot_180", 2)]
+    [Arguments("rot_90", 4)]
+    public async Task One_recipe_takes_the_spawn_the_wool_and_the_observer_pad(string mirror, int sides)
+    {
+        var dressing = new DressingDoc
+        {
+            Pieces = [Own(StandardPieces.SpawnPoint, Disc, "spawn") with { PaintKey = "tint" },
+                Own(StandardPieces.WoolSpawn, Disc, "wool") with { PaintKey = "tint" }, Own(StandardPieces.Observer, Disc, "observer")],
+            Recipes = [],
+            Paints = new Dictionary<string, IReadOnlyList<PaintRuleJson>> { ["tint"] = StandardForms.All.First(form => form.For == StandardPieces.WoolSpawn).Paint },
+        };
+
+        var result = Export(Wooled(mirror), dressing);
+
+        var spawns = BlocksOf(result, PieceKinds.SpawnPoint);
+        var wools = BlocksOf(result, PieceKinds.WoolSpawn).Where(block => block.Id == Blocks.Wool).ToList();
+        await Assert.That(spawns.Count).IsEqualTo(2 * sides);
+        await Assert.That(wools.Count).IsEqualTo(2 * sides);
+        await Assert.That(BlocksOf(result, PieceKinds.Observer).Count(block => block.Id == Blocks.Wool)).IsEqualTo(2);
+        await Assert.That(wools.All(block => block.Data != 0)).IsTrue();
+    }
+
+    [Test]
+    [Arguments("rot_180")]
+    [Arguments("rot_90")]
+    public async Task A_wool_keeps_its_chests_and_its_colour_on_a_recipe_of_its_own(string mirror)
+    {
+        var wide = new BlocksRecipe { Parts = [new StatedPart("mat", [.. from x in Enumerable.Range(-9, 19) from z in Enumerable.Range(-9, 19) select new[] { x, 0, z, Blocks.Planks, 0 }])] };
+
+        var standard = Export(Wooled(mirror), new DressingDoc { Pieces = [], Recipes = [] });
+        var own = Export(Wooled(mirror), new DressingDoc { Pieces = [Own(StandardPieces.WoolSpawn, wide)], Recipes = [] });
+
+        var chests = BlocksOf(standard, PieceKinds.WoolSpawn).Where(block => block.Id == Blocks.Chest).ToList();
+        await Assert.That(chests.Count).IsGreaterThan(0);
+        await Assert.That(BlocksOf(own, PieceKinds.WoolSpawn).Where(block => block.Id == Blocks.Chest)).IsEquivalentTo(chests);
+    }
+
+    [Test]
+    public async Task A_wool_pad_without_a_full_block_under_the_wool_is_refused_as_a_spawn_pad_is()
+    {
+        var slab = new BlocksRecipe { Parts = [new StatedPart("mat", [[0, 0, 0, 44, 0]])] };
+
+        var spawn = await Assert.That(() => Export(Own(StandardPieces.SpawnPoint, slab))).Throws<DressingParseException>();
+        var wool = await Assert.That(() => Export(Wooled("rot_180"), new DressingDoc { Pieces = [Own(StandardPieces.WoolSpawn, slab)], Recipes = [] })).Throws<DressingParseException>();
+
+        await Assert.That(wool!.Finding.Message).IsEqualTo(spawn!.Finding.Message);
+    }
+
+    [Test]
+    public async Task A_wool_pad_with_a_hole_under_a_chest_is_refused()
+    {
+        var holed = new BlocksRecipe { Parts = [new StatedPart("mat", [[0, 0, 0, Blocks.Planks, 0], [-9, 0, -9, Blocks.Planks, 0], [9, 0, 9, Blocks.Planks, 0]])] };
+
+        var refused = await Assert.That(() => Export(Wooled("rot_180"), new DressingDoc { Pieces = [Own(StandardPieces.WoolSpawn, holed)], Recipes = [] })).Throws<DressingParseException>();
+
+        await Assert.That(refused!.Field).IsEqualTo("recipe");
+        await Assert.That(refused.Finding.Message).Contains("where a chest stands");
+    }
+
+    private static readonly BlocksRecipe Uneven = new() { Parts = [new StatedPart("pad", [[0, -1, 0, Blocks.Planks, 0], [0, 0, 0, Blocks.Planks, 0], [5, 0, 0, Blocks.Planks, 0]])] };
+
+    [Test]
+    [Arguments("rot_180", 2)]
+    [Arguments("rot_90", 4)]
+    public async Task An_uneven_recipe_leaves_the_spawn_and_the_wool_on_its_point(string mirror, int sides)
+    {
+        var result = Export(Wooled(mirror), new DressingDoc { Pieces = [Own(StandardPieces.SpawnPoint, Uneven, "spawn"), Own(StandardPieces.WoolSpawn, Uneven, "wool")], Recipes = [] });
+        var xml = XDocument.Parse(result.Xml!);
+        var spawns = xml.Descendants("point").Where(point => ((string?)point.Attribute("id"))?.EndsWith("-spawn-point", StringComparison.Ordinal) == true).Select(point => point.Value);
+        var wools = xml.Descendants("wool").Select(wool => wool.Attribute("location")?.Value).OfType<string>().Distinct();
+
+        var standard = XDocument.Parse(Export(Wooled(mirror), new DressingDoc { Pieces = [], Recipes = [] }).Xml!);
+        var heights = standard.Descendants("point").Where(point => ((string?)point.Attribute("id"))?.EndsWith("-spawn-point", StringComparison.Ordinal) == true)
+            .Select(point => Blocks3(point.Value)[1]).Distinct().ToList();
+
+        var spawned = spawns.Select(Blocks3).ToList();
+        var placed = wools.Select(Blocks3).ToList();
+        await Assert.That(spawned.Count).IsEqualTo(sides);
+        await Assert.That(placed.Count).IsEqualTo(sides);
+        await Assert.That(spawned.Select(at => at[1]).Distinct()).IsEquivalentTo(heights);
+        foreach (var at in spawned)
+        {
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1] - 1, at[2]).Block.Id).IsEqualTo(Blocks.Planks);
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1], at[2]).Block.Id).IsEqualTo(Blocks.Air);
+        }
+        foreach (var at in placed)
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1], at[2]).Block.Id).IsEqualTo(Blocks.Planks);
+    }
+
+    private static int[] Blocks3(string point) => [.. point.Split(',').Select(part => (int)Math.Floor(double.Parse(part, CultureInfo.InvariantCulture)))];
 
     [Test]
     public async Task A_paint_of_the_recipe_takes_the_colour_of_the_team()

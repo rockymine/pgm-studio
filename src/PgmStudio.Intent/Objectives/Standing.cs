@@ -105,9 +105,9 @@ public sealed class Standing
     private double? LowestOf(PieceId piece, string part) =>
         _log?.PlacesOf(piece, part) is { Count: > 0 } places ? places.Values.Min(courses => courses.Lowest) : null;
 
-    /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad
-        ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : StoodAt(spawn.Point, spawn.Height);
+    /// <summary>Where a player spawns: over an own pad's block 0, 0, 0, else on the laid pad's middle.</summary>
+    public Pt PointOf(SpawnIntent spawn) => (OwnPointIn(spawn.Stamp) is { } own ? own with { Y = own.Y + 1 } : (Pt?)null) ?? (PadIn(spawn.Stamp) is { } pad
+        ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : StoodAt(spawn.Point, spawn.Height));
 
     /// <summary>Where a player starts: its stated course, else on the ground of its column.</summary>
     public Pt PointOf(StartIntent start) => StoodAt(start.Point, start.Height);
@@ -116,8 +116,9 @@ public sealed class Standing
         height is not Height.Absolute && Ground is { } ground && ground.TryGetValue(Column.Holding(point.X, point.Z), out var course)
             ? new Pt(point.X, course + (height?.OverGround ?? 0), point.Z) : point;
 
-    /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : StoodAt(wool.Spawn.Point, wool.Spawn.Height);
+    /// <summary>Where a wool spawns: in an own pad's block 0, 0, 0, else the laid pad's middle.</summary>
+    public Pt PointOf(WoolIntent wool) => OwnPointIn(wool.Stamp) ?? (PadIn(wool.Stamp) is { } pad
+        ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : StoodAt(wool.Spawn.Point, wool.Spawn.Height));
 
     /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<RegionRing> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);
@@ -199,6 +200,10 @@ public sealed class Standing
     }
 
     private BlockCuboid? PadIn(PieceId room) => _log?.ChildrenOf(room.For(PieceKinds.House)).Select(piece => PadOf(piece.Id)).FirstOrDefault(pad => pad is not null);
+
+    private Pt? OwnPointIn(PieceId room) => _log?.ChildrenOf(room.For(PieceKinds.House))
+        .FirstOrDefault(piece => piece.Settings is IOwnForm { OwnForm: true } && PadOf(piece.Id) is not null) is { Placement: { Height: Height.Absolute course } placed }
+        ? new Pt(placed.Frame.Origin.Centre[0], course.Y, placed.Frame.Origin.Centre[1]) : null;
 
     private BlockCuboid? PadOf(PieceId piece) => _log?.LaidBox(piece, StampParts.Pad);
 

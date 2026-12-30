@@ -198,6 +198,9 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
 
     protected virtual byte[]? Draw(BuiltRead read) => null;
 
+    /// <summary>Whether a picture of <paramref name="read"/> is kept as a file, so it is drawn once.</summary>
+    protected virtual bool Keeps(BuiltRead read) => true;
+
     /// <summary>Whether the read answers as text whatever format is asked for.</summary>
     protected virtual bool TextOnly => false;
 
@@ -306,6 +309,7 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
 
+        var keeps = Keeps(read);
         byte[]? png;
         try { png = Draw(read); }
         catch (Exception fault) when (fault is InvalidOperationException or ArgumentException
@@ -316,7 +320,8 @@ internal abstract class WorldRenderEndpoint(MapRepository repo, MapReader reader
             return;
         }
 
-        Drawings.Keep(name!, png);
+        if (keeps) Drawings.Keep(name!, png);
+        else HttpContext.Response.Headers.Remove("ETag");
         await AnswerAsync(png, ct);
     }
 

@@ -312,7 +312,7 @@ public static class DressingJson
     {
         var blocks = recipe.Blocks.Where(row => row.Id != Minecraft.Palette.Blocks.Air).ToList();
         if (blocks.Count == 0) throw new DressingParseException(subject, "recipe", "names a recipe of no block");
-        if (form.For is StandardPieces.SpawnPoint or StandardPieces.Observer)
+        if (form.For is StandardPieces.SpawnPoint or StandardPieces.WoolSpawn or StandardPieces.Observer)
         {
             var column = blocks.Where(row => row.At is { X: 0, Z: 0 }).ToList();
             if (!column.Any(row => row.At.Y == 0 && Minecraft.Palette.Blocks.Is(row.Id, row.Data, Minecraft.Palette.BlockTag.Full)))

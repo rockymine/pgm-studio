@@ -358,6 +358,7 @@ app.UseAuthorization();
 app.Use(PgmStudio.Api.Access.Callers.StampWritesAsync);
 app.Use(PgmStudio.Api.Endpoints.StatedForm.RefuseAsync);
 app.Use(PgmStudio.Api.Services.BuildQueue.QueueAsync);
+app.Use(PgmStudio.Api.Endpoints.UnbuildableDressing.RefuseAsync);
 
 // All API endpoints live under /api.
 app.UseFastEndpoints(c =>

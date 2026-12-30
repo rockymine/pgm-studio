@@ -44,13 +44,14 @@ public static class StandardForms
         new(StandardPieces.GoalMarker, Stock.Value[Marker(MarkerSeat.Size, MarkerSeat.Size)], TeamColour),
         new(StandardPieces.Observer, Stock.Value[StandardPieces.Observer], []),
         new(StandardPieces.SpawnPoint, Stock.Value[Pad(SpawnPad.Centred)], TeamColour),
+        new(StandardPieces.WoolSpawn, Stock.Value[Pad(SpawnPad.Centred)], TeamColour),
     ];
 
     /// <summary>The library's name for the marker over <paramref name="width"/> by <paramref name="depth"/> columns.</summary>
     public static string Marker(int width, int depth) => $"{StandardPieces.GoalMarker} {width}x{depth}";
 
     /// <summary>The library's name for the pad <paramref name="size"/> blocks square.</summary>
-    public static string Pad(int size) => $"{StandardPieces.SpawnPoint} {size}";
+    public static string Pad(int size) => $"pad {size}";
 
     /// <summary>A library recipe as laid, its wool and its blocks swapped where given.</summary>
     public static Stamp Laid(string name, BlockState? wool = null, BlockState? material = null) =>
