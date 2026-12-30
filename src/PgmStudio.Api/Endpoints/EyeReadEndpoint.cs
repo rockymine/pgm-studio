@@ -72,6 +72,8 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
     protected override Task PrepareAsync(BuiltRead read, CancellationToken ct) =>
         textures.FetchHeadsAsync(_textures!, read.Built.World, ct);
 
+    protected override bool Keeps(BuiltRead read) => !_textures!.SkinsLacking(read.Built.World).Any();
+
     protected override string Empty
     {
         get

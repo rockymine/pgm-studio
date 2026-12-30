@@ -184,7 +184,7 @@ public static class WorldReadCatalog
             + "stands — whether two blocks merge into one ground or into static — which every other read "
             + "answers in one colour a block. `flat=1` draws the same frame in those colours. `?format=text` "
             + "answers where the eye ended up and what fills the frame, by share.",
-            "Stairs, slabs and fences are drawn as the whole cube they stand in, there is no lighting beyond "
+            "Stairs, slabs and fences are drawn in their own shapes, there is no lighting beyond "
             + "a shade per face, and ground past sixty blocks fades into the sky — it is a picture of the "
             + "materials, not a screenshot."),
 
