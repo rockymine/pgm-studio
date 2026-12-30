@@ -51,4 +51,13 @@ public sealed class WalkWidthTests
         await Assert.That(Walk.Between(from, to, WalkWidth.Narrowed(ground, 4, Player.Height, [from, to]))).IsNull();
         await Assert.That(Walk.Between(from, to, WalkWidth.Narrowed(ground, 1, Player.Height, [from, to]))).IsNotNull();
     }
+
+    [Test]
+    public async Task A_bridge_across_the_void_is_as_wide_as_asked_whatever_levels_it_takes()
+    {
+        var places = new HashSet<WalkPlace>([new(0, 0, 1), new(1, 0, 1), new(0, 1, 6), new(1, 1, 6)]);
+        var bridged = new WalkGround(new HashSet<WalkPlace>(), places, ColumnRect.FromSize(0, 0, 2, 2));
+
+        await Assert.That(WalkWidth.Free(bridged, 2, Player.Height)).IsEquivalentTo(places);
+    }
 }

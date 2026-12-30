@@ -26,26 +26,28 @@ public static class WalkWidth
     private static IEnumerable<WalkPlace>? Square(WalkGround ground, WalkPlace corner, int wide, int high)
     {
         var cells = ColumnRect.FromSize(corner.X, corner.Z, wide, wide);
-        var chosen = new Dictionary<Column, WalkPlace> { [corner.Cell] = corner };
+        var chosen = new Dictionary<Column, (WalkPlace Place, int Level)> { [corner.Cell] = (corner, corner.Y) };
         var queue = new Queue<Column>([corner.Cell]);
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
+            var level = chosen[cell].Level;
             foreach (var next in cell.Beside())
             {
                 if (!cells.Contains(next)) continue;
                 if (chosen.TryGetValue(next, out var held))
                 {
-                    if (Math.Abs(held.Y - chosen[cell].Y) > Player.Step) return null;
+                    if (Math.Abs(held.Level - level) > Player.Step) return null;
                     continue;
                 }
-                if (ground.Nearest(next, chosen[cell].Y) is not { } place || Math.Abs(place.Y - chosen[cell].Y) > Player.Step
-                    || ground.ClearAbove(place) < high) return null;
-                chosen[next] = place;
+                if (ground.Nearest(next, level) is not { } place || ground.ClearAbove(place) < high) return null;
+                var bridged = !ground.Ground.Contains(place);
+                if (!bridged && Math.Abs(place.Y - level) > Player.Step) return null;
+                chosen[next] = (place, bridged ? level : place.Y);
                 queue.Enqueue(next);
             }
         }
-        return chosen.Count == wide * wide ? chosen.Values : null;
+        return chosen.Count == wide * wide ? chosen.Values.Select(held => held.Place) : null;
     }
 
     /// <summary>Whether the ground drops on both sides of <paramref name="place"/>, as on a wall, a fence or a ridge.</summary>
@@ -64,14 +66,14 @@ public static class WalkWidth
     {
         if (wide <= 1 && high <= Player.Height) return ground;
         var free = Free(ground, wide, high);
-        var ridges = ground.Passable.Where(place => !free.Contains(place) && ground.ClearAbove(place) >= high && Ridge(ground, place)).ToHashSet();
+        var ridges = ground.Ground.Where(place => !free.Contains(place) && ground.ClearAbove(place) >= high && Ridge(ground, place)).ToHashSet();
         bool Near(WalkPlace place) => ends.Any(end => end.Cell.StepsTo(place.Cell) <= Allowed);
         bool Loose(WalkPlace place) => ridges.Contains(place) || Near(place);
         return ground.Narrowed(place => free.Contains(place) || Loose(place)) with
         {
             Jumps = false,
             Breakable = null,
-            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to),
+            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to) && ground.Ground.Contains(from) && ground.Ground.Contains(to),
         };
     }
 }

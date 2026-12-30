@@ -81,7 +81,7 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
         {
             var narrowed = WalkWidth.Narrowed(ground, across, high, ends);
             if (Through(narrowed, froms, [.. via, tos], aim) is not var (path, from, to)) continue;
-            var most = Walk.Climbed(path.Places, narrowed).DefaultIfEmpty(0).Max();
+            var most = Walk.Climbed(path.Places, narrowed).Where((_, index) => narrowed.Ground.Contains(path.Places[index])).DefaultIfEmpty(0).Max();
             var bridged = path.Places.Count(place => ground.Bridgeable.Contains(place) && !ground.Ground.Contains(place));
             return new WayFound(path, from, to, across, most, bridged, across < wide ? Narrow(space, ground, path, ends, wide, high) : null);
         }
@@ -128,7 +128,10 @@ public sealed record WayFound(WalkPath Path, WayStop From, WayStop To, int Found
     private static WayNarrow? Narrow(Space space, WalkGround ground, WalkPath path, IReadOnlyList<WalkPlace> ends, int wide, int high)
     {
         var free = Enumerable.Range(2, wide - 1).Select(across => (across, places: WalkWidth.Free(ground, across, high))).ToList();
-        var narrowest = (from place in path.Places
+        var open = Walk.Field(path.Places[0], WalkWidth.Narrowed(ground, wide, high, ends));
+        var reached = path.Places.Count - 1;
+        while (reached > 0 && !open.ContainsKey(path.Places[reached])) reached--;
+        var narrowest = (from place in path.Places.Skip(reached + 1).Concat(path.Places.Take(reached + 1))
                          where !ends.Any(end => end.Cell.StepsTo(place.Cell) <= WalkWidth.Allowed)
                          let width = free.Where(row => row.places.Contains(place)).Select(row => row.across).DefaultIfEmpty(1).Max()
                          where width < wide
