@@ -124,19 +124,17 @@ public sealed class PieceForTests
                 .SaveAsync(map!.Id, ArtifactKind.SketchLayoutJson, System.Text.Encoding.UTF8.GetBytes(Dressed(Stray)));
         }
 
-        string[] reads = ["section", "heightmap", "reach", "incline", "artefacts", "column?x=0&z=0", "transect?x1=0&z1=0&x2=5&z2=5",
-            "walk?from=spawn&to=spawn", "slopes", "criteria", "measure?measure=cover", "stages", "editability", "render/top", "render/debug", "report"];
-        var failed = new List<string>();
-        var unbuildable = 0;
+        string[] reads = ["section", "heightmap", "reach", "incline", "artefacts", "column?at=0,0", "transect?x1=0&z1=0&x2=5&z2=5",
+            "walk?from=spawn&to=spawn", "slopes", "criteria", "measure?measure=cover,%20underneath,%20least", "stages?stages=ground", "editability", "render/isometric",
+            "render/debug", "report"];
+        var other = new List<string>();
         foreach (var read in reads)
         {
             var answer = await client.GetAsync($"/api/map/weirgate/{read}");
-            if ((int)answer.StatusCode >= 500) failed.Add($"{read} {(int)answer.StatusCode}");
-            if (answer.StatusCode == HttpStatusCode.UnprocessableEntity) unbuildable++;
+            if (answer.StatusCode != HttpStatusCode.UnprocessableEntity) other.Add($"{read} {(int)answer.StatusCode}");
         }
 
-        await Assert.That(failed).IsEmpty();
-        await Assert.That(unbuildable).IsGreaterThanOrEqualTo(5);
+        await Assert.That(string.Join("; ", other)).IsEqualTo("");
     }
 
     [Test]

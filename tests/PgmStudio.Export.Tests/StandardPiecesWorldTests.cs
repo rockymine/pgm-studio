@@ -148,15 +148,25 @@ public sealed class StandardPiecesWorldTests
         var spawns = xml.Descendants("point").Where(point => ((string?)point.Attribute("id"))?.EndsWith("-spawn-point", StringComparison.Ordinal) == true).Select(point => point.Value);
         var wools = xml.Descendants("wool").Select(wool => wool.Attribute("location")?.Value).OfType<string>().Distinct();
 
-        var written = spawns.Concat(wools).Select(text => text.Split(',').Select(part => (int)Math.Floor(double.Parse(part, CultureInfo.InvariantCulture))).ToArray()).ToList();
+        var standard = XDocument.Parse(Export(Wooled(mirror), new DressingDoc { Pieces = [], Recipes = [] }).Xml!);
+        var heights = standard.Descendants("point").Where(point => ((string?)point.Attribute("id"))?.EndsWith("-spawn-point", StringComparison.Ordinal) == true)
+            .Select(point => Blocks3(point.Value)[1]).Distinct().ToList();
 
-        await Assert.That(written.Count).IsEqualTo(2 * sides);
-        foreach (var at in written)
+        var spawned = spawns.Select(Blocks3).ToList();
+        var placed = wools.Select(Blocks3).ToList();
+        await Assert.That(spawned.Count).IsEqualTo(sides);
+        await Assert.That(placed.Count).IsEqualTo(sides);
+        await Assert.That(spawned.Select(at => at[1]).Distinct()).IsEquivalentTo(heights);
+        foreach (var at in spawned)
         {
-            var under = new[] { at[1], at[1] - 1 }.Select(y => BlockRead.Of(result.World!.World, at[0], y, at[2]).Block.Id).ToList();
-            await Assert.That(under).Contains(Blocks.Planks);
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1] - 1, at[2]).Block.Id).IsEqualTo(Blocks.Planks);
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1], at[2]).Block.Id).IsEqualTo(Blocks.Air);
         }
+        foreach (var at in placed)
+            await Assert.That(BlockRead.Of(result.World!.World, at[0], at[1], at[2]).Block.Id).IsEqualTo(Blocks.Planks);
     }
+
+    private static int[] Blocks3(string point) => [.. point.Split(',').Select(part => (int)Math.Floor(double.Parse(part, CultureInfo.InvariantCulture)))];
 
     [Test]
     public async Task A_paint_of_the_recipe_takes_the_colour_of_the_team()

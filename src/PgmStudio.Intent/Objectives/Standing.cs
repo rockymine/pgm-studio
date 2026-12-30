@@ -105,8 +105,8 @@ public sealed class Standing
     private double? LowestOf(PieceId piece, string part) =>
         _log?.PlacesOf(piece, part) is { Count: > 0 } places ? places.Values.Min(courses => courses.Lowest) : null;
 
-    /// <summary>Where a player spawns: on an own pad's point, else the laid pad's middle.</summary>
-    public Pt PointOf(SpawnIntent spawn) => OwnPointIn(spawn.Stamp) ?? (PadIn(spawn.Stamp) is { } pad
+    /// <summary>Where a player spawns: over an own pad's block 0, 0, 0, else on the laid pad's middle.</summary>
+    public Pt PointOf(SpawnIntent spawn) => (OwnPointIn(spawn.Stamp) is { } own ? own with { Y = own.Y + 1 } : (Pt?)null) ?? (PadIn(spawn.Stamp) is { } pad
         ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : StoodAt(spawn.Point, spawn.Height));
 
     /// <summary>Where a player starts: its stated course, else on the ground of its column.</summary>
@@ -116,7 +116,7 @@ public sealed class Standing
         height is not Height.Absolute && Ground is { } ground && ground.TryGetValue(Column.Holding(point.X, point.Z), out var course)
             ? new Pt(point.X, course + (height?.OverGround ?? 0), point.Z) : point;
 
-    /// <summary>Where a wool spawns: on an own pad's point, else the laid pad's middle.</summary>
+    /// <summary>Where a wool spawns: in an own pad's block 0, 0, 0, else the laid pad's middle.</summary>
     public Pt PointOf(WoolIntent wool) => OwnPointIn(wool.Stamp) ?? (PadIn(wool.Stamp) is { } pad
         ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : StoodAt(wool.Spawn.Point, wool.Spawn.Height));
 

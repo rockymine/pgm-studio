@@ -2781,8 +2781,8 @@ beside the point, leave it on its height and lay only into air, so walls and box
 **One recipe can stand for all three pads.** Each of three pieces names it, with `for` `spawn point`, `wool spawn` and `observer`.
 A wool spawn's team tint takes the colour of the wool there.
 
-**An own pad's point is its block 0, 0, 0.** The spawn point and the wool's location are the middle of that block, on its course,
-whatever else the recipe lays. The standard pads keep the point in their middle.
+**An own pad's point is its block 0, 0, 0.** The wool's location is that block, and the spawn point is the middle of its top
+face, whatever else the recipe lays. The standard pads keep the point in their middle.
 
 **An observer recipe is the floor of the stand.** It takes the place of the bedrock pad, under the same rule for its point,
 and the signs stay. The stone square goes, and stone lies only under a sign holder the recipe gives no block at course 0.
