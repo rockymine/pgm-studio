@@ -18,6 +18,6 @@ public static class SketchBoardCheck
     public static Findings Check(string layoutJson, MapIntent intent)
     {
         if (SketchGround.Of(layoutJson, intent) is not { } ground || BoardReading.Structure(ground) is not { } structure) return Findings.None;
-        return new Findings([.. CriteriaCatalogue.Judge(BoardReading.Space(structure, intent), Asked).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised())]);
+        return new Findings([.. CriteriaCatalogue.Judge(BoardReading.Space(structure, intent) with { Rules = DressingScope.RulesOf(layoutJson) }, Asked).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised())]);
     }
 }

@@ -10,34 +10,34 @@ namespace PgmStudio.Build.Reading;
 public static class StatedPieces
 {
     /// <summary>What the stated pieces of <paramref name="intent"/> break.</summary>
-    public static Findings Check(MapIntent intent) =>
-        new([.. StatedCheck.Of([.. Goals(intent), .. Rooms(intent)], intent.Symmetry), .. PointSizes(intent), .. PointsSharing(intent), .. BoxesOnPoints(intent)]);
+    public static Findings Check(MapIntent intent, IReadOnlyList<StatedRule>? rules = null) =>
+        new([.. StatedCheck.Of([.. Goals(intent), .. Rooms(intent)], intent.Symmetry, rules: rules), .. PointSizes(intent, rules), .. PointsSharing(intent, rules), .. BoxesOnPoints(intent, rules)]);
 
-    private static IEnumerable<Finding> PointSizes(MapIntent intent)
+    private static IEnumerable<Finding> PointSizes(MapIntent intent, IReadOnlyList<StatedRule>? rules)
     {
         var hills = Stated(intent);
-        return StatedCheck.Broken(PlayCriteria.PointSize, [.. hills.Select(hill => new StatedRect(LayoutRoles.StatedPointSize, ColumnRect.FromSize(0, 0, hill.Size, hill.Size)))])
+        return StatedCheck.Broken(PlayCriteria.PointSize, [.. hills.Select(hill => new StatedRect(LayoutRoles.StatedPointSize, ColumnRect.FromSize(0, 0, hill.Size, hill.Size)))], rules)
             .Select(broken => (broken.Judgement, Hill: hills[broken.At]))
             .Select(broken => broken.Judgement.Raised() with
             {
-                Message = $"{ScoringCheck.Name(broken.Hill)} is stated {broken.Hill.Size} blocks wide and built {broken.Hill.PadSize} blocks wide",
+                Message = broken.Judgement.Noted($"{ScoringCheck.Name(broken.Hill)} is stated {broken.Hill.Size} blocks wide and built {broken.Hill.PadSize} blocks wide"),
                 Subjects = [broken.Hill.Id],
             });
     }
 
-    private static IEnumerable<Finding> PointsSharing(MapIntent intent)
+    private static IEnumerable<Finding> PointsSharing(MapIntent intent, IReadOnlyList<StatedRule>? rules)
     {
         var hills = Stated(intent);
-        return StatedCheck.Broken(PlayCriteria.PointsApart, [.. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill))])
+        return StatedCheck.Broken(PlayCriteria.PointsApart, [.. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill))], rules)
             .Select(broken => (broken.Judgement, One: hills[broken.At], Other: hills[broken.Against!.Value]))
             .Select(broken => broken.Judgement.Raised() with
             {
-                Message = $"{ScoringCheck.Name(broken.One)} and {ScoringCheck.Name(broken.Other)} overlap",
+                Message = broken.Judgement.Noted($"{ScoringCheck.Name(broken.One)} and {ScoringCheck.Name(broken.Other)} overlap"),
                 Subjects = [broken.One.Id, broken.Other.Id], Against = broken.Other.Id,
             });
     }
 
-    private static IEnumerable<Finding> BoxesOnPoints(MapIntent intent)
+    private static IEnumerable<Finding> BoxesOnPoints(MapIntent intent, IReadOnlyList<StatedRule>? rules)
     {
         var boxes = (intent.ScoreBoxes ?? []).Select((score, index) => (score.Box, Name: $"score box {index + 1}"))
             .Where(box => box.Box.Size.IsSolid).ToList();
@@ -47,11 +47,11 @@ public static class StatedPieces
             .. boxes.Select(box => new StatedRect(LayoutRoles.ScoreBoxPlan, box.Box.Footprint)),
             .. hills.Select(hill => Pad(LayoutRoles.ControlPad, hill)),
         ];
-        return StatedCheck.Broken(PlayCriteria.ScoreBoxOffPoints, rects)
+        return StatedCheck.Broken(PlayCriteria.ScoreBoxOffPoints, rects, rules)
             .Select(broken => (broken.Judgement, Box: boxes[broken.At], Hill: hills[broken.Against!.Value - boxes.Count]))
             .Select(broken => broken.Judgement.Raised() with
             {
-                Message = $"{broken.Box.Name} stands on {ScoringCheck.Name(broken.Hill)}",
+                Message = broken.Judgement.Noted($"{broken.Box.Name} stands on {ScoringCheck.Name(broken.Hill)}"),
                 Subjects = [broken.Box.Name, broken.Hill.Id], Against = broken.Hill.Id,
             });
     }

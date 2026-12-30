@@ -23,6 +23,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     IReadOnlyDictionary<Column, int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
     IReadOnlyList<BoardRegion>? Board = null, StatedLayout? Layout = null)
 {
+    /// <summary>Rules as the map changes them, or null.</summary>
+    public IReadOnlyList<StatedRule>? Rules { get => own ?? Layout?.Rules; init => own = value; }
+
+    private readonly IReadOnlyList<StatedRule>? own;
     private MapIntent? stated;
     private ZoneStatements? zones;
     private IReadOnlyList<PieceId>? pieces;
@@ -30,8 +34,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
     private Space(Space other) =>
-        (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, Board, Layout, taken) =
-        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, other.Board, other.Layout, []);
+        (Record, World, Ground, Regions, Standing, Surface, Mirror, Uneditable, Board, Layout, own, taken) =
+        (other.Record, other.World, other.Ground, other.Regions, other.Standing, other.Surface, other.Mirror, other.Uneditable, other.Board, other.Layout, other.own, []);
 
     /// <summary>Whether the board is only drawn, with nothing of it built.</summary>
     public bool Drawn => World is null && Board is not null;

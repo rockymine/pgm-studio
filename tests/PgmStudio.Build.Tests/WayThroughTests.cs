@@ -1,3 +1,5 @@
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Build.Place;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -97,6 +99,21 @@ public sealed class WayThroughTests
 
         await Assert.That(closed).IsNotNull();
         await Assert.That(closed!.Message).Contains("closes the only way");
+    }
+
+    [Test]
+    [Arguments(100.0, null, false, false)]
+    [Arguments(null, "complaint", false, false)]
+    [Arguments(null, null, true, false)]
+    [Arguments(2.0, null, false, true)]
+    public async Task A_map_states_how_much_longer_a_way_may_get(double? most, string? verdict, bool lifts, bool declines)
+    {
+        var ways = WayThrough.Of(Board(41, 61), [(2, 0), (38, 0)]);
+        var footprint = declines ? Rect(20, 0, 20, 3) : Rect(20, 0, 20, 55);
+
+        var closed = ways.Admit("shed", footprint, [new StatedRule(PastCriteria.WayStaysOpen.Name, Most: most, Verdict: verdict, Lifts: lifts)]);
+
+        await Assert.That(closed is not null).IsEqualTo(declines);
     }
 
     [Test]

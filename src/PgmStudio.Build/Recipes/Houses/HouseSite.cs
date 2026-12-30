@@ -50,11 +50,11 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         [.. Plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, Stated.Style).Cells()).Distinct()];
 
     /// <summary>What <paramref name="criterion"/> says of the ground under its walls, or null where it holds.</summary>
-    public Finding? Fails(Criterion criterion) => Fails(criterion, Plan, Stated.Style, ((HousePiece)Piece.Settings!).Id, Ground);
+    public Finding? Fails(Criterion criterion, IReadOnlyList<StatedRule>? rules = null) => Fails(criterion, Plan, Stated.Style, ((HousePiece)Piece.Settings!).Id, Ground, rules);
 
     /// <summary>The same of a house as <paramref name="name"/> calls it, on any plan.</summary>
-    public static Finding? Fails(Criterion criterion, BuildingPlan plan, HouseStyle style, string name, IReadOnlyDictionary<Column, int> ground) => StatedCheck.Declines(criterion,
-        new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: name, Top: SiteLevel.Limit(style), Covers: Columns.Of(plan.Cells)), ground);
+    public static Finding? Fails(Criterion criterion, BuildingPlan plan, HouseStyle style, string name, IReadOnlyDictionary<Column, int> ground, IReadOnlyList<StatedRule>? rules = null) => StatedCheck.Declines(criterion,
+        new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: name, Top: SiteLevel.Limit(style), Covers: Columns.Of(plan.Cells)), ground, rules);
 
     /// <summary>What levelling the site takes out: every course over its floor that ground stands in.</summary>
     public SiteDig Digs(VoxelWorld world)

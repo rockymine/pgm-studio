@@ -57,7 +57,7 @@ public static class SketchLayoutCheck
     /// <summary>Read a layout as posted. A body that is not a layout at all is not this gate's to report —
     /// that is the request's own fault (<c>RQ1</c>), answered where the body is read.</summary>
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground) =>
-        Check(SketchLayout.Stated(layoutJson), reading);
+        Check(SketchLayout.Stated(layoutJson), reading, DressingScope.RulesOf(layoutJson));
 
     /// <summary>The fault of a board with no palettes, terraform or pieces, or null.</summary>
     public static Finding? Unfinished(SketchLayout? layout)
@@ -67,7 +67,7 @@ public static class SketchLayoutCheck
         return LayoutFields.Finish.Of(layout).FirstOrDefault();
     }
 
-    private static Findings Check(SketchLayout? layout, LayoutReading reading = LayoutReading.Ground)
+    private static Findings Check(SketchLayout? layout, LayoutReading reading, IReadOnlyList<StatedRule>? rules)
     {
         if (layout is null) return Findings.None;
 
@@ -104,15 +104,15 @@ public static class SketchLayoutCheck
 
             var floors = RaisedHallFloors(layout).ToList();
             foreach (var (judgement, at, _) in StatedCheck.Broken(PlayCriteria.RaisedFloorUnderRoof,
-                         [.. floors.Select(floor => new StatedRect(LayoutRoles.RaisedHall, default, Top: floor.Headroom))]))
+                         [.. floors.Select(floor => new StatedRect(LayoutRoles.RaisedHall, default, Top: floor.Headroom))], rules))
             {
                 var (modifier, shape, headroom, x, z) = floors[at];
                 findings.Add(judgement.Raised() with
                 {
-                    Message = $"modifier '{modifier}' raises the floor of shape '{shape}' at ({x}, {z}) until "
+                    Message = judgement.Noted($"modifier '{modifier}' raises the floor of shape '{shape}' at ({x}, {z}) until "
                         + (headroom > 0 ? $"{Wording.Count(headroom, "block")} of headroom are left"
                             : headroom == 0 ? "it reaches the roof" : $"it stands {Wording.Count(-headroom, "block")} over the roof")
-                        + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
+                        + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}"),
                     Subjects = [modifier, shape], Against = null,
                 });
             }
@@ -386,7 +386,7 @@ public static class SketchLayoutCheck
     public static Findings Judge(string layoutJson)
     {
         var stated = SketchLayout.Stated(layoutJson);
-        var judged = Check(stated);
+        var judged = Check(stated, LayoutReading.Ground, DressingScope.RulesOf(layoutJson));
         if (judged.Refuses) return judged;
         return Unfinished(stated) is { } bare ? new Findings([.. judged, bare]) : judged;
     }

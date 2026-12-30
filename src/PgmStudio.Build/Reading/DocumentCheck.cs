@@ -23,7 +23,7 @@ public static class DocumentCheck
         if (documents.LayoutJson is not { } layout)
             return intent is null ? Findings.None : RoomCheck.Check(intent, RoomShells.BuiltIn);
         return new([
-            .. intent is null ? Findings.None : RoomCheck.Check(intent, RoomStyleScope.StylesOf(layout), WoolDoors.Over(layout, intent)),
+            .. intent is null ? Findings.None : RoomCheck.Check(intent, RoomStyleScope.StylesOf(layout), WoolDoors.Over(layout, intent), DressingScope.RulesOf(layout)),
             .. intent is null ? Findings.None : SketchMeasures.Check(layout, intent),
             .. MaterialCheck.Check(layout),
             .. SketchLayoutCheck.Judge(layout),

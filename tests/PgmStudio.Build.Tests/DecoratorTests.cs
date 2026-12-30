@@ -1901,6 +1901,38 @@ public sealed class DecoratorTests
         await Assert.That(seated.Declines.Where(f => f.Rule == DressingRules.SiteNotLevel)).IsEmpty();
     }
 
+    /// <summary>A map's line moves the declining limit both ways, and a complaint or a lift lets the house stand.</summary>
+    [Test]
+    [Arguments(2, null, null, false, 0)]
+    [Arguments(2, 20.0, null, false, 1)]
+    [Arguments(2, null, "complaint", false, 1)]
+    [Arguments(2, null, null, true, 1)]
+    [Arguments(0, null, null, false, 1)]
+    [Arguments(1, 0.01, null, false, 0)]
+    [Arguments(1, null, null, false, 1)]
+    public async Task A_map_changes_how_level_a_house_site_has_to_be(int perBlock, double? most, string? verdict, bool lifted, int houses)
+    {
+        var (hill, hillTop) = Plateau();
+        for (var z = 0; z < 40; z++)
+        for (var x = 0; x < 40; x++)
+        {
+            var lift = perBlock * Math.Max(0, x - (perBlock == 1 ? 18 : 14));
+            for (var y = 8; y < 8 + lift; y++) hill.SetBlock(x, y, z, Blocks.Stone);
+            hillTop[(x, z)] = 8 + lift;
+        }
+        var line = new PlacementRuleJson
+        {
+            Id = SlopeCriteria.HouseNotBuried.Name, For = [.. PlacementRules.ForOf(SlopeCriteria.HouseNotBuried)], Most = most, Verdict = verdict,
+        };
+        var stated = most is not null || verdict is not null || lifted;
+
+        var placed = PieceGround.Decorate(hill, Context(hillTop,
+            [new HousePiece { Id = "h", Wings = [new AuthoredWing([[10, 16], [20, 24]])],
+                             Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } } }]) with { Lines = stated ? [line] : null });
+
+        await Assert.That(placed.Houses).IsEqualTo(houses);
+    }
+
     [Test]
     public async Task A_second_building_does_not_stand_where_the_first_one_does()
     {

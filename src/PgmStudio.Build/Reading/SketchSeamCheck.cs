@@ -20,10 +20,11 @@ public static class SketchSeamCheck
         var zones = areas.Select(area => (area.Id, What: "build zone", Columns: area.Columns()))
             .Concat(lanes.Select(lane => (lane.Id, What: "water lane", Columns: lane.Columns()))).ToList();
 
-        return new([.. TouchingSpawns(zones, intent), .. OverGround([.. lanes.Select(lane => (lane.Id, lane.Columns()))], ground)]);
+        var rules = DressingScope.RulesOf(layoutJson);
+        return new([.. TouchingSpawns(zones, intent, rules), .. OverGround([.. lanes.Select(lane => (lane.Id, lane.Columns()))], ground, rules)]);
     }
 
-    private static IEnumerable<Finding> TouchingSpawns(IReadOnlyList<(string Id, string What, Columns Columns)> zones, MapIntent intent)
+    private static IEnumerable<Finding> TouchingSpawns(IReadOnlyList<(string Id, string What, Columns Columns)> zones, MapIntent intent, IReadOnlyList<StatedRule>? rules)
     {
         var spawns = intent.Spawns.Select(spawn => (spawn.Id, Reach: Columns.Of(spawn.Protection.SelectMany(ring => ring.Columns().Grown(1)))))
             .Where(spawn => !spawn.Reach.IsEmpty).ToList();
@@ -32,21 +33,21 @@ public static class SketchSeamCheck
             .. zones.Select(zone => Stated(LayoutRoles.ZoneArea, zone.Columns)),
             .. spawns.Select(spawn => Stated(LayoutRoles.SpawnReach, spawn.Reach)),
         ];
-        return StatedCheck.Broken(PlayCriteria.ZoneOffSpawns, rects).GroupBy(broken => broken.At).Select(broken =>
+        return StatedCheck.Broken(PlayCriteria.ZoneOffSpawns, rects, rules).GroupBy(broken => broken.At).Select(broken =>
         {
             var zone = zones[broken.Key];
             var met = broken.Select(one => spawns[one.Against!.Value - zones.Count].Id).ToList();
             var raised = broken.First().Judgement.Raised();
             return raised with
             {
-                Message = $"{zone.What} '{zone.Id}' touches the region of {(met.Count == 1 ? "spawn" : "spawns")} {Wording.Ids(met)}",
+                Message = broken.First().Judgement.Noted($"{zone.What} '{zone.Id}' touches the region of {(met.Count == 1 ? "spawn" : "spawns")} {Wording.Ids(met)}"),
                 Subjects = [zone.Id, .. met], Against = met is [var only] ? only : null,
                 Measured = raised.Measured! with { Value = broken.Sum(one => one.Judgement.Measured!.Value) },
             };
         });
     }
 
-    private static IEnumerable<Finding> OverGround(IReadOnlyList<(string Id, Columns Columns)> lanes, BoardGround ground)
+    private static IEnumerable<Finding> OverGround(IReadOnlyList<(string Id, Columns Columns)> lanes, BoardGround ground, IReadOnlyList<StatedRule>? rules)
     {
         var owners = ground.Filled.GroupBy(entry => entry.Value.Owner).Select(owner => (Name: owner.Key, Columns: Columns.Of(owner.Select(entry => entry.Key)))).ToList();
         List<StatedRect> rects =
@@ -54,12 +55,12 @@ public static class SketchSeamCheck
             .. lanes.Select(lane => Stated(LayoutRoles.LaneArea, lane.Columns)),
             .. owners.Select(owner => Stated(LayoutRoles.DrawnGround, owner.Columns)),
         ];
-        return StatedCheck.Broken(PlayCriteria.LaneOverVoid, rects).Select(broken =>
+        return StatedCheck.Broken(PlayCriteria.LaneOverVoid, rects, rules).Select(broken =>
         {
             var (lane, owner) = (lanes[broken.At], owners[broken.Against!.Value - lanes.Count].Name);
             return broken.Judgement.Raised() with
             {
-                Message = $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects = Subjects(lane.Id, owner),
+                Message = broken.Judgement.Noted($"water lane '{lane.Id}' overlaps the ground of {Named(owner)}"), Subjects = Subjects(lane.Id, owner),
                 Against = owner == SketchGround.GroundOwner ? null : owner,
             };
         });

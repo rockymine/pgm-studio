@@ -309,7 +309,7 @@ public sealed record HousePiece : RecipedPiece
     public BuildingPlan? Plan() => Check().Refuses ? null : Read();
 
     /// <summary>What is wrong with the building: a refusal where it cannot be raised, else every complaint about it.</summary>
-    public Findings Check()
+    public Findings Check(IReadOnlyList<StatedRule>? rules = null)
     {
         if (HouseFields.Wings.Of(this).ToList() is { Count: > 0 } wingless) return new(wingless);
         for (var index = 0; index < Wings.Count; index++)
@@ -329,7 +329,7 @@ public sealed record HousePiece : RecipedPiece
         var plan = Read()!;
         var stated = plan.Wings.Select((wing, index) => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX, $"{index}"))
             .Append(new StatedRect(LayoutRoles.HouseGround, plan.Bounds, Covers: plan.Cells));
-        return new Findings([.. StatedCheck.Of(stated, field: "wings"), .. WingJoints.Check(plan)]);
+        return new Findings([.. StatedCheck.Of(stated, field: "wings", rules: rules), .. WingJoints.Check(plan, rules)]);
     }
 
     /// <summary>The wings as drawn, with nothing judged — what both of the two above read.</summary>

@@ -1,3 +1,7 @@
+using PgmStudio.Measures;
+using PgmStudio.Criteria;
+using PgmStudio.Build.Place;
+using System.Text.Json;
 using PgmStudio.World;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
@@ -47,15 +51,70 @@ public sealed class DocumentCheckTests
     }
 
     [Test]
-    public async Task A_line_that_states_a_measure_is_refused_until_a_map_can_change_one()
+    [Arguments("""{"id":"site not level","for":["house plan"],"most":2}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"]}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"],"measure":null,"least":null,"verdict":"report"}""", null)]
+    [Arguments("""{"id":"site not level","for":["house plan"],"measure":"distance","most":2}""", "measure")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"to":[],"most":2}""", "to")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"least":3,"most":2}""", "least")]
+    [Arguments("""{"id":"site not level","for":["house plan"],"most":2,"verdict":"refusal"}""", "verdict")]
+    [Arguments("""{"id":"site not level","for":["house"],"most":2}""", "for")]
+    [Arguments("""{"id":"goal far from my pond","for":["goal"],"least":10}""", "measure")]
+    [Arguments("""{"id":"way stays open","for":["house"],"most":20,"verdict":"complaint"}""", null)]
+    public async Task A_line_on_a_numbered_rule_states_only_what_a_map_may_change(string line, string? refused)
+    {
+        var layout = """
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
+             "dressing":{"placement":[LINE]}}
+            """.Replace("LINE", line);
+
+        var fields = DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals
+            .Select(finding => finding.Field!.Split('.').Last()).Distinct().ToList();
+
+        if (refused is null) await Assert.That(fields).IsEmpty();
+        else await Assert.That(fields).Contains(refused);
+    }
+
+    /// <summary>What the studio prints for a rule is accepted when a map sends it back, whole or as a lift.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Every_printed_line_is_accepted_sent_back(bool lift)
+    {
+        var refused = new List<string>();
+        foreach (var rule in CriteriaCatalogue.All.Where(rule => !PlacementRules.SaidByMasks(rule.Name) && (!lift || rule.Verdict != Severity.Refusal)))
+        {
+            var line = lift ? new PlacementRuleJson { Id = rule.Name, For = [.. PlacementRules.ForOf(rule)] } : PlacementRules.MeasureLineOf(rule);
+            if (line is null) continue;
+            var layout = """
+                {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
+                 "dressing":{"placement":[LINE]}}
+                """.Replace("LINE", JsonSerializer.Serialize(line, DressingJson.Options));
+            refused.AddRange(DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals.Select(finding => finding.Message));
+        }
+
+        await Assert.That(refused).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_that_declines_without_a_number_may_be_turned_to_a_report()
     {
         const string layout = """
             {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":1}],"groups":[]}}],
-             "dressing":{"placement":[{"id":"goal near own spawn","for":["goal"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":10}]}}
+             "dressing":{"placement":[{"id":"trees apart","for":["tree"],"verdict":"report"}]}}
             """;
 
-        var found = DocumentCheck.Statements(new MapDocuments(null, layout)).Where(finding => finding.Field == "dressing.placement[0].measure");
+        await Assert.That(DocumentCheck.Statements(new MapDocuments(null, layout)).Refusals).IsEmpty();
+    }
 
-        await Assert.That(found.Count()).IsEqualTo(1);
+    [Test]
+    [Arguments("oak", true)]
+    [Arguments("elm", false)]
+    public async Task A_narrowed_line_counts_by_recipe_as_by_id(string word, bool covered)
+    {
+        var rule = new StatedRule("trees apart", [word]);
+
+        await Assert.That(rule.Covers(PieceKinds.Tree, null, "t1", "oak")).IsEqualTo(covered);
+        await Assert.That(StatedRule.About([rule], PieceKinds.Tree, null, "t1", "oak")!.Count).IsEqualTo(covered ? 1 : 0);
     }
 }

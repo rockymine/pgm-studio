@@ -52,7 +52,7 @@ public static class CriteriaCatalogue
         (among ?? All).Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(space.Record, piece.Id, asked.Part));
 
     private static bool Aloft(Space space, Judgement judgement) =>
-        judgement.Criterion == PlacedCriteria.PieceOverGround && judgement.Subject.Piece is { } piece && space.Layout?.Aloft?.Contains(piece) == true;
+        judgement.Criterion.Name == PlacedCriteria.PieceOverGround.Name && judgement.Subject.Piece is { } piece && space.Layout?.Aloft?.Contains(piece) == true;
 
     private static IEnumerable<Judgement> Lifting(Space space, Judgement judgement) =>
         judgement.Subject.Piece is not { } piece || space.Layout?.Lifted?.Contains((piece, judgement.Criterion.Name)) != true ? [judgement]

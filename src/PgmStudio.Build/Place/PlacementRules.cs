@@ -202,7 +202,8 @@ public static class PlacementRules
     {
         var own = new Dictionary<string, PlacementRuleJson>(StringComparer.Ordinal);
         foreach (var line in map ?? [])
-            if (line.For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)))) own[line.Id] = line;
+            if (line.For.Any(word => word == kind || word == use || (!PieceKinds.Listed(word) && (word == id || word == recipe)))
+                && (line.Masks is { Count: > 0 } || AsksNothing(line))) own[line.Id] = line;
         var (made, masked) = Split(own.Values, kind);
         if (SteepGround.For.Contains(kind) && !own.ContainsKey(SteepGround.Id)) masked = [.. masked, SteepGround];
         return new CountingLines([.. PlacedCriteria.All.Where(row => !own.ContainsKey(row.Name)), .. made], masked)
@@ -257,9 +258,7 @@ public static class PlacementRules
         var limit = row.Limits[0];
         var read = ReadingOf(row.Reads, row.Against);
         var line = new PlacementRuleJson { Id = row.Name, Measure = read.Measure, Way = read.Way, Value = read.Value, At = read.At, To = read.To };
-        line.For = subject.Kind == SubjectKind.Map ? [MapWord]
-            : subject.Kind == SubjectKind.Piece && subject.Only is { } only ? [.. only]
-            : [subject.Word ?? AnyPiece];
+        line.For = [.. ForOf(row)];
         line.Parts = subject.Part is { } part ? [part] : null;
         line.Only = subject.Kind == SubjectKind.Map && subject.Only is { } counted ? [.. counted] : null;
         line.Without = subject.Without is { } left ? [.. left] : null;
@@ -268,6 +267,41 @@ public static class PlacementRules
         line.Most = limit.High;
         line.Verdict = Verdicts.Of(row.Verdict);
         return line;
+    }
+
+    /// <summary>Whether a line under <paramref name="name"/> is stated with masks: a distance, a loss or the steep ground line.</summary>
+    public static bool SaidByMasks(string name) => name == SteepGround.Id || Rows.Any(row => row.Name == name) || LossCriteria.OfPieces.Any(row => row.Name == name);
+
+    /// <summary>The criterion a line under <paramref name="name"/> states numbers, a verdict or nothing of, or null.</summary>
+    public static Criterion? RuledBy(string name) => SaidByMasks(name) ? null : CriteriaCatalogue.All.FirstOrDefault(rule => rule.Name == name);
+
+    /// <summary>The words the line of <paramref name="rule"/> names in <c>for</c>.</summary>
+    public static IReadOnlyList<string> ForOf(Criterion rule) =>
+        rule.Subject.Kind == SubjectKind.Map ? [MapWord]
+        : rule.Subject.Kind == SubjectKind.Piece && rule.Subject.Only is { } only ? only
+        : [rule.Subject.Word ?? AnyPiece];
+
+    /// <summary>The words a lift of a studio row prints in <c>for</c>, or none for another line.</summary>
+    public static IReadOnlyList<string> PrintedFor(PlacementRuleJson line) =>
+        AsksNothing(line) && Named.Contains(line.Id) && RuledBy(line.Id) is { } rule ? ForOf(rule) : [];
+
+    /// <summary>Whether a line asks nothing: it names a rule and what it is for, and no number, reading or verdict.</summary>
+    public static bool AsksNothing(PlacementRuleJson line) => line is { Masks: null or { Count: 0 }, Verdict: null, Least: null, Most: null } && !StatesAReading(line);
+
+    /// <summary>Whether a line states a part of what a rule reads.</summary>
+    public static bool StatesAReading(PlacementRuleJson line) =>
+        line.Measure is not null || line.Way is not null || line.Value is not null || line.At is not null || line.To is not null || line.Over is not null
+        || line.Only is not null || line.Without is not null;
+
+    /// <summary>What the map's lines state of the rules that take no masks, in their order, or null.</summary>
+    /// <param name="map">The map's lines.</param>
+    public static IReadOnlyList<StatedRule>? RulesOf(IReadOnlyList<PlacementRuleJson>? map)
+    {
+        var stated = new List<StatedRule>();
+        foreach (var line in map ?? [])
+            if (RuledBy(line.Id) is { } rule && line.Masks is not { Count: > 0 } && !(AsksNothing(line) && Named.Contains(line.Id) && !line.For.Contains(MapWord)))
+                stated.Add(new StatedRule(rule.Name, ForOf(rule).All(line.For.Contains) ? null : line.For, line.Least, line.Most, line.Verdict, AsksNothing(line)));
+        return stated.Count == 0 ? null : stated;
     }
 
     /// <summary>The word of <c>for</c> that stands for the whole map.</summary>

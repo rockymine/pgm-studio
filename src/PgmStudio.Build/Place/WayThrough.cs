@@ -66,12 +66,18 @@ public sealed class WayThrough
     /// <summary>Puts a piece on the board and answers null, or a finding where it closes or lengthens a way.</summary>
     /// <param name="pieceId">What the finding names.</param>
     /// <param name="footprint">Every cell the piece occupies, across the whole orbit.</param>
-    public Finding? Admit(string pieceId, IReadOnlyCollection<Column> footprint)
+    /// <param name="rules">What the map states of the rules, or null.</param>
+    public Finding? Admit(string pieceId, IReadOnlyCollection<Column> footprint, IReadOnlyList<StatedRule>? rules = null)
     {
+        var rule = PastCriteria.WayStaysOpen;
+        var line = rules?.LastOrDefault(stated => stated.Name == rule.Name
+            && stated.Covers(PieceKinds.House, null, pieceId, null));
+        var most = line is { Most: { } stated } ? (int)Math.Floor(stated) : PastCriteria.LongerMost;
+        var open = line is { Lifts: true } || line?.Verdict is Verdicts.Complaint or Verdicts.Report;
         var covered = new HashSet<Column>(footprint);
 
         var crossed = routes.Where(route => route.Cells.Overlaps(covered)).ToList();
-        if (crossed.Count == 0)
+        if (crossed.Count == 0 || open)
         {
             standing.UnionWith(covered);
             return null;
@@ -84,8 +90,8 @@ public sealed class WayThrough
             var way = $"between ({route.From.X}, {route.From.Z}) and ({route.To.X}, {route.To.Z})";
             if (Walk.Between(route.From, route.To, left) is not { } again)
                 return Closes(pieceId, $"closes the only way {way}");
-            if (again.Cost.Distance - route.Bare is var longer and > PastCriteria.LongerMost)
-                return Closes(pieceId, $"makes the way {way} {longer} blocks longer, more than {PastCriteria.LongerMost} blocks");
+            if (again.Cost.Distance - route.Bare is var longer && longer > most)
+                return Closes(pieceId, $"makes the way {way} {longer} blocks longer, more than {most} blocks");
             walked.Add((route, again));
         }
 
