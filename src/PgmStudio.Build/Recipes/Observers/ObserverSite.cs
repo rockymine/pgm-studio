@@ -42,8 +42,8 @@ public static class ObserverSite
                     Height.Absolute held => held.Y - course,
                     Height.Area above => 1 + above.Difference,
                     _ => 1,
-                }))], null, name, authors, intent.Gamemodes, form));
-        return Seated(ObserverRecipe.Default(sides, name, authors, intent.Gamemodes) with { Form = form });
+                }))], null, name, authors, intent.Gamemodes, form, observer.Head));
+        return Seated(ObserverRecipe.Default(sides, name, authors, intent.Gamemodes) with { Form = form, Head = observer.Head });
 
         SiteReading Seated(ObserverSettings settings) => observer.Height is Height.Area or Height.Local ? new(settings) : At(piece, course, settings);
     }

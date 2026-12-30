@@ -21,4 +21,5 @@ public readonly record struct HolderPlace(Frame At, int Course);
 /// <param name="Authors">Who made the map; none leaves the signs of the authors off.</param>
 /// <param name="Gamemodes">What the map is played as; none leaves that line off.</param>
 /// <param name="Form">The recipe laid for the pad, or null.</param>
-public sealed record ObserverSettings(IReadOnlyList<HolderPlace> Holders, ColumnRect? Platform, string MapName, IReadOnlyList<string> Authors, IReadOnlyList<string> Gamemodes, StatedForm? Form = null);
+/// <param name="Head">The head over each authors' block, or null.</param>
+public sealed record ObserverSettings(IReadOnlyList<HolderPlace> Holders, ColumnRect? Platform, string MapName, IReadOnlyList<string> Authors, IReadOnlyList<string> Gamemodes, StatedForm? Form = null, string? Head = null);

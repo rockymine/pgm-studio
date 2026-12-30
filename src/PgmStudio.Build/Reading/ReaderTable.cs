@@ -256,7 +256,8 @@ public static class ReaderTable
 
     private static IEnumerable<Piece> FlagPosts(ReadMap map) => (map.Intent.Flags ?? []).SelectMany(flag => flag.Posts.Select(post =>
         new Piece(post.Stamp, new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
-            Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Turn, post.Layer))));
+            Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Turn, post.Layer,
+                flag.Patterns, map.CarryTo(post.Stamp.Image).Turn.Reflects()))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers(map, (map.Intent.Wools ?? []).Select(wool =>
         new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House), wool.MarkerHeight, wool.Layer)));

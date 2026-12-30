@@ -22,6 +22,19 @@ public static partial class ContentsCheck
     [GeneratedRegex("^[0-9a-f]{20,64}$")]
     private static partial Regex PictureName();
 
+    /// <summary>Whether <paramref name="head"/> is shaped as the hash of a picture.</summary>
+    public static bool IsPicture(string? head) => head is not null && PictureName().IsMatch(head);
+
+    /// <summary>The field of a banner pattern no banner takes and what is wrong with it, or null.</summary>
+    public static (string Field, string Problem)? Fault(BannerPattern pattern) => pattern switch
+    {
+        _ when !Patterns.Contains(pattern.Pattern) => (".pattern", $"is '{pattern.Pattern}', not one of {string.Join(", ", Patterns)}"),
+        _ => DyeFault(pattern.Color) is { } problem ? (".color", problem) : null,
+    };
+
+    private static string? DyeFault(string? color) => color is not null && (color == Team || WoolColors.IsColor(color))
+        ? null : $"is '{color}', not {Team} or one of {string.Join(", ", WoolColors.All)}";
+
     /// <summary>Throws <see cref="DressingParseException"/> naming the entry and the block it does not fit.</summary>
     public static void Check(BlocksRecipe recipe, string subject)
     {
@@ -96,7 +109,7 @@ public static partial class ContentsCheck
 
     private static void Head(BlockContents held, BlockRow row, string named, string field, string subject)
     {
-        if (held.Head is not { } head || !PictureName().IsMatch(head))
+        if (!IsPicture(held.Head))
             throw new DressingParseException(subject, $"{field}.head", "is not the hash of a picture on Minecraft's texture server");
         if (held.Turn is not { } turn) return;
         if (row.Data != 1)
@@ -110,18 +123,12 @@ public static partial class ContentsCheck
     {
         if (held.Color is { } color) Dye(color, $"{field}.color", subject);
         for (var at = 0; at < (held.Patterns?.Count ?? 0); at++)
-        {
-            var pattern = held.Patterns![at];
-            if (!Patterns.Contains(pattern.Pattern))
-                throw new DressingParseException(subject, $"{field}.patterns[{at}].pattern",
-                    $"is '{pattern.Pattern}', not one of {string.Join(", ", Patterns)}");
-            Dye(pattern.Color, $"{field}.patterns[{at}].color", subject);
-        }
+            if (Fault(held.Patterns![at]) is var (tail, problem))
+                throw new DressingParseException(subject, $"{field}.patterns[{at}]{tail}", problem);
     }
 
-    private static void Dye(string? color, string field, string subject)
+    private static void Dye(string color, string field, string subject)
     {
-        if (color is null || color != Team && !WoolColors.IsColor(color))
-            throw new DressingParseException(subject, field, $"is '{color}', not {Team} or one of {string.Join(", ", WoolColors.All)}");
+        if (DyeFault(color) is { } problem) throw new DressingParseException(subject, field, problem);
     }
 }
