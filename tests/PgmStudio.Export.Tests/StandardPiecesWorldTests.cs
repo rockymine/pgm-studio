@@ -17,10 +17,10 @@ public sealed class StandardPiecesWorldTests
 {
     private const int Ground = 8;
 
-    private static TestBoard Board() => new TestBoard(name: "Standard Pieces")
+    private static TestBoard Board(string mirror = "rot_180", double pointX = 15.5, double pointZ = -26.5) => new TestBoard(mirror, "Standard Pieces")
         .Land(-40, -45, 40, -5, Ground)
         .Build(new Rectangle(-40, -5, 40, 5))
-        .Spawn(new Rectangle(8, -34, 23, -17), new Pt(15.5, Ground, -26.5), 0, Side.South)
+        .Spawn(new Rectangle(8, -34, 23, -17), new Pt(pointX, Ground, pointZ), 0, Side.South)
         .Monument(new DestroyableIntent { Anchor = new Pt(-16, 0, -26), Style = "pillar-1", Materials = "obsidian" });
 
     private static readonly BlocksRecipe Arrow = new() { Parts = [new StatedPart("tip", [[0, 0, 0, Blocks.Wool, 0]]), new StatedPart("shaft", [[0, 1, 0, Blocks.Planks, 0], [0, 2, 0, Blocks.Planks, 0]])] };
@@ -31,9 +31,10 @@ public sealed class StandardPiecesWorldTests
 
     private static MapExportResult Export(params PlacedPiece[] placements) => Export(new DressingDoc { Pieces = [.. placements], Recipes = [] });
 
-    private static MapExportResult Export(DressingDoc dressing)
+    private static MapExportResult Export(DressingDoc dressing) => Export(Board(), dressing);
+
+    private static MapExportResult Export(TestBoard board, DressingDoc dressing)
     {
-        var board = Board();
         var layout = board.Layout();
         layout.Dressing = JsonDocument.Parse(DressingJson.Serialize(dressing)).RootElement;
         return MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Standard Pieces", ["version"] = "1.0.0" }, layout.ToJson(), board.Intent(), overrideRefusals: true);
@@ -93,6 +94,51 @@ public sealed class StandardPiecesWorldTests
 
         foreach (var kind in new[] { PieceKinds.Marker, PieceKinds.SpawnPoint })
             await Assert.That(BlocksOf(result, kind)).IsEquivalentTo(BlocksOf(standard, kind));
+    }
+
+    /// <summary>The columns of each copy's blocks of <paramref name="id"/>, in copy order.</summary>
+    private static List<Columns> CopiesOf(MapExportResult result, string kind, int id) =>
+        [.. from piece in result.World!.Provenance.Pieces
+            where piece.Id.Kind == kind
+            orderby piece.Id.Image
+            select Columns.Of(result.World.Provenance.BlocksOf(piece.Id).Where(column => column.Value.Courses()
+                .Any(y => BlockRead.Of(result.World.World, column.Key.X, y, column.Key.Z).Block.Id == id)).Select(column => column.Key))];
+
+    private static readonly BlocksRecipe Lopsided = new() { Parts = [new StatedPart("mat", [[0, 0, 0, Blocks.Planks, 0], [1, 0, 0, Blocks.Planks, 0], [2, 0, 0, Blocks.Planks, 0], [0, 0, 1, Blocks.Planks, 0]])] };
+
+    [Test]
+    [Arguments("rot_180")]
+    [Arguments("mirror_z")]
+    public async Task Every_copy_of_a_recipe_is_the_exact_image_of_the_first(string mirror)
+    {
+        var fold = new Fold(FoldModes.Asked(mirror), 0, 0);
+
+        var copies = CopiesOf(Export(Board(mirror, 16, -26), new DressingDoc { Pieces = [Own(StandardPieces.SpawnPoint, Lopsided)], Recipes = [] }), PieceKinds.SpawnPoint, Blocks.Planks);
+
+        await Assert.That(copies.Count).IsEqualTo(2);
+        await Assert.That(fold.Carries(copies[0], copies[1], 1)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_wide_spawn_recipe_yields_above_its_floor_to_what_stands_there()
+    {
+        var wide = new BlocksRecipe { Parts = [new StatedPart("mat", [.. from x in Enumerable.Range(-9, 19) from z in Enumerable.Range(-9, 19) from y in new[] { 0, 1 } where y == 0 || x != 0 || z != 0 select new[] { x, y, z, Blocks.Planks, 0 }])] };
+
+        var standard = BlocksOf(Export(), PieceKinds.House);
+        var own = BlocksOf(Export(Own(StandardPieces.SpawnPoint, wide)), PieceKinds.House);
+
+        await Assert.That(own.Where(block => block.Y >= Ground)).IsEquivalentTo(standard.Where(block => block.Y >= Ground));
+    }
+
+    [Test]
+    public async Task A_marker_recipe_below_its_point_hangs_where_the_standard_one_does()
+    {
+        var hanging = new BlocksRecipe { Parts = [new StatedPart("tail", [[0, -3, 0, Blocks.Planks, 0], [0, -2, 0, Blocks.Planks, 0], [0, 0, 0, Blocks.Wool, 0]])] };
+
+        var standard = BlocksOf(Export(), PieceKinds.Marker);
+        var own = BlocksOf(Export(Own(StandardPieces.GoalMarker, hanging)), PieceKinds.Marker);
+
+        await Assert.That(own.Min(block => block.Y)).IsEqualTo(standard.Min(block => block.Y));
     }
 
     [Test]

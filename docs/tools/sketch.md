@@ -2754,8 +2754,9 @@ the object, which states at least one block, is laid where the standard piece wo
 `x`, `z`, `height`, `turn` or `mirrors`, and one piece stands for each word. Without one the standard form is laid.
 
 **The point of the recipe lies where the standard piece has its own.** Block 0, 0, 0 takes the point, and the recipe turns
-with its symmetry copy. A marker is laid from 0 up. A spawn point needs a full block at 0, 0, 0 and air at 1 and 2 above
-it, and its courses above 0 stand beside the point and leave it on its height.
+with its symmetry copy, as the exact image of the authored one. A marker is moved so that its lowest block hangs where the
+standard one does. A spawn point needs a full block at 0, 0, 0 and air at 1 and 2 above it. Its courses above 0 stand
+beside the point, leave it on its height and lay only into air, so walls and boxes that stand there stay.
 
 **The team's colour comes from a paint rule.** `paint` names a key of the document's `paints`, and a rule with a
 `teamTint` material paints the wool the team's colour. A rule states `masks`, not `of`, `side`, `parts`, `slope` or

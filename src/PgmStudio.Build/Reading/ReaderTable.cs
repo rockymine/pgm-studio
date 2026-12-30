@@ -188,7 +188,9 @@ public static class ReaderTable
     {
         var pad = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn?.Style).Frame.Pad;
         var colour = TeamColours.SlugOf(spawn.Team, map.Intent.Teams);
-        var (frame, form) = Formed(map, StandardPieces.SpawnPoint, new Frame(pad.Footprint.Centre), colour, spawn.Stamp.Image);
+        var authored = map.Intent.Spawns.FirstOrDefault(other => spawn.Stamp.Image != 0 && other.Stamp.Unit == spawn.Stamp.Unit && other.Stamp.Image == 0) ?? spawn;
+        var authoredPad = RoomFraming.SpawnRoom(authored, map.Options.Shells.Spawn?.Style).Frame.Pad;
+        var (frame, form) = Formed(map, StandardPieces.SpawnPoint, new Frame(pad.Footprint.Centre), new Frame(authoredPad.Footprint.Centre), colour, spawn.Stamp.Image);
         return Within(PieceKinds.SpawnPoint, spawn.Stamp, frame, new PadSettings(pad.Size, colour, form));
     });
 
@@ -337,18 +339,22 @@ public static class ReaderTable
 
     private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent, Height? Stated, string? Layer);
 
-    private static (Frame Frame, StatedForm? Form) Formed(ReadMap map, string word, Frame frame, string colour, int image) =>
+    private static (Frame Frame, StatedForm? Form) Formed(ReadMap map, string word, Frame frame, Frame authored, string colour, int image) =>
         map.Options.Pieces.OfType<ObjectPiece>().FirstOrDefault(piece => piece.For == word) is { } own
-            ? (frame with { Turn = map.Fold.Images(new Frame(default)).ElementAt(image).Turn },
+            ? (PlacedPieces.Copies(own, authored, map.Fold).ElementAt(image),
                new StatedForm(own.Blocks!, own.Paint, TeamColours.Dyed(Blocks.Wool, colour).Data))
             : (frame, null);
 
-    private static IEnumerable<Piece> Markers(ReadMap map, IEnumerable<MarkedGoal> marked) =>
-        marked.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
+    private static IEnumerable<Piece> Markers(ReadMap map, IEnumerable<MarkedGoal> marked)
+    {
+        var goals = marked.ToList();
+        return goals.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
         {
             var marker = MarkerSeat.Over(goal.Footprint);
-            var (frame, form) = Formed(map, StandardPieces.GoalMarker, new Frame(marker.Middle), goal.Colour, goal.Goal.Image);
+            var authored = goals.Where(other => goal.Goal.Image != 0 && other.Goal.Unit == goal.Goal.Unit && other.Goal.Image == 0).Select(other => other.Footprint).DefaultIfEmpty(goal.Footprint).First();
+            var (frame, form) = Formed(map, StandardPieces.GoalMarker, new Frame(marker.Middle), new Frame(MarkerSeat.Over(authored).Middle), goal.Colour, goal.Goal.Image);
             return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(frame, goal.Stated ?? new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
                 goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth, goal.Stated is not null, goal.Layer, form));
         });
+    }
 }
