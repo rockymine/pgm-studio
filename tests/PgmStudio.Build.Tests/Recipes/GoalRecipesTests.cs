@@ -43,12 +43,11 @@ public sealed class GoalRecipesTests
         return (world, record.BoxOf(Goal)!.Value);
     }
 
-    private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
-        int over = ObjectiveDefaults.DestroyableOver, BlockSize? size = null, BlockSize? core = null,
-        Dictionary<Column, int>? surface = null) =>
-        Placed(DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(over), surface);
+    private static (VoxelWorld World, BlockCuboid Box) Destroyable(string recipe,
+        int over = ObjectiveDefaults.DestroyableOver, Dictionary<Column, int>? surface = null) =>
+        Placed(DestroyableRecipe.Build(Stated(recipe)), new Height.Area(over), surface);
 
-    private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
+    private static DestroyableSettings Stated(string recipe, int? floating = null) => new(GoalLibrary.Find(recipe)!, floating);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
         Placed(CoreRecipe.Build(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreOver), surface);
@@ -57,14 +56,14 @@ public sealed class GoalRecipesTests
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]
-    [Arguments(DestroyableStyle.Pillar1, 1, 1, 1)]
-    [Arguments(DestroyableStyle.Pillar2, 1, 2, 1)]
-    [Arguments(DestroyableStyle.Pillar3, 1, 3, 1)]
-    [Arguments(DestroyableStyle.Cube3, 3, 3, 3)]
-    [Arguments(DestroyableStyle.Cube4, 4, 4, 4)]
-    public async Task The_box_matches_the_style_dimensions(DestroyableStyle style, int w, int h, int d)
+    [Arguments("pillar-1", 1, 1, 1)]
+    [Arguments("pillar-2", 1, 2, 1)]
+    [Arguments("pillar-3", 1, 3, 1)]
+    [Arguments("cube-3", 3, 3, 3)]
+    [Arguments("cube-4", 4, 4, 4)]
+    public async Task The_box_matches_the_recipes_dimensions(string recipe, int w, int h, int d)
     {
-        var (_, box) = Destroyable(style);
+        var (_, box) = Destroyable(recipe);
         await Assert.That(box.Width).IsEqualTo(w);
         await Assert.That(box.Height).IsEqualTo(h);
         await Assert.That(box.Depth).IsEqualTo(d);
@@ -84,7 +83,7 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_destroyable_floats_above_the_surface()
     {
-        var (_, box) = Destroyable(DestroyableStyle.Pillar3, surface: FlatSurface(64));
+        var (_, box) = Destroyable("pillar-3", surface: FlatSurface(64));
         await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.DestroyableOver);
     }
 
@@ -94,7 +93,7 @@ public sealed class GoalRecipesTests
     {
         var surface = FlatSurface(64);
         surface[(1, 1)] = 70;                       // a bump under one corner of a 3x3
-        var (_, box) = Destroyable(DestroyableStyle.Cube3, over: 4, surface: surface);
+        var (_, box) = Destroyable("cube-3", over: 4, surface: surface);
         await Assert.That(box.MinY).IsEqualTo(74);
     }
 
@@ -102,7 +101,7 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_pillar_is_a_single_column_of_its_material()
     {
-        var (world, box) = Destroyable(DestroyableStyle.Pillar3);
+        var (world, box) = Destroyable("pillar-3");
 
         for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
@@ -116,19 +115,19 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_cube_takes_a_concentric_bedrock_centre()
     {
-        var (world, box) = Destroyable(DestroyableStyle.Cube3, Blocks.EmeraldBlock);
+        var (world, box) = Destroyable("cube-3");
 
         var (cx, cy, cz) = (box.MinX + 1, box.MinY + 1, box.MinZ + 1);
         await Assert.That(world.GetBlock(cx, cy, cz).Id).IsEqualTo(Blocks.Bedrock);
 
         // 27 cells, 26 of them the goal's material — the modal non-pillar block count. The bedrock is not
         // in `materials`, so it is neither counted in the goal's health nor breakable.
-        var emerald = 0;
+        var counted = 0;
         for (var x = box.MinX; x < box.MaxX; x++)
         for (var y = box.MinY; y < box.MaxY; y++)
         for (var z = box.MinZ; z < box.MaxZ; z++)
-            if (world.GetBlock(x, y, z).Id == Blocks.EmeraldBlock) emerald++;
-        await Assert.That(emerald).IsEqualTo(26);
+            if (world.GetBlock(x, y, z).Id == Blocks.EndStone) counted++;
+        await Assert.That(counted).IsEqualTo(26);
     }
 
     /// <summary>The centre follows the style and nothing else: there is no flag to leave unset, which is what
@@ -137,7 +136,7 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_pillar_has_no_centre_to_hollow()
     {
-        var (world, box) = Destroyable(DestroyableStyle.Pillar3);
+        var (world, box) = Destroyable("pillar-3");
 
         for (var y = box.MinY; y < box.MaxY; y++)
             await Assert.That(world.GetBlock(0, y, 0).Id).IsEqualTo(Blocks.Obsidian);
@@ -146,7 +145,7 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_four_cube_takes_a_two_by_two_bedrock_centre()
     {
-        var (world, box) = Destroyable(DestroyableStyle.Cube4, Blocks.EndStone);
+        var (world, box) = Destroyable("cube-4");
 
         var bedrock = 0;
         for (var x = box.MinX; x < box.MaxX; x++)
@@ -156,44 +155,24 @@ public sealed class GoalRecipesTests
         await Assert.That(bedrock).IsEqualTo(8);      // 2×2×2, and 64 − 8 = 56 blocks of goal
     }
 
-    // ── a stated core ───────────────────────────────────────────────────────────────
-    // A bigger monument may have a bigger core: a cube-4 stated 6 by 6 by 6 around a 4 by 4 by 4 core lays the
-    // core concentric, one block in from every face.
+    // ── a recipe that is no box ─────────────────────────────────────────────────────
     [Test]
-    public async Task A_cube_with_a_larger_stated_core_stamps_that_bedrock_core()
+    public async Task A_recipe_that_is_no_box_is_laid_block_for_block()
     {
-        var (world, box) = Destroyable(DestroyableStyle.Cube4, Blocks.EndStone, size: new BlockSize(6, 6, 6), core: new BlockSize(4, 4, 4));
+        StatedPart[] parts =
+        [
+            new("body", [[0, 0, 0, Blocks.Obsidian, 0], [1, 0, 0, Blocks.Obsidian, 0], [1, 1, 1, Blocks.Obsidian, 0]]),
+            new("rim", [[-2, 0, 0, Blocks.Bedrock, 0]]),
+        ];
+        var (world, box) = Placed(DestroyableRecipe.Build(new DestroyableSettings(parts)), new Height.Area(4));
 
-        var (bedrock, endStone) = (0, 0);
-        for (var x = box.MinX; x < box.MaxX; x++)
-        for (var y = box.MinY; y < box.MaxY; y++)
-        for (var z = box.MinZ; z < box.MaxZ; z++)
+        await Assert.That(box.Size).IsEqualTo(new BlockSize(4, 2, 2));
+        var laid = box.Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
+            .Select(at => (at.X, at.Y - box.MinY, at.Z, world.GetBlock(at.X, at.Y, at.Z).Id)).ToList();
+        await Assert.That(laid).IsEquivalentTo(new[]
         {
-            var id = world.GetBlock(x, y, z).Id;
-            if (id == Blocks.Bedrock) bedrock++;
-            if (id == Blocks.EndStone) endStone++;
-        }
-        await Assert.That(bedrock).IsEqualTo(64);
-        await Assert.That(endStone).IsEqualTo(216 - 64);
-        await Assert.That(world.GetBlock(box.MinX + 1, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.Bedrock);
-        await Assert.That(world.GetBlock(box.MinX, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.EndStone);
-    }
-
-    /// <summary>A core of no size is the way a cube preset says solid.</summary>
-    [Test]
-    public async Task A_cube_stating_a_core_of_no_size_is_solid()
-    {
-        var (world, box) = Destroyable(DestroyableStyle.Cube3, Blocks.EmeraldBlock, core: new BlockSize(0, 0, 0));
-
-        await Assert.That(world.GetBlock(box.MinX + 1, box.MinY + 1, box.MinZ + 1).Id).IsEqualTo(Blocks.EmeraldBlock);
-    }
-
-    /// <summary>A stated size overrides the preset's: a pillar-3 stated 1 by 5 by 1 stands five tall.</summary>
-    [Test]
-    public async Task A_stated_size_overrides_the_presets()
-    {
-        var (_, box) = Destroyable(DestroyableStyle.Pillar3, size: new BlockSize(1, 5, 1));
-        await Assert.That(box.Size).IsEqualTo(new BlockSize(1, 5, 1));
+            (0, 0, 0, Blocks.Obsidian), (1, 0, 0, Blocks.Obsidian), (1, 1, 1, Blocks.Obsidian), (-2, 0, 0, Blocks.Bedrock),
+        });
     }
 
     // ── the core (DC1) ──────────────────────────────────────────────────────────────
@@ -252,16 +231,6 @@ public sealed class GoalRecipesTests
     public async Task Dig_depth_is_leak_plus_one_minus_float_never_negative(int leak, int over, int expected)
         => await Assert.That(ObjectiveDefaults.DigDepth(leak, over)).IsEqualTo(expected);
 
-    [Test]
-    public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()
-    {
-        int Laid(BlockSize core, string part) => DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }), Blocks.Obsidian)
-            .Walk(Goal).Single(entry => entry.Part.Name == part).Part.Blocks.Count;
-
-        await Assert.That((Laid(new(3, 2, 2), StampParts.Core), Laid(new(3, 2, 2), StampParts.Body))).IsEqualTo((12, 52));
-        await Assert.That((Laid(new(4, 4, 4), StampParts.Core), Laid(new(4, 4, 4), StampParts.Body))).IsEqualTo((0, 64));
-    }
-
     // ── the plate ───────────────────────────────────────────────────────────────────
     /// <summary>A floating monument's height is measured from its own blocks: the plate buried under it moves nothing,
     /// and higher ground over the plate alone does not lift it.</summary>
@@ -271,7 +240,7 @@ public sealed class GoalRecipesTests
         var surface = FlatSurface(64);
         surface[(ObjectiveFootprint.PlateSize / 2, 0)] = 70;
         var (record, world) = (new WorldProvenance().Grounded(surface), World());
-        Placer.Place(world, record, DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+        Placer.Place(world, record, DestroyableRecipe.Build(Stated("pillar-3", floating: 4)),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 
         await Assert.That(record.LaidBox(Goal, StampParts.Body)!.Value.MinY).IsEqualTo(68);
@@ -283,7 +252,7 @@ public sealed class GoalRecipesTests
     public async Task A_plate_that_would_leave_the_world_is_left_out_alone()
     {
         var (record, world) = (new WorldProvenance().Grounded(FlatSurface(ObjectiveFootprint.PlateDepth)), World());
-        Placer.Place(world, record, DestroyableRecipe.Build(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+        Placer.Place(world, record, DestroyableRecipe.Build(Stated("pillar-3", floating: 4)),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 
         await Assert.That(record.LaidBox(Goal, StampParts.Body)).IsNotNull();

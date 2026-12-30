@@ -17,7 +17,7 @@ public sealed class GoalWalkTests
         .Land(-5, length, 5, length + 10, 13)
         .Spawn(new Rectangle(-5, length, 5, length + 10), new Pt(0, 13, length + 5), 180, Side.North);
 
-    private static DestroyableIntent Pillar(double z, double x = 0) => new() { Anchor = new Pt(x, 9, z), Style = "pillar-3", Materials = "obsidian" };
+    private static DestroyableIntent Pillar(double z, double x = 0) => new() { Anchor = new Pt(x, 9, z), Recipe = "pillar-3", Materials = "obsidian" };
 
     private static readonly TestBoard CloseWools = new TestBoard("none").Land(0, 0, 10, 30, 9)
         .Spawn(new Rectangle(0, 0, 10, 5), new Pt(5, 9, 0), 180, Side.North)

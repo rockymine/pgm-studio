@@ -13,8 +13,8 @@ public static class PieceSettings
     /// <summary>A wool's dye.</summary>
     public const string Color = "color";
 
-    /// <summary>A destroyable's design.</summary>
-    public const string Style = "style";
+    /// <summary>A destroyable's recipe of blocks.</summary>
+    public const string Recipe = "recipe";
 
     /// <summary>A destroyable's material.</summary>
     public const string Materials = "materials";
@@ -55,6 +55,6 @@ public static class PieceSettings
     /// <summary>Every setting: the piece's own, then a switch per stamp (<see cref="StampSwitches"/>), each set with a
     /// flag, true for on.</summary>
     public static readonly string[] All =
-        [Name, Color, Style, Materials, Height, MarkerHeight, Lava, LavaHeight, OpenTop, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
+        [Name, Color, Recipe, Materials, Height, MarkerHeight, Lava, LavaHeight, OpenTop, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
          .. StampSwitches.All];
 }

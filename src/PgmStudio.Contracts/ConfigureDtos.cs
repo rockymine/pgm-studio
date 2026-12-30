@@ -51,15 +51,15 @@ public sealed record ControlPointVocabularyDto(
     [property: WordSet(typeof(CaptureModes))] string CaptureMode);
 
 /// <summary>The monument designs on offer and what an unauthored one is made of.</summary>
-/// <param name="Styles">The shapes a monument can be built as.</param>
+/// <param name="Recipes">The shapes a monument can be built as.</param>
 /// <param name="MaterialChoices">The blocks it can be built from.</param>
-/// <param name="Style">The shape an unauthored monument is built as.</param>
+/// <param name="Recipe">The shape an unauthored monument is built as.</param>
 /// <param name="Materials">The material an unauthored one is built from.</param>
 /// <param name="Height">How high an unauthored one stands.</param>
 public sealed record DestroyableVocabularyDto(
-    IReadOnlyList<string> Styles,
+    IReadOnlyList<string> Recipes,
     IReadOnlyList<string> MaterialChoices,
-    string Style,
+    string Recipe,
     string Materials,
     GoalHeightDto Height);
 

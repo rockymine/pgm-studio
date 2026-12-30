@@ -46,21 +46,21 @@ public sealed class ObjectiveVocabularyEndpointTests
     public async Task The_destroyable_defaults_are_the_generators_own()
     {
         var destroyable = (await GetAsync()).GetProperty("destroyable");
-        await Assert.That(destroyable.GetProperty("style").GetString())
-            .IsEqualTo(DestroyableStyles.Slug(ObjectiveDefaults.Style));
+        await Assert.That(destroyable.GetProperty("recipe").GetString())
+            .IsEqualTo(ObjectiveDefaults.Recipe);
         await Assert.That(destroyable.GetProperty("materials").GetString()).IsEqualTo(ObjectiveDefaults.Materials);
         await Assert.That(destroyable.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(ObjectiveDefaults.DestroyableOver);
     }
 
     [Test]
-    public async Task The_offered_designs_are_every_style_the_generator_knows()
+    public async Task The_offered_recipes_are_the_studios()
     {
         var destroyable = (await GetAsync()).GetProperty("destroyable");
-        var styles = destroyable.GetProperty("styles").EnumerateArray().Select(s => s.GetString()!).ToList();
-        await Assert.That(styles).IsEquivalentTo(DestroyableStyles.All.ToList());
+        var recipes = destroyable.GetProperty("recipes").EnumerateArray().Select(s => s.GetString()!).ToList();
+        await Assert.That(recipes).IsEquivalentTo(GoalLibrary.All.Select(recipe => recipe.Name).ToList());
 
         // A picker's default has to be one of its own options, or the select renders with nothing chosen.
-        await Assert.That(styles).Contains(destroyable.GetProperty("style").GetString()!);
+        await Assert.That(recipes).Contains(destroyable.GetProperty("recipe").GetString()!);
     }
 
     [Test]

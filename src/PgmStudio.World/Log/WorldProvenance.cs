@@ -286,6 +286,11 @@ public sealed class WorldProvenance
         Around([.. _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid)
             .Where(laid => parts.Any(part => StampParts.Within(laid.Name, part))).SelectMany(laid => laid.Columns)]);
 
+    /// <summary>The box of everything <paramref name="piece"/> laid except its part <paramref name="part"/>.</summary>
+    public BlockCuboid? LaidBoxBut(PieceId piece, string part) =>
+        Around([.. _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid)
+            .Where(laid => !StampParts.Within(laid.Name, part)).SelectMany(laid => laid.Columns)]);
+
     /// <summary>Every place <paramref name="piece"/> laid or cleared as one of <paramref name="parts"/>, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(PieceId piece, params string[] parts) =>
         _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid.Concat(step.Removed))

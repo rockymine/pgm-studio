@@ -21,7 +21,7 @@ public sealed class StandardPiecesWorldTests
         .Land(-40, -45, 40, -5, Ground)
         .Build(new Rectangle(-40, -5, 40, 5))
         .Spawn(new Rectangle(8, -34, 23, -17), new Pt(pointX, Ground, pointZ), 0, Side.South)
-        .Monument(new DestroyableIntent { Anchor = new Pt(-16, 0, -26), Style = "pillar-1", Materials = "obsidian" });
+        .Monument(new DestroyableIntent { Anchor = new Pt(-16, 0, -26), Recipe = "pillar-1", Materials = "obsidian" });
 
     private static readonly BlocksRecipe Arrow = new() { Parts = [new StatedPart("tip", [[0, 0, 0, Blocks.Wool, 0]]), new StatedPart("shaft", [[0, 1, 0, Blocks.Planks, 0], [0, 2, 0, Blocks.Planks, 0]])] };
 

@@ -61,7 +61,7 @@ public partial class SketchTool
                     spawnYaw = entry.TryGetProperty("turn", out var turn) ? turn.GetDouble() : 0;
                 else
                     pieceSettings = new ObjectiveFieldValues(
-                        Text(entry, "name"), Text(entry, "color"), Text(entry, "style"), Text(entry, "materials"),
+                        Text(entry, "name"), Text(entry, "color"), Text(entry, "recipe"), Text(entry, "materials"),
                         Height(entry, "over"), Height(entry, "at"), Number(entry, "lava"), Number(entry, "lavaHeight"),
                         entry.TryGetProperty("openTop", out var open) && open.ValueKind == JsonValueKind.True,
                         Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
@@ -97,6 +97,8 @@ public partial class SketchTool
     {
         if (selectedStructural is not { } piece) return;
         // A setting is a step of the board's undo like a move is, so the bridge holds the intent it replaces.
+        var writesLayout = key is PieceSettings.Recipe or PieceSettings.Materials;
+        if (writesLayout) await SaveLayoutNowAsync();
         if (handle is not null) await handle.InvokeVoidAsync("beginPieceStep");
         HttpResponseMessage response;
         try
@@ -115,6 +117,7 @@ public partial class SketchTool
             return;
         }
         structuralNote = null;
+        if (writesLayout) await TakeStudioLayoutAsync();
         if (handle is not null) await handle.InvokeVoidAsync("refreshPieces");
         await LoadPieceSettingsAsync();
     }

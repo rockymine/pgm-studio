@@ -42,10 +42,10 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
 
         await Send.OkAsync(new DestroyableSuggestionsDto(
             new DestroyableDefaultsDto(
-                DestroyableStyles.Slug(ObjectiveDefaults.Style),
+                ObjectiveDefaults.Recipe,
                 ObjectiveDefaults.Materials,
                 new GoalHeightDto(ObjectiveDefaults.DestroyableOver),
-                DestroyableStyles.All,
+                [.. GoalLibrary.All.Select(entry => entry.Name)],
                 DestroyableMaterials.All),
             [.. destroyables.Select(d => new DestroyableSuggestionDto(
                 new SuggestedBoxDto(d.Structure.MinX, d.Structure.MinY, d.Structure.MinZ,

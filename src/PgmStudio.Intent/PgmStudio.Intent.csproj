@@ -6,6 +6,10 @@
     <ProjectReference Include="..\PgmStudio.World\PgmStudio.World.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Library/goals.json" LogicalName="library/goals.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

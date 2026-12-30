@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
@@ -247,31 +249,32 @@ internal static class BoardCompiler
         // refuse to build. Declining to fan them is not inventing an answer to the open design question; a
         // preview of the forbidden thing would be.
         var destroyables = new List<DestroyableIntent>();
+        var recipes = new SortedDictionary<string, JsonObject>(StringComparer.Ordinal);
         for (var k = 0; k < order && order == 2; k++)
             for (var i = 0; i < plan.Placements.Destroyables.Count; i++)
             {
                 var b = plan.Placements.Destroyables[i];
                 if (ResolveGoalAnchor(plan, d, b.Piece, b.At) is not { } anchor) continue;
-                // The cell first, then the orbit image of the cell's own footprint: a goal is anchored on a
-                // block, fanning the position instead lands the two images a block apart on ground that
-                // mirrors exactly, and fanning the anchor alone carries an even-sided structure's lean into
-                // an image that should reverse it.
-                var style = DestroyableStyles.TryParse(b.Style, out var parsed) ? parsed : ObjectiveDefaults.Style;
-                var (styleWidth, _, styleDepth) = ObjectiveFootprint.Destroyable(style, b.Size);
+                var recipe = LegacyGoals.Monument(b.Style, b.Size, b.Core, b.Materials);
+                if (recipe is not null) recipes[recipe.Name] = recipe.Stated;
                 destroyables.Add(new DestroyableIntent
                 {
                     Owner = teams[k].Id,
                     Stamp = Stamp("destroyable", b.Id, i, k),
                     Name = !string.IsNullOrEmpty(b.Name) ? b.Name : PieceDefaults.MonumentName(teams[k].Name, i),
-                    Style = !string.IsNullOrEmpty(b.Style) ? b.Style : DestroyableStyles.Slug(ObjectiveDefaults.Style),
-                    Size = b.Size,
-                    Core = b.Core,
-                    Materials = !string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials,
-                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage((styleWidth, styleDepth), d.Fold, k),
+                    Recipe = recipe?.Name,
+                    Materials = recipe?.Material ?? (!string.IsNullOrEmpty(b.Materials) ? b.Materials : ObjectiveDefaults.Materials),
+                    Anchor = new Pt(anchor.X, anchor.Surface, anchor.Z).AnchorImage((1, 1), d.Fold, k),
                     Layer = b.Layer,
                     Height = new Height.Area(b.Float ?? ObjectiveDefaults.DestroyableOver),
                 });
             }
+
+        if (recipes.Count > 0)
+            layout.Dressing = JsonSerializer.SerializeToElement(new JsonObject
+            {
+                ["recipes"] = new JsonObject(recipes.Select(held => KeyValuePair.Create(held.Key, (JsonNode?)held.Value.DeepClone()))),
+            });
 
         // cores: the destroyable's fan with the casing's own knobs. Order-2 only, for the same reason (OB14).
         var cores = new List<CoreIntent>();

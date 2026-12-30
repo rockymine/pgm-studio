@@ -61,7 +61,7 @@ public sealed class MapWalkTests
         var intent = Intent() with
         {
             Wools = [],
-            Destroyables = [new DestroyableIntent { Owner = "blue", Name = "Monument", Anchor = new Pt(30, 0, 0) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Owner = "blue", Name = "Monument", Anchor = new Pt(30, 0, 0) }],
         };
         var built = WorldBuilder.Build(OnePlate, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
@@ -180,7 +180,7 @@ public sealed class MapWalkTests
         var intent = Intent() with
         {
             Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(11), Turn = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180),
-            Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 11, 0) }],
+            Destroyables = [new DestroyableIntent { Recipe = "pillar-3", Owner = "red", Name = "Monument", Anchor = new Pt(-20, 11, 0) }],
         };
         var built = WorldBuilder.Build(Dressed, intent);
         var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };

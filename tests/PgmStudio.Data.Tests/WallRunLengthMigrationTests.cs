@@ -119,9 +119,12 @@ internal static class StoredDocumentRows
         return db.Execute<long>("SELECT LAST_INSERT_ID()");
     }
 
-    public static void Beside(DataConnection db, long artifact, string kind, string json) =>
+    public static long Beside(DataConnection db, long artifact, string kind, string json)
+    {
         db.Execute("INSERT INTO map_artifact (map_id, kind, data) SELECT map_id, @kind, @data FROM map_artifact WHERE id = @id",
             new DataParameter("kind", kind), new DataParameter("data", Encoding.UTF8.GetBytes(json)), new DataParameter("id", artifact));
+        return db.Execute<long>("SELECT LAST_INSERT_ID()");
+    }
 
     public static string Record(DataConnection db, string slug, string kind, string json, int number = 1)
     {

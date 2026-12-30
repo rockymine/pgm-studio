@@ -77,7 +77,7 @@ public sealed class MapExportTests
             [
                 new PgmStudio.Intent.DestroyableIntent
                 {
-                    Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
+                    Owner = "red-team", Name = "Farmon", Recipe = "pillar-1", Materials = "obsidian",
                     Anchor = new PgmStudio.Intent.Pt(20, 0, 20), Height = new Height.Area(4),
                 },
             ],
@@ -107,7 +107,7 @@ public sealed class MapExportTests
             [
                 new PgmStudio.Intent.DestroyableIntent
                 {
-                    Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
+                    Owner = "red-team", Name = "Farmon", Recipe = "pillar-1", Materials = "obsidian",
                     Anchor = new PgmStudio.Intent.Pt(43, 12, 20), Height = new Height.Absolute(12),
                 },
             ],
@@ -136,7 +136,7 @@ public sealed class MapExportTests
             [
                 new PgmStudio.Intent.DestroyableIntent
                 {
-                    Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
+                    Owner = "red-team", Name = "Cairn", Recipe = "cube-3", Materials = "end stone",
                     Anchor = shared, Height = new Height.Area(2),
                 },
             ],
@@ -176,7 +176,7 @@ public sealed class MapExportTests
             [
                 new PgmStudio.Intent.DestroyableIntent
                 {
-                    Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
+                    Owner = "red-team", Name = "Cairn", Recipe = "cube-3", Materials = "end stone",
                     Anchor = new PgmStudio.Intent.Pt(10, 0, 10), Height = new Height.Area(2),
                 },
             ],

@@ -19,16 +19,6 @@ public static class IntentCheck
         findings.AddRange(FieldCheck.Of(IntentFields.Rows, intent));
         findings.AddRange(ScoringCheck.Check(intent));
 
-        foreach (var goal in goals.Where(goal => Authored(goal.Stamp)))
-        {
-            var extent = goal.Extent;
-            if (goal.BedrockCore is { } core && !core.Within(extent))
-                findings.Add(new Finding(ObjectiveRules.CoreFillsTheGoal,
-                    $"monument '{goal.Id}' is {Spoken(extent)} around a bedrock core of {core.Width} by {core.Height} by "
-                    + $"{core.Depth}, which leaves none of it to break",
-                    Severity.Refusal, Subjects: [goal.Id]));
-        }
-
         var teams = Teams(intent);
         if (teams != 2)
             foreach (var (kind, count) in new[] { ("monuments", goals.Count), ("cores", cores.Count) })
@@ -48,6 +38,4 @@ public static class IntentCheck
 
     /// <summary>An area's two spans as a message says them: its width by its depth.</summary>
     public static string Spoken(Rectangle area) => $"{area.Width:0.#} by {area.Depth:0.#}";
-
-    private static string Spoken(BlockSize size) => $"{size.Width} by {size.Height} by {size.Depth}";
 }

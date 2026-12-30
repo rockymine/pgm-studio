@@ -22,7 +22,7 @@ public sealed class ObjectiveFootprintTests
         return new ColumnRect(Math.Min(a.X, b.X), Math.Min(a.Z, b.Z), Math.Max(a.X, b.X) + 1, Math.Max(a.Z, b.Z) + 1);
     }
 
-    /// <summary>Every destroyable style, on and off the axis, under both order-2 modes: the image's stamped
+    /// <summary>Odd and even footprints, on and off the axis, under both order-2 modes: the image's stamped
     /// footprint is the mirror of the source's. The even sizes are what this is for — an odd one passes
     /// under either rule, since (n−1)/2 is symmetric whenever n is odd.</summary>
     [Test]
@@ -31,9 +31,8 @@ public sealed class ObjectiveFootprintTests
     [Arguments(FoldMode.MirrorZ)]
     public async Task A_goals_image_covers_the_mirror_of_the_ground_it_covers(FoldMode mode)
     {
-        foreach (var style in Enum.GetValues<DestroyableStyle>())
+        foreach (var (width, depth) in new[] { (1, 1), (3, 3), (4, 4), (2, 5) })
         {
-            var (width, _, depth) = ObjectiveFootprint.Destroyable(style);
             foreach (var (ax, az) in new[] { (0, -43), (7, -21), (-4, 12), (0, 0), (13, 5) })
             {
                 var source = ObjectiveFootprint.Centred(ax, az, width, depth);
@@ -41,7 +40,7 @@ public sealed class ObjectiveFootprintTests
                 var image = ObjectiveFootprint.Anchored(anchor, (width, depth));
 
                 await Assert.That(image).IsEqualTo(Mirrored(source, mode, 1))
-                    .Because($"{style} at ({ax},{az}) under {mode}");
+                    .Because($"{width}x{depth} at ({ax},{az}) under {mode}");
             }
         }
     }
@@ -52,7 +51,7 @@ public sealed class ObjectiveFootprintTests
     [Test]
     public async Task The_cube_four_that_found_this_lands_on_its_own_reflection()
     {
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube4);
+        var (width, depth) = (4, 4);
         await Assert.That(ObjectiveFootprint.Centred(0, -43, width, depth)).IsEqualTo(new ColumnRect(-1, -44, 3, -40));
 
         var image = new Pt(0, 0, -43).AnchorImage((width, depth), new Fold(FoldMode.Rot180), 1);
@@ -65,7 +64,7 @@ public sealed class ObjectiveFootprintTests
     [Test]
     public async Task An_odd_sided_goal_answers_as_it_always_did()
     {
-        var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube3);
+        var (width, depth) = (3, 3);
         await Assert.That(new Pt(0, 0, -43).AnchorImage((width, depth), new Fold(FoldMode.Rot180), 1))
                     .IsEqualTo(new Pt(-1, 0, 42));
     }

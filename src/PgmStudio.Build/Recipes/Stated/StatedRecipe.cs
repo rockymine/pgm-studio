@@ -2,6 +2,7 @@ using PgmStudio.Build.Place;
 using PgmStudio.Build.Recipes.Trees;
 using fNbt;
 using PgmStudio.Build.Reading;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 

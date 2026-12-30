@@ -13,8 +13,8 @@ public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<Objecti
 
     public override Task HandleAsync(CancellationToken ct) => Send.OkAsync(new ObjectiveVocabularyDto(
         new DestroyableVocabularyDto(
-            DestroyableStyles.All, DestroyableMaterials.All,
-            DestroyableStyles.Slug(ObjectiveDefaults.Style), ObjectiveDefaults.Materials,
+            [.. GoalLibrary.All.Select(entry => entry.Name)], DestroyableMaterials.All,
+            ObjectiveDefaults.Recipe, ObjectiveDefaults.Materials,
             new GoalHeightDto(ObjectiveDefaults.DestroyableOver)),
         new CoreVocabularyDto(
             ObjectiveDefaults.CoreLava, ObjectiveDefaults.CoreLavaHeight,

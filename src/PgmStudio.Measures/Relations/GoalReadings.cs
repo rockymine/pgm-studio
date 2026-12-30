@@ -42,5 +42,5 @@ internal static class GoalReadings
         from goal in stated.Destroyables ?? []
         let box = standing.BoxOf(goal)
         where box is not null
-        select (goal.Stamp, box.Value, standing.MaterialOf(goal) ?? goal.Materials);
+        select (goal.Stamp, box.Value, goal.Materials);
 }

@@ -83,11 +83,7 @@ public static class PlayPieces
     }
 
     /// <summary>A destroyable's footprint: its structure centred on the anchor, in whole blocks.</summary>
-    public static Rectangle Destroyable(DestroyableIntent goal)
-    {
-        var (width, _, depth) = goal.Extent;
-        return ObjectiveFootprint.Centred(goal.Anchor.X, goal.Anchor.Z, width, depth);
-    }
+    public static Rectangle Destroyable(DestroyableIntent goal) => goal.Footprint;
 
     /// <summary>A core's footprint, the same way.</summary>
     public static Rectangle Core(CoreIntent core)

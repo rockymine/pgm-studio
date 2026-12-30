@@ -248,7 +248,7 @@ public sealed class BuildCeilingTests
             [
                 new DestroyableIntent
                 {
-                    Owner = "red", Name = "Red Monument", Style = "pillar-3",
+                    Owner = "red", Name = "Red Monument", Recipe = "pillar-3",
                     Anchor = new Pt(0, 0, 0), Height = new Height.Area(ObjectiveDefaults.DestroyableOver),
                 },
             ],

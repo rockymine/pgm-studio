@@ -40,7 +40,7 @@ public sealed class PlayPieceMoveTests
                 Doors = [StatedDoor.At(Side.West, 20, 5)],
             },
         ],
-        Destroyables = [new DestroyableIntent { Id = "destroyable-red", Owner = "red", Style = "cube-3", Anchor = new Pt(40, 12, 5) }],
+        Destroyables = [new DestroyableIntent { Id = "destroyable-red", Owner = "red", Recipe = "cube-3", Anchor = new Pt(40, 12, 5) }],
         Cores = [new CoreIntent { Id = "core-red", Owner = "red", Anchor = new Pt(60, 12, 5) }],
     };
 

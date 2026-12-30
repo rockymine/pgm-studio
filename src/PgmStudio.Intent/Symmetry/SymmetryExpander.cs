@@ -242,9 +242,8 @@ public static class SymmetryExpander
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
             Name = names(owner).Monument(src.Name, owner, k),
-            Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
-            Size = src.Size?.Image(fold, k),
-            Core = src.Core?.Image(fold, k),
+            Anchor = src.Anchor.AnchorImage((1, 1), fold, k),
+            Shape = src.Shape?.Turned(fold.ImageTurn(k)),
             Box = src.Box?.Image(fold, k),
         });
     }

@@ -129,7 +129,7 @@ public sealed class DressingScopeTests
             [
                 new DestroyableIntent
                 {
-                    Owner = "red", Name = "red's monument", Style = "cube-4", Materials = "obsidian",
+                    Owner = "red", Name = "red's monument", Recipe = "cube-4", Materials = "obsidian",
                     Anchor = new Pt(0, 8, 0), Box = BlockCuboid.FromLast(-1, 12, -1, 2, 15, 2),
                 },
             ],
@@ -155,7 +155,7 @@ public sealed class DressingScopeTests
         [
             new DestroyableIntent
             {
-                Owner = "red", Name = "red's monument", Style = "pillar-1", Materials = "obsidian",
+                Owner = "red", Name = "red's monument", Recipe = "pillar-1", Materials = "obsidian",
                 Anchor = new Pt(20, 8, 20), Box = BlockCuboid.FromLast(20, 8, 20, 20, 8, 20),
             },
         ],
@@ -198,7 +198,7 @@ public sealed class DressingScopeTests
             [
                 new DestroyableIntent
                 {
-                    Owner = "red", Name = "red's monument", Style = "pillar-1", Materials = "obsidian",
+                    Owner = "red", Name = "red's monument", Recipe = "pillar-1", Materials = "obsidian",
                     Anchor = new Pt(-30, 8, 0),
                 },
             ],

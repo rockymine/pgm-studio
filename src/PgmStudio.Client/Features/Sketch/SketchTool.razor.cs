@@ -641,6 +641,26 @@ public partial class SketchTool
         catch { /* no saved layout / map not found — start blank */ }
     }
 
+    /// <summary>Save what is drawn before a piece write that may write into the layout too.</summary>
+    [JSInvokable]
+    public async Task SaveLayoutNowAsync()
+    {
+        saveCts?.Cancel();
+        await SaveAsync(CancellationToken.None);
+    }
+
+    /// <summary>Take up the stored layout where the studio wrote into it, as it does with a goal's recipe.</summary>
+    [JSInvokable]
+    public async Task TakeStudioLayoutAsync()
+    {
+        try
+        {
+            using var read = await Http.GetAsync($"api/map/{Slug}/sketch");
+            if (read.IsSuccessStatusCode && read.Headers.ETag?.Tag != Document.Held) await ReloadLayoutAsync();
+        }
+        catch (HttpRequestException) { }
+    }
+
     /// <summary>The map's name, for the crumb; the slug stands in until it arrives or where the map has none.</summary>
     private async Task LoadNameAsync()
     {

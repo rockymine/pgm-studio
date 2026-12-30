@@ -93,7 +93,7 @@
 
             <Field Label="Design">
               <div class="field-pick-row">
-                <Select Slim="false" Options="StyleOptions" Value="@sel.Style" ValueChanged="@(style => SetStyle(sel, style))" />
+                <Select Slim="false" Options="RecipeOptions(sel)" Value="@sel.Recipe" ValueChanged="@(recipe => SetRecipe(sel, recipe))" />
               </div>
             </Field>
 

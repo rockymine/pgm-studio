@@ -96,83 +96,51 @@ public sealed class DestroyableBlocksTests
         await Assert.That(DestroyableBlocks.IsBuildable("iron block;coal block")).IsFalse();
     }
 
-    // ── what a style may be built in ───────────────────────────────────────────────────────────────
+    // ── what a recipe may be built of ──────────────────────────────────────────────────────────────
     [Test]
-    [Arguments(DestroyableStyle.Pillar1)]
-    [Arguments(DestroyableStyle.Pillar2)]
-    [Arguments(DestroyableStyle.Pillar3)]
-    public async Task A_pillar_keeps_the_obsidian_it_asked_for(DestroyableStyle style)
+    public async Task A_recipe_holding_its_material_is_left_alone()
     {
-        // One to three blocks is what obsidian is for, and what half the corpus builds.
-        var (materials, faults) = (DestroyableBlocks.Resolve(style, "obsidian"), Faults(style, "obsidian"));
-        await Assert.That(materials).IsEqualTo("obsidian");
-        await Assert.That(faults).IsEmpty();
+        await Assert.That(Faults("pillar-3", "obsidian")).IsEmpty();
+        await Assert.That(Faults("cube-3", "ender stone")).IsEmpty();
     }
 
     [Test]
-    [Arguments(DestroyableStyle.Cube3, 26)]
-    [Arguments(DestroyableStyle.Cube4, 56)]
-    public async Task A_goal_bigger_than_obsidian_is_worth_is_built_in_ender_stone(
-        DestroyableStyle style, int blocks)
+    public async Task A_recipe_holding_none_of_its_material_is_refused()
     {
-        var (materials, faults) = (DestroyableBlocks.Resolve(style, "obsidian"), Faults(style, "obsidian"));
-        await Assert.That(materials).IsEqualTo(DestroyableBlocks.Bulk);
-        await Assert.That(faults.Single().Measured).IsEqualTo(new Measurement(blocks, High: DestroyableBlocks.ObsidianLimit));
+        var fault = Faults("cube-3", "obsidian").Single();
+
+        await Assert.That(fault.Rule).IsEqualTo(ObjectiveRules.NothingToBreak);
+        await Assert.That(fault.Refuses).IsTrue();
     }
 
     [Test]
-    public async Task A_cube_in_a_material_it_may_carry_is_left_alone()
+    public async Task More_than_3_obsidian_is_a_complaint()
     {
-        // The cap is obsidian's, not the cube's: emerald and gold are exactly what the corpus builds them in.
-        await Assert.That(Faults(DestroyableStyle.Cube3, "emerald block"))
-            .IsEmpty();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube4, "gold block"))
-            .IsEqualTo("gold block");
+        var parts = new[] { new StatedPart("body", [.. Enumerable.Range(0, 4).Select(y => new[] { 0, y, 0, Blocks.Obsidian, 0 })]) };
+
+        var fault = Faults(new DestroyableIntent { Id = "m", Recipe = "tall", Shape = new GoalRecipe(parts) }).Single();
+
+        await Assert.That(fault.Rule).IsEqualTo(ObjectiveRules.StyleMaterial);
+        await Assert.That(fault.Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(fault.Measured).IsEqualTo(new Measurement(4, High: DestroyableBlocks.ObsidianLimit));
     }
 
     [Test]
-    public async Task A_name_the_stamper_cannot_build_is_corrected_and_said_so()
+    public async Task A_name_the_stamper_cannot_build_is_said_so()
     {
-        // The silence this closes: BlockId falls back to obsidian while the name goes into the map.xml
-        // verbatim, so the declared material matches nothing in its own region and the goal loads at zero
-        // health. The correction is what the blocks were always going to be.
-        var (materials, faults) = (DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, "diamond block"), Faults(DestroyableStyle.Pillar3, "diamond block"));
-        await Assert.That(materials).IsEqualTo("obsidian");
-        await Assert.That(faults.Single().Message).Contains("diamond block");
+        await Assert.That(Faults("pillar-3", "diamond block").Single().Message).Contains("diamond block");
     }
 
     [Test]
-    public async Task An_unbuildable_name_on_a_cube_takes_both_corrections_at_once()
+    public async Task A_recipe_nobody_holds_is_refused()
     {
-        // Correcting the first fault produces the second — obsidian on a cube of 26 blocks of goal — so both
-        // are said and the material is the bulk one.
-        var (materials, faults) = (DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "diamond block"), Faults(DestroyableStyle.Cube3, "diamond block"));
-        await Assert.That(materials).IsEqualTo(DestroyableBlocks.Bulk);
-        await Assert.That(faults.Select(fault => fault.Fault!.Value!)).IsEquivalentTo(["diamond block", "26"]);
+        await Assert.That(Faults(new DestroyableIntent { Id = "m", Recipe = "column-plus" }).Single().Rule)
+            .IsEqualTo(ObjectiveRules.UnknownStyle);
     }
 
-    [Test]
-    public async Task A_compound_match_is_judged_on_the_block_it_would_actually_lay()
-    {
-        // BlockId takes the first buildable pattern, so `gold block;obsidian` builds gold — correcting it
-        // would be correcting something that never happens. The other order really does build obsidian.
-        await Assert.That(Faults(DestroyableStyle.Cube3, "gold block;obsidian"))
-            .IsEmpty();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "obsidian;gold block"))
-            .IsEqualTo(DestroyableBlocks.Bulk);
-    }
+    private static Findings Faults(string recipe, string materials) =>
+        Faults(new DestroyableIntent { Id = "m", Recipe = recipe, Materials = materials });
 
-    [Test]
-    public async Task An_unstated_material_is_the_default_and_no_complaint_on_a_pillar()
-    {
-        await Assert.That(Faults(DestroyableStyle.Pillar3, null)).IsEmpty();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, null))
-            .IsEqualTo("obsidian");
-        // …and on a cube it is the default that is over the cap, so the correction is still made.
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, null))
-            .IsEqualTo(DestroyableBlocks.Bulk);
-    }
-
-    private static Findings Faults(DestroyableStyle style, string? materials) => FieldCheck.Of(GoalFields.Rows,
-        new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Style = DestroyableStyles.Slug(style), Materials = materials! }] });
+    private static Findings Faults(DestroyableIntent goal) =>
+        FieldCheck.Of(GoalFields.Rows, new MapIntent { Destroyables = [goal] });
 }
