@@ -79,7 +79,7 @@ public sealed record MapIntent
     /// <summary>How the dead come back. Null leaves the map's own respawn untouched.</summary>
     public RespawnIntent? Respawn { get; init; }
 
-    /// <summary>Lives per player; null keeps blitz, zero states none.</summary>
+    /// <summary>Lives per player, also played to the last team standing; null keeps blitz, zero none.</summary>
     public int? Lives { get; init; }
 
     /// <summary>Whether the kit's sword and bow kill at once; null leaves the map's rage untouched.</summary>
@@ -375,7 +375,7 @@ public sealed record SpawnIntent
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
     public string Id { get; init; } = "";
 
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -531,7 +531,7 @@ public sealed record WoolIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -723,7 +723,7 @@ public sealed record RoomHouse
 /// <summary>A wool monument: the team that captures this wool, and where they place it.</summary>
 public sealed record MonumentIntent
 {
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The team that captures the wool here, by id.</summary>
@@ -772,7 +772,7 @@ public sealed record DestroyableIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -864,7 +864,7 @@ public sealed record CoreIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>
@@ -936,7 +936,7 @@ public sealed record ControlPointIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Height? MarkerHeight { get; init; }
 
-    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top one.</summary>
+    /// <summary>The layer stood on, as <c>enclosure &lt;id&gt;</c>; null is the top, so a hall's roof.</summary>
     public string? Layer { get; init; }
 
     /// <summary>The authored unit this is an image of, and which image.</summary>

@@ -14,12 +14,12 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>A map's source for <c>PUT /map/{slug}/source</c>: layout, intent, refinement and what describes them.</summary>
+/// <summary>A source for <c>PUT /map/{slug}/source</c>; a refined map refuses one that has not seen a later change (<c>SR1</c>).</summary>
 /// <param name="Layout">The drawing; stated with its intent.</param>
 /// <param name="Intent">What the drawn map is played for; stated with its layout.</param>
 /// <param name="Refinement">What the base cannot state; kept as the map's refinement.</param>
 /// <param name="Places">Named shapes over the ground, checked against play pieces; absent keeps them.</param>
-/// <param name="After">The change built against, absent the last applied (<c>SR1</c>).</param>
+/// <param name="After">The change the source was built against; absent, the last applied.</param>
 /// <param name="Name">What to call the map; absent takes <c>meta.name</c>.</param>
 /// <param name="Origin">Where the documents were built from, kept on the change.</param>
 /// <param name="Note">What this source is, at most 1,000 characters.</param>

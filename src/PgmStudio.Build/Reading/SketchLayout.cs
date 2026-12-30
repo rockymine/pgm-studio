@@ -41,7 +41,7 @@ public sealed class SketchLayout
     /// a sketch that never picked one, which paints unthemed stone.</summary>
     [JsonPropertyName("themes")]   public Dictionary<string, JsonElement>? Themes { get; set; }
 
-    /// <summary>The library row each theme in <see cref="Themes"/> was copied from.</summary>
+    /// <summary>The library row each theme in <see cref="Themes"/> came from, matched by row id, never name.</summary>
     [JsonPropertyName("themeSources")] public Dictionary<string, long>? ThemeSources { get; set; }
 
     /// <summary>Which of <see cref="Themes"/> covers every cell no shape's own theme scope claims.</summary>

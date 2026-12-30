@@ -641,11 +641,11 @@ public sealed record ShapeJoin(
     public const string LayerKey = "layer", GroupKey = "group";
 }
 
-/// <summary>One point edit to an outline: exactly one of insert, move, remove or pull; fractions lie between 0 and 1.</summary>
+/// <summary>One point edit: insert, move, remove or pull; a pull is <c>[fraction, blocks]</c>, fraction between 0 and 1.</summary>
 /// <param name="After">Insert on the edge after this one, at its midpoint without x/z.</param>
 /// <param name="Index">Move this point to <c>x</c>/<c>z</c>.</param>
 /// <param name="Remove">Drop this point.</param>
-/// <param name="Pulls"><c>[fraction, blocks]</c> per edge, positive into the ring (<see cref="RingPull"/>).</param>
+/// <param name="Pulls">Edges named by the point left, before this edit; negative pulls outward.</param>
 /// <param name="X">Where the point goes on the x axis, in blocks.</param>
 /// <param name="Z">Where the point goes on the z axis, in blocks.</param>
 /// <param name="Fan">Absent fans an axis shape's edit; false edits this point alone.</param>
