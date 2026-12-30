@@ -99,7 +99,7 @@ public sealed class IntentWireShapeTests
         var intent = JsonSerializer.Deserialize<MapIntent>(
             """
             {"spawns":[{"team":"red","x":0,"z":0,"point":{"x":0,"y":64,"z":0},"yaw":0}],
-             "destroyables":[{"owner":"red","name":"m","anchor":{"x":0,"y":64,"z":0}}],
+             "destroyables":[{"owner":"red","name":"m","x":0,"z":0}],
              "modes":[{"after":"15m","material":"gold block"}],
              "spawners":[{"id":"mid","x":0,"z":0,"height":{"at":12},"drops":[{"material":"emerald"}]}],
              "shops":[{"id":"item-shop","categories":[{"id":"blocks","material":"hard clay",

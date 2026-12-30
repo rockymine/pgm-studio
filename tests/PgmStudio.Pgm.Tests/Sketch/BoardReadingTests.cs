@@ -24,7 +24,7 @@ public sealed class BoardReadingTests
             [
                 .. intent.Wools!, .. intent.Wools!.Select(wool => wool with
                 {
-                    Owner = "blue", Color = "", Stamp = wool.Stamp.At(1), Spawn = new Pt(-wool.Spawn.X, 12, -wool.Spawn.Z), Doors = [],
+                    Owner = "blue", Color = "", Stamp = wool.Stamp.At(1), Spawn = WoolSpawnIntent.At(new Pt(-wool.Spawn.X, 12, -wool.Spawn.Z)), Doors = [],
                     Protection = [.. wool.Protection.Select(room => room.Mapped((x, z) => (-x, -z)))],
                 }),
             ],
@@ -129,7 +129,7 @@ public sealed class BoardReadingTests
             [.. BoardReading.Of(Enclosed(operation), PlayIds.Assign(new MapIntent
             {
                 Spawns = [new SpawnIntent { Team = "red", X = 5, Z = 85, Height = new Height.Absolute(12), Protection = [new Rectangle(2, 82, 8, 88)] }],
-                Wools = [new WoolIntent { Owner = "red", Color = "blue", Spawn = new Pt(80, 8, 25), Layer = layer, Protection = [new Rectangle(75, 20, 85, 30)] }],
+                Wools = [new WoolIntent { Owner = "red", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(80, 8, 25)), Layer = layer, Protection = [new Rectangle(75, 20, 85, 30)] }],
                 Build = new BuildIntent { Areas = [new Rectangle(0, -10, 50, 0)] },
             }))!.Where(region => region.Word == BoardRegions.Lane).Select(region => region.Columns)];
 

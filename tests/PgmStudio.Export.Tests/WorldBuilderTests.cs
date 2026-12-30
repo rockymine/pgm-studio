@@ -45,8 +45,8 @@ public sealed class WorldBuilderTests
         ],
         Wools =
         [
-            new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
-            new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 1, 10), Monuments = [new MonumentIntent { Team = "red" }] },
+            new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Monuments = [new MonumentIntent { Team = "blue" }] },
+            new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(10, 1, 10)), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
         Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
         Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
@@ -291,7 +291,7 @@ public sealed class WorldBuilderTests
         // ground to read it takes one door, on the side of its region facing the board's middle.
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new Rectangle(-32, -12, -8, 12)],
+            Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(-20.5, 1, 0.5)), Protection = [new Rectangle(-32, -12, -8, 12)],
             House = RoomHouse.Over(new Rectangle(-27, -6, -13, 8)),
         };
 
@@ -308,7 +308,7 @@ public sealed class WorldBuilderTests
         // both kinds of room and on the default frame a room with no region resolves.
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20.5, 1, 0.5), Protection = [new Rectangle(-32, -12, -8, 12)],
+            Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(-20.5, 1, 0.5)), Protection = [new Rectangle(-32, -12, -8, 12)],
             House = RoomHouse.Over(new Rectangle(-27, -6, -13, 8)),
         };
         var spawn = new SpawnIntent
@@ -341,7 +341,7 @@ public sealed class WorldBuilderTests
         var bare = new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Reflected = reflected };
         var wool = new WoolIntent
         {
-            Owner = "red", Spawn = new Pt(-20, 1, 0), Protection = [new Rectangle(-30, -10, -10, 10)], Reflected = reflected,
+            Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(-20, 1, 0)), Protection = [new Rectangle(-30, -10, -10, 10)], Reflected = reflected,
         };
 
         await Assert.That(RoomFraming.SpawnRoom(region, HouseStyle.Spawn).Frame.Reflected).IsEqualTo(reflected);
@@ -398,7 +398,7 @@ public sealed class WorldBuilderTests
             [
                 new WoolIntent
                 {
-                    Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
+                    Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Protection = [piece],
                     Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
                 },
@@ -498,7 +498,7 @@ public sealed class WorldBuilderTests
                 new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
                 new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
             ],
-            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [] }],
+            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Monuments = [] }],
             Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
         };
@@ -524,7 +524,7 @@ public sealed class WorldBuilderTests
                 new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(1), Turn = 180 },
                 new SpawnIntent { Team = "gold", X = 20, Z = 0, Height = new Height.Absolute(1), Turn = 0 },
             ],
-            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "gold" }] }],
+            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Monuments = [new MonumentIntent { Team = "gold" }] }],
             Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(20), Turn = 0 },
             Meta = new MetaIntent { Name = "Test", Authors = [new AuthorIntent { Name = "alice" }] },
         };
@@ -789,7 +789,7 @@ public sealed class WorldBuilderTests
             [
                 new WoolIntent
                 {
-                    Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Protection = [piece],
+                    Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Protection = [piece],
                     Stamp = new PieceId(PieceKinds.WoolRoom, "w0", 0),
                     Doors = [StatedDoor.At(Side.South, (piece.MinX + piece.MaxX) / 2, piece.MaxZ)],
                     Monuments = [new MonumentIntent { Team = "blue" }],
@@ -929,7 +929,7 @@ public sealed class WorldBuilderTests
         {
             Symmetry = new Fold(FoldMode.Rot180, 0, 0),
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-            Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = new Pt(30, 5, 0), Protection = [new Rectangle(20, -10, 40, 10)] }],
+            Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(30, 5, 0)), Protection = [new Rectangle(20, -10, 40, 10)] }],
         };
         const string layout = """
             {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":-6,"max_x":20,"max_z":6,"height":5},

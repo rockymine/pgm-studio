@@ -68,7 +68,7 @@ public sealed class SpawnAndWoolAnchorTests
             {
                 Owner = w.Owner, Color = w.Color, Protection = w.Protection, House = w.House,
                 Doors = w.Doors,
-                Spawn = new Pt(w.Spawn.X, 9, w.Spawn.Z),
+                Spawn = WoolSpawnIntent.At(new Pt(w.Spawn.X, 9, w.Spawn.Z)),
             })],
         };
 

@@ -92,7 +92,7 @@ public sealed class SymmetryExpanderTests
             Teams = FoldModes.Asked(mode).Order() == 4 ? FourTeams() : TwoTeams(),
             Symmetry = new Fold(FoldModes.Asked(mode)),
             Spawns = [new SpawnIntent { Team = "red-team", X = 14, Z = 8, Height = new Height.Absolute(8), House = house }],
-            Wools = [new WoolIntent { Owner = "red-team", Spawn = new(14, 8, 8), House = house }],
+            Wools = [new WoolIntent { Owner = "red-team", Spawn = WoolSpawnIntent.At(new Pt(14, 8, 8)), House = house }],
         });
 
         await Assert.That(outp.Spawns.Single(s => s.Team == "blue-team").House!.Wings[0].Spec.Ridge).IsEqualTo(copied);
@@ -110,7 +110,7 @@ public sealed class SymmetryExpanderTests
             Teams = TwoTeams(),
             Symmetry = new Fold(FoldModes.Asked(mode)),
             Spawns = [new SpawnIntent { Team = "red-team", X = 10, Z = 4, Height = new Height.Absolute(8) }],
-            Wools = [new WoolIntent { Owner = "red-team", Spawn = new(12, 8, 6) }],
+            Wools = [new WoolIntent { Owner = "red-team", Spawn = WoolSpawnIntent.At(new Pt(12, 8, 6)) }],
         };
         var outp = SymmetryExpander.Expand(intent);
 
@@ -171,7 +171,7 @@ public sealed class SymmetryExpanderTests
             Symmetry = new Fold(FoldMode.MirrorX),
             Wools =
             [
-                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 16, 6)], Spawn = new(5, 5, 5),
+                new WoolIntent { Owner = "red-team", Color = "red", Protection = [new Rectangle(0, 0, 10, 10), new Rectangle(10, 0, 16, 6)], Spawn = WoolSpawnIntent.At(new Pt(5, 5, 5)),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new(5, 1, 5) }] },
             ],
         };
@@ -215,7 +215,7 @@ public sealed class SymmetryExpanderTests
                 new WoolIntent
                 {
                     Owner = "red-team", Color = "red",
-                    Protection = [new Rectangle(0, 0, 10, 10)], Spawn = new(5, 5, 5),
+                    Protection = [new Rectangle(0, 0, 10, 10)], Spawn = WoolSpawnIntent.At(new Pt(5, 5, 5)),
                     Monuments = [new MonumentIntent { Team = "blue-team", Location = new(5, 1, 5) }],
                 },
             ],

@@ -176,7 +176,7 @@ public sealed class IntentCheckTests
         const string stated = """
             { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
               "seal": true, "height": { "at": 14 }, "size": { "width": 10, "height": 11, "depth": 6 },
-              "anchor": { "x": -55, "y": 14, "z": 0 } }
+              "x": -55, "z": 0 }
             """;
         var goal = System.Text.Json.JsonSerializer.Deserialize<DestroyableIntent>(stated,
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;

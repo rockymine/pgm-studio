@@ -14,7 +14,7 @@ public sealed class WoolGeneratorTests
     {
         Teams = [new TeamDef { Id = "red-team", Name = "Red", Color = "red" },
                  new TeamDef { Id = "blue-team", Name = "Blue", Color = "blue" }],
-        Wools = [new WoolIntent { Owner = "blue-team", Color = "blue", Spawn = new Pt(40, 8, 0), Monuments = [.. monuments] }],
+        Wools = [new WoolIntent { Owner = "blue-team", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 8, 0)), Monuments = [.. monuments] }],
     };
 
     [Test]
@@ -41,7 +41,7 @@ public sealed class WoolGeneratorTests
         IntentGenerator.Apply(doc, new MapIntent
         {
             Teams = TwoTeams().Teams,
-            Wools = [new WoolIntent { Owner = "red-team", Color = "blue", Spawn = new Pt(40, 8, 0), Protection = [new Rectangle(35, -5, 45, 5)],
+            Wools = [new WoolIntent { Owner = "red-team", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 8, 0)), Protection = [new Rectangle(35, -5, 45, 5)],
                                       Monuments = [new MonumentIntent { Team = "blue-team", Location = new Pt(-40, 10, 0) }] }],
         });
 

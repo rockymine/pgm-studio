@@ -185,7 +185,7 @@ internal static class BoardCompiler
                             {
                                 var (ix, iz) = BoardMarkers.Block(piece.Value.Rect, ir.At);
                                 var (fanX, fanZ) = d.FanPoint(ix, iz, k);
-                                return new Pt(fanX, piece.Value.Surface, fanZ);
+                                return IronCube.Around(fanX, fanZ);
                             })]
                         : [],
                     Turn = FanYaw(d, bx, bz, fx, fz, k),
@@ -231,7 +231,7 @@ internal static class BoardCompiler
                         : [],
                     // Nominal, like the spawn's above and the goal anchor's below: the wool's real Y is the
                     // course its cage puts it on, over the ground WorldBuilder measured.
-                    Spawn = new Pt(px, piece.Value.Surface, pz),
+                    Spawn = WoolSpawnIntent.At(new Pt(px, piece.Value.Surface, pz)),
                 });
                 if (isRoomPiece)
                     woolRooms[wools.Count - 1] = AuthoredRoom(piece.Value.Surface,

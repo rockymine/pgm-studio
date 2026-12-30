@@ -26,7 +26,7 @@ public sealed class MapExportBuiltTests
         ],
         Wools = [new WoolIntent
         {
-            Owner = "blue", Color = "blue", Spawn = new Pt(0.5, 5, 0.5),
+            Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(0.5, 5, 0.5)),
             Protection = [new Rectangle(-3, -3, 4, 4)], Doors = [StatedDoor.Centred(Side.East)],
         }],
         Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(30) },

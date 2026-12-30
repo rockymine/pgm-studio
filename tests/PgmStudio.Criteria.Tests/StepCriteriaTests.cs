@@ -35,7 +35,7 @@ public sealed class StepCriteriaTests
         var intent = new MapIntent
         {
             Spawns = [new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), X = 0.5, Z = 2.5, Height = new Height.Absolute(10) }],
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = new Pt(40.5, height(40, 2)!.Value, 2.5) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, "0", 0), Spawn = WoolSpawnIntent.At(new Pt(40.5, height(40, 2)!.Value, 2.5)) }],
         };
         var ground = new WalkGround(places, bridges, ColumnRect.FromSize(0, 0, 41, 5),
             Lifts: lift ? places.Where(place => place.X == 19).ToDictionary(place => place.Cell, _ => new[] { new WalkLift(10, 30) }) : null);

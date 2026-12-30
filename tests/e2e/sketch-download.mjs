@@ -65,8 +65,8 @@ await api(`/map/${cut.slug}/intent`, { method: "PUT", body: {
     { team: "red-team", x: -30.5, z: 0.5, turn: 270, protection: [{ points: [[-36, -5], [-25, -5], [-25, 6], [-36, 6]] }] },
     { team: "blue-team", x: 30.5, z: 0.5, turn: 90, protection: [{ points: [[25, -5], [36, -5], [36, 6], [25, 6]] }] }],
   wools: [
-    { owner: "red-team", color: "red", spawn: { x: -15.5, y: 2, z: 0.5 }, protection: [{ points: [[-20, -4], [-11, -4], [-11, 5], [-20, 5]] }] },
-    { owner: "blue-team", color: "blue", spawn: { x: 15.5, y: 2, z: 0.5 }, protection: [{ points: [[11, -4], [20, -4], [20, 5], [11, 5]] }] }],
+    { owner: "red-team", color: "red", spawn: { x: -15.5, z: 0.5 }, protection: [{ points: [[-20, -4], [-11, -4], [-11, 5], [-20, 5]] }] },
+    { owner: "blue-team", color: "blue", spawn: { x: 15.5, z: 0.5 }, protection: [{ points: [[11, -4], [20, -4], [20, 5], [11, 5]] }] }],
 } });
 unexpected = null;
 await page.goto(`${BASE}/maps/${cut.slug}/sketch`, { waitUntil: "networkidle" });

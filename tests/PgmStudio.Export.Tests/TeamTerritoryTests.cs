@@ -45,7 +45,7 @@ public sealed class TeamTerritoryTests
     {
         var intent = TwoTeams(
             [new SpawnIntent { Team = "red", X = 5, Z = 5, Height = new Height.Absolute(1) }],
-            [new WoolIntent { Owner = "blue", Spawn = new Pt(52, 1, 2) }]);   // in island 2
+            [new WoolIntent { Owner = "blue", Spawn = WoolSpawnIntent.At(new Pt(52, 1, 2)) }]);   // in island 2
         var owners = TeamTerritory.Assign(TwoIslands(), intent);
         await Assert.That(owners["1"]).IsEqualTo("red");
         await Assert.That(owners["2"]).IsEqualTo("blue");

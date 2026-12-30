@@ -28,7 +28,7 @@ public sealed class MapWalkTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(2), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 2, 0) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 2, 0)) }],
     };
 
     private static MapWalk Walked(string layout)

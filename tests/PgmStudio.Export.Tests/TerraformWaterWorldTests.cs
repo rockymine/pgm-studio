@@ -35,7 +35,7 @@ public sealed class TerraformWaterWorldTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = 0, Z = 0, Height = new Height.Absolute(11), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(20, 11, 0) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(20, 11, 0)) }],
     };
 
     private static int Water(BuiltWorld built, int x, int y, int z) =>

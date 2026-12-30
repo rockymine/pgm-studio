@@ -367,8 +367,8 @@ public sealed class PieceListTests
     {
         Symmetry = fold.Order > 1 ? fold : null,
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
-        Spawns = [new SpawnIntent { Team = "red", X = 30.5, Z = 30.5, Height = new Height.Absolute(9), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [new Pt(22.5, 9, 22.5)] }],
-        Wools = [new WoolIntent { Owner = "red", Spawn = new Pt(60.5, 9, 60.5), Protection = [new Rectangle(50, 50, 71, 71)] }],
+        Spawns = [new SpawnIntent { Team = "red", X = 30.5, Z = 30.5, Height = new Height.Absolute(9), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [IronCube.Around(22.5, 22.5)] }],
+        Wools = [new WoolIntent { Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(60.5, 9, 60.5)), Protection = [new Rectangle(50, 50, 71, 71)] }],
         Destroyables = [new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10) }],
         Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],

@@ -51,7 +51,7 @@ public static class PlayPieces
             }
             for (var at = 0; at < spawn.Iron.Count; at++)
                 yield return new PlayPiece($"{spawn.Id}-iron-{at + 1}", PieceKinds.IronCube, TeamColor(spawn.Team),
-                                           RoomFrames.IronCube(spawn.Iron[at].X, spawn.Iron[at].Z),
+                                           Iron(spawn.Iron[at].MinX, spawn.Iron[at].MinZ),
                                            true);
         }
         foreach (var wool in expanded.Wools ?? [])
@@ -59,7 +59,7 @@ public static class PlayPieces
             {
                 var color = wool.Color.Length > 0 ? wool.Color : TeamColor(wool.Owner);
                 yield return Piece(wool.Id, PieceKinds.WoolRoom, color, wool.Protection[0].Bounds, wool.Stamp) with { Ring = wool.Protection[0].Points };
-                yield return new PlayPiece(PlayIds.Marker(wool.Id), PieceKinds.WoolSpawn, color, Marker(wool.Spawn),
+                yield return new PlayPiece(PlayIds.Marker(wool.Id), PieceKinds.WoolSpawn, color, Marker(wool.Spawn.Point),
                                            Carried(wool.Id, wool.Stamp));
             }
         foreach (var goal in expanded.Destroyables ?? [])

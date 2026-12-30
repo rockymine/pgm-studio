@@ -55,13 +55,19 @@
                 {
                   <div class="ctrl-row" @onfocusin="() => SelectMonument(cap.Id)">
                     <CoordField Prefix="X"><NumberField Value="m.X" ValueChanged="@(v => SetCoord(m, "x", v))" Step="1" CssClass="coord-input" /></CoordField>
-                    <CoordField Prefix="Y"><NumberField Value="m.Y" ValueChanged="@(v => SetCoord(m, "y", v))" Step="1" CssClass="coord-input" /></CoordField>
+                    @if (!Wizard.FromSketch)
+                    {
+                      <CoordField Prefix="Y"><NumberField Value="m.Y" ValueChanged="@(v => SetCoord(m, "y", v))" Step="1" CssClass="coord-input" /></CoordField>
+                    }
                     <CoordField Prefix="Z"><NumberField Value="m.Z" ValueChanged="@(v => SetCoord(m, "z", v))" Step="1" CssClass="coord-input" /></CoordField>
                     <Button Writes Variant="icon" Icon="trash-2" Title="Delete this wool monument" OnClick="() => DeleteMonument(sel, m)" />
                   </div>
                   @if (selectedTeam == cap.Id)
                   {
-                    <SliceView Slug="@Slug" Node="@MonumentNode(m)" OnYChanged="@(y => SetY(m, y))" />
+                    @if (!Wizard.FromSketch)
+                    {
+                      <SliceView Slug="@Slug" Node="@MonumentNode(m)" OnYChanged="@(y => SetY(m, y))" />
+                    }
                     @if (SeatMessage.Length > 0)
                     {
                       <Readout Class="@SeatClass">@SeatMessage</Readout>

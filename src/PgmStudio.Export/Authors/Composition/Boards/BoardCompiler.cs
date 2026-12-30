@@ -77,7 +77,7 @@ internal static class BoardCompiler
             Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
             House = RoomHouse.Over(house).Image(board.Fold, image),
             Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
-            Spawn = Middle(house, plan.Surface).Image(board.Fold, image),
+            Spawn = WoolSpawnIntent.At(Middle(house, plan.Surface).Image(board.Fold, image)),
         }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
     }
 

@@ -61,8 +61,8 @@ public sealed class RoomStyleScopeTests
         ],
         Wools =
         [
-            new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(-10, 1, 10), Monuments = [new MonumentIntent { Team = "blue" }] },
-            new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(10, 1, 10), Monuments = [new MonumentIntent { Team = "red" }] },
+            new WoolIntent { Owner = "red", Color = "red", Spawn = WoolSpawnIntent.At(new Pt(-10, 1, 10)), Monuments = [new MonumentIntent { Team = "blue" }] },
+            new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(10, 1, 10)), Monuments = [new MonumentIntent { Team = "red" }] },
         ],
         Observer = new ObserverIntent { X = 0, Z = 0, Height = new Height.Absolute(40), Turn = 0 },
     };

@@ -61,7 +61,7 @@ public sealed class BuiltWalkTests
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -40, Z = 0, Height = new Height.Absolute(9), Turn = 0 }],
-        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(40, 9, 0) }],
+        Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(40, 9, 0)) }],
     };
 
     private static Dict Doc() => new() { ["name"] = "m", ["version"] = "1.0.0" };
@@ -185,7 +185,7 @@ public sealed class BuiltWalkTests
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red", X = -15, Z = 0, Height = new Height.Absolute(8), Turn = 0 }],
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(8, 8, 0)) }],
         };
         var doc = Doc();
         IntentGenerator.Apply(doc, intent);
@@ -226,7 +226,7 @@ public sealed class BuiltWalkTests
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Spawns = [new SpawnIntent { Team = "red", X = -15, Z = 0, Height = new Height.Absolute(8), Turn = 0 }],
-            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = new Pt(8, 8, 0) }],
+            Wools = [new WoolIntent { Owner = "blue", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(8, 8, 0)) }],
             Destroyables = destroyables,
         };
         var vault = new DestroyableIntent { Owner = "blue", Name = "Vault", Anchor = new Pt(5, 8, 0), Box = monument, Seal = true };

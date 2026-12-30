@@ -34,7 +34,7 @@ public static class RoomCheck
             var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "wool", wool.Id)));
             if (frame is null) continue;
-            findings.AddRange(Placed(wool.Id, wool.House, frame, wool.Spawn, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id), rules));
+            findings.AddRange(Placed(wool.Id, wool.House, frame, wool.Spawn.Point, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id), rules));
             findings.AddRange(Built("wool", wool.Id, wool.House, frame with { Reflected = wool.Reflected }, 0).Refused);
         }
 

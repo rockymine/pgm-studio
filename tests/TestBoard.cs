@@ -82,7 +82,7 @@ internal sealed class TestBoard
         {
             Wools = [.. intent.Wools ?? [], new WoolIntent
             {
-                Owner = "red", Color = color, Protection = [room], Spawn = at,
+                Owner = "red", Color = color, Protection = [room], Spawn = WoolSpawnIntent.At(at),
                 Doors = [.. doors.Select(StatedDoor.Centred)],
             }],
         };
@@ -146,7 +146,7 @@ internal sealed class TestBoard
     private static Dictionary<string, RoomGround>? Rooms(MapIntent stated)
     {
         var rooms = stated.Spawns.Select(spawn => (spawn.Id, spawn.Point.Y, spawn.Doors))
-            .Concat((stated.Wools ?? []).Select(wool => (wool.Id, wool.Spawn.Y, wool.Doors)))
+            .Concat((stated.Wools ?? []).Select(wool => (wool.Id, wool.Spawn.Point.Y, wool.Doors)))
             .ToDictionary(room => room.Id, room => new RoomGround
             {
                 Height = room.Y, Doors = room.Doors.Count > 0 ? [.. room.Doors.Select(door => door.Edge)] : null,

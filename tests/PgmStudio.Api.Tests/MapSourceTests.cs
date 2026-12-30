@@ -70,7 +70,7 @@ public sealed class MapSourceTests
     /// <summary>An intent the store refuses is refused before the map it would replace is touched, and by a dry run.</summary>
     [Test]
     [Arguments("""{"spawns":[{"id":"a","team":"red","x":0,"z":0},{"id":"a","team":"blue","x":0,"z":0}]}""", 409, RequestRules.Taken)]
-    [Arguments("""{"wools":[{"owner":"red","color":"red","monuments":[{"team":"blue"},{"team":"blue"}]}]}""", 422, ObjectiveRules.OneMonumentPerTeam)]
+    [Arguments("""{"wools":[{"owner":"red","color":"red","spawn":{"x":0,"z":0},"monuments":[{"team":"blue"},{"team":"blue"}]}]}""", 422, ObjectiveRules.OneMonumentPerTeam)]
     public async Task An_intent_that_cannot_be_stored_leaves_the_map_it_would_replace(string intent, int status, string rule)
     {
         using var client = await FreshAsync();

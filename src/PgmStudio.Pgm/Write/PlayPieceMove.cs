@@ -46,7 +46,7 @@ public static class PlayPieceMove
             });
             var changed = Carried(wools, moved);
             return resized
-                ? Checked(intent with { Wools = moved }, changed.Select(entry => (entry.Id, entry.Protection, entry.House, entry.Spawn)))
+                ? Checked(intent with { Wools = moved }, changed.Select(entry => (entry.Id, entry.Protection, entry.House, entry.Spawn.Point)))
                 : Checked(intent with { Wools = moved }, changed.Select(entry => (entry.Id, entry.Protection, entry.House?.Bounds)));
         }
 
@@ -154,11 +154,11 @@ public static class PlayPieceMove
         var wools = intent.Wools ?? [];
         if (wools.FindIndex(wool => wool.Id == room) is var woolAt and >= 0)
         {
-            if (BlockStep(part, PlayPieces.Marker(wools[woolAt].Spawn), placed, out var step) is { } stopped) return (null, stopped);
+            if (BlockStep(part, PlayPieces.Marker(wools[woolAt].Spawn.Point), placed, out var step) is { } stopped) return (null, stopped);
             var moved = Orbit(wools, woolAt, entry => entry.Stamp, symmetry, alone, step,
-                (entry, by) => entry with { Spawn = entry.Spawn + by });
+                (entry, by) => entry with { Spawn = entry.Spawn.Moved(entry.Spawn.Point + by) });
             return Seated(intent with { Wools = moved }, Carried(wools, moved)
-                .Select(entry => (entry.Id, entry.Spawn, entry.Protection, entry.House?.Room)));
+                .Select(entry => (entry.Id, entry.Spawn.Point, entry.Protection, entry.House?.Room)));
         }
         return null;
     }

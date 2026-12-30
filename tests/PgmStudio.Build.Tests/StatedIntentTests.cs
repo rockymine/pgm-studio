@@ -17,6 +17,7 @@ public sealed class StatedIntentTests
 
     [Test]
     [Arguments("""{"meta":{"authors":[{"name":"<b>"}]}}""", 400, "intent.meta.authors[0].name")]
+    [Arguments("""{"wools":[{"spawn":{"x":0,"z":0},"monuments":[{"team":"b","x":3}]}]}""", 400, "intent.wools[0].monuments[0]")]
     [Arguments("""{"spawns":[{"x":0,"z":0,"house":{"wings":[]}}]}""", 400, "intent.spawns[0].house.wings")]
     [Arguments("""{"walls":[{"points":[[1,2]]}]}""", 400, "intent.walls[0].points")]
     [Arguments("""{"build":{"areas":[{"points":[[1,2]]}]}}""", 400, "intent.build.areas[0].points")]
@@ -35,6 +36,10 @@ public sealed class StatedIntentTests
     [Arguments("""{"spawns":[{"id":"a","z":0}]}""", "'x'")]
     [Arguments("""{"starts":[{"x":0}]}""", "'z'")]
     [Arguments("""{"observer":{"yaw":0}}""", "'x'")]
+    [Arguments("""{"destroyables":[{"z":0}]}""", "'x'")]
+    [Arguments("""{"controlPoints":[{"x":0}]}""", "'z'")]
+    [Arguments("""{"wools":[{"owner":"a"}]}""", "'spawn'")]
+    [Arguments("""{"spawns":[{"x":0,"z":0,"iron":[{"minX":1,"minZ":1}]}]}""", "'renew'")]
     public async Task A_piece_without_its_place_cannot_be_read(string body, string axis)
     {
         await Assert.That(StatedIntent.Unreadable(body)!.Message).Contains(axis);

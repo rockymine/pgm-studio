@@ -17,14 +17,14 @@ public sealed class PlayPiecesTests
             new SpawnIntent
             {
                 Id = "spawn-red", Team = "red", X = 5, Z = 5, Height = new Height.Absolute(12), Protection = [new Rectangle(0, 0, 10, 10)],
-                Iron = [new Pt(2.5, 12, 2.5)],
+                Iron = [IronCube.Around(2.5, 2.5)],
             },
         ],
         Wools =
         [
             new WoolIntent
             {
-                Id = "wool-red-blue", Owner = "red", Color = "blue", Spawn = new Pt(25.5, 12, 5.5),
+                Id = "wool-red-blue", Owner = "red", Color = "blue", Spawn = WoolSpawnIntent.At(new Pt(25.5, 12, 5.5)),
                 Protection = [new Rectangle(20, 0, 30, 10)],
             },
         ],

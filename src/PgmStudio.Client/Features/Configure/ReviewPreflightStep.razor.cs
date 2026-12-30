@@ -131,8 +131,8 @@ public partial class ReviewPreflightStep
                 foreach (var rr in AuthoringContext.BoundsOf(w["protection"])) rooms.Add(new Zone(rr, dye, $"{label} wool room"));
                 if (w["monuments"] is JsonArray ms)
                     foreach (var mo in ms.OfType<JsonObject>())
-                        if (mo["location"] is JsonObject loc)
-                            monuments.Add(new Marker(Num(loc, "x"), Num(loc, "z"), dye, $"{label} wool monument"));
+                        if (mo["x"] is not null)
+                            monuments.Add(new Marker(Num(mo, "x"), Num(mo, "z"), dye, $"{label} wool monument"));
             }
         }
 
