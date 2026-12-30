@@ -263,7 +263,7 @@ public sealed class DressingPreviewTests
         var slug = await MapAsync(client);
 
         var intent = await client.PutAsync($"/api/map/{slug}/intent", new StringContent("""
-            {"destroyables":[{"owner":"red","name":"reds monument","style":"pillar-1","materials":"obsidian",
+            {"destroyables":[{"owner":"red","name":"reds monument","recipe":"pillar-1","materials":"obsidian",
                               "x":30,"z":30}]}
             """, Encoding.UTF8, "application/json"));
         await Assert.That(intent.IsSuccessStatusCode).IsTrue().Because(await intent.Content.ReadAsStringAsync());

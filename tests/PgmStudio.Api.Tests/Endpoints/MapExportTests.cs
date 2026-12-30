@@ -212,7 +212,7 @@ public sealed class MapExportTests
             {
                 new
                 {
-                    owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
+                    owner = "red", name = "farmon", recipe = "pillar-1", materials = "obsidian",
                     x = 43, z = 20,
                 },
             },
@@ -246,7 +246,7 @@ public sealed class MapExportTests
             {
                 new
                 {
-                    owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
+                    owner = "red", name = "farmon", recipe = "pillar-1", materials = "obsidian",
                     x = 10, z = 10,
                 },
             },
@@ -294,7 +294,7 @@ public sealed class MapExportTests
             {
                 new
                 {
-                    owner = "red", name = "farmon", style = "pillar-1", materials = "",
+                    owner = "red", name = "farmon", recipe = "pillar-1", materials = "",
                     x = 10, z = 10,
                 },
             },
@@ -345,7 +345,7 @@ public sealed class MapExportTests
             {
                 new
                 {
-                    owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
+                    owner = "red", name = "farmon", recipe = "pillar-1", materials = "obsidian",
                     x = 10, z = 10,
                 },
             },
