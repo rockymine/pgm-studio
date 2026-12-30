@@ -763,7 +763,7 @@ survives. The classifier is the generator's **mirror** — without it there is n
 generated — and never a reverse-engineering tool. Hypothesizing the moves a finished map went
 through is the human oracle's, deliberately not automated.
 
-The check runs in `tests/PgmStudio.Pgm.Tests/Shapes/`: emit every form × size × width, read back,
+The check runs in `tests/PgmStudio.Build.Tests/Shapes/`: emit every form × size × width, read back,
 assert equality with no overlap, and assert that the emitted part sequence equals
 `CompoundParts.Template`. A companion set pushes each form's pieces to extremes at a fixed width, so
 every one must still read its own form — the width-independence proof. The catalog of forms ending in a room is
@@ -1452,7 +1452,7 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 
 | Piece | Path | What |
 |---|---|---|
-| the shape mirror | `tests/PgmStudio.Pgm.Tests/Shapes/` | emit↔derive + part-template + width-independence, as tests (§4, *Derivation and classification*). |
+| the shape mirror | `tests/PgmStudio.Build.Tests/Shapes/` | emit↔derive + part-template + width-independence, as tests (§4, *Derivation and classification*). |
 | `fingerprints.cs` · `unit-fingerprint.cs` | `tools/compose/` | the recorded composer fingerprints; and the allocate→fill hash a refactor must leave bit-identical. |
 | `figure-check.cs` | `tools/deriver/` | pushes this document's own ASCII figures back through the classifier that names them. |
 
