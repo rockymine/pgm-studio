@@ -12,14 +12,11 @@ namespace PgmStudio.Minecraft.Movement;
 /// </summary>
 public static class Sight
 {
-    /// <summary>How far over the block a player stands on the eye is: a standing player's eye height.</summary>
-    public const double EyeHeight = 1.62;
-
     /// <summary>The game's default field of view, in degrees across.</summary>
     public const double FieldOfView = 70;
 
     /// <summary>The eye of a player standing in a column, with <paramref name="floorY"/> the course their feet are in.</summary>
-    public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + EyeHeight);
+    public static Vec3 EyeAt(int x, int floorY, int z) => new Column(x, z).At(floorY + Player.EyeHeight);
 
     /// <summary>The first sight-stopping block between <paramref name="eye"/> and the middle of <paramref name="target"/>, or null.</summary>
     public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>

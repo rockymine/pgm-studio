@@ -18,5 +18,5 @@ public readonly record struct WalkLift(int Low, int High)
 
     /// <summary>Whether a player standing at <paramref name="y"/> in this cell is on the lift: inside it, or
     /// one under its foot, which a jump reaches.</summary>
-    public bool Holds(int y) => Low - Step.MaxWalk <= y && y <= High;
+    public bool Holds(int y) => Low - Player.Step <= y && y <= High;
 }

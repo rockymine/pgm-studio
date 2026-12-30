@@ -27,8 +27,8 @@ public sealed record SeatRise(int Rise, double FallenShare, double VoidShare, in
                 fallen++;
                 continue;
             }
-            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Step.MaxWalk)) platform++;
-            var under = floors.Where(place => place.Y <= seat.Y + Step.MaxWalk).Select(place => place.Y)
+            if (floors.Any(place => Math.Abs(place.Y - seat.Y) <= Player.Step)) platform++;
+            var under = floors.Where(place => place.Y <= seat.Y + Player.Step).Select(place => place.Y)
                 .DefaultIfEmpty(seat.Y).Max();
             var drop = Math.Max(0, seat.Y - under);
             drops.Add(drop);

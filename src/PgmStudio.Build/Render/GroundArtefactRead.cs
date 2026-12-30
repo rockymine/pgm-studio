@@ -34,7 +34,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         [ArtefactKinds.Gully] = "a sunk arm one or two blocks wide",
         [ArtefactKinds.StraightEdge] = $"a terrace edge keeping one line for {StraightEdges.Long} blocks or more",
         [ArtefactKinds.EvenStairs] = $"{GroundArtefacts.StairTreads}+ equal treads, {GroundArtefacts.StairShortestTread}+ long",
-        [ArtefactKinds.UnevenSeam] = $"a difference over {Step.MaxWalk} where two build steps' ground meets",
+        [ArtefactKinds.UnevenSeam] = $"a difference over {Player.Step} where two build steps' ground meets",
         [ArtefactKinds.Lip] = $"a drop of {GroundJoins.LipDrop}+ the ground on both sides does not lead into",
         [ArtefactKinds.FlatJoin] = $"a flat's rim with ground {GroundJoins.FaceRise}+ above or below it",
     };

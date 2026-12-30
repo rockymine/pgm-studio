@@ -153,9 +153,9 @@ public static class WorldViews
                 if (lift is { } degrees)
                 {
                     eye = aim.Y + Heading.Drop(degrees, distance);
-                    if (standing && eye < underfoot + 1 + Sight.EyeHeight) continue;
+                    if (standing && eye < underfoot + 1 + Player.EyeHeight) continue;
                 }
-                else if (standing) eye = underfoot + 1 + Sight.EyeHeight;
+                else if (standing) eye = underfoot + 1 + Player.EyeHeight;
                 else continue;
                 var pitch = Heading.PitchTo(0, eye, 0, distance, aim.Y, 0);
                 if (pitch < -SteepestUp) continue;
@@ -275,6 +275,6 @@ public static class WorldViews
         var ahead = (Heading.Direction(yaw, 0) * DownTheRoad).Moves(point.X, point.Z);
         var (look, from) = (Column.Holding(ahead.X, ahead.Z), Column.Holding(point.X, point.Z));
         return new WorldView(id, name, look.X, look.Z, from.X, from.Z,
-            Math.Round(point.Y + Sight.EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
+            Math.Round(point.Y + Player.EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
     }
 }

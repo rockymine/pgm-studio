@@ -91,7 +91,7 @@ public static class SlopeGrid
         text.Append($"SLOPES  1 char = {grid.Every}x{grid.Every} blocks, the greatest height difference to a neighbour inside it  ")
             .Append(grid.Sampled.Extent);
 
-        text.Append($"KEY  . walk (difference 0-{Step.MaxWalk})  ")
+        text.Append($"KEY  . walk (difference 0-{Player.Step})  ")
             .Append($": climb 1 block (difference {Step.OneBlockClimb})  ")
             .Append($"# climb 2 blocks or more (difference {Step.OneBlockClimb + 1}+)  H house or hall  ~ water or lava  space void\n");
 

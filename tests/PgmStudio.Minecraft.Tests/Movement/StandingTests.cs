@@ -43,7 +43,7 @@ public sealed class StandingTests
     [Test]
     public async Task The_headroom_a_surface_needs_is_the_one_the_walk_states()
     {
-        await Assert.That(Standing((0, 10), (11 + Walk.Headroom, 20))).IsEqualTo(11);
-        await Assert.That(Standing((0, 10), (10 + Walk.Headroom, 20))).IsEqualTo(21);
+        await Assert.That(Standing((0, 10), (11 + Player.Height, 20))).IsEqualTo(11);
+        await Assert.That(Standing((0, 10), (10 + Player.Height, 20))).IsEqualTo(21);
     }
 }

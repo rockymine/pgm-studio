@@ -294,7 +294,7 @@ public static class Relations
         var point = space.SpawnOf(spawn.Piece) is { } stated ? space.Standing!.PointOf(stated) : space.Standing?.ObserverOf(spawn.Piece)?.Point;
         if (point is not { } stands) return null;
         var (x, y, z) = Space.BlockHolding(stands);
-        var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Walk.Headroom - 1)).Courses()
+        var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Player.Height - 1)).Courses()
             .Select(course => new BlockPlace(x, course, z)).ToList();
         return new Reading(built.Count == 0, Where: built);
     }

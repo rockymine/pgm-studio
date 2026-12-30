@@ -80,9 +80,9 @@ internal sealed class WalkSearch
     }
 
     private int Charge(WalkEdge edge) =>
-        (Math.Max(0, edge.Fall - Step.MaxSafeFall) * Walk.FallWeight * Walk.Straight / searches.BlocksPerCell)
+        (Math.Max(0, edge.Fall - Player.SafeFall) * Walk.FallWeight * Walk.Straight / searches.BlocksPerCell)
         + (aim != WalkAim.Careful ? 0
-            : (edge.Blocks * Walk.CarefulBlock + Math.Max(0, edge.Fall - Step.MaxWalk) * Walk.CarefulDrop + (edge.Jumped ? Walk.CarefulJump : 0))
+            : (edge.Blocks * Walk.CarefulBlock + Math.Max(0, edge.Fall - Player.Step) * Walk.CarefulDrop + (edge.Jumped ? Walk.CarefulJump : 0))
               * Walk.Straight / searches.BlocksPerCell);
 
     private (int, int, int) Ahead(WalkPlace place, (int, int, int) rank) =>
@@ -102,7 +102,7 @@ internal sealed class WalkSearch
 
     private readonly record struct Walked(int Hundredths, int Falls, int Greatest)
     {
-        public Walked Then(WalkEdge edge) => edge.Fall > Step.MaxSafeFall
+        public Walked Then(WalkEdge edge) => edge.Fall > Player.SafeFall
             ? new(Hundredths + edge.Hundredths, Falls + 1, Math.Max(Greatest, edge.Fall)) : this with { Hundredths = Hundredths + edge.Hundredths };
     }
 }
