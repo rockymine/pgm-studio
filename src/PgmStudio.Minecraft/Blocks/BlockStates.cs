@@ -57,6 +57,7 @@ public static class BlockStates
         Stated(id, data, properties);
         if (around is not null)
             foreach (var (property, value) in around) properties[property] = value;
+        if (id is Blocks.PumpkinStem or Blocks.MelonStem && properties["facing"] != "up") properties.Remove("age");
         return new GameState(name, properties);
     }
 

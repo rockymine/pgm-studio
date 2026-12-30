@@ -74,7 +74,7 @@ public static class BlockNeighbours
         {
             if (Blocks.Is(Above().Id, Above().Data, BlockTag.Full)) words["up"] = "true";
         }
-        else if (id is Blocks.PumpkinStem or Blocks.MelonStem)
+        else if (id is Blocks.PumpkinStem or Blocks.MelonStem && (data & 7) == 7)
         {
             var fruit = id == Blocks.PumpkinStem ? Blocks.Pumpkin : Blocks.Melon;
             foreach (var side in Sides.All)
@@ -119,6 +119,7 @@ public static class BlockNeighbours
         if (Blocks.Is(id, BlockTag.Fence) && Blocks.Is(other, BlockTag.Fence))
             return (id == Blocks.NetherBrickFence) == (other == Blocks.NetherBrickFence);
         if (!pane && Blocks.Is(other, BlockTag.FenceGate)) return true;
+        if (other is Blocks.Pumpkin or Blocks.JackOLantern or Blocks.Melon) return false;
         return other != Blocks.Air && !glass && !Blocks.Is(other, BlockTag.Leaves | BlockTag.LookedPast)
             && Blocks.Is(other, data, BlockTag.Full);
     }

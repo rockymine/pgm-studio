@@ -111,6 +111,19 @@ public sealed class EyeSceneTests
     }
 
     [Test]
+    public async Task A_barrier_is_unseen_and_still_stood_on()
+    {
+        var world = FloorWorld();
+        world.SetBlock(16, Floor + 1, 20, GoldBlock);
+        world.SetBlock(16, Floor + 1, 16, Blocks.Barrier);
+
+        var scene = EyeScene.Of(world, Sprites());
+
+        await Assert.That(Centre(scene.Draw(FacingTheGold, 64, 36))).IsEqualTo((160, 144, 0));
+        await Assert.That(scene.GroundAt(16, 16)).IsEqualTo(Floor + 1);
+    }
+
+    [Test]
     [Arguments(StandingBanner, 8)]
     [Arguments(WallBanner, 2)]
     public async Task A_banner_is_drawn_in_its_own_dye_and_is_no_ground(int id, int data)

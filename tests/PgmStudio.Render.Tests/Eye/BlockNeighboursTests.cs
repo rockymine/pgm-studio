@@ -15,6 +15,9 @@ public sealed class BlockNeighboursTests
         return world;
     }
 
+    private static IReadOnlyDictionary<string, string>? Neighbours(VoxelWorld world, int id, int data) =>
+        BlockNeighbours.Of(world, 1, 1, 1, id, data).Properties;
+
     private static string Word(VoxelWorld world, int id, int data, string property, int x = 1, int y = 1, int z = 1) =>
         BlockNeighbours.Of(world, x, y, z, id, data).Properties![property];
 
@@ -26,6 +29,27 @@ public sealed class BlockNeighboursTests
         await Assert.That(Word(world, Blocks.OakFence, 0, "east")).IsEqualTo("true");
         await Assert.That(Word(world, Blocks.OakFence, 0, "south")).IsEqualTo("true");
         await Assert.That(Word(world, Blocks.OakFence, 0, "north")).IsEqualTo("false");
+    }
+
+    [Test]
+    [Arguments(Blocks.Pumpkin)]
+    [Arguments(Blocks.JackOLantern)]
+    [Arguments(Blocks.Melon)]
+    public async Task A_fence_and_a_wall_do_not_reach_to_a_gourd(int gourd)
+    {
+        var world = World((1, 1, 1, Blocks.OakFence, 0), (2, 1, 1, gourd, 0));
+
+        await Assert.That(Word(world, Blocks.OakFence, 0, "east")).IsEqualTo("false");
+        await Assert.That(Word(world, Blocks.CobblestoneWall, 0, "east")).IsEqualTo("false");
+    }
+
+    [Test]
+    public async Task A_stem_turns_to_its_fruit_only_once_grown()
+    {
+        var world = World((1, 1, 1, Blocks.PumpkinStem, 7), (2, 1, 1, Blocks.Pumpkin, 0));
+
+        await Assert.That(Word(world, Blocks.PumpkinStem, 7, "facing")).IsEqualTo("east");
+        await Assert.That(Neighbours(world, Blocks.PumpkinStem, 3)).IsNull();
     }
 
     [Test]

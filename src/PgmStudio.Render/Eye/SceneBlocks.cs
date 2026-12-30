@@ -9,9 +9,7 @@ namespace PgmStudio.Render.Eye;
 /// <summary>How one block is drawn.</summary>
 /// <param name="Solid">Whether it stands in the way of sight.</param>
 /// <param name="Ground">Whether a player stands on it, leaves aside.</param>
-/// <param name="Noticed">Whether a camera looking for air counts it.</param>
-internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untextured, bool Solid, bool Ground,
-                               bool Noticed);
+internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untextured, bool Solid, bool Ground);
 
 /// <summary>A world read once for drawing.</summary>
 /// <param name="Cells">Each cell's slot in the materials, 0 for air.</param>
@@ -77,19 +75,18 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
     {
         var lookedPast = Blocks.Is(id, data, BlockTag.LookedPast);
         var ground = !lookedPast && id is not (Blocks.Leaves or Blocks.Leaves2);
-        var noticed = id is not (Blocks.Fire or Blocks.NetherPortal or Blocks.RepeaterOff or Blocks.Repeater
-            or Blocks.BrewingStand or Blocks.TripwireHook or Blocks.Tripwire or Blocks.ComparatorOff
-            or Blocks.Comparator);
+        if (id == Blocks.Barrier)
+            return new Material(id, data, BlockMesh.Of([], _ => null), Untextured: false, !lookedPast, ground);
         var mesh = sprites.Quads(id, data, around) is { } quads
             ? BlockMesh.Of(quads, quad => sprites.Get(quad.Texture, quad.Tinted ? tint : 0xFFFFFF))
             : null;
         if (mesh is { Empty: false })
-            return new Material(id, data, mesh, Untextured: false, !lookedPast, ground, noticed);
+            return new Material(id, data, mesh, Untextured: false, !lookedPast, ground);
 
         var colour = sprites.Solid((uint)Blocks.PackedRgb(id, data));
         var whole = new ModelElement(new Vec3(0, 0, 0), new Vec3(16, 16, 16),
             ModelElement.Sides.ToDictionary(side => side, side => new ModelFace("")));
         return new Material(id, data, BlockMesh.Of([.. whole.Quads()], _ => colour), Untextured: true, !lookedPast,
-            ground, noticed);
+            ground);
     }
 }

@@ -144,7 +144,7 @@ public sealed class EyeScene
                 for (var distance = closest; distance <= furthest; distance++)
                 {
                     var eye = origin + way * distance + new Vec3(0.5, topY + lift, 0.5);
-                    if (At(Column.BlockHolding(eye.X, eye.Y, eye.Z)) is { Noticed: true } || !Sees(eye, way)) continue;
+                    if (At(Column.BlockHolding(eye.X, eye.Y, eye.Z)) is not null || !Sees(eye, way)) continue;
                     var score = -Math.Abs(distance - 10) * 0.4;
                     if (best is null || score > best.Value.Score) best = (score, eye);
                 }
@@ -213,6 +213,8 @@ public sealed class EyeScene
 
     private bool Solid(BlockPlace block) => At(block) is { Solid: true };
 
+    private bool Drawn(BlockPlace block) => At(block) is { Mesh.Empty: false };
+
     private int? StandingTop(Column at, bool hanging = false)
     {
         if (!_box.Footprint.Contains(at)) return null;
@@ -234,7 +236,8 @@ public sealed class EyeScene
             var along = (double)i / steps;
             if ((1 - along) * length < reach) break;
             var point = from + way * along;
-            if (Solid(Column.BlockHolding(point.X, point.Y, point.Z))) return true;
+            var block = Column.BlockHolding(point.X, point.Y, point.Z);
+            if (Solid(block) && Drawn(block)) return true;
         }
         return false;
     }
@@ -245,7 +248,7 @@ public sealed class EyeScene
             foreach (var lift in (double[])[-1.0, 0.0, 0.6])
             {
                 var ahead = eye - way * step;
-                if (At(Column.BlockHolding(ahead.X, ahead.Y + lift, ahead.Z)) is { Noticed: true }) return true;
+                if (Drawn(Column.BlockHolding(ahead.X, ahead.Y + lift, ahead.Z))) return true;
             }
         return false;
     }

@@ -42,6 +42,14 @@ public class BlockStatesTests
     }
 
     [Test]
+    public async Task A_stem_turned_to_its_fruit_states_no_age()
+    {
+        var stem = BlockStates.Of(Blocks.PumpkinStem, 7, new Dictionary<string, string> { ["facing"] = "west" })!;
+
+        await Assert.That(stem.Key).IsEqualTo("facing=west");
+    }
+
+    [Test]
     public async Task A_property_with_no_value_is_written_as_its_name_alone()
     {
         var key = GameState.KeyOf(new Dictionary<string, string> { ["all"] = "" });

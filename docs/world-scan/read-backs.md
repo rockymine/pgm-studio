@@ -918,7 +918,7 @@ dust it joins. `BlockNeighbours` answers in the words of the state files.
 
 **The game has no model for chests, signs, banners, heads, water and lava.** Their few boxes are written in
 `HandModels`. A sign has no text, a head no face, a banner no pattern, and water and lava are opaque. The end
-portal and a moving piston are not drawn, and a barrier is a cube in its palette colour.
+portal, a moving piston and a barrier are not drawn. A barrier still stands where a player would.
 
 **What a camera looks past is stated on the block list.** Plants, rails, signs, carpets and the other blocks
 tagged `LookedPast` are drawn, never stood on, and never in the way of the eye's lines of sight, whatever
