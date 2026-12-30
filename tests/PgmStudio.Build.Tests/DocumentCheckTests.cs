@@ -60,6 +60,12 @@ public sealed class DocumentCheckTests
     [Arguments("""{"id":"site not level","for":["house plan"],"most":2,"verdict":"refusal"}""", "verdict")]
     [Arguments("""{"id":"site not level","for":["house"],"most":2}""", "for")]
     [Arguments("""{"id":"goal far from my pond","for":["goal"],"least":10}""", "measure")]
+    [Arguments("""{"id":"wool from spawm","for":["woolRoom"],"least":60}""", "id")]
+    [Arguments("""{"id":"my low ladder","for":["carve"],"measure":"cover","way":"underneath","parts":["ladder"],"least":1}""", "measure")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60}""", null)]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"],"least":60,"verdict":"decline"}""", "verdict")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"distance","way":"fewestBlocksWalk","to":["own spawn"]}""", "least")]
+    [Arguments("""{"id":"my wool walk","for":["woolRoom"],"measure":"sight","way":"ahead","to":["own spawn"],"least":60}""", "measure")]
     [Arguments("""{"id":"way stays open","for":["house"],"most":20,"verdict":"complaint"}""", null)]
     public async Task A_line_on_a_numbered_rule_states_only_what_a_map_may_change(string line, string? refused)
     {

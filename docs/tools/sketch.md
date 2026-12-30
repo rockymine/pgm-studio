@@ -243,6 +243,10 @@ and everything else is left out or stated as printed. A measured rule takes `com
 `decline` stays with mask lines, and a rule that refuses the map takes no change. A rule of pieces may narrow `for` to
 kinds, uses, ids or style names, and a rule of the map or of a region names exactly what its line prints.
 
+**A new `id` adds an own rule.** Its line states `measure`, `way`, `at`, `to`, `over` and `parts` as some studio rule
+of the same kind prints them, with its own `for`, `least` or `most`, and `complaint` or `report`. `to` may name other
+kinds, ids or recipes, and a rule of the map states `only` and `without` itself. Own rules are judged on the finished map.
+
 **A line with an `id` and `for` alone lifts the rule.** The rules without a number are lifted the same way, and a
 complaint among them may be turned to `report`. What a lifted rule would have failed is listed as a report that names
 the line.

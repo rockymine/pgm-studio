@@ -48,6 +48,23 @@ public sealed class MapPlacementLineTests
         await Assert.That(CriteriaCatalogue.Judge(space).Where(one => !one.Met && one.LiftedBy is null).Select(one => one.Criterion.Name)).DoesNotContain("piece back from road");
     }
 
+    /// <summary>A line under a new id reads as a studio rule reads and is judged on the built map.</summary>
+    [Test]
+    [Arguments(1.0, "complaint", true)]
+    [Arguments(0.0, "complaint", false)]
+    public async Task A_maps_own_rule_is_judged_on_the_built_map(double least, string verdict, bool fails)
+    {
+        var line = $$"""{"id":"my trees stand high","for":["oak"],"measure":"cover","way":"neighbours","parts":["foot"],"to":["rooting soil"],"least":{{least.ToString(System.Globalization.CultureInfo.InvariantCulture)}},"verdict":"{{verdict}}"}""";
+        var map = With(Tree("oak", 6, -10), line).Replace("{\"kind\":\"solid\",\"id\":2}", "{\"kind\":\"solid\",\"id\":1}");
+        var built = Built(map);
+        var space = MapWalk.Built(built, null, new MapDocuments(new MapIntent(), ProjectedLayout.Of(map, new MapIntent()))).Space!;
+
+        var failed = CriteriaCatalogue.Judge(space).Where(one => !one.Met && one.Criterion.Name == "my trees stand high").ToList();
+
+        await Assert.That(failed.Count > 0).IsEqualTo(fails);
+        await Assert.That(SketchLayoutCheck.Check(map).Where(finding => finding.Refuses)).IsEmpty();
+    }
+
     [Test]
     public async Task A_house_without_lines_of_the_map_is_asked_the_house_rows()
     {

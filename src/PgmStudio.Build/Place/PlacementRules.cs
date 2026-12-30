@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Masks;
 using System.Text.Json.Serialization;
 using PgmStudio.Criteria;
@@ -299,10 +300,53 @@ public static class PlacementRules
     {
         var stated = new List<StatedRule>();
         foreach (var line in map ?? [])
-            if (RuledBy(line.Id) is { } rule && line.Masks is not { Count: > 0 } && !(AsksNothing(line) && Named.Contains(line.Id) && !line.For.Contains(MapWord)))
+            if (OwnOf(line) is { } own) stated.Add(own);
+            else if (RuledBy(line.Id) is { } rule && line.Masks is not { Count: > 0 } && !(AsksNothing(line) && Named.Contains(line.Id) && !line.For.Contains(MapWord)))
                 stated.Add(new StatedRule(rule.Name, ForOf(rule).All(line.For.Contains) ? null : line.For, line.Least, line.Most, line.Verdict, AsksNothing(line)));
         return stated.Count == 0 ? null : stated;
     }
+
+    /// <summary>The own rule a line states, or null where it states none.</summary>
+    public static StatedRule? OwnOf(PlacementRuleJson line)
+    {
+        if (line.Masks is { Count: > 0 } || line.Measure is null || line.For.Count == 0 || SaidByMasks(line.Id) || Named.Contains(line.Id)
+            || CriteriaCatalogue.All.Any(rule => rule.Name == line.Id)) return null;
+        var kind = line.For is [MapWord] ? SubjectKind.Map : SubjectKind.Piece;
+        var models = CriteriaCatalogue.All.Where(rule => rule.Subject.Kind == kind)
+            .Select(rule => (Rule: rule, Printed: MeasureLineOf(rule)))
+            .Where(model => model.Printed is { } printed && ReadsAlike(line, printed) && Judges(model.Rule, line.For))
+            .OrderByDescending(model => Written(line.To) == Written(model.Printed!.To)).ToList();
+        if (models.Count == 0) return null;
+        var (found, said) = models[0];
+        var to = line.To is null || Written(line.To) == Written(said!.To) ? null : line.To.SelectMany(word => Other.Called(word).Subjects).ToList();
+        var narrowed = kind == SubjectKind.Map || ForOf(found).All(line.For.Contains) ? null : line.For;
+        return new StatedRule(line.Id, narrowed, line.Least, line.Most, line.Verdict ?? Vocabulary.Verdicts.Complaint)
+        {
+            Model = found.Name, Only = line.Only, Without = line.Without,
+            Against = to is null ? null : to is [{ Called: null } one] ? new Other(one.Word!) : Other.AnyOf(to),
+        };
+    }
+
+    /// <summary>The field that keeps a line from being an own rule, and its value.</summary>
+    public static (string Field, string Value) Unreadable(PlacementRuleJson line)
+    {
+        var values = CriteriaCatalogue.All.Select(MeasureLineOf).OfType<PlacementRuleJson>()
+            .Where(printed => ReadsAlike(line, printed, anyValue: true) && printed.Value is not null)
+            .Select(printed => Written(printed.Value).Trim('"')).Distinct().Order(StringComparer.Ordinal).ToList();
+        if (line.Value is null && values.Count > 1) return ("value", $"none (it takes {string.Join(" or ", values)})");
+        var near = CriteriaCatalogue.All.Select(rule => rule.Name).Where(name => Wording.Near(name, line.Id)).Order(StringComparer.Ordinal).FirstOrDefault();
+        return near is null ? ("measure", "stated") : ("id", $"{line.Id} (close to the studio rule '{near}')");
+    }
+
+    private static bool ReadsAlike(PlacementRuleJson line, PlacementRuleJson printed, bool anyValue = false) =>
+        (line.Measure, line.Way, line.At) == (printed.Measure, printed.Way, printed.At) && (anyValue || line.Value == printed.Value)
+        && Written(line.Over) == Written(printed.Over) && Written(line.Parts) == Written(printed.Parts) && line.To is { Count: > 0 } == printed.To is { Count: > 0 };
+
+    private static bool Judges(Criterion rule, IReadOnlyList<string> words) =>
+        rule.Subject.Kind == SubjectKind.Map || rule.Subject is { Word: null, Only: null }
+        || words.All(word => ForOf(rule).Contains(word) || !PieceKinds.Listed(word));
+
+    private static string Written(object? value) => System.Text.Json.JsonSerializer.Serialize(value, DressingJson.Options);
 
     /// <summary>The word of <c>for</c> that stands for the whole map.</summary>
     public const string MapWord = "map";
