@@ -226,7 +226,7 @@ checks.add("the Score phase raised nothing", featureFaults().length === 0, featu
 // ── a goal stated at a course ───────────────────────────────────────────────────────────────────────
 checks.section("a monument stated at a course shows it, and a new one is kept");
 
-await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", x: 42.5, z: 42.5, height: { at: 14 } }] });
+await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", recipe: "pillar-3", x: 42.5, z: 42.5, height: { at: 14 } }] });
 await openPhase("Monuments", { canvas: true });
 const courseBox = page.locator(".field:has-text('Base') input");
 checks.add("the Base field shows the course", await courseBox.inputValue() === "14", await courseBox.inputValue());
