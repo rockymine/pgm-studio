@@ -34,9 +34,10 @@ internal static class EyeRenders
     private static readonly ConditionalWeakTable<BuiltWorld, Held> Worlds = new();
     private static readonly SemaphoreSlim Drawing = new(1, 1);
 
-    private sealed class Held(BlockTextureSet textures)
+    private sealed class Held(BlockTextureSet textures, IReadOnlyList<string> lacking)
     {
         public BlockTextureSet Textures { get; } = textures;
+        public bool Overtaken => lacking.Any(Textures.Skins.ContainsKey);
         public EyeScene?[] Scenes { get; } = new EyeScene?[2];
         public Remembered<EyeShot?> Shots { get; } = new(PicturesPerWorld);
     }
@@ -73,9 +74,9 @@ internal static class EyeRenders
 
     private static Held HeldFor(BuiltWorld world, BlockTextureSet textures)
     {
-        if (!Worlds.TryGetValue(world, out var held) || !ReferenceEquals(held.Textures, textures))
+        if (!Worlds.TryGetValue(world, out var held) || !ReferenceEquals(held.Textures, textures) || held.Overtaken)
         {
-            held = new Held(textures);
+            held = new Held(textures, [.. textures.SkinsLacking(world.World)]);
             Worlds.AddOrUpdate(world, held);
         }
         return held;

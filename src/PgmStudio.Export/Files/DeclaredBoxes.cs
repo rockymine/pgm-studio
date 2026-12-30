@@ -51,24 +51,9 @@ public static class DeclaredBoxes
         _ => $"{place.Kind} {place.Name}",
     };
 
-    private static int TeamRgb(string color) => color.Trim().ToLowerInvariant() switch
+    private static int TeamRgb(string color)
     {
-        "dark red" => 0xAA0000,
-        "red" => 0xFF5555,
-        "blue" => 0x5555FF,
-        "dark blue" => 0x0000AA,
-        "green" => 0x55FF55,
-        "dark green" => 0x00AA00,
-        "yellow" => 0xFFFF55,
-        "gold" => 0xFFAA00,
-        "aqua" => 0x55FFFF,
-        "dark aqua" => 0x00AAAA,
-        "purple" or "light purple" => 0xFF55FF,
-        "dark purple" => 0xAA00AA,
-        "gray" or "grey" => 0xAAAAAA,
-        "dark gray" or "dark grey" => 0x555555,
-        "black" => 0x000000,
-        "white" => 0xFFFFFF,
-        _ => 0xFFFFFF,
-    };
+        var name = color.Trim().ToLowerInvariant().Replace("grey", "gray");
+        return ChatColorWords.RgbOf(name == "purple" ? "light_purple" : name) ?? 0xFFFFFF;
+    }
 }

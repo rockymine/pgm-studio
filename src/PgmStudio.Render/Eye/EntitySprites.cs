@@ -12,18 +12,6 @@ internal static class EntitySprites
 
     private const int LinePixels = 10, FirstLinePixels = 4, GlyphPixels = 8;
 
-    private static readonly uint[] ChatRgb =
-    [
-        0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
-        0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-    ];
-
-    private static readonly uint[] ClothRgb =
-    [
-        0xFFFFFF, 0xD87F33, 0xB24CD8, 0x6699D8, 0xE5E533, 0x7FCC19, 0xF27FA5, 0x4C4C4C,
-        0x999999, 0x4C7F99, 0x7F3FB2, 0x334CB2, 0x664C33, 0x667F33, 0x993333, 0x191919,
-    ];
-
     private static readonly (string Face, int Left, int Top)[] HeadFaces =
         [("right", 0, 8), ("front", 8, 8), ("left", 16, 8), ("back", 24, 8), ("top", 8, 0), ("bottom", 16, 0)];
 
@@ -152,7 +140,7 @@ internal static class EntitySprites
     private static void Paint(byte[] painted, PngImage wood, PngImage? mask, int dye)
     {
         if (mask is not { } layer || layer.Width != wood.Width || layer.Height != wood.Height) return;
-        var rgb = ClothRgb[Math.Clamp(WoolColors.DyeDamageOf("white") - dye, 0, ClothRgb.Length - 1)];
+        var rgb = Blocks.PackedRgb(Blocks.StainedGlass, Math.Clamp(WoolColors.DyeDamageOf("white") - dye, 0, 15));
         for (var at = 0; at < painted.Length; at += 4)
         {
             if (layer.Rgba[at + 3] == 0) continue;
@@ -210,8 +198,7 @@ internal static class EntitySprites
 
     private static void Stamp(byte[] rgba, PngImage font, char letter, SignRun run, int left, int top)
     {
-        var index = Array.IndexOf(ChatColorWords.All, run.Color?.Replace(' ', '_'));
-        var rgb = index >= 0 && index < ChatRgb.Length ? ChatRgb[index] : 0u;
+        var rgb = (uint)(ChatColorWords.RgbOf(run.Color) ?? 0);
         var shown = Printed(letter);
         for (var row = 0; row < GlyphPixels; row++)
             for (var column = 0; column < GlyphPixels; column++)
