@@ -241,9 +241,11 @@ public static class ReaderTable
     private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => goal.Height.OverGround is not null && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))
         .Select(goal => DefenceChest(map, goal.Stamp, FootprintOf(goal), goal.Layer));
 
-    private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
-        new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), core.Height),
-            Settings: new CoreSettings(core.Size, core.CasingHeight, core.Shell, core.OpenTop, core.Layer)));
+    private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Where(core => core.Shape is not null).Select(core =>
+    {
+        var frame = new Frame(ObjectiveFootprint.AnchorCell(core.Anchor), map.CarryTo(core.Stamp.Image).Turn);
+        return new Piece(core.Stamp, new Placement(frame, core.Height), Settings: new CoreSettings(core.Shape!.Parts, core.Layer));
+    });
 
     private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => core.Height.OverGround is not null && StampSwitches.On(core.StampsOff, StampSwitches.Loot))
         .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
@@ -318,7 +320,7 @@ public static class ReaderTable
 
     private static ColumnRect FootprintOf(DestroyableIntent goal) => goal.Footprint;
 
-    private static ColumnRect FootprintOf(CoreIntent core) => ObjectiveFootprint.Anchored(core.Anchor, ObjectiveFootprint.Core(core.Size));
+    private static ColumnRect FootprintOf(CoreIntent core) => core.Footprint;
 
     private static Frame GoalFrame(ReadMap map, PieceId goal, ColumnRect footprint) =>
         new(map.Fold.Middle(footprint, goal.Image), map.CarryTo(goal.Image).Turn);

@@ -51,9 +51,7 @@ public sealed class GoalRecipesTests
     private static DestroyableSettings Stated(string recipe, int? floating = null) => new(GoalLibrary.Find(recipe)!, floating);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
-        Placed(CoreRecipe.Build(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreOver), surface);
-
-    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.CasingHeight, core.Shell, core.OpenTop);
+        Placed(CoreRecipe.Build(new CoreSettings(GoalLibrary.Find(openTop ? "core-5-open" : "core-5")!)), new Height.Area(ObjectiveDefaults.CoreOver), surface);
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]

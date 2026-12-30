@@ -67,7 +67,7 @@ public static class IntentWrite
     private static async Task<(string? Layout, MapIntent Intent)> RecipeCopiesAsync(
         MapArtifactStore artifacts, long mapId, MapIntent intent, CancellationToken ct)
     {
-        if (intent.Destroyables is not { Count: > 0 }
+        if (intent.Destroyables is not { Count: > 0 } && intent.Cores is not { Count: > 0 }
             || await artifacts.LoadAsync(mapId, ArtifactKind.SketchLayoutJson, ct) is not { } layout) return (null, intent);
         return GoalRecipes.Copied(Encoding.UTF8.GetString(layout), intent);
     }

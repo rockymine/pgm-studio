@@ -96,10 +96,20 @@ internal sealed class TestBoard
         return this;
     }
 
+    /// <summary>A core's recipe: an obsidian box round <paramref name="lava"/> blocks of lava.</summary>
+    public static GoalRecipe Cored(int lava, int courses, bool open = false)
+    {
+        int side = lava + 2, height = courses + (open ? 1 : 2), low = -((side - 1) / 2);
+        var rows = from y in Enumerable.Range(0, height) from z in Enumerable.Range(low, side) from x in Enumerable.Range(low, side)
+                   let held = x > low && x < low + side - 1 && z > low && z < low + side - 1 && y > 0 && (open || y < height - 1)
+                   select new[] { x, y, z, held ? 11 : 49, 0 };
+        return new GoalRecipe([new StatedPart("casing", [.. rows])]);
+    }
+
     /// <summary>Red's core, stated as given with red as its owner.</summary>
     public TestBoard Core(CoreIntent red)
     {
-        intent = intent with { Cores = [.. intent.Cores ?? [], red with { Owner = "red" }] };
+        intent = intent with { Cores = [.. intent.Cores ?? [], red with { Owner = "red", Recipe = red.Recipe ?? ObjectiveDefaults.CoreRecipe }] };
         return this;
     }
 

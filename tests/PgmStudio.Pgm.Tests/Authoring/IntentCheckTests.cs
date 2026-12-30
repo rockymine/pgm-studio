@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -71,7 +72,7 @@ public sealed class IntentCheckTests
     public async Task A_goal_the_map_cannot_build_is_named_once_on_its_authored_image()
     {
         var bad = new DestroyableIntent { Height = new Height.Area(ObjectiveDefaults.MaxOver + 1) };
-        var core = new CoreIntent { Lava = ObjectiveDefaults.MaxCoreLava + 1, LavaHeight = ObjectiveDefaults.MinCoreLavaHeight - 1 };
+        var core = new CoreIntent { Shape = TestBoard.Cored(ObjectiveDefaults.MaxCoreLava + 1, ObjectiveDefaults.MinCoreLavaHeight - 1) };
         var intent = Clean() with
         {
             Destroyables = [bad with { Id = "monument-1", Stamp = Stamp("destroyable", 0) }, bad with { Id = "monument-2", Stamp = Stamp("destroyable", 1) }],
@@ -146,7 +147,7 @@ public sealed class IntentCheckTests
         MapIntent Floating(int blocks) => Clean() with
         {
             Destroyables = [new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0), Height = new Height.Area(blocks) }],
-            Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Height = new Height.Area(blocks) }],
+            Cores = [new CoreIntent { Id = "core-1", Recipe = "core-5", Stamp = Stamp("core", 0), Height = new Height.Area(blocks) }],
         };
 
         await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxOver)))).DoesNotContain(ObjectiveRules.FloatCap);

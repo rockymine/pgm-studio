@@ -179,7 +179,7 @@ public sealed class PlayPieceMoveTests
     public async Task Moving_a_core_moves_its_anchor()
     {
         var board = Board();
-        var size = board.Cores![0].Size;
+        var size = board.Cores![0].Extent.Width;
         var (minX, minZ, _, _) = ObjectiveFootprint.Centred(60, 5, size, size);
         var (moved, refused) = PlayPieceMove.Apply(
             board, "core-red", null, new Rectangle(minX + 3, minZ - 2, minX + 3 + size, minZ - 2 + size));

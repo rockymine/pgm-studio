@@ -13,14 +13,19 @@ public static class GoalRecipes
     /// <summary>The intent with each goal holding the blocks of its recipe, as it is stored.</summary>
     public static MapIntent Resolved(MapIntent intent, string? layoutJson)
     {
-        if (intent.Destroyables is not { Count: > 0 } goals) return intent;
+        if (intent.Destroyables is not { Count: > 0 } && intent.Cores is not { Count: > 0 }) return intent;
         var (layout, named) = Copied(layoutJson ?? "{}", intent);
         var own = Of(layout ?? layoutJson);
         var fold = intent.Symmetry ?? Fold.None;
         GoalRecipe? Held(string? name, int image) =>
             name is not null && (own.GetValueOrDefault(name) ?? GoalLibrary.Find(name)) is { } parts
                 ? new GoalRecipe(parts, fold.Frames[image % fold.Order].Turn) : null;
-        return intent with { Destroyables = [.. goals.Select((goal, at) => goal with { Shape = Held(named.Destroyables![at].Recipe, goal.Stamp.Image) })] };
+        return intent with
+        {
+            Destroyables = intent.Destroyables is { } monuments
+                ? [.. monuments.Select((goal, at) => goal with { Shape = Held(named.Destroyables![at].Recipe, goal.Stamp.Image) ?? goal.Shape })] : null,
+            Cores = intent.Cores is { } cores ? [.. cores.Select(core => core with { Shape = Held(core.Recipe, core.Stamp.Image) ?? core.Shape })] : null,
+        };
     }
 
     /// <summary>Copies the goals' recipes into the layout, and a library form in another material under its own
@@ -30,11 +35,19 @@ public static class GoalRecipes
     /// <returns>The new layout, null where unchanged, and the intent.</returns>
     public static (string? Layout, MapIntent Intent) Copied(string layoutJson, MapIntent intent)
     {
-        if (intent.Destroyables is not { Count: > 0 } stated || Parsed(layoutJson) is not JsonObject layout) return (null, intent);
+        var stated = intent.Destroyables ?? [];
+        if (stated.Count == 0 && intent.Cores is not { Count: > 0 } || Parsed(layoutJson) is not JsonObject layout) return (null, intent);
         var dressing = layout["dressing"] as JsonObject ?? [];
         var recipes = dressing["recipes"] as JsonObject ?? [];
         var goals = stated.ToList();
         var written = false;
+
+        foreach (var core in (intent.Cores ?? []).Where(core => core.Box is null))
+        {
+            if (core.Recipe is not { } name || recipes[name] is not null || GoalLibrary.Find(name) is not { } library) continue;
+            recipes[name] = Stated(library);
+            written = true;
+        }
 
         for (var at = 0; at < goals.Count; at++)
         {
@@ -58,7 +71,7 @@ public static class GoalRecipes
             written = true;
         }
 
-        intent = intent with { Destroyables = goals };
+        if (intent.Destroyables is not null) intent = intent with { Destroyables = goals };
         if (!written) return (null, intent);
         if (recipes.Parent is null) dressing["recipes"] = recipes;
         if (dressing.Parent is null) layout["dressing"] = dressing;

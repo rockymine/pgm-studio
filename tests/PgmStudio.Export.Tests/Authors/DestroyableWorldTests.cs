@@ -312,7 +312,7 @@ public sealed class DestroyableWorldTests
     }
 
     // ── an intent stated straight onto a flat board ──────────────────────────────────────────────
-    private static string Flat(params (string Name, IEnumerable<int[]> Blocks)[] recipes) =>
+    internal static string Flat(params (string Name, IEnumerable<int[]> Blocks)[] recipes) =>
         System.Text.Json.JsonSerializer.Serialize(new
         {
             layers = new[]
@@ -340,7 +340,7 @@ public sealed class DestroyableWorldTests
         ColumnRect.FromSize(0, 0, 1, 1).Middle(width, depth).Box(0, height - 1).Blocks()
             .Select(at => new[] { at.X, at.Y, at.Z, Blocks.EndStone, 0 });
 
-    private static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
+    internal static MapIntent OnFlat(params DestroyableIntent[] destroyables) => new()
     {
         Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
         Spawns = [new SpawnIntent { Team = "red", X = -20, Z = 0, Height = new Height.Absolute(9) }, new SpawnIntent { Team = "blue", X = 20, Z = 0, Height = new Height.Absolute(9), Turn = 180 }],

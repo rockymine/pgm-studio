@@ -3,17 +3,17 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Migrations;
 
-/// <summary>The blocks a monument stated by <c>style</c>, <c>size</c> and <c>core</c> was built as, written as a recipe.</summary>
+/// <summary>The blocks a goal stated by the fields before recipes was built as, written as a recipe.</summary>
 internal static class LegacyGoals
 {
     private const int Obsidian = 49, EmeraldBlock = 133, GoldBlock = 41, EnderStone = 121, Bedrock = 7;
-    private const int ObsidianLimit = 3;
+    private const int ObsidianLimit = 3, StationaryLava = 11;
 
     private static readonly (string Word, int Id)[] Materials =
         [("obsidian", Obsidian), ("emerald block", EmeraldBlock), ("gold block", GoldBlock), ("ender stone", EnderStone)];
 
     /// <summary>A goal's recipe: its name, its parts as a document states them, and the material it counts.</summary>
-    public sealed record Recipe(string Name, JsonObject Stated, string Material);
+    public sealed record Recipe(string Name, JsonObject Stated, string? Material = null);
 
     /// <summary>The recipe of a monument, or null where the studio built none of it.</summary>
     /// <param name="style">The stored <c>style</c>, null where none is stated.</param>
@@ -51,6 +51,30 @@ internal static class LegacyGoals
         var name = library ?? $"monument-{named}-{material.Replace(' ', '-')}"
             + (centre is { } c && centre != presetCore ? $"-bedrock-{c.Width}x{c.Height}x{c.Depth}" : centre is null && presetCore is not null ? "-solid" : "");
         return new Recipe(name, new JsonObject { ["kind"] = "blocks", ["parts"] = parts }, material);
+    }
+
+    /// <summary>The recipe of a core, or null where its lava has no side.</summary>
+    /// <param name="lava">The stored width of its lava.</param>
+    /// <param name="lavaHeight">The stored courses of its lava.</param>
+    /// <param name="openTop">Whether its lava is open to the sky.</param>
+    public static Recipe? Core(int lava, int lavaHeight, bool openTop)
+    {
+        if (lava < 1 || lavaHeight < 1) return null;
+        int side = lava + 2, height = lavaHeight + (openTop ? 1 : 2);
+        var box = ColumnRect.FromSize(0, 0, 1, 1).Middle(side, side).Box(0, height - 1);
+        var held = box.Expand(-1);
+        if (openTop) held = held with { MaxY = box.MaxY };
+        var parts = new JsonArray(
+            Part("casing", box.Blocks().Where(at => !held.Contains(at.X, at.Y, at.Z)), Obsidian),
+            Part("lava", held.Blocks(), StationaryLava));
+
+        var library = (lava, lavaHeight, openTop) switch
+        {
+            (3, 3, false) => "core-5", (3, 3, true) => "core-5-open", (2, 2, false) => "core-4",
+            (4, 4, false) => "core-6", (5, 5, false) => "core-7", _ => null,
+        };
+        var name = library ?? $"core-{side}x{height}x{side}" + (openTop ? "-open" : "");
+        return new Recipe(name, new JsonObject { ["kind"] = "blocks", ["parts"] = parts });
     }
 
     private static (string Material, int Id) Built(string? materials, int blocks)

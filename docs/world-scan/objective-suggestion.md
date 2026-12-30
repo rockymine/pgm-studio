@@ -296,14 +296,9 @@ A **plan-authored** core keeps no box here. Its casing is stamped against terrai
 the world is built, so the field rides through untouched and the step says so instead of resolving it early.
 
 **Which fields the phase may set follows from what it writes.** Configure produces `map.xml` and never
-touches the world, so the casing's footprint, height, wall thickness, cap and height are read out rather than
-edited: on an imported map they measure obsidian that already exists, and changing them would recompute a
-region that no longer scopes it — the failure OB8 exists to prevent, since PGM builds the goal from the
-blocks matching the material *inside* the region. On a map the studio builds they are what the stamper is
-about to place, which the sketch states. `leak` is the exception and is one for a reason: nothing in the world
-says how far the lava must fall, because it is an attribute on the `<core>` element and nowhere else. Shaping a
-casing belongs to the sketch's picked-piece inspector, where the structure and the terrain under it are
-authored together.
+touches the world, so on an imported map the box is read out as the obsidian measured it (OB8). On a map the
+studio builds, the recipe says what is placed. `leak` is edited because nothing in the world says how far the
+lava must fall.
 
 The phase itself is additive. A PGM map may carry wools, monuments and cores at once, so Cores is its own
 phase beside Wools rather than a branch that replaces it, and the goal phases share one completeness

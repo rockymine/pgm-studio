@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using PgmStudio.Client.Components;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 
@@ -30,24 +31,27 @@ public partial class CoreObjectivesStep
     protected override async Task<List<C.Core>> AskAsync(string route)
     {
         var suggestions = await Http.GetFromJsonAsync<CoreSuggestionsDto>(route);
-        if (suggestions?.Defaults is { } d) defaults = new C.Defaults(d.Lava, d.LavaHeight, d.Height.Over ?? 0, d.Leak);
+        if (suggestions?.Defaults is { } d) defaults = new C.Defaults(d.Recipe, d.Height.Over ?? 0, d.Leak, d.Recipes);
         return [.. (suggestions?.Cores ?? []).Select(core => new C.Core
         {
             Volume = new BlockCuboid(core.Box.MinX, core.Box.MinY, core.Box.MinZ, core.Box.MaxX, core.Box.MaxY, core.Box.MaxZ),
-            Lava = C.NearestLava(core.Size, core.Shell),
-            LavaHeight = C.NearestLavaHeight(core.CasingHeight, core.Shell, core.OpenTop),
+            Recipe = defaults.Recipe,
+            Courses = core.CasingHeight,
             Over = core.Height.Over ?? 0,
             Leak = defaults.Leak,
-            OpenTop = core.OpenTop,
             LavaBlocks = core.Lava,
         })];
     }
 
     protected override C.Core Placed(ColumnRect drawn) => new()
     {
-        Lava = C.NearestLava(drawn.LongSide, shell: 1), LavaHeight = defaults.LavaHeight,
-        Over = defaults.Over, Leak = defaults.Leak,
+        Recipe = defaults.Recipe, Courses = drawn.LongSide, Over = defaults.Over, Leak = defaults.Leak,
     };
 
-    protected override int CoursesOf(C.Core core) => core.Height;
+    private IReadOnlyList<SelectOption> RecipeOptions(C.Core core)
+        => [.. defaults.Recipes.Append(core.Recipe).Where(name => name.Length > 0).Distinct().Select(name => new SelectOption(name, name))];
+
+    private void SetRecipe(C.Core core, string recipe) { core.Recipe = recipe; Write(); }
+
+    protected override int CoursesOf(C.Core core) => core.Courses;
 }

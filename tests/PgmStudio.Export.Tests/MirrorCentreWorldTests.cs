@@ -100,7 +100,7 @@ public sealed class MirrorCentreWorldTests
             .Land(20, 4, 70, 40, 12)
             .Wool(room, new Pt((room.MinX + room.MaxX) / 2, 12, (room.MinZ + room.MaxZ) / 2), Side.North)
             .Monument(new DestroyableIntent { Name = "Monument", Recipe = "cube-4", Materials = "ender stone", Anchor = new Pt(48, 12, 14), Height = new Height.Area(4) })
-            .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Lava = 3, LavaHeight = 3, Height = new Height.Area(6), Leak = 9 });
+            .Core(new CoreIntent { Anchor = new Pt(60, 12, 30), Height = new Height.Area(6), Leak = 9 });
 
     [Test]
     [Arguments("rot_180", 0, 0)]

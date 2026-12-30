@@ -40,7 +40,7 @@
                 <ListRow Compact Writes @key="proposal" OnClick="() => Confirm(proposal)">
                   <span class="geo-type-icon text-muted"><i data-lucide="scan-search"></i></span>
                   <span class="list-label list-label--mono">@Where(proposal)</span>
-                  <Badge Kind="dim">@proposal.Lava lava</Badge>
+                  <Badge Kind="dim">@proposal.LavaBlocks lava</Badge>
                 </ListRow>
               }
             </div>
@@ -89,7 +89,11 @@
               </ChildContent>
             </Field>
 
-            <Field Label="Casing" Note="@(sel.OpenTop ? "Lava flush with the rim." : "A lid over the lava.")">
+            <Field Label="Design">
+              <Select Slim="false" Options="RecipeOptions(sel)" Value="@sel.Recipe" ValueChanged="@(recipe => SetRecipe(sel, recipe))" />
+            </Field>
+
+            <Field Label="Casing">
               <div class="field-value">
                 @if (sel.Volume is { } vol)
                 {
@@ -101,11 +105,11 @@
                 }
               </div>
             </Field>
-            @if (sel.Lava > 0)
+            @if (sel.LavaBlocks > 0)
             {
               <Field Label="Evidence">
                 <ChildContent>
-                  <div class="field-value">@sel.Lava lava block@(sel.Lava == 1 ? "" : "s") sealed in obsidian.</div>
+                  <div class="field-value">@sel.LavaBlocks lava block@(sel.LavaBlocks == 1 ? "" : "s") sealed in obsidian.</div>
                 </ChildContent>
               </Field>
             }

@@ -363,7 +363,7 @@ public sealed class PieceListTests
         Spawns = [new SpawnIntent { Team = "red", X = 30.5, Z = 30.5, Height = new Height.Absolute(9), Protection = [new Rectangle(20, 20, 41, 41)], House = RoomHouse.Over(new Rectangle(28, 28, 37, 37)), Iron = [IronCube.Around(22.5, 22.5)] }],
         Wools = [new WoolIntent { Owner = "red", Spawn = WoolSpawnIntent.At(new Pt(60.5, 9, 60.5)), Protection = [new Rectangle(50, 50, 71, 71)] }],
         Destroyables = [new DestroyableIntent { Owner = "red", Recipe = "pillar-3", Anchor = new Pt(80, 9, 10) }],
-        Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30) }],
+        Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(80, 9, 30), Recipe = "core-5" }],
         ControlPoints = [new ControlPointIntent { Anchor = new Pt(80, 9, 50) }],
         Flags = [new FlagIntent { Team = "red", Posts = [new FlagPostIntent { X = 80, Z = 70, Height = new Height.Absolute(9) }] }],
         Build = new BuildIntent { Areas = [new Rectangle(5, 5, 15, 15)] },

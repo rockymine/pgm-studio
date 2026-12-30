@@ -109,7 +109,7 @@ public sealed class DressingScopeTests
         // core is authored larger — at size 7 the outer ring of the casing is the goal's own blocks.
         var core = new MapIntent
         {
-            Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Lava = 5, LavaHeight = 5 }],
+            Cores = [new CoreIntent { Owner = "red", Anchor = new Pt(20, 8, 20), Recipe = "core-7" }],
         };
         var goalGround = GoalGroundAt(DressingScope.Regions(Standing.Stated(core), RoomShells.BuiltIn));
 
@@ -202,7 +202,7 @@ public sealed class DressingScopeTests
                     Anchor = new Pt(-30, 8, 0),
                 },
             ],
-            Cores = [new CoreIntent { Owner = "blue", Anchor = new Pt(30, 8, 0), Lava = 5, LavaHeight = 5 }],
+            Cores = [new CoreIntent { Owner = "blue", Anchor = new Pt(30, 8, 0), Recipe = "core-7" }],
             ControlPoints = [new ControlPointIntent { Anchor = new Pt(0, 0, 0) }],
         };
 

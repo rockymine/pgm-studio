@@ -104,8 +104,7 @@ public static class PlayPieceAdd
                 stamp = Next(PieceKinds.Core, (intent.Cores ?? []).Select(core => core.Stamp));
                 var authored = new CoreIntent
                 {
-                    Owner = owner, Stamp = stamp, Anchor = Middle(stood), Lava = ObjectiveDefaults.CoreLava,
-                    LavaHeight = ObjectiveDefaults.CoreLavaHeight,
+                    Owner = owner, Stamp = stamp, Anchor = Middle(stood), Recipe = ObjectiveDefaults.CoreRecipe,
                     Leak = ObjectiveDefaults.CoreLeak,
                 };
                 added = intent with { Cores = [.. intent.Cores ?? [], .. Orbit(new MapIntent { Cores = [authored] }).Cores ?? []] };

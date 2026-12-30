@@ -5,47 +5,23 @@ namespace PgmStudio.Client.Features.Configure;
 using Ctx = AuthoringContext;
 using PgmStudio.Client.Components;
 
-// The core slice (intent.cores) the two Cores steps (Objectives / Casing) share, the wool slice's shape with
-// a smaller model: a core is defended by one team and breached by every other, so there is nothing to map
-// per capturing team — no monuments, no colour, no room. What a wool spends four steps on, a core states in
-// an anchor and six casing numbers.
-//
-// The BOX is the field that decides whether anything is emitted at all. CoreGenerator writes the core's
-// <region> straight from it (OB8) and skips a core that has none, so an imported world's confirmed
-// suggestion carries the casing volume the detector measured. A plan-authored core has no box until the
-// world-export path stamps it, which is why the box rides through untouched instead of being invented here.
+/// <summary>The cores of the intent, as the two Cores steps read and write them.</summary>
 public static class CoreAuthoring
 {
-    /// <summary>The casing numbers of a core with unauthored fields, served by <c>GET /core-suggestions</c>.</summary>
-    public sealed record Defaults(int Lava, int LavaHeight, int Over, int Leak)
+    /// <summary>What a hand-placed core starts as, served by <c>GET /core-suggestions</c>.</summary>
+    public sealed record Defaults(string Recipe, int Over, int Leak, IReadOnlyList<string> Recipes)
     {
-        public static readonly Defaults Empty = new(3, 3, 6, 5);
+        public static readonly Defaults Empty = new("", 6, 5, []);
     }
-
-    /// <summary>The offered lava footprint a scanned casing is nearest to. A map the studio did not build
-    /// carries whatever its own author made; an authored core is chosen from the four on offer, so a
-    /// detection is read back as the one it fits rather than kept as a size nothing can now state.</summary>
-    public static int NearestLava(int casingSize, int shell) => Math.Clamp(casingSize - 2 * Math.Max(1, shell), 2, 5);
-
-    /// <summary>The same for its courses. An open casing gave up its cap, so the same lava stands under one
-    /// less block of obsidian.</summary>
-    public static int NearestLavaHeight(int casingHeight, int shell, bool openTop) =>
-        Math.Clamp(casingHeight - (openTop ? 1 : 2) * Math.Max(1, shell), 2, 5);
 
     public sealed class Core : ScannedGoal
     {
-        /// <summary>The lava's footprint and its courses — the two numbers an author states. The casing is
-        /// derived from them, so a shell with nothing inside it cannot be written down.</summary>
-        public int Lava, LavaHeight;
+        public string Recipe = "";
         public int Leak;
-        public bool OpenTop;
-        /// <summary>Enclosed lava blocks the detector counted — evidence for the author, never persisted.
-        /// A count, not the footprint <see cref="Lava"/> states.</summary>
+        /// <summary>Enclosed lava blocks the detector counted, never persisted.</summary>
         public int LavaBlocks;
-
-        /// <summary>The obsidian the stated interior implies.</summary>
-        public int Size => CoreCasing.Of(Lava, LavaHeight, OpenTop).Size;
-        public int Height => CoreCasing.Of(Lava, LavaHeight, OpenTop).Height;
+        /// <summary>The courses of the box a drawn or detected casing takes.</summary>
+        public int Courses;
 
         /// <summary>The dig the casing step reads out, where the core states <c>over</c>.</summary>
         public int? DigDepth => At is null ? CoreDig.Depth(Leak, Over) : null;
@@ -57,21 +33,15 @@ public static class CoreAuthoring
     public static void WriteCores(JsonObject intent, IEnumerable<Core> cores) =>
         ScannedGoal.Write(intent, "cores", cores, (core, entry) =>
         {
-            entry["lava"] = core.Lava;
-            entry["lavaHeight"] = core.LavaHeight;
+            if (core.Recipe.Length > 0) entry["recipe"] = core.Recipe;
+            else entry.Remove("recipe");
             entry["leak"] = core.Leak;
-            entry["openTop"] = core.OpenTop;
         });
 
     private static Core CoreOf(JsonObject entry)
     {
-        var core = new Core
-        {
-            Lava = Ctx.I(entry, "lava", Defaults.Empty.Lava),
-            LavaHeight = Ctx.I(entry, "lavaHeight", Defaults.Empty.LavaHeight),
-            Leak = Ctx.I(entry, "leak", Defaults.Empty.Leak),
-            OpenTop = Ctx.B(entry, "openTop"),
-        };
+        var core = new Core { Leak = Ctx.I(entry, "leak", Defaults.Empty.Leak) };
+        if (Ctx.S(entry, "recipe") is { Length: > 0 } recipe) core.Recipe = recipe;
         core.Read(entry, Defaults.Empty.Over);
         return core;
     }

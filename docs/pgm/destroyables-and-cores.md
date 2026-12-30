@@ -404,24 +404,21 @@ The dominant real core casing is **5×5×5 obsidian** (57/255 = 22%; next 7×7×
 is **1 block thick** (165/255 = 65%; 2 thick in 33%), and the lava interior is correspondingly **3×3×3** (the
 modal lava volume, 46). Obsidian is effectively universal.
 
-**An author states the lava, not the casing** (the author's ruling). A core is chosen from presets the way a
-destroyable is, and it has exactly three knobs: the lava's **footprint** (2×2, 3×3, 4×4 or 5×5), its
-**height** in courses (2–5), and whether the casing is **capped or open**. The obsidian follows — one block
-of wall on every side, a floor, and a cap unless the top is open — so the casing is `lava + 2` across and
-`lavaHeight + 2` tall, or `+ 1` where an open top gives up its cap course.
+**A core is a recipe of blocks: its casing and its lava** (the author's ruling). The library offers `core-5`
+(lava 3×3×3), `core-5-open`, `core-4` (2×2×2), `core-6` (4×4×4) and `core-7` (5×5×5), and a map may state any
+other shape in `dressing.recipes`, a rounded one included. Lava blocks are stationary lava and every other
+block is casing, so the region is the box round the recipe.
 
-Stating the interior is what makes a bad casing unrepresentable. A size and a wall thickness are two numbers
-that can contradict each other: a 5×5 casing with a shell of 3 leaves `5 − 2·3 = −1`, a solid block of
-obsidian nothing can leak, and that was one keystroke away in the marker panel and refused a phase later at
-the compile gate. Nothing in the offered range produces it, so the check that caught it is now a range check
-and the failure it caught cannot be typed.
+**The studio checks that the lava is held.** A core holding no lava is refused (`OB64`), one holding no obsidian
+is refused (`OB66`), and so is one with a lava block open at a side or the bottom (`OB65`). An open top is
+allowed, and a diagonal gap holds.
 
 **The top is capped, not open.** 65% of cores enclose the lava fully (its top layer sits 1 below the casing
 rim), 24% cap it 2 below, and only 11% expose it flush with the rim. The open-top variant is real but is a
-minority style, so it is a **flag, not the default**:
+minority style, so it is a recipe of its own, `core-5-open`:
 
 ```
-              ← 5 →                        openTop = false (default, 65%)
+              ← 5 →                        core-5 (default, 65%)
   y=B+4   O O O O O     ← obsidian cap
   y=B+3   O L L L O
   y=B+2   O L L L O     ← 3×3×3 lava, fully enclosed
@@ -431,7 +428,7 @@ minority style, so it is a **flag, not the default**:
   ────────▓▓▓▓▓▓▓▓──    ← terrain surface
 ```
 
-With `openTop = true` the cap layer is omitted and the lava rises to `y = B+4`, flush with the rim.
+`core-5-open` omits the cap layer and its lava rises to `y = B+4`, flush with the rim.
 
 ### DC2 — height and leak are one knob
 
@@ -479,14 +476,14 @@ blocks and declares them a goal.
 
 ### The recipe
 
-**Every monument names a `recipe`**: a recipe of blocks in the layout's `dressing.recipes`, or one the studio's
+**Every monument and every core names a `recipe`**: a recipe of blocks in the layout's `dressing.recipes`, or one the studio's
 library holds. A missing or unknown name is refused (`PL10`). Only a goal of a map that ships its own world
 states `box` in its place. When a goal is saved on a map with a layout, the studio copies the library recipe
 into the layout, so a later change to the library leaves the map as it is.
 
 **A recipe the map states is never changed.** A library form given one of obsidian, emerald block, gold block or
 ender stone that it lacks is copied in that material under its own name, `cube-3-gold-block`, and the goal names
-the copy.
+the copy. A core keeps the blocks of its recipe.
 
 **Point 0, 0, 0 of a recipe stands on the column of the goal's anchor.** Height counts from the recipe's lowest
 block, and each copy of the goal is the exact image of the first, turned with the map's symmetry.

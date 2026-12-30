@@ -147,7 +147,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.CoreIntent
                 {
                     Owner = "red-team", Name = "Heart", Anchor = shared, Height = new Height.Area(2),
-                    Lava = 3, LavaHeight = 3,
+                    Recipe = "core-5",
                 },
             ],
         };
@@ -185,7 +185,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.CoreIntent
                 {
                     Owner = "red-team", Name = "Heart", Anchor = new PgmStudio.Intent.Pt(30, 0, 30),
-                    Height = new Height.Area(2), Lava = 3, LavaHeight = 3,
+                    Height = new Height.Area(2), Recipe = "core-5",
                 },
             ],
         };

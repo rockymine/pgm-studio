@@ -915,26 +915,22 @@ public sealed record CoreIntent
     /// <summary>The marker column as a point.</summary>
     [JsonIgnore]
     public Pt Anchor { get => new(X, 0, Z); init => (X, Z) = (value.X, value.Z); }
-    /// <summary>The lava's own footprint, in blocks (2–5). A core is stated by its <b>interior</b> rather
-    /// than by a casing size and a wall thickness: those are two numbers that can disagree, and an author
-    /// who typed a 5 against a 3 got a solid block of obsidian nothing could leak. The casing follows.</summary>
-    public int Lava { get; init; } = ObjectiveDefaults.CoreLava;
+    /// <summary>The recipe of blocks it is built of, by name; required unless the map states its box.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Recipe { get; init; }
 
-    /// <summary>How many courses of lava stand inside it (2–5).</summary>
-    public int LavaHeight { get; init; } = ObjectiveDefaults.CoreLavaHeight;
+    private readonly GoalRecipe? _shape;
 
-    /// <summary>Omit the cap layer so the lava reaches the casing rim.</summary>
-    public bool OpenTop { get; init; }
+    /// <summary>The blocks of the recipe it names.</summary>
+    [JsonIgnore] public GoalRecipe? Shape { get => _shape ?? (GoalLibrary.Find(Recipe) is { } parts ? new GoalRecipe(parts) : null); init => _shape = value; }
 
-    /// <summary>The casing's width and depth, in blocks — the lava walled on both sides.</summary>
-    [JsonIgnore] public int Size => ObjectiveDefaults.CoreCasing(Lava, LavaHeight, OpenTop).Size;
+    /// <summary>Width, height and depth of the recipe's blocks; 1 a side without a recipe.</summary>
+    [JsonIgnore] public BlockSize Extent => Shape?.Bounds.Size ?? Box?.Size ?? new BlockSize(1, 1, 1);
 
-    /// <summary>Its height: the lava's courses, its floor, and the cap where there is one.</summary>
-    [JsonIgnore] public int CasingHeight => ObjectiveDefaults.CoreCasing(Lava, LavaHeight, OpenTop).Height;
+    /// <summary>The columns its recipe takes about its anchor.</summary>
+    [JsonIgnore] public ColumnRect Footprint => Shape?.FootprintAt(ObjectiveFootprint.AnchorCell(Anchor))
+        ?? ObjectiveFootprint.Anchored(Anchor, (Extent.Width, Extent.Depth));
 
-    /// <summary>How thick its wall is. Fixed rather than authored — the lava footprint is measured inside
-    /// it, so a second thickness knob would only be a way of contradicting the first number.</summary>
-    [JsonIgnore] public int Shell => ObjectiveDefaults.CoreShell;
     /// <summary>How high the casing stands: <c>over</c> the ground under it, or <c>at</c> a course.</summary>
     [JsonConverter(typeof(GoalHeightJson))]
     public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.CoreOver);

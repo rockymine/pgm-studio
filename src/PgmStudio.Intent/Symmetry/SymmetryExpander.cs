@@ -265,7 +265,8 @@ public static class SymmetryExpander
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
             Name = names(owner).Kept(src.Name, k),
-            Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
+            Anchor = src.Anchor.AnchorImage((1, 1), fold, k),
+            Shape = src.Shape?.Turned(fold.ImageTurn(k)),
             Box = src.Box?.Image(fold, k),
         });
     }
