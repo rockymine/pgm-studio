@@ -32,8 +32,7 @@ public static class Jump
     /// reaches.</summary>
     public static double Reach(int rise) => rise > 1 ? 0 : Reaches[Math.Max(rise, DeepestRise) - DeepestRise];
 
-    /// <summary>Whether a gap of <paramref name="gap"/> blocks, edge to edge, is cleared by a jump landing
-    /// <paramref name="rise"/> blocks over the take-off.</summary>
+    /// <summary>Whether a jump clears a gap of <paramref name="gap"/> blocks, landing <paramref name="rise"/> up.</summary>
     public static bool Clears(double gap, int rise) => gap <= Reach(rise) - Player.Width;
 
     private static double Simulate(int rise)

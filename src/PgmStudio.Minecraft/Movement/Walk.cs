@@ -558,11 +558,6 @@ public static class Walk
         return Leaps(from, ground) && JumpOffsets.TryGetValue((dx, dz), out var offset) ? Leap(from, to, offset, ground) : null;
     }
 
-    /// <summary>The step from one place to a neighbouring one, or null where it does not fit under the
-    /// clearance. Off a lift a player leaves from any height on it, and onto one arrives at any height on it
-    /// and climbs to the place: of those, the step taken is the one placing fewest blocks, then falling least
-    /// past <see cref="Player.SafeFall"/>, then climbing least. Where neither place is on a lift it is the plain
-    /// step between their own heights.</summary>
     private static WalkStep? Priced(WalkPlace from, WalkPlace to, bool diagonal, WalkGround ground)
     {
         var flat = (diagonal ? Diagonal : Straight) * (ground.Water?.Contains(to.Cell) == true ? WaterSlowdown : 1);
@@ -594,19 +589,9 @@ public static class Walk
         return best;
     }
 
-    /// <summary>Which places can reach each other, as a place → component id map with ids from 1. Two places
-    /// share an id exactly when a route runs between them, so a deck and the gallery under it are one component
-    /// only where something joins them. <para>The flood is over the same edges <see cref="Between"/> solves
-    /// across, which is what stops a connectivity verdict and a distance disagreeing about whether there is a
-    /// way.</para>
-    /// <para><paramref name="rise"/> is what separates two questions a board is asked. Unbounded — the default —
-    /// a step is any the clearance admits, however high, because a player carries blocks and pays for the climb:
-    /// that is whether anyone <b>can</b> get there, which is what a gate refusing an unreachable objective means.
-    /// Bounded to <see cref="Player.Step"/> it is whether the ground itself <b>joins</b>, since a rise the player
-    /// has to build is a way nobody drew. The bound applies to a fall too: a cliff a player can only drop off is
-    /// not a connection between the two sides of it.</para>
-    /// <para><b>rise</b> — The tallest step between two places, up or down, that counts as joining
-    /// them.</para></summary>
+    /// <summary>The component of each place, from 1: places that a way joins share one.</summary>
+    /// <param name="ground">The walked ground.</param>
+    /// <param name="rise">The tallest step up or down that joins two places.</param>
     public static Dictionary<WalkPlace, int> Components(WalkGround ground, int rise = int.MaxValue)
     {
         var labels = new Dictionary<WalkPlace, int>();
