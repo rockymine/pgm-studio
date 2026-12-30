@@ -1,0 +1,76 @@
+using PgmStudio.Geom;
+
+namespace PgmStudio.Minecraft.Movement;
+
+/// <summary>Which places a way may pass when it must be wide and high.</summary>
+public static class WalkWidth
+{
+    /// <summary>How near an end of a way no width is asked: doors are narrower.</summary>
+    public const int Allowed = 8;
+
+    /// <summary>How far to each side the ground must drop for a narrow place to be climbed.</summary>
+    public const int RidgeReach = 4;
+
+    /// <summary>How many blocks down that drop goes at least.</summary>
+    public const int RidgeDrop = 2;
+
+    /// <summary>The places lying in a square <paramref name="wide"/> across with steps of one block and <paramref name="high"/> open blocks.</summary>
+    public static HashSet<WalkPlace> Free(WalkGround ground, int wide, int high)
+    {
+        var free = new HashSet<WalkPlace>();
+        foreach (var corner in ground.Passable)
+            if (ground.ClearAbove(corner) >= high && Square(ground, corner, wide, high) is { } square) free.UnionWith(square);
+        return free;
+    }
+
+    private static IEnumerable<WalkPlace>? Square(WalkGround ground, WalkPlace corner, int wide, int high)
+    {
+        var cells = ColumnRect.FromSize(corner.X, corner.Z, wide, wide);
+        var chosen = new Dictionary<Column, WalkPlace> { [corner.Cell] = corner };
+        var queue = new Queue<Column>([corner.Cell]);
+        while (queue.Count > 0)
+        {
+            var cell = queue.Dequeue();
+            foreach (var next in cell.Beside())
+            {
+                if (!cells.Contains(next)) continue;
+                if (chosen.TryGetValue(next, out var held))
+                {
+                    if (Math.Abs(held.Y - chosen[cell].Y) > Player.Step) return null;
+                    continue;
+                }
+                if (ground.Nearest(next, chosen[cell].Y) is not { } place || Math.Abs(place.Y - chosen[cell].Y) > Player.Step
+                    || ground.ClearAbove(place) < high) return null;
+                chosen[next] = place;
+                queue.Enqueue(next);
+            }
+        }
+        return chosen.Count == wide * wide ? chosen.Values : null;
+    }
+
+    /// <summary>Whether the ground drops on both sides of <paramref name="place"/>, as on a wall, a fence or a ridge.</summary>
+    public static bool Ridge(WalkGround ground, WalkPlace place) =>
+        Drops(ground, place, Side.East) && Drops(ground, place, Side.West) || Drops(ground, place, Side.North) && Drops(ground, place, Side.South);
+
+    private static bool Drops(WalkGround ground, WalkPlace place, Side side) =>
+        Enumerable.Range(1, RidgeReach).Any(steps => ground.Nearest(place.Cell.Toward(side, steps), place.Y) is { } below && below.Y <= place.Y - RidgeDrop);
+
+    /// <summary>The ground a way <paramref name="wide"/> across and <paramref name="high"/> open may take.</summary>
+    /// <param name="ground">The walked ground.</param>
+    /// <param name="wide">The blocks across.</param>
+    /// <param name="high">The open blocks over each place.</param>
+    /// <param name="ends">The places within <see cref="Allowed"/> of which no width is asked.</param>
+    public static WalkGround Narrowed(WalkGround ground, int wide, int high, IReadOnlyCollection<WalkPlace> ends)
+    {
+        if (wide <= 1 && high <= Player.Height) return ground;
+        var free = Free(ground, wide, high);
+        var ridges = ground.Passable.Where(place => !free.Contains(place) && ground.ClearAbove(place) >= high && Ridge(ground, place)).ToHashSet();
+        bool Near(WalkPlace place) => ends.Any(end => end.Cell.StepsTo(place.Cell) <= Allowed);
+        bool Loose(WalkPlace place) => ridges.Contains(place) || Near(place);
+        return ground.Narrowed(place => free.Contains(place) || Loose(place)) with
+        {
+            Jumps = false,
+            Barred = (from, to) => Math.Abs(to.Y - from.Y) > Player.Step && !Loose(from) && !Loose(to),
+        };
+    }
+}

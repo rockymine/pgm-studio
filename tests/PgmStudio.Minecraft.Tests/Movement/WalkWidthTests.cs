@@ -1,0 +1,54 @@
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
+
+namespace PgmStudio.Minecraft.Tests.Movement;
+
+/// <summary>A wide way enters only free squares, and climbs a narrow top that drops on both sides.</summary>
+public sealed class WalkWidthTests
+{
+    private const int Long = 40;
+
+    private static WalkGround Ground(Func<int, int, int?> height)
+    {
+        var places = new HashSet<WalkPlace>(from x in Enumerable.Range(0, Long)
+                                            from z in Enumerable.Range(0, 8)
+                                            where height(x, z) is not null
+                                            select new WalkPlace(x, z, height(x, z)!.Value));
+        return new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(0, 0, Long, 8));
+    }
+
+    private static WalkPath? Way(WalkGround ground, int wide)
+    {
+        var (from, to) = (new WalkPlace(0, 3, 1), new WalkPlace(Long - 1, 3, 1));
+        return Walk.Between(from, to, WalkWidth.Narrowed(ground, wide, Player.Height, [from, to]), WalkAim.Reach);
+    }
+
+    [Test]
+    [Arguments(1, true)]
+    [Arguments(4, false)]
+    public async Task A_neck_one_block_wide_stops_a_wide_way(int wide, bool found)
+    {
+        var ground = Ground((x, z) => x == 20 && z != 3 ? null : 1);
+
+        await Assert.That(Way(ground, wide) is not null).IsEqualTo(found);
+    }
+
+    [Test]
+    public async Task A_wall_that_drops_on_both_sides_is_climbed()
+    {
+        var path = Way(Ground((x, _) => x == 20 ? 4 : 1), 4);
+
+        await Assert.That(path).IsNotNull();
+        await Assert.That(path!.Cost.Blocks).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task A_plain_step_of_two_is_not_climbed()
+    {
+        var ground = Ground((x, _) => x < 20 ? 1 : 3);
+        var (from, to) = (new WalkPlace(0, 3, 1), new WalkPlace(Long - 1, 3, 3));
+
+        await Assert.That(Walk.Between(from, to, WalkWidth.Narrowed(ground, 4, Player.Height, [from, to]))).IsNull();
+        await Assert.That(Walk.Between(from, to, WalkWidth.Narrowed(ground, 1, Player.Height, [from, to]))).IsNotNull();
+    }
+}

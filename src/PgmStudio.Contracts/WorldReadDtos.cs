@@ -113,7 +113,29 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// <param name="Climb">The steepest climb over a stretch, or null.</param>
 public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Falls, int GreatestFall,
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
-    int Up, int Down, int GreatestDifference, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb);
+    int Up, int Down, int GreatestDifference, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb)
+{
+    /// <summary>The places named and the width held, for a walk that asks them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WalkWayDto? Way { get; init; }
+}
+
+/// <summary>What a walk asked by name, width or height found.</summary>
+/// <param name="From">What the way starts at.</param>
+/// <param name="To">What it ends at.</param>
+/// <param name="Ends">How it ends: gone to, or reached from a place.</param>
+/// <param name="Wide">The blocks across asked.</param>
+/// <param name="Found">The blocks across found.</param>
+/// <param name="MostAtOnce">The largest number of blocks a player places at a spot.</param>
+/// <param name="Bridged">How many blocks span empty space.</param>
+/// <param name="Narrowest">The pinch, or null where it is wide enough.</param>
+public sealed record WalkWayDto(string From, string To, string Ends, int Wide, int Found, int MostAtOnce, int Bridged, WalkPinchDto? Narrowest);
+
+/// <summary>The narrowest place of a way.</summary>
+/// <param name="At">Where, as <c>[x, y, z]</c>.</param>
+/// <param name="Width">How wide the way is there.</param>
+/// <param name="Piece">What stands beside it, or null.</param>
+public sealed record WalkPinchDto(int[] At, int Width, string? Piece);
 
 /// <summary>The steepest climb of a route, read over a stretch of its run rather than step by step, so single
 /// steps up that add up to a cliff read as one. The walk read and every way of the goal read answer it.</summary>

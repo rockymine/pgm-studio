@@ -36,6 +36,23 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
     /// <summary>Whether the ways that cover the ground and the board's distances take it.</summary>
     public bool Covers { get; init; } = true;
 
+    private const string Goal = "goal";
+
+    private static readonly Dictionary<string, string> Kinds = new()
+    {
+        ["spawn"] = PieceKinds.Spawn, ["wool"] = PieceKinds.WoolRoom, ["monument"] = PieceKinds.Destroyable, ["core"] = PieceKinds.Core,
+        ["hill"] = PieceKinds.ControlPoint, ["flag"] = PieceKinds.FlagPost, ["score box"] = PieceKinds.ScoreBox, ["spawner"] = PieceKinds.Spawner,
+    };
+
+    /// <summary>The words a way may name a place by.</summary>
+    public static IReadOnlyList<string> Words { get; } = [.. Kinds.Keys, Goal];
+
+    /// <summary>Whether it is what <paramref name="word"/> of <see cref="Words"/> names.</summary>
+    public bool Answers(string word) => Kinds.TryGetValue(word, out var kind) ? Word == kind || Kind == kind : Role == PlayRole.Goal && Covers;
+
+    /// <summary>Whether <paramref name="piece"/> is the ground.</summary>
+    public static bool IsGround(PieceId piece) => piece.Kind == PieceKinds.Ground;
+
     /// <summary>Whether <paramref name="team"/> is its team.</summary>
     public bool Of(string team) => string.Equals(Team, team, StringComparison.OrdinalIgnoreCase);
 

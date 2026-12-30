@@ -78,6 +78,9 @@ public sealed record WalkGround(
     /// <summary>Whether a player may break the block at a place, or null where every block may be broken.</summary>
     public Func<int, int, int, bool>? Breakable { get; init; }
 
+    /// <summary>Whether a step between two places is not taken, or null where every step that fits is.</summary>
+    public Func<WalkPlace, WalkPlace, bool>? Barred { get; init; }
+
     /// <summary>Whether a player gets up from <paramref name="leave"/> to <paramref name="arrive"/> by placing or breaking blocks.</summary>
     public bool Climbs(int leave, int arrive, Column cell) =>
         Ceiling is not { } ceiling || arrive - leave <= Player.Step || arrive <= ceiling + Player.Step
@@ -201,7 +204,7 @@ public sealed record WalkGround(
             new HashSet<WalkPlace>(Ground.Where(keep)),
             new HashSet<WalkPlace>(Bridgeable.Where(keep)),
             Bounds, BlocksPerCell, Water, Clear, Lifts)
-        { Jumps = Jumps, Floors = Floors, Solid = Solid, Ceiling = Ceiling, Breakable = Breakable, KnownStacks = stacks };
+        { Jumps = Jumps, Floors = Floors, Solid = Solid, Ceiling = Ceiling, Breakable = Breakable, Barred = Barred, KnownStacks = stacks };
     }
 
     /// <summary>The ground a set of solid spans makes, with the room over each standing place.</summary>
@@ -560,6 +563,7 @@ public static class Walk
 
     private static WalkStep? Priced(WalkPlace from, WalkPlace to, bool diagonal, WalkGround ground)
     {
+        if (ground.Barred?.Invoke(from, to) == true) return null;
         var flat = (diagonal ? Diagonal : Straight) * (ground.Water?.Contains(to.Cell) == true ? WaterSlowdown : 1);
         var leave = ground.LiftAt(from);
         var enter = ground.LiftAt(to);
