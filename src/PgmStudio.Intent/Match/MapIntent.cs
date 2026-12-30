@@ -1,4 +1,3 @@
-using PgmStudio.Minecraft.Palette;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -839,7 +838,7 @@ public sealed record DestroyableIntent
     [JsonIgnore] public string Counted => Materials is { Length: > 0 } stated ? stated : Shape?.Majority ?? ObjectiveDefaults.Materials;
 
     /// <summary>The blocks of the recipe a player breaks for the goal; 0 where the material names no block.</summary>
-    [JsonIgnore] public int CountedBlocks => Shape is { } shape && Blocks.MatchesFully(Counted) ? shape.Count(Blocks.Matching(Counted)) : 0;
+    [JsonIgnore] public int CountedInRecipe => Shape?.Count(Counted) ?? 0;
 
     /// <summary>Whether the defending team may put a broken block back. Off by the studio's own ruling
     /// (<see cref="ObjectiveDefaults.Repairable"/>): obsidian the attacker drops is obsidian the defender

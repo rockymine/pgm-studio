@@ -1,6 +1,5 @@
-using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Intent;
 
@@ -30,23 +29,13 @@ public sealed record GoalRecipe(IReadOnlyList<StatedPart> Parts, Turn Turn = Tur
     /// <summary>The blocks of one block id.</summary>
     public int Count(int id) => Cells.Count(row => row.Id == id);
 
-    /// <summary>The blocks <paramref name="match"/> selects that a player can break.</summary>
-    public int Count(IReadOnlyList<(int Id, int? Data)> match) =>
-        Cells.Count(row => row.Id != Blocks.Bedrock && match.Selects(row.Id, row.Data));
+    /// <summary>The blocks <paramref name="materials"/> selects that a player can break.</summary>
+    public int Count(string materials) => CountedBlocks.Count(Held, materials);
 
     /// <summary>The material match of the block the recipe holds most of that a player can break, or null.</summary>
-    public string? Majority
-    {
-        get
-        {
-            var held = Cells.Where(row => row.Id != Blocks.Bedrock && Blocks.At(row.Id, row.Data) is not null)
-                .GroupBy(row => (row.Id, row.Data)).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
-            if (held is not { } block) return null;
-            var word = DestroyableMaterials.All.FirstOrDefault(offered => Blocks.FromMaterial(offered) == (block.Id, block.Data))
-                ?? Blocks.MaterialOf(new BlockState(block.Id, block.Data));
-            return !word.Contains(':') && Cells.Any(row => row.Id == block.Id && row.Data != block.Data) ? $"{word}:{block.Data}" : word;
-        }
-    }
+    public string? Majority => CountedBlocks.Majority([.. Held]);
+
+    private IEnumerable<(int Id, int Data)> Held => Cells.Select(row => (row.Id, row.Data));
 
     /// <summary>The recipe turned further by <paramref name="turn"/>.</summary>
     public GoalRecipe Turned(Turn turn) => this with { Turn = Turn.Then(turn) };

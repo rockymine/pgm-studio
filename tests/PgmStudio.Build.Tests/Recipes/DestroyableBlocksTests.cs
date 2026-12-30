@@ -21,9 +21,9 @@ public sealed class DestroyableBlocksTests
     [Test]
     public async Task A_goal_stating_no_material_counts_the_block_its_recipe_holds_most_of()
     {
-        await Assert.That((Goal(null).Counted, Goal(null).CountedBlocks)).IsEqualTo(("STAINED_CLAY:14", 2));
+        await Assert.That((Goal(null).Counted, Goal(null).CountedInRecipe)).IsEqualTo(("STAINED_CLAY:14", 2));
         var cube = new DestroyableIntent { Recipe = "cube-3" };
-        await Assert.That((cube.Counted, cube.CountedBlocks)).IsEqualTo(("ender stone", 26));
+        await Assert.That((cube.Counted, cube.CountedInRecipe)).IsEqualTo(("ender stone", 26));
     }
 
     [Test]
@@ -31,7 +31,7 @@ public sealed class DestroyableBlocksTests
     [Arguments("stained clay", 3)]
     [Arguments("stained clay:14;stained clay:0", 3)]
     public async Task A_material_names_any_block_of_the_recipe_with_its_data(string materials, int counted) =>
-        await Assert.That(Goal(materials).CountedBlocks).IsEqualTo(counted);
+        await Assert.That(Goal(materials).CountedInRecipe).IsEqualTo(counted);
 
     [Test]
     [Arguments("gold block")]

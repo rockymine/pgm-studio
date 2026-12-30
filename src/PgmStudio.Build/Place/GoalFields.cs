@@ -16,7 +16,7 @@ public static class GoalFields
                 .Select(entry => new FieldPlace<object?>($"destroyables[{entry.at}].recipe", entry.goal.Shape,
                     $"monument '{entry.goal.GoalName}'", [entry.goal.Stamp.Unit])), MustState: true),
         new FieldRow<MapIntent, double?>("intent", "destroyables[].materials", "count of its material", ObjectiveRules.NothingToBreak, Severity.Refusal,
-            new NumberIn("blocks", Least: 1), intent => Monuments<double?>(intent, goal => goal.CountedBlocks)),
+            new NumberIn("blocks", Least: 1), intent => Monuments<double?>(intent, goal => goal.CountedInRecipe)),
         new FieldRow<MapIntent, double?>("intent", "destroyables[].materials", "size in obsidian", ObjectiveRules.StyleMaterial, Severity.Complaint,
             new NumberIn("blocks", Most: DestroyableBlocks.ObsidianLimit), intent => Monuments<double?>(intent, goal => DestroyableBlocks.InObsidian(goal))),
     ];

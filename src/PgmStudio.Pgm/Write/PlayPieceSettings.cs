@@ -60,7 +60,7 @@ public static class PlayPieceSettings
                 PieceSettings.Recipe when Text(stated).Length > 0 =>
                     goal => goal with { Recipe = Text(stated), Materials = null, Shape = null },
                 PieceSettings.Materials when stated is null || Text(stated).Length == 0 => goal => goal with { Materials = null },
-                PieceSettings.Materials when PgmStudio.Minecraft.Palette.Blocks.MatchesFully(Text(stated)) =>
+                PieceSettings.Materials when CountedBlocks.Reads(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
                 PieceSettings.Height when Raised(stated, ObjectiveDefaults.DestroyableOver) is { } height =>
                     goal => goal with { Height = height, Box = null },
