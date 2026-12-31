@@ -440,7 +440,8 @@ placed building.
 decided by where it stands. An entry of `themes` is a theme, the `style` of a room and the `recipe` of a house piece are a house form and
 their `paint` a house paint, an entry of `dressing.paints` a house paint, of `dressing.recipes` the recipe its `kind` says, the `biome` a biome, an entry of
 `loadouts` a chest loadout, an entry of `kits` a kit, and anything else a material. The schema publishes a name
-as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
+as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials`, `biome`,
+`loadouts` and `kits`.
 
 **The fields stated beside a name are laid over the copy**, an object member by member and anything else
 whole. A list is whole, so a theme with one rule changed copies the list. A name stated inside those fields is resolved

@@ -15,5 +15,5 @@ public static class KitLibrary
 
     public static SavedKitDetail ToDetail(LibraryKitRow row) => new(row.Id, row.Name, row.Kit, row.SeedKey is not null);
 
-    public static SavedKitSummary ToSummary(LibraryKitRow row) => new(row.Id, row.Name, KitText.Read(row.Kit)?.Items.Count ?? 0);
+    public static SavedKitSummary ToSummary(LibraryKitRow row) => new(row.Id, row.Name, KitText.Stored(row.Kit)?.Items.Count ?? 0);
 }

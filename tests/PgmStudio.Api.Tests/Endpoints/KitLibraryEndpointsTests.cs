@@ -41,6 +41,19 @@ public sealed class KitLibraryEndpointsTests
     }
 
     [Test]
+    public async Task A_stored_kit_with_a_field_no_longer_known_is_still_listed()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        using var scope = ApiTestFactory.Shared.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<KitStore>().CreateAsync(
+            new PgmStudio.Data.Schema.LibraryKitRow { Name = "old", Kit = """{"id":"old","gone":1,"items":[{"material":"bow"}]}""" });
+
+        var listed = await client.GetFromJsonAsync<List<SavedKitSummary>>("/api/kits");
+        await Assert.That(listed!.Single(row => row.Name == "old").Stacks).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task A_seeded_kit_is_not_changed()
     {
         await ApiTestFactory.ResetSchemaAsync();
