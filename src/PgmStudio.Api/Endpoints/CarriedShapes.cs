@@ -50,6 +50,7 @@ internal sealed class CarriedShapes : ISchemaProcessor
         new(typeof(Refinement), nameof(Refinement.Dressing), CarriedForm.Whole, [typeof(DressingDoc)]),
         new(typeof(Refinement), nameof(Refinement.Loadouts), CarriedForm.Values,
             [typeof(List<ChestItem>), typeof(StatedName)]),
+        new(typeof(Refinement), nameof(Refinement.Kits), CarriedForm.Items, [typeof(KitIntent), typeof(StatedName)]),
         new(typeof(Refinement), nameof(Refinement.AddShapes), CarriedForm.Items,
             [typeof(SketchShape), typeof(ShapeJoin)], CarriedJoin.AllOf),
         new(typeof(Refinement), nameof(Refinement.ShapePropsById), CarriedForm.Values, [typeof(SketchShape)]),

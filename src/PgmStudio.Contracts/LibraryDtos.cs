@@ -244,3 +244,22 @@ public sealed record LoadoutDetail(long Id, string Name, string ItemsJson, bool 
 /// <param name="Name">What the library lists it under.</param>
 /// <param name="ItemsJson">The stacks as a JSON list, as a decoration chest states them.</param>
 public record LoadoutSaveRequest(string Name, string ItemsJson);
+
+/// <summary>A kit of the library as a list shows it.</summary>
+/// <param name="Id">The row.</param>
+/// <param name="Name">The library name.</param>
+/// <param name="Stacks">How many stacks it carries, armour aside.</param>
+public sealed record SavedKitSummary(long Id, string Name, int Stacks);
+
+/// <summary>One kit of the library.</summary>
+/// <param name="Id">The row.</param>
+/// <param name="Name">The library name.</param>
+/// <param name="KitJson">The kit, as <c>intent.kits</c> states one.</param>
+/// <param name="Seeded">Whether it is a built-in entry.</param>
+public sealed record SavedKitDetail(long Id, string Name, string KitJson, bool Seeded = false)
+    : SavedKitSaveRequest(Name, KitJson);
+
+/// <summary>A kit to save in the library.</summary>
+/// <param name="Name">The library name.</param>
+/// <param name="KitJson">The kit, as <c>intent.kits</c> states one.</param>
+public record SavedKitSaveRequest(string Name, string KitJson);

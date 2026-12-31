@@ -53,7 +53,7 @@ public sealed class StoredDocumentTests
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
-        long house, paint, style, theme, loadout;
+        long house, paint, style, theme, loadout, kit;
         await using (var db = OpenDb())
         {
             house = await db.InsertWithInt64IdentityAsync(new HouseStyleRow { Name = "h", Form = """{"storeys":[null]}""" });
@@ -61,6 +61,7 @@ public sealed class StoredDocumentTests
             style = await db.InsertWithInt64IdentityAsync(new StyleRow { Name = "s", Kind = "voronoi", Params = """{"entries":[null]}""" });
             theme = await db.InsertWithInt64IdentityAsync(new ThemeRow { Name = "t", Rules = "[null]" });
             loadout = await db.InsertWithInt64IdentityAsync(new ChestLoadoutRow { Name = "l", Items = "[null]" });
+            kit = await db.InsertWithInt64IdentityAsync(new LibraryKitRow { Name = "k", Kit = """{"items":[null]}""" });
         }
 
         await IsUnreadableAsync(client, $"/api/house-styles/{house}");
@@ -68,6 +69,7 @@ public sealed class StoredDocumentTests
         await IsUnreadableAsync(client, $"/api/styles/{style}");
         await IsUnreadableAsync(client, $"/api/themes/{theme}");
         await IsUnreadableAsync(client, $"/api/loadouts/{loadout}");
+        await IsUnreadableAsync(client, $"/api/kits/{kit}");
         await ApiTestFactory.ResetSchemaAsync();
     }
 }

@@ -23,14 +23,14 @@ public sealed record LibraryResolved(
 /// <summary>A refinement's library names, each resolved at apply into a copy of the row its position names, kept with that row and a hash.</summary>
 public sealed partial class LibraryNames(
     ThemeStore styles, HouseStore houses, RecipeStore pieces,
-    LoadoutStore loadouts)
+    LoadoutStore loadouts, KitStore kits)
 {
     public const string Material = "material", Theme = "theme", HouseForm = "house form", HousePaint = "house paint", Tree = "tree",
-        Boulder = "boulder", House = "house", Biome = "biome", Loadout = "loadout";
+        Boulder = "boulder", House = "house", Biome = "biome", Loadout = "loadout", Kit = "kit";
 
     /// <summary>The refinement's members a library name may stand in.</summary>
     private static readonly string[] Members =
-        ["materials", "themes", "roomStyles", "dressing", "paint", "biome", "loadouts", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
+        ["materials", "themes", "roomStyles", "dressing", "paint", "biome", "loadouts", "kits", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
 
 
     public async Task<LibraryResolved> ResolveAsync(string refinementJson, CancellationToken ct)
@@ -201,6 +201,7 @@ public sealed partial class LibraryNames(
         if (PaintPlace().IsMatch(path)) return HousePaint;
         if (path == "biome" || RuleBiome().IsMatch(path)) return Biome;
         if (path.StartsWith("loadouts.", StringComparison.Ordinal) && depth == 1) return Loadout;
+        if (path.StartsWith("kits[", StringComparison.Ordinal) && depth == 0) return Kit;
         if (path.StartsWith("dressing.recipes.", StringComparison.Ordinal) && depth == 2)
             return stated["kind"]?.GetValue<string>() switch
             {
@@ -250,6 +251,7 @@ public sealed partial class LibraryNames(
         Tree => [.. (await pieces.ListTreesAsync(ct)).Select(row => (row.Id, row.Name))],
         Boulder => [.. (await pieces.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name))],
         Loadout => [.. (await loadouts.ListAsync(ct)).Select(row => (row.Id, row.Name))],
+        Kit => [.. (await kits.ListAsync(ct)).Select(row => (row.Id, row.Name))],
         _ => [.. (await styles.ListBiomesAsync(ct: ct)).Select(row => (row.Id, row.Name))],
     };
 
@@ -275,6 +277,8 @@ public sealed partial class LibraryNames(
                     ? new Copy(id, boulder.Name, DressingJson.SerializeStyle(RecipeLibrary.BoulderOf(boulder))) : null;
             case Loadout:
                 return await loadouts.GetAsync(id, ct) is { } loadout ? new Copy(id, loadout.Name, loadout.Items) : null;
+            case Kit:
+                return await kits.GetAsync(id, ct) is { } saved ? new Copy(id, saved.Name, saved.Kit) : null;
             default:
                 return await styles.GetBiomeAsync(id, ct) is { } biome ? new Copy(id, biome.Name, biome.Params) : null;
         }

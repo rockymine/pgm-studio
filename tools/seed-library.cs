@@ -33,7 +33,7 @@ await using var db = new PgmDb(PgmDataOptions.ForConnectionString(connection));
 var styles = new ThemeStore(db);
 var pieces = new RecipeStore(db);
 
-var seed = new LibrarySeed(styles, new HouseStore(db), pieces, new LoadoutStore(db), new SeedKeyStore(db));
+var seed = new LibrarySeed(styles, new HouseStore(db), pieces, new LoadoutStore(db), new KitStore(db), new SeedKeyStore(db));
 var tally = await seed.SeedAsync();
 
 Console.WriteLine($"\npatterns   {tally.PatternsAdded} added, {tally.PatternsUpdated} updated");
@@ -42,4 +42,5 @@ Console.WriteLine($"paints     {tally.HousePaintsAdded} added, {tally.HousePaint
 Console.WriteLine($"themes     {tally.ThemesAdded} added, {tally.ThemesUpdated} updated");
 Console.WriteLine($"recipes    {tally.RecipesAdded} added, {tally.RecipesUpdated} updated");
 Console.WriteLine($"loadouts   {tally.LoadoutsAdded} added, {tally.LoadoutsUpdated} updated");
+Console.WriteLine($"kits       {tally.KitsAdded} added, {tally.KitsUpdated} updated");
 Console.WriteLine($"retired    {tally.Retired} deleted");

@@ -171,6 +171,7 @@ builder.Services.AddScoped<PgmStudio.Data.Theme.ThemeStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.HouseStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.RecipeStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.LoadoutStore>();
+builder.Services.AddScoped<PgmStudio.Data.Theme.KitStore>();
 builder.Services.AddScoped<PgmStudio.Data.Theme.SeedKeyStore>();
 builder.Services.AddScoped<PgmStudio.Api.Services.LibrarySeed>();
 builder.Services.AddScoped<PgmStudio.Api.Services.RecipeLibrary>();
@@ -419,9 +420,10 @@ await using (var seeding = app.Services.CreateAsyncScope())
         var tally = await seeding.ServiceProvider.GetRequiredService<PgmStudio.Api.Services.LibrarySeed>().SeedAsync();
         app.Logger.LogInformation(
             "library seeded: {Patterns} pattern(s), {Houses} house(s), {Paints} house paint(s), {Themes} theme(s), "
-            + "{Recipes} recipe(s) and {Loadouts} loadout(s) added; {Retired} row(s) deleted",
+            + "{Recipes} recipe(s), {Loadouts} loadout(s) and {Kits} kit(s) added; {Retired} row(s) deleted",
             tally.PatternsAdded, tally.HouseStylesAdded, tally.HousePaintsAdded, tally.ThemesAdded, tally.RecipesAdded,
             tally.LoadoutsAdded,
+            tally.KitsAdded,
             tally.Retired);
     }
     catch (Exception fault)

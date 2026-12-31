@@ -36,6 +36,9 @@ public static class SeedFolder
     /// <summary>One loadout by name; throws for a name the folder does not hold.</summary>
     public static IReadOnlyList<ChestItem> Loadout(string name) => Loadouts.Single(loadout => loadout.Name == name).Items;
 
+    /// <summary>The kits, by name.</summary>
+    public static IReadOnlyList<(string Name, KitIntent Kit)> Kits => kits.Value;
+
     /// <summary>The copied trees: the world they were cut from, and each tree with the foot it stood on there.</summary>
     public static CutTrees Trees => trees.Value;
 
@@ -70,6 +73,10 @@ public static class SeedFolder
         [.. Named(Read("loadouts.json")).Select(entry => (entry.Name,
             JsonSerializer.Deserialize<IReadOnlyList<ChestItem>>(entry.Json, DressingJson.Options)
             ?? throw new InvalidDataException("a seeded loadout is null")))]);
+
+    private static readonly Lazy<IReadOnlyList<(string, KitIntent)>> kits = new(() =>
+        [.. Named(Read("kits.json")).Select(entry => (entry.Name,
+            KitText.Read(entry.Json) ?? throw new InvalidDataException("a seeded kit is null")))]);
 
     private static readonly Lazy<CutTrees> trees = new(() =>
     {

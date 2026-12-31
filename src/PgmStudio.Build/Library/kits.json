@@ -1,0 +1,328 @@
+{
+ "rage": {
+  "id": "spawn-kit",
+  "items": [
+   {
+    "slot": 0,
+    "material": "stone sword",
+    "unbreakable": true,
+    "enchantments": [
+     {
+      "name": "sharpness"
+     }
+    ]
+   },
+   {
+    "slot": 1,
+    "material": "bow",
+    "unbreakable": true,
+    "enchantments": [
+     {
+      "name": "power"
+     },
+     {
+      "name": "sharpness"
+     }
+    ]
+   },
+   {
+    "slot": 2,
+    "material": "arrow",
+    "amount": 2
+   }
+  ],
+  "helmet": {
+   "material": "leather helmet",
+   "teamColor": true,
+   "unbreakable": true,
+   "locked": true
+  },
+  "chestplate": {
+   "material": "leather chestplate",
+   "teamColor": true,
+   "unbreakable": true,
+   "locked": true
+  },
+  "leggings": {
+   "material": "leather leggings",
+   "teamColor": true,
+   "unbreakable": true,
+   "locked": true
+  },
+  "boots": {
+   "material": "leather boots",
+   "teamColor": true,
+   "unbreakable": true,
+   "locked": true
+  },
+  "effects": [
+   {
+    "type": "resistance",
+    "duration": "2s",
+    "amplifier": 255
+   }
+  ],
+  "gameMode": "adventure"
+ },
+ "night fighter": {
+  "id": "spawn-kit",
+  "items": [
+   {
+    "slot": 0,
+    "material": "iron sword",
+    "unbreakable": true
+   },
+   {
+    "slot": 1,
+    "material": "bow",
+    "enchantments": [
+     {
+      "name": "infinity",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 2,
+    "material": "diamond pickaxe",
+    "enchantments": [
+     {
+      "name": "efficiency",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 3,
+    "material": "iron axe",
+    "enchantments": [
+     {
+      "name": "efficiency",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 4,
+    "material": "wood",
+    "amount": 64
+   },
+   {
+    "slot": 5,
+    "material": "stained clay",
+    "amount": 32,
+    "teamColor": true
+   },
+   {
+    "slot": 7,
+    "material": "water bucket"
+   },
+   {
+    "slot": 8,
+    "material": "golden apple"
+   },
+   {
+    "slot": 28,
+    "material": "arrow"
+   },
+   {
+    "slot": 29,
+    "material": "shears",
+    "unbreakable": true
+   },
+   {
+    "slot": 30,
+    "material": "iron spade",
+    "unbreakable": true
+   }
+  ],
+  "helmet": {
+   "material": "leather helmet",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "chestplate": {
+   "material": "leather chestplate",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "leggings": {
+   "material": "chainmail leggings",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true
+  },
+  "boots": {
+   "material": "leather boots",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "effects": [
+   {
+    "type": "damage resistance",
+    "duration": "5s",
+    "amplifier": 100
+   },
+   {
+    "type": "night vision"
+   }
+  ]
+ },
+ "shearing": {
+  "id": "spawn-kit",
+  "items": [
+   {
+    "slot": 0,
+    "material": "iron sword",
+    "unbreakable": true
+   },
+   {
+    "slot": 1,
+    "material": "bow",
+    "enchantments": [
+     {
+      "name": "infinity",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 2,
+    "material": "iron pickaxe",
+    "enchantments": [
+     {
+      "name": "efficiency",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 3,
+    "material": "iron axe",
+    "enchantments": [
+     {
+      "name": "efficiency",
+      "level": 1
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 4,
+    "material": "wood",
+    "amount": 64
+   },
+   {
+    "slot": 5,
+    "material": "stained clay",
+    "amount": 32,
+    "teamColor": true
+   },
+   {
+    "slot": 6,
+    "material": "shears",
+    "enchantments": [
+     {
+      "name": "efficiency",
+      "level": 2
+     }
+    ],
+    "unbreakable": true
+   },
+   {
+    "slot": 7,
+    "material": "water bucket"
+   },
+   {
+    "slot": 8,
+    "material": "golden apple"
+   },
+   {
+    "slot": 28,
+    "material": "arrow"
+   },
+   {
+    "slot": 30,
+    "material": "iron spade",
+    "unbreakable": true
+   }
+  ],
+  "helmet": {
+   "material": "leather helmet",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "chestplate": {
+   "material": "leather chestplate",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "leggings": {
+   "material": "chainmail leggings",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true
+  },
+  "boots": {
+   "material": "leather boots",
+   "enchantments": [
+    {
+     "name": "projectile_protection",
+     "level": 1
+    }
+   ],
+   "unbreakable": true,
+   "teamColor": true
+  },
+  "effects": [
+   {
+    "type": "damage resistance",
+    "duration": "5s",
+    "amplifier": 100
+   }
+  ]
+ }
+}

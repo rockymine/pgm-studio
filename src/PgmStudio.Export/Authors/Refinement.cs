@@ -71,6 +71,9 @@ public sealed record Refinement
     /// <summary>The map's chest loadouts by role, each a list of stacks or a library name.</summary>
     [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; init; }
 
+    /// <summary>The kits the map states, as <c>intent.kits</c>; each may name one of the library.</summary>
+    [JsonPropertyName("kits")] public List<KitIntent>? Kits { get; init; }
+
     /// <summary>The map's own date, as the intent's <c>meta.created</c>.</summary>
     [JsonPropertyName("created")] public string? Created { get; init; }
 
@@ -553,7 +556,7 @@ public sealed record Refinement
         if (refinement["authors"] is JsonArray authors)
             (intent["meta"] as JsonObject ?? (JsonObject)(intent["meta"] = new JsonObject()))["authors"] = new JsonArray(
                 [.. authors.Select(person => person is JsonValue name ? new JsonObject { ["name"] = name.DeepClone() } : person?.DeepClone())]);
-        foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "fallDamage", "killHeight", "spawners", "shops"])
+        foreach (var key in (string[])["controlPoints", "scoreLimit", "killPoints", "timeLimit", "respawn", "lives", "rage", "fallDamage", "killHeight", "spawners", "shops", "kits"])
             if (refinement.ContainsKey(key)) intent[key] = refinement[key]?.DeepClone();
         if (board.Order == 1) return;
         if (refinement["spawners"] is JsonArray spawners)
