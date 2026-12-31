@@ -109,27 +109,31 @@
                       var credits = MapLayers.Credited(m);
                       <tr class="map-table-row" @key="m.Slug" @onclick="() => Open(m)">
                         <td class="map-col-map">
-                          @if (opens is not null)
-                          {
-                            <a class="map-row-name" href="@($"maps/{m.Slug}/{opens}")" title="@m.Name" @onclick:stopPropagation>@m.Name</a>
-                          }
-                          else { <span class="map-row-name" title="@m.Name">@m.Name</span> }
-                          <span class="map-row-slug" title="@m.Slug">@m.Slug</span>
-                          @if (MapLayers.Imported(m))
-                          {
-                            <span class="list-tag">Imported</span>
-                          }
-                          @if (m.AgentMade)
-                          {
-                            <span class="list-tag" title="Seen by admins and its owner">Agent</span>
-                          }
-                          @if (admin)
-                          {
-                            <span class="map-row-mark" @onclick:stopPropagation>
-                              <Button Variant="icon" Icon="bot" OnClick="() => MarkAgentMadeAsync(m, !m.AgentMade)"
-                                      Title="@(m.AgentMade ? "Mark as made by a person" : "Mark as made by an agent")" />
-                            </span>
-                          }
+                          <div class="map-cell">
+                            <div class="map-cell-text">
+                              @if (opens is not null)
+                              {
+                                <a class="map-row-name" href="@($"maps/{m.Slug}/{opens}")" title="@m.Name" @onclick:stopPropagation>@m.Name</a>
+                              }
+                              else { <span class="map-row-name" title="@m.Name">@m.Name</span> }
+                              <span class="map-row-slug" title="@m.Slug">@m.Slug</span>
+                              @if (MapLayers.Imported(m))
+                              {
+                                <span class="list-tag">Imported</span>
+                              }
+                              @if (m.AgentMade)
+                              {
+                                <span class="list-tag" title="Seen by admins and its owner">Agent</span>
+                              }
+                            </div>
+                            @if (admin)
+                            {
+                              <span class="map-row-mark" @onclick:stopPropagation>
+                                <Button Variant="icon" Icon="bot" OnClick="() => MarkAgentMadeAsync(m, !m.AgentMade)"
+                                        Title="@(m.AgentMade ? "Mark as made by a person" : "Mark as made by an agent")" />
+                              </span>
+                            }
+                          </div>
                         </td>
                         <td>
                           <span class="map-artifacts">
