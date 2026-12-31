@@ -9,7 +9,7 @@ using TUnit.Assertions.Enums;
 
 namespace PgmStudio.Export.Tests;
 
-/// <summary>What the rules of the <c>snow</c> example lay on a plate with a step, a path, plants and a house.</summary>
+/// <summary>What the rules of the <c>snow</c> example lay on a plate with a step, a path, plants, a house and a hut drawn from blocks.</summary>
 public sealed class SnowRuleTests
 {
     private const int Low = 44, High = 46, Grass = 2, Tuft = 31;
@@ -25,7 +25,9 @@ public sealed class SnowRuleTests
             "mask":{"areas":[{"type":"polygon","vertices":[[-4,-30],[8,-30],[8,-14],[-4,-14]]}],"mirror":false}},
            {"id":"bore","op":"tunnel","seed":3,
             "mask":{"areas":[{"type":"polyline","vertices":[[-10.5,-22.5],[14.5,-22.5]],"radius":2.5}],"mirror":false}}],
-         "dressing":{"pieces":[{"id":"mill","kind":"house","wings":[{"corners":[[-16,-10],[-6,0]]}]}]},
+         "dressing":{"recipes":{"hut":{"kind":"blocks","parts":[{"name":"body","blocks":[HUT]}]}},
+           "pieces":[{"id":"mill","kind":"house","wings":[{"corners":[[-16,-10],[-6,0]]}]},
+                     {"id":"hut","kind":"house","recipe":"hut","x":-24,"z":-27}]},
          "paint":[RULES]}
         """;
 
@@ -37,6 +39,14 @@ public sealed class SnowRuleTests
          {"kind":"blocks","of":"ground","side":"below"},{"kind":"cell","seed":2,"cellSize":1,"jitter":0,"rise":1,"to":0.1}]}
         """;
 
+    /// <summary>Walls three high round a room of five by five, a doorway two high in one side, and a roof one
+    /// block wider than the walls.</summary>
+    private static readonly string Hut = string.Join(',',
+        (from x in Enumerable.Range(0, 7) from z in Enumerable.Range(0, 7) from y in Enumerable.Range(0, 3)
+         where (x is 0 or 6 || z is 0 or 6) && !(x == 3 && z == 0 && y < 2)
+         select $"[{x},{y},{z},5,0]")
+        .Concat(from x in Enumerable.Range(-1, 9) from z in Enumerable.Range(-1, 9) select $"[{x},3,{z},5,1]"));
+
     private static BuiltWorld Built(bool snow)
     {
         var rules = Ground;
@@ -47,7 +57,7 @@ public sealed class SnowRuleTests
             using var example = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder.FullName, "docs/examples/look/snow.json")));
             rules += "," + string.Join(',', example.RootElement.GetProperty("body").EnumerateArray().Select(rule => rule.GetRawText()));
         }
-        return BuiltWorlds.Of(Map.Replace("RULES", rules), new MapIntent(), pastRefusals: true);
+        return BuiltWorlds.Of(Map.Replace("RULES", rules).Replace("HUT", Hut), new MapIntent(), pastRefusals: true);
     }
 
     private static List<BlockPlace> Places(BuiltWorld map, int id) =>
@@ -87,6 +97,19 @@ public sealed class SnowRuleTests
 
         await Assert.That(overHouse.Count).IsGreaterThan(50);
         await Assert.That(overHouse.All(at => at.Y > Low + 2)).IsTrue();
+    }
+
+    [Test]
+    public async Task Snow_lies_on_a_drawn_hut_and_not_in_its_room_or_doorway()
+    {
+        var map = Built(snow: true);
+        var roof = Places(map, Blocks.Planks).Where(at => map.World.GetBlock(at.X, at.Y, at.Z).Data == 1 && at.X < -16 && at.Z < -18).ToList();
+        var (west, north, top) = (roof.Min(at => at.X) + 1, roof.Min(at => at.Z) + 1, roof.Max(at => at.Y));
+        var room = from x in Enumerable.Range(west + 1, 5) from z in Enumerable.Range(north + 1, 5) select (x, z);
+
+        await Assert.That(room.Append((x: west + 3, z: north)).Where(at => Layers(map, at.x, top - 3, at.z) > 0)).IsEmpty();
+        await Assert.That(Layers(map, west - 1, top - 3, north + 3)).IsEqualTo(0);
+        await Assert.That(roof.Count(at => Layers(map, at.X, top + 1, at.Z) > 0)).IsEqualTo(roof.Count);
     }
 
     [Test]

@@ -2082,7 +2082,8 @@ Example: [`dressed-cave`](../examples/look/dressed-cave.json).
 rule takes `air` with `ground` below, a `height` for the snow line and a `path` mask to spare the roads. A rule with
 `ground` `beside` within 1, 2 or 3 lays deeper snow beside a step, and states first, since a block with snow is no
 air for the next rule. A rule that asks no `ground` above within 16 lays none under a deck or in a tunnel. A rule
-`of: "house"` below lays it on roofs, and plants stated before it keep their place.
+`of: "house"` below lays it on roofs, and a ground rule that asks no `house` above within 16 lays none in a house
+drawn from blocks or under its eave. Plants stated before it keep their place.
 
 Example: [`snow`](../examples/look/snow.json).
 
