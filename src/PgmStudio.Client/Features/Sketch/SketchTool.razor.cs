@@ -1218,9 +1218,14 @@ public partial class SketchTool
         problems = Problem.Of([.. answered, .. boardFindings.Where(finding => !said.Contains((finding.Key, finding.Message))), .. isoNotBuilt]);
     }
 
-    /// <summary>Whether something stops the map: a save or a download refused, or a play rule the export refuses
-    /// on.</summary>
-    private bool Stopped => saveError is not null || downloadRefusal is not null || boardFindings.Any(finding => finding.Refuses);
+    private bool Stopped => saveError is not null || downloadRefusal is not null
+        || boardFindings.Any(finding => finding.Refuses && !Missing(finding));
+
+    private bool Unfinished => !Stopped && boardFindings.Any(finding => finding.Refuses);
+
+    private static bool Missing(Finding finding) => finding.Fault?.Kind == FieldFaults.Required;
+
+    private string ProblemsIcon => Stopped ? "circle-x" : Unfinished ? "info" : "triangle-alert";
 
     private bool ProblemsShown => Stopped || problems.Count > 0;
 
@@ -1229,7 +1234,8 @@ public partial class SketchTool
     private string? StoppedWord => saveError is not null && downloadRefusal is null ? "Save blocked" : Stopped ? "Download blocked" : null;
 
     private string ProblemsLabel => StoppedWord
-        ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Declined"
+        ?? (Unfinished ? "Unfinished"
+            : problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Declined"
             : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Complaints");
 
     /// <summary>The refusal's own sentence where it named no finding, which the list has no row for; the

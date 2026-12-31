@@ -291,7 +291,7 @@ export class ModifierController {
         fill: idx === this.#selectedPoint ? "var(--accent)" : "var(--bg-deep)", stroke: "var(--accent)",
         "stroke-width": "1.5", style: "cursor:move",
       });
-      grip.addEventListener("mousedown", (e) => {
+      grip.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
         this.beginPointDrag(idx);

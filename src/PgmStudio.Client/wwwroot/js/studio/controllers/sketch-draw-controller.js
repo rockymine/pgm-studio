@@ -116,16 +116,15 @@ export class SketchDrawController {
     return false;
   }
 
-  /** Finish a polygon (closing it) or a path (leaving it open) on double-click; trims a duplicate trailing
-   *  vertex either way, since the dblclick's own mousedown already dropped one where the cursor sat. */
-  onDblClick() {
+  /** Finish a polygon or a path, merging its last two points where they lie within `slack` blocks. */
+  onDblClick(slack = 0) {
     const type = this.#drawState?.type;
     if (type !== "polygon" && type !== "polyline") return;
     const ds = this.#drawState;
     if (ds.vertices.length > 1) {
       const last = ds.vertices[ds.vertices.length - 1];
       const prev = ds.vertices[ds.vertices.length - 2];
-      if (last[0] === prev[0] && last[1] === prev[1]) ds.vertices.pop();
+      if (Math.abs(last[0] - prev[0]) <= slack && Math.abs(last[1] - prev[1]) <= slack) ds.vertices.pop();
     }
     if (type === "polyline") this.#completePolyline(); else this.#closePolygon();
   }

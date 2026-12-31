@@ -147,7 +147,7 @@ export class RoomHouseController {
         marker.setAttribute("pointer-events", "all");
         marker.style.cursor = "move";
         marker.dataset[field === "chests" ? "chest" : "seat"] = String(index);
-        marker.addEventListener("mousedown", (e) => {
+        marker.addEventListener("pointerdown", (e) => {
           if (e.button !== 0) return;
           e.stopPropagation();
           this.grabCell(field, index);

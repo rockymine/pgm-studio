@@ -718,6 +718,8 @@ export class SketchCanvas extends CanvasBase {
   /** Arm a theme, so a click paints it; "" puts the brush down. */
   setThemeBrush(id) { this.#themeBrush = id || ""; }
 
+  _onLineDoubleTap() { this.#draw?.onDblClick(2); }
+
   _onMouseleave() { if (this.#cursorEl) this.#cursorEl.textContent = ""; this.#updateDim(); }
 
   _onResizeMove(e) {

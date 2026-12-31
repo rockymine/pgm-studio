@@ -35,7 +35,9 @@ await api(`/map/${unset.slug}/sketch`, { method: "PUT", body: seed.layout });
 let unexpected = null;
 page.on("download", (file) => { unexpected = file.suggestedFilename(); });
 await page.goto(`${BASE}/maps/${unset.slug}/sketch`, { waitUntil: "networkidle" });
-await page.locator(".problems-btn", { hasText: "Download blocked" }).waitFor({ timeout: 60000 });
+await page.locator(".problems-btn", { hasText: "Unfinished" }).waitFor({ timeout: 60000 });
+checks.add("a map that only lacks something is not called blocked before a download is asked",
+  await page.locator(".problems-btn", { hasText: "Download blocked" }).count() === 0);
 await download.click();
 const problems = page.locator(".problems-pop");
 await problems.waitFor({ timeout: 180000 });

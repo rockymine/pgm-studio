@@ -54,7 +54,7 @@ export class SideviewCanvas {
   #onHeightChange;      // (worldY: number) => void
   #offscreen  = null;   // pre-rendered block image (rebuilt when data changes)
   #observer   = null;
-  #onWindowUp = null;   // the window mouseup that ends a drag released off the canvas
+  #onWindowUp = null;
 
   constructor(canvasEl, { onHeightChange } = {}) {
     this.#canvas  = canvasEl;
@@ -119,7 +119,7 @@ export class SideviewCanvas {
   dispose() {
     this.#observer?.disconnect();
     this.#observer = null;
-    if (this.#onWindowUp) { window.removeEventListener("mouseup", this.#onWindowUp); this.#onWindowUp = null; }
+    if (this.#onWindowUp) { window.removeEventListener("pointerup", this.#onWindowUp); window.removeEventListener("pointercancel", this.#onWindowUp); this.#onWindowUp = null; }
     this.#painter?.dispose();
   }
 
@@ -288,7 +288,7 @@ export class SideviewCanvas {
   _attachPointerListeners() {
     const canvas = this.#canvas;
 
-    canvas.addEventListener("mousemove", (e) => {
+    canvas.addEventListener("pointermove", (e) => {
       const cy = this._relY(e);
       if (this.#dragging) {
         this._applyDrag(cy);
@@ -297,7 +297,7 @@ export class SideviewCanvas {
       canvas.style.cursor = !this.#readOnly && this._isNearLine(cy) ? "ns-resize" : "default";
     });
 
-    canvas.addEventListener("mousedown", (e) => {
+    canvas.addEventListener("pointerdown", (e) => {
       if (this.#readOnly) return;
       const cy = this._relY(e);
       if (this._isNearLine(cy)) {
@@ -316,9 +316,10 @@ export class SideviewCanvas {
       this.#dragging = false;
       this.#canvas.style.cursor = "default";
     };
-    window.addEventListener("mouseup", this.#onWindowUp);
+    window.addEventListener("pointerup", this.#onWindowUp);
+    window.addEventListener("pointercancel", this.#onWindowUp);
 
-    canvas.addEventListener("mouseleave", () => {
+    canvas.addEventListener("pointerleave", () => {
       if (!this.#dragging) canvas.style.cursor = "default";
     });
   }

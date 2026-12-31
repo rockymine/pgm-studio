@@ -19,6 +19,7 @@ const element = () => ({
   parentNode: { insertBefore() {} },
   classList: { add() {}, remove() {}, toggle() {} },
   addEventListener() {},
+  removeEventListener() {},
   appendChild(child) { return child; },
   remove() {},
   setAttribute() {},
@@ -54,7 +55,7 @@ const { mount } = await import("../../src/PgmStudio.Client/wwwroot/js/studio/bri
 const { CanvasBase } = await import("../../src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js");
 const { SideviewCanvas } = await import("../../src/PgmStudio.Client/wwwroot/js/studio/canvas/sideview-canvas.js");
 
-const dragTypes = new Set(["mousemove", "mouseup"]);
+const dragTypes = new Set(["pointermove", "pointerup", "pointercancel"]);
 const dragListeners = (log) => log.filter(entry => dragTypes.has(entry.type));
 
 const mountSketch = () => mount(element(), element(), element(), element(), element(), null, null);
@@ -69,7 +70,7 @@ test("disposing the sketch bridge removes every drag listener its canvas put on 
   removed.length = 0;
   const handle = await mountSketch();
   const mounted = dragListeners(added);
-  assert.deepEqual(mounted.map(entry => entry.type).sort(), ["mousemove", "mouseup"]);
+  assert.deepEqual([...new Set(mounted.map(entry => entry.type))].sort(), ["pointercancel", "pointermove", "pointerup"]);
   handle.dispose();
   for (const entry of mounted)
     assert.ok(removed.some(gone => gone.type === entry.type && gone.listener === entry.listener),
@@ -82,17 +83,17 @@ test("a canvas base that is disposed twice removes its listeners once and does n
   const canvas = new CanvasBase(element(), element());
   canvas._disposeCanvasBase();
   assert.doesNotThrow(() => canvas._disposeCanvasBase());
-  assert.equal(dragListeners(removed).length, 2);
+  assert.equal(dragListeners(removed).length, dragListeners(added).length);
 });
 
 test("disposing the side-view canvas removes the window listener a drag ends on", () => {
   windowAdded.length = 0;
   windowRemoved.length = 0;
   const canvas = new SideviewCanvas(element());
-  const mounted = windowAdded.filter(entry => entry.type === "mouseup");
+  const mounted = windowAdded.filter(entry => entry.type === "pointerup");
   assert.equal(mounted.length, 1);
   canvas.dispose();
-  assert.ok(windowRemoved.some(gone => gone.type === "mouseup" && gone.listener === mounted[0].listener),
-    "mouseup was left on the window");
+  assert.ok(windowRemoved.some(gone => gone.type === "pointerup" && gone.listener === mounted[0].listener),
+    "pointerup was left on the window");
   assert.doesNotThrow(() => canvas.dispose());
 });

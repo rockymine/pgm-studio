@@ -1118,7 +1118,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
 
   // A press on the canvas opens a step and the release closes it, so a drag — which marks dirty on every
   // frame — is one step back however many frames it took.
-  wrapEl?.addEventListener("pointerdown", () => history.begin());
+  wrapEl?.addEventListener("pointerdown", () => history.begin(), true);
   const endStep = () => history.end();
   window.addEventListener("pointerup", endStep);
 

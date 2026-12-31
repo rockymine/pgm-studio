@@ -157,7 +157,7 @@ its own element, because a drag that leaves the SVG must still end; `_disposeCan
 resize observer, the pending chrome frame and the iso renderer, and every subclass `dispose` ends by calling it.
 A bridge's `dispose` clears only what the bridge itself holds and then reaches `canvas.dispose()`, so a throw
 before that line leaks a whole canvas per mount. `SideviewCanvas` stands outside the base and ends a drag on a
-`window` `mouseup` for the same reason, which its own `dispose` removes. `tests/js/canvas-dispose.test.js` mounts
+`window` `pointerup` for the same reason, which its own `dispose` removes. `tests/js/canvas-dispose.test.js` mounts
 the sketch bridge under a stub and asserts both the clean dispose and the removed listeners, and holds the side-view
 canvas to the same.
 
@@ -183,7 +183,7 @@ A **draw** controller holds its in-progress primitive as numbers and draws it th
 from the canvas's `draw` phase, reporting each change through `onPreviewChanged` so the canvas repaints.
 It does not own a layer, because nothing world-side persists between frames. An **edit** controller is the
 opposite case and emits elements: its handles are screen-space, where a fixed pixel size, a cursor and a
-`mousedown` target are exactly what is wanted.
+`pointerdown` target are exactly what is wanted.
 
 There are two pairs — `world-draw`/`sketch-draw` and `world-edit`/`sketch-edit` — and **they are
 deliberately not merged.** They share a protocol, not an implementation: the world canvas draws region
@@ -245,7 +245,14 @@ made it up have already selected — nothing re-resolves the press, so the gestu
 single click would not have. `CanvasBase._onCanvasDblClick` is the hook, gated exactly as `_onCanvasClick`
 is, and a surface that does not answer it keeps two levels. Closing a drawn polygon remains no part of this:
 it ends on `Enter`, or on a click landing back at its own first vertex, which is a coordinate test against
-that vertex rather than a test of how fast two clicks arrived.
+that vertex rather than a test of how fast two clicks arrived. A finger or a pen has no `Enter`, so their
+double tap also ends a line.
+
+**A finger and a pen are pointers too.** Every surface listens to pointer events, and its element states
+`touch-action: none`, so a drag on it is never the page scrolling. A finger's press reaches the tool once it
+moves or lifts; a second finger landing before that makes the two a pinch, which zooms and pans and reaches no
+tool. While a pen is on the glass, touches are the hand holding it and do nothing. `shared/touch.js` follows
+the fingers for the 2-D surfaces and the 3-D preview.
 
 The rule itself is one function, `shared/pick.js`'s `resolvePick`, and `SketchCanvas` calls it with whatever
 its own hit tests found: a group, a member, the scope currently entered, which level a plain click picks and
@@ -316,7 +323,7 @@ Each surface has one bridge exposing `async mount(...) → handle`. Blazor impor
 (`await JS.import`, no global and no load-order race), calls `mount` with the SVG and wrapper elements
 plus a `DotNetObjectReference`, and keeps the returned handle to drive the canvas. Traffic is asymmetric
 by design: **hot paths stay in JS** — cursor coordinates and zoom percentages are written straight to
-label elements per mousemove — and only decisions cross to C# (`OnCanvasSelect`, `OnRegionDraw`,
+label elements per pointer move — and only decisions cross to C# (`OnCanvasSelect`, `OnRegionDraw`,
 `OnGroupSelected`, …).
 
 `world-bridge` mounts `WorldCanvas`, `sketch-bridge` `SketchCanvas`, `sideview-bridge` `SideviewCanvas`,

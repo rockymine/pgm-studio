@@ -74,6 +74,7 @@
 .problems-btn svg { width: var(--icon-sm); height: var(--icon-sm); }
 .problems-btn-n { font-weight: 400; color: var(--text-secondary); }
 .problems-btn--warn { border-color: color-mix(in srgb, var(--color-warning) 45%, var(--border)); background: var(--color-warning-bg); color: var(--color-warning); }
+.problems-btn--open { border-color: var(--border); background: var(--bg-panel); color: var(--text-secondary); }
 .problems-pop-host { position: relative; display: inline-flex; }
 .problems-pop .section-header .action-btn--icon { padding: 2px; }
 .problems-pop {

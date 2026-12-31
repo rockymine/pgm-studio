@@ -8,7 +8,9 @@
  */
 
 import { toScreen } from "../geometry/transform.js";
+import { distance } from "../geometry/polyline.js";
 import { showLayers } from "../render/layer-stack.js";
+import { DRAG_SLOP, isPalm, pinchOf, trackTouches } from "../shared/touch.js";
 
 export const ZOOM_FACTOR = 1.15;
 export const ZOOM_MIN    = 0.5;
@@ -40,6 +42,10 @@ export class CanvasBase {
   #isoBusy      = null;   // the "still building" overlay, created with it
   #onDocMove    = null;   // the document-level drag listeners, kept so dispose can remove them
   #onDocUp      = null;
+  #byHand       = false;
+  #held         = null;
+  #pinch        = null;
+  #touches      = null;
   _isoOn        = false;
   _fitPending   = false;  // a fit asked for while the wrap had no layout box; run once it gets one
   _viewSize     = null;   // last measurement (see _size) — per-frame paths read this, not the DOM
@@ -78,6 +84,9 @@ export class CanvasBase {
    *  have each already been delivered, so a surface that answers this one goes DOWN from whatever they
    *  selected rather than re-resolving the press. */
   _onCanvasDblClick(e, svgPt) {}
+
+  /** Called on a finger's or pen's double tap while a line is being drawn, which ends it. */
+  _onLineDoubleTap() {}
 
   /** Called on mouseleave. */
   _onMouseleave() {}
@@ -336,13 +345,118 @@ export class CanvasBase {
 
   /** Release the observer, the document listeners + the WebGL context. Subclasses call this from their own `dispose`. */
   _disposeCanvasBase() {
-    if (this.#onDocMove) { document.removeEventListener("mousemove", this.#onDocMove); this.#onDocMove = null; }
-    if (this.#onDocUp)   { document.removeEventListener("mouseup", this.#onDocUp); this.#onDocUp = null; }
+    if (this.#onDocMove) { document.removeEventListener("pointermove", this.#onDocMove); this.#onDocMove = null; }
+    if (this.#onDocUp) {
+      document.removeEventListener("pointerup", this.#onDocUp);
+      document.removeEventListener("pointercancel", this.#onDocUp);
+      this.#onDocUp = null;
+    }
+    this.#touches?.(); this.#touches = null;
     if (this.#chromeFrame) { cancelAnimationFrame(this.#chromeFrame); this.#chromeFrame = 0; }
     this.#ro?.disconnect(); this.#ro = null;
     this.#isoNavOff?.(); this.#isoNavOff = null;
     this.#iso?.dispose(); this.#iso = null;
     this.#isoBusy?.remove(); this.#isoBusy = null;
+  }
+
+
+  #press(e) {
+    if (e.button === 1) {
+      e.preventDefault();
+      this.#midDragging = true;
+      this._svg.classList.add("canvas--panning");
+      this.#dragAnchor  = { x: e.clientX, y: e.clientY, panX: this._panX, panY: this._panY };
+      return;
+    }
+    if (e.button !== 0) return;
+    this.#clickWasDrag = false;
+    this.#byHand = e.pointerType === "touch" || e.pointerType === "pen";
+    if (this._activeTool === "move" || this._activeTool === null) e.preventDefault();
+    const svgPt = this._clientToSvg(e.clientX, e.clientY);
+    this.#isDragging = true;
+    this.#didDrag    = false;
+    this.#dragAnchor = { x: e.clientX, y: e.clientY, panX: this._panX, panY: this._panY };
+    this.#moveState = null;
+    if (this._activeTool === "select" && !this._readOnly) {
+      const world  = this._toWorld(svgPt);
+      const handle = world ? this._hitMovable(world) : null;
+      if (handle != null) {
+        this.#moveState = { handle, grab: world, lastBx: Math.floor(world.x), lastBz: Math.floor(world.z), moved: false };
+        this._moveStart(handle, world);
+      }
+    }
+    this._onToolMousedown(e, svgPt);
+  }
+
+  #pressHeld() {
+    const down = this.#held;
+    this.#held = null;
+    this.#press(down);
+  }
+
+  #move(e) {
+    if (this._onResizeMove(e)) return;
+    if (!this._viewportG) return;
+    this._svg.classList.toggle("canvas--pan", this._activeTool === "move");
+
+    if (this.#midDragging && this.#dragAnchor) {
+      this._panX = this.#dragAnchor.panX + (e.clientX - this.#dragAnchor.x);
+      this._panY = this.#dragAnchor.panY + (e.clientY - this.#dragAnchor.y);
+      this._applyViewportTransform();
+    } else if (this.#isDragging && this.#dragAnchor) {
+      const dx = e.clientX - this.#dragAnchor.x;
+      const dy = e.clientY - this.#dragAnchor.y;
+      if (!this.#didDrag && distance(0, 0, dx, dy) > (e.pointerType === "touch" ? DRAG_SLOP : 4)) this.#didDrag = true;
+      if (this.#didDrag && this.#moveState) {
+        const world = this._toWorld(this._clientToSvg(e.clientX, e.clientY));
+        if (world) {
+          const ms = this.#moveState;
+          if (this._moveTo(ms.handle, world.x - ms.grab.x, world.z - ms.grab.z, e.altKey)) {
+            ms.moved = true; this._svg.style.cursor = "grabbing";
+          } else {
+            const bx = Math.floor(world.x), bz = Math.floor(world.z);
+            const mdx = bx - ms.lastBx, mdz = bz - ms.lastBz;
+            if (mdx || mdz) { this._moveBy(ms.handle, mdx, mdz); ms.lastBx = bx; ms.lastBz = bz; ms.moved = true; this._svg.style.cursor = "grabbing"; }
+          }
+        }
+      } else if (this.#didDrag && this._activeTool === "move") {
+        this._svg.classList.add("canvas--panning");
+        this._panX = this.#dragAnchor.panX + dx;
+        this._panY = this.#dragAnchor.panY + dy;
+        this._applyViewportTransform();
+      }
+    }
+
+    this._onPointerMove(e, this._clientToSvg(e.clientX, e.clientY));
+  }
+
+  #release(e) {
+    if (this._onResizeUp(e)) return;
+    this._svg?.classList.remove("canvas--panning");
+    if (e.button === 1) { this.#midDragging = false; this.#dragAnchor = null; return; }
+    if (e.button !== 0) return;
+    if (this.#isDragging) {
+      this.#clickWasDrag = this.#didDrag;
+      this.#isDragging   = false;
+      this.#didDrag      = false;
+      this.#dragAnchor   = null;
+    }
+    if (this.#moveState) {
+      if (this.#moveState.moved) { this._commitMove(this.#moveState.handle); this._svg.style.cursor = ""; }
+      this.#moveState = null;
+    }
+    this._onToolMouseup(e, this._clientToSvg(e.clientX, e.clientY));
+  }
+
+  #applyPinch(now) {
+    const { from, scale, panX, panY } = this.#pinch;
+    const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, scale * now.spread / from.spread));
+    const rect = this._svg.getBoundingClientRect();
+    this._panX  = now.x - rect.left - (from.x - rect.left - panX) * (next / scale);
+    this._panY  = now.y - rect.top  - (from.y - rect.top  - panY) * (next / scale);
+    this._scale = next;
+    this._applyViewportTransform();
+    this._reportZoom(this._scale);
   }
 
   // ── event setup ────────────────────────────────────────────────────────────
@@ -364,94 +478,46 @@ export class CanvasBase {
       this._reportZoom(this._scale);
     }, { passive: false });
 
-    // Pan / tool start
-    this._svg.addEventListener("mousedown", (e) => {
-      if (!this._viewportG || this._isoOn) return;
-      if (e.button === 1) {
-        e.preventDefault();
-        this.#midDragging = true;
-        this._svg.classList.add("canvas--panning");
-        this.#dragAnchor  = { x: e.clientX, y: e.clientY, panX: this._panX, panY: this._panY };
-        return;
-      }
-      if (e.button !== 0) return;
-      if (this._activeTool === "move" || this._activeTool === null) e.preventDefault();
-      const svgPt = this._clientToSvg(e.clientX, e.clientY);
-      this.#isDragging = true;
-      this.#didDrag    = false;
-      this.#dragAnchor = { x: e.clientX, y: e.clientY, panX: this._panX, panY: this._panY };
-      // Body-drag: with the select tool, grabbing a movable shape/region drags it instead of panning.
-      this.#moveState = null;
-      if (this._activeTool === "select" && !this._readOnly) {
-        const world  = this._toWorld(svgPt);
-        const handle = world ? this._hitMovable(world) : null;
-        if (handle != null) {
-          this.#moveState = { handle, grab: world, lastBx: Math.floor(world.x), lastBz: Math.floor(world.z), moved: false };
-          this._moveStart(handle, world);
-        }
-      }
-      this._onToolMousedown(e, svgPt);
+    this.#touches = trackTouches(this._svg, {
+      onPair: (a, b) => {
+        if (!this.#held || this._isoOn) return;
+        this.#held = null;
+        this.#clickWasDrag = true;
+        this.#pinch = { from: pinchOf(a, b), scale: this._scale, panX: this._panX, panY: this._panY };
+      },
+      onPairMove: (a, b) => { if (this.#pinch) this.#applyPinch(pinchOf(a, b)); },
+      onPairEnd: () => { this.#pinch = null; },
+    });
+
+    this._svg.addEventListener("pointerdown", (e) => {
+      if (!this._viewportG || this._isoOn || !e.isPrimary || isPalm(e)) return;
+      if (e.pointerType === "touch") { if (e.button === 0) this.#held = e; return; }
+      this.#held = null;
+      this.#press(e);
     });
 
     // Drag / pointer move
     this.#onDocMove = (e) => {
-      if (this._onResizeMove(e)) return;
-      if (!this._viewportG) return;
-      // The pan tool shows an open hand, and a closed one while the view is being dragged.
-      this._svg.classList.toggle("canvas--pan", this._activeTool === "move");
-
-      if (this.#midDragging && this.#dragAnchor) {
-        this._panX = this.#dragAnchor.panX + (e.clientX - this.#dragAnchor.x);
-        this._panY = this.#dragAnchor.panY + (e.clientY - this.#dragAnchor.y);
-        this._applyViewportTransform();
-      } else if (this.#isDragging && this.#dragAnchor) {
-        const dx = e.clientX - this.#dragAnchor.x;
-        const dy = e.clientY - this.#dragAnchor.y;
-        if (!this.#didDrag && Math.sqrt(dx * dx + dy * dy) > 4) this.#didDrag = true;
-        if (this.#didDrag && this.#moveState) {
-          const world = this._toWorld(this._clientToSvg(e.clientX, e.clientY));
-          if (world) {
-            const ms = this.#moveState;
-            // Absolute, snap-aware path if the subclass handles it; else incremental block deltas.
-            if (this._moveTo(ms.handle, world.x - ms.grab.x, world.z - ms.grab.z, e.altKey)) {
-              ms.moved = true; this._svg.style.cursor = "grabbing";
-            } else {
-              const bx = Math.floor(world.x), bz = Math.floor(world.z);
-              const mdx = bx - ms.lastBx, mdz = bz - ms.lastBz;
-              if (mdx || mdz) { this._moveBy(ms.handle, mdx, mdz); ms.lastBx = bx; ms.lastBz = bz; ms.moved = true; this._svg.style.cursor = "grabbing"; }
-            }
-          }
-        } else if (this.#didDrag && this._activeTool === "move") {
-          this._svg.classList.add("canvas--panning");
-          this._panX = this.#dragAnchor.panX + dx;
-          this._panY = this.#dragAnchor.panY + dy;
-          this._applyViewportTransform();
-        }
+      if (!e.isPrimary || this.#pinch || isPalm(e)) return;
+      if (this.#held?.pointerId === e.pointerId) {
+        if (distance(this.#held.clientX, this.#held.clientY, e.clientX, e.clientY) <= DRAG_SLOP) return;
+        this.#pressHeld();
       }
-
-      this._onPointerMove(e, this._clientToSvg(e.clientX, e.clientY));
+      this.#move(e);
     };
-    document.addEventListener("mousemove", this.#onDocMove);
+    document.addEventListener("pointermove", this.#onDocMove);
 
-    // Release
+    // Release. A pointer the browser takes back ends its drag the same way.
     this.#onDocUp = (e) => {
-      if (this._onResizeUp(e)) return;
-      this._svg?.classList.remove("canvas--panning");
-      if (e.button === 1) { this.#midDragging = false; this.#dragAnchor = null; return; }
-      if (e.button !== 0) return;
-      if (this.#isDragging) {
-        this.#clickWasDrag = this.#didDrag;
-        this.#isDragging   = false;
-        this.#didDrag      = false;
-        this.#dragAnchor   = null;
+      if (!e.isPrimary || isPalm(e)) return;
+      if (this.#held?.pointerId === e.pointerId) {
+        if (e.type === "pointercancel") { this.#held = null; return; }
+        this.#pressHeld();
       }
-      if (this.#moveState) {
-        if (this.#moveState.moved) { this._commitMove(this.#moveState.handle); this._svg.style.cursor = ""; }
-        this.#moveState = null;
-      }
-      this._onToolMouseup(e, this._clientToSvg(e.clientX, e.clientY));
+      this.#release(e);
     };
-    document.addEventListener("mouseup", this.#onDocUp);
+    document.addEventListener("pointerup", this.#onDocUp);
+    document.addEventListener("pointercancel", this.#onDocUp);
 
     // Click (select / inspect)
     this._svg.addEventListener("click", (e) => {
@@ -463,11 +529,11 @@ export class CanvasBase {
     // Double-click (go one level deeper into what is selected)
     this._svg.addEventListener("dblclick", (e) => {
       if (this._isoOn) return;
+      if (this.#byHand && this._activeTool === "polyline") { this._onLineDoubleTap(); return; }
       if (this._activeTool !== null && this._activeTool !== "select") return;
       this._onCanvasDblClick(e, this._clientToSvg(e.clientX, e.clientY));
     });
 
-    // Mouseleave
-    this._svg.addEventListener("mouseleave", () => this._onMouseleave());
+    this._svg.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") this._onMouseleave(); });
   }
 }

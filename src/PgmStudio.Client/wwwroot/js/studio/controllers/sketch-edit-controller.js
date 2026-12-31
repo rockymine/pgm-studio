@@ -492,7 +492,7 @@ export class SketchEditController {
           fill: "var(--accent-light)", stroke: "var(--bg-deep)", "stroke-width": "1",
         });
         circle.style.cursor = "move";
-        circle.addEventListener("mousedown", (e) => {
+        circle.addEventListener("pointerdown", (e) => {
           if (e.button !== 0) return;
           e.stopPropagation();
           this.#bezierDragState = { shapeId: shape.id, vertexIdx: idx, handle: side };
@@ -531,7 +531,7 @@ export class SketchEditController {
         "stroke-width": control ? "2" : "1.5",
       });
       h.style.cursor = "move";
-      h.addEventListener("mousedown", (e) => {
+      h.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
         if (e.shiftKey) {

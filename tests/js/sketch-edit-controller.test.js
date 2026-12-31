@@ -122,7 +122,7 @@ function editing(shape) {
 /** Click the index-th point handle: a press and a release with no drag between. */
 function pick(env, index) {
   const handles = env.g.children.filter(el => el.tagName === "circle" && el.style.cursor === "move" && el.getAttribute("r") === "4");
-  handles[index].fire("mousedown");
+  handles[index].fire("pointerdown");
   env.c.onResizeUp();
 }
 
@@ -252,13 +252,13 @@ test("with no point picked there is nothing to remove, and a point picked off it
 /** Shift-click the index-th point handle, marking it as a slope control. */
 function mark(env, index) {
   const handles = env.g.children.filter(el => el.tagName === "circle" && el.style.cursor === "move");
-  handles[index].fire("mousedown", { shiftKey: true });
+  handles[index].fire("pointerdown", { shiftKey: true });
 }
 
 /** Hover the edge through (x, z) and press the insert ghost. */
 function insertAt(env, x, z) {
   env.c.onPointerMove(x, z, "select");
-  env.g.children.find(el => el.style.cursor === "copy").fire("mousedown");
+  env.g.children.find(el => el.style.cursor === "copy").fire("pointerdown");
 }
 
 test("a slope-control mark above an insert follows its point, one below it stays", () => {
