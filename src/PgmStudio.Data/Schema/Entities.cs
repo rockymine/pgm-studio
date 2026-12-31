@@ -972,6 +972,20 @@ public sealed class ChestLoadoutRow : ILibraryRow
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }
 
+/// <summary>A kit of the library (M0172), as the JSON a map states a kit in.</summary>
+[Table("library_kit")]
+public sealed class LibraryKitRow : ILibraryRow
+{
+    [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
+    [Column("name"), NotNull] public string Name { get; set; } = "";
+    /// <summary>The seed folder entry this row holds, or null for an author's row.</summary>
+    [Column("seed_key")] public string? SeedKey { get; set; }
+    /// <summary>The account that made the row, or null for a seeded row.</summary>
+    [Column("owner_uuid")] public string? OwnerUuid { get; set; }
+    [Column("kit"), NotNull] public string Kit { get; set; } = "{}";
+    [Column("created_at")] public DateTime CreatedAt { get; set; }
+}
+
 /// <summary>A player a lookup has already resolved (M0028) — the uuid the <c>map.xml</c> stores, the name it
 /// was resolved from or to, and when. Kept so the same handful of people an author types are not asked of
 /// Mojang on every intent write.</summary>

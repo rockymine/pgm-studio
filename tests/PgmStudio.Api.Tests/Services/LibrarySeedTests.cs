@@ -62,6 +62,10 @@ public sealed class LibrarySeedTests
         var loadouts = await scope.ServiceProvider.GetRequiredService<LoadoutStore>().ListAsync();
         await Assert.That(loadouts.Select(row => (row.Name, LoadoutLibrary.ItemsOf(row).Count)))
             .IsEquivalentTo(SeedFolder.Loadouts.Select(loadout => (loadout.Name, loadout.Items.Count)));
+
+        var kits = await scope.ServiceProvider.GetRequiredService<KitStore>().ListAsync();
+        await Assert.That(kits.Select(row => row.Name)).IsEquivalentTo(SeedFolder.Kits.Select(kit => kit.Name));
+        foreach (var row in kits) await Assert.That(KitText.Check(row.Kit).Refuses).IsFalse().Because(row.Name);
     }
 
     /// <summary>A seeded house that differs from its entry in one field is brought back to it.</summary>
@@ -101,8 +105,8 @@ public sealed class LibrarySeedTests
         var again = await seed.SeedAsync();
         await Assert.That((again.PatternsAdded, again.PatternsUpdated, again.HouseStylesAdded, again.HouseStylesUpdated,
                 again.HousePaintsAdded, again.HousePaintsUpdated, again.ThemesAdded, again.RecipesAdded, again.RecipesUpdated, again.Retired,
-                again.LoadoutsAdded, again.LoadoutsUpdated))
-            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+                again.LoadoutsAdded, again.LoadoutsUpdated, again.KitsAdded + again.KitsUpdated))
+            .IsEqualTo((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     /// <summary>A seeded boulder that differs from its entry in one field is brought back to it.</summary>

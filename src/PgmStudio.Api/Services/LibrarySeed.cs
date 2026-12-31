@@ -21,13 +21,14 @@ namespace PgmStudio.Api.Services;
 
 /// <summary>Puts the seed folder into a library: patterns, themes, houses and their paints, boulders, trees, loadouts and biomes.</summary>
 public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
-                               RecipeStore pieces, LoadoutStore loadouts, SeedKeyStore keys)
+                               RecipeStore pieces, LoadoutStore loadouts, KitStore kits,
+                               SeedKeyStore keys)
 {
     /// <summary>What one run did.</summary>
     public readonly record struct Tally(
         int PatternsAdded, int PatternsUpdated, int HouseStylesAdded, int HouseStylesUpdated, int HousePaintsAdded, int HousePaintsUpdated,
         int ThemesAdded, int ThemesUpdated, int RecipesAdded, int RecipesUpdated, int Retired = 0,
-        int LoadoutsAdded = 0, int LoadoutsUpdated = 0)
+        int LoadoutsAdded = 0, int LoadoutsUpdated = 0, int KitsAdded = 0, int KitsUpdated = 0)
     {
         public static Tally operator +(Tally first, Tally then) => new(
             first.PatternsAdded + then.PatternsAdded, first.PatternsUpdated + then.PatternsUpdated,
@@ -36,7 +37,8 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
             first.ThemesAdded + then.ThemesAdded, first.ThemesUpdated + then.ThemesUpdated,
             first.RecipesAdded + then.RecipesAdded, first.RecipesUpdated + then.RecipesUpdated,
             first.Retired + then.Retired,
-            first.LoadoutsAdded + then.LoadoutsAdded, first.LoadoutsUpdated + then.LoadoutsUpdated);
+            first.LoadoutsAdded + then.LoadoutsAdded, first.LoadoutsUpdated + then.LoadoutsUpdated,
+            first.KitsAdded + then.KitsAdded, first.KitsUpdated + then.KitsUpdated);
     }
 
     /// <summary>Seed everything. A run that deleted a row runs once more, so a name the deleted row held goes to
@@ -56,6 +58,7 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         var recipes = await SeedRecipesAsync(ct);
         var biomes = await SeedBiomesAsync(ct);
         var chests = await SeedLoadoutsAsync(ct);
+        var outfits = await SeedKitsAsync(ct);
 
         var leaving = new Retirement();
         await leaving.RetireAsync(forms.Claims, id => houses.DeleteStyleAsync(id, ct));
@@ -65,12 +68,13 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
         await leaving.RetireAsync(recipes.Boulders, id => pieces.DeleteBoulderAsync(id, ct));
         await leaving.RetireAsync(biomes, id => styles.DeleteBiomeAsync(id, ct));
         await leaving.RetireAsync(chests.Claims, id => loadouts.DeleteAsync(id, ct));
+        await leaving.RetireAsync(outfits.Claims, id => kits.DeleteAsync(id, ct));
         await leaving.RetireAsync(patterns.Claims, id => styles.DeleteStyleAsync(id, ct));
 
         return new Tally(
             patterns.Added, patterns.Updated, forms.Added, forms.Updated, paints.Added, paints.Updated,
             themes.Added, themes.Updated, recipes.Added, recipes.Updated, leaving.Retired,
-            chests.Added, chests.Updated);
+            chests.Added, chests.Updated, outfits.Added, outfits.Updated);
     }
 
     /// <summary>One kind's rows as a pass meets them: the row each key names, and the rows it may still take for
@@ -345,6 +349,31 @@ public sealed class LibrarySeed(ThemeStore styles, HouseStore houses,
                 continue;
             }
             names.Carry(await loadouts.CreateAsync(seeded, ct), null, seeded.Name);
+            added++;
+        }
+        return (added, updated, claims);
+    }
+
+    private async Task<(int Added, int Updated, Claims<LibraryKitRow> Claims)> SeedKitsAsync(CancellationToken ct)
+    {
+        int added = 0, updated = 0;
+        var stored = await kits.ListAsync(ct);
+        var claims = new Claims<LibraryKitRow>(
+            keys, stored, SeedFolder.Kits.Select(kit => kit.Name), row => row.Id, row => row.SeedKey);
+        var names = new Taken(stored.Select(row => (row.Id, row.Name)));
+        foreach (var (name, kit) in SeedFolder.Kits)
+        {
+            var held = await claims.ClaimAsync(name, [row => Named(row.Name, name)], ct);
+            var seeded = new LibraryKitRow { Name = names.For(name, held?.Id), SeedKey = name, Kit = KitText.Write(kit) };
+            if (held is not null)
+            {
+                if (held.Name == seeded.Name && held.Kit == seeded.Kit) continue;
+                await kits.UpdateAsync(held.Id, seeded, ct);
+                names.Carry(held.Id, held.Name, seeded.Name);
+                updated++;
+                continue;
+            }
+            names.Carry(await kits.CreateAsync(seeded, ct), null, seeded.Name);
             added++;
         }
         return (added, updated, claims);

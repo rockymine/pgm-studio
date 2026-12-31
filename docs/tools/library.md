@@ -27,7 +27,7 @@ into the map's own registry. Nothing else reads it.
 
 One table per kind: `style`; `theme`, a list of paint rules as one document; `house_style`, the form of a house as one document;
 `house_paint`, a list of paint rules as one document; `tree_style`, `boulder_style` and `biome_pattern`; and
-`chest_loadout`, the stacks a stamped chest holds.
+`chest_loadout`, the stacks a stamped chest holds; and `library_kit`, a kit a player is handed.
 
 **Everything taken from the library is a copy.** No row names another: a theme holds its rules with their materials, and
 any house paint goes on any house form. So an edit to a pattern reaches no theme, and every row can be deleted.
@@ -37,8 +37,8 @@ form and its paint rather than a library id. So a library edit can never rebuild
 mechanism by which it could — which is the guarantee, not an omission.
 
 **A map's source may name a row rather than copy it, and what lands is still a copy.** A refinement states
-`{"library": "dunes"}` wherever it states a material, a theme, a house form, a house paint, a piece style, a biome or a chest
-loadout, and the
+`{"library": "dunes"}` wherever it states a material, a theme, a house form, a house paint, a piece style, a biome, a chest
+loadout or a kit, and the
 studio copies the row in when the source is applied, so a library edit still never rebuilds a stored board. The
 refinement the map keeps records the row each name resolved to and a hash of what was copied, and
 `GET /map/{slug}/state` names the ones whose row has moved on since; the next apply takes the row as it is then.
@@ -309,6 +309,15 @@ next year as today — so retuning the library row changes the next pull, not a 
 the *registry entry* changes every placement in that map wearing it, which is what naming a recipe is for.
 Nothing asks before a recipe is deleted, because nothing binds it.
 
+### A kit is what a player is handed
+
+**A `library_kit` row is one kit, in the words `intent.kits` states it in** (`new-map-authoring.md` §5d). `/kits`
+lists, reads, saves and deletes them. A save is refused where PGM could not read the kit or a field is unknown.
+
+**A refinement names one and the map holds its own copy.** `{"library": "rage", "id": "spawn-kit"}` in the
+refinement's `kits` becomes the row's kit, with the fields beside the name laid over it. The seed folder states
+`rage`, `night fighter` and `shearing` in `kits.json`.
+
 ### A loadout is what a stamped chest holds
 
 **A `chest_loadout` row is a list of stacks, named for the chest role it fills.** A stack states its item,
@@ -430,7 +439,7 @@ placed building.
 **A map's source names a row by what it is called.** `{"library": "dunes"}` — or `{"library": 12}` by id — stands wherever a refinement states a thing the library holds, and what it names is
 decided by where it stands. An entry of `themes` is a theme, the `style` of a room and the `recipe` of a house piece are a house form and
 their `paint` a house paint, an entry of `dressing.paints` a house paint, of `dressing.recipes` the recipe its `kind` says, the `biome` a biome, an entry of
-`loadouts` a chest loadout, and anything else a material. The schema publishes a name
+`loadouts` a chest loadout, an entry of `kits` a kit, and anything else a material. The schema publishes a name
 as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
 
 **The fields stated beside a name are laid over the copy**, an object member by member and anything else
@@ -458,7 +467,7 @@ A name is compared without case, as the library keeps it one row of its kind. A 
 channel starts with; `themes/` holds a finish per file, `houses/` a house form per file and `house-paints/` a paint
 per file, each as a map states it;
 `boulders.json` is the boulder recipes, `trees.json` the trees cut out of the showcase world and
-`loadouts.json` the chest loadouts by role. `SeedFolder`
+`loadouts.json` the chest loadouts by role and `kits.json` the kits. `SeedFolder`
 reads it, and nothing else states a seeded row. Every pattern a seeded theme lays is one of
 `patterns.json`'s, every block it lays is written into its rule, and the folder's own test holds it to that:
 no pattern is one block, no two hold the same material, none differs from another by its seed alone.

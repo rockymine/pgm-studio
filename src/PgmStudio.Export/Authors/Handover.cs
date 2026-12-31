@@ -13,8 +13,7 @@ namespace PgmStudio.Export.Authors;
 /// </summary>
 public static class Handover
 {
-    /// <summary>The intent's members a refinement states whole.</summary>
-    private static readonly string[] PlayMembers = ["controlPoints", "scoreLimit", "spawners", "shops"];
+    private static readonly string[] PlayMembers = ["controlPoints", "scoreLimit", "spawners", "shops", "kits"];
 
     /// <summary>The layout's members a refinement states entry by entry, and the ones it states whole.</summary>
     private static readonly string[] Registries = ["themes", "roomStyles"];

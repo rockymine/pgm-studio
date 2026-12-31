@@ -85,6 +85,7 @@ public sealed class PgmDb : DataConnection
     public ITable<TreeStyleRow> TreeStyles => this.GetTable<TreeStyleRow>();
     public ITable<BoulderStyleRow> BoulderStyles => this.GetTable<BoulderStyleRow>();
     public ITable<ChestLoadoutRow> ChestLoadouts => this.GetTable<ChestLoadoutRow>();
+    public ITable<LibraryKitRow> LibraryKits => this.GetTable<LibraryKitRow>();
     public ITable<BiomePatternRow> BiomePatterns => this.GetTable<BiomePatternRow>();
 
     /// <summary>Runs <paramref name="write"/> in one transaction, up to three times on a deadlock.</summary>
