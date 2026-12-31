@@ -28,7 +28,7 @@ export function insertGhost(onPress) {
     r: String(INSERT_GHOST_R), fill: "var(--bg-deep)", stroke: "var(--accent-light)", "stroke-width": "1.5",
   });
   el.style.cursor = "copy";
-  el.addEventListener("mousedown", (e) => {
+  el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     onPress(e);

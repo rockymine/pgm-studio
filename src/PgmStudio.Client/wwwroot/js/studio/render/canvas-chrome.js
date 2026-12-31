@@ -250,9 +250,9 @@ export function renderTransformBox(layer, box, {
       x1, y1, x2, y2, stroke, "stroke-width": "3", "stroke-linecap": "round", "pointer-events": "none", opacity: "0",
     });
     bar.setAttribute("data-edge", grip.key);
-    zone.addEventListener("mouseenter", () => bar.setAttribute("opacity", "1"));
-    zone.addEventListener("mouseleave", () => bar.setAttribute("opacity", "0"));
-    zone.addEventListener("mousedown", (e) => onScale(grip, e));
+    zone.addEventListener("pointerenter", () => bar.setAttribute("opacity", "1"));
+    zone.addEventListener("pointerleave", () => bar.setAttribute("opacity", "0"));
+    zone.addEventListener("pointerdown", (e) => onScale(grip, e));
     zone.addEventListener("click", (e) => e.stopPropagation());
     layer.appendChild(bar);
     layer.appendChild(zone);
@@ -265,7 +265,7 @@ export function renderTransformBox(layer, box, {
         width: ROTATE_HALF * 2, height: ROTATE_HALF * 2, fill: "transparent",
       });
       zone.style.cursor = ROTATE_CURSOR;
-      zone.addEventListener("mousedown", (e) => onRotate(e));
+      zone.addEventListener("pointerdown", (e) => onRotate(e));
       zone.addEventListener("click", (e) => e.stopPropagation());
       layer.appendChild(zone);
     }
@@ -278,7 +278,7 @@ export function renderTransformBox(layer, box, {
       fill, stroke, "stroke-width": "1.5",
     });
     el.style.cursor = grip.cursor;
-    el.addEventListener("mousedown", (e) => onScale(grip, e));
+    el.addEventListener("pointerdown", (e) => onScale(grip, e));
     el.addEventListener("click", (e) => e.stopPropagation());
     layer.appendChild(el);
   }

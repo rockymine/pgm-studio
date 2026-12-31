@@ -23,6 +23,8 @@
  * same place in the middle of the picture.
  */
 
+import { pinchOf, trackTouches } from "../shared/touch.js";
+
 const ELEV = Math.atan(1 / Math.SQRT2);   // true-isometric elevation (~35.26°)
 const ZOOM_MIN = 1;                       // the fitted board: there is nothing to see further out
 const ZOOM_MAX = 40;
@@ -200,16 +202,29 @@ export class IsoScene {
       told();
     };
     const down = (e) => {
-      if (!this.shown || e.button > 1) return;
+      if (!this.shown || e.button > 1 || !e.isPrimary) return;
       e.preventDefault();
       drag = { x: e.clientX, y: e.clientY };
     };
     const move = (e) => {
-      if (!drag) return;
+      if (!drag || !e.isPrimary) return;
       this.panBy(e.clientX - drag.x, e.clientY - drag.y);
       drag = { x: e.clientX, y: e.clientY };
     };
     const up = () => { drag = null; };
+    let pair = null;
+    const untrack = trackTouches(target, {
+      onPair: (a, b) => { if (this.shown) { drag = null; pair = pinchOf(a, b); } },
+      onPairMove: (a, b) => {
+        if (!pair) return;
+        const now = pinchOf(a, b);
+        this.panBy(now.x - pair.x, now.y - pair.y);
+        this.zoomAt(now.spread / pair.spread, ...point({ clientX: now.x, clientY: now.y }));
+        pair = now;
+        told();
+      },
+      onPairEnd: () => { pair = null; },
+    });
     const reset = (e) => {
       if (!this.shown) return;
       e.preventDefault();
@@ -217,16 +232,19 @@ export class IsoScene {
       told();
     };
     target.addEventListener("wheel", wheel, { passive: false });
-    target.addEventListener("mousedown", down);
+    target.addEventListener("pointerdown", down);
     target.addEventListener("dblclick", reset);
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", up);
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
     return () => {
       target.removeEventListener("wheel", wheel);
-      target.removeEventListener("mousedown", down);
+      target.removeEventListener("pointerdown", down);
       target.removeEventListener("dblclick", reset);
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", up);
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      untrack();
     };
   }
 

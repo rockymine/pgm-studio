@@ -54,10 +54,10 @@ test("an edge draws its handle while the pointer is on its band, and only then",
   assert.equal(bars.length, 4);
   assert.ok(bars.every(bar => bar.getAttribute("opacity") === "0"), "an edge handle shows before it is pointed at");
   const north = bands(g).find(band => num(band, "y") < box.t + 10 && num(band, "width") > num(band, "height"));
-  north.fire("mouseenter");
+  north.fire("pointerenter");
   const shown = bars.filter(bar => bar.getAttribute("opacity") === "1");
   assert.deepEqual(shown.map(bar => bar.getAttribute("data-edge")), ["n"]);
-  north.fire("mouseleave");
+  north.fire("pointerleave");
   assert.ok(bars.every(bar => bar.getAttribute("opacity") === "0"));
 });
 
@@ -89,7 +89,7 @@ test("pressing a grip reports the grip that was pressed", () => {
   const g = layer();
   const seen = [];
   renderTransformBox(g, box, { onScale: (grip) => seen.push(grip.key) });
-  for (const el of [...bands(g), ...anchors(g)]) el.fire("mousedown");
+  for (const el of [...bands(g), ...anchors(g)]) el.fire("pointerdown");
   assert.deepEqual(seen.sort(), ["e", "n", "ne", "nw", "s", "se", "sw", "w"]);
 });
 

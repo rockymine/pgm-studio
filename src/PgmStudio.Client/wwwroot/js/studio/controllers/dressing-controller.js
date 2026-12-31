@@ -446,7 +446,7 @@ export class DressingController {
         fill: idx >= 0 && idx === this.#selectedPoint ? "var(--accent)" : "var(--bg-deep)", stroke: "var(--accent)",
         "stroke-width": "1.5", style: "cursor:move",
       });
-      grip.addEventListener("mousedown", (e) => {
+      grip.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();   // the press is the grip's, not a canvas pan or a re-pick
         this.beginPointDrag(piece.id, idx);

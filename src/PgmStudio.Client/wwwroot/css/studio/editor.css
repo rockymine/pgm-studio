@@ -143,6 +143,14 @@ span.topbar-crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Positioned so it stacks above the canvas that precedes it in the DOM. */
 .map-canvas-svg { position: relative; }
 
+/* A finger or pen on a drawing surface draws and drags: the page neither scrolls, zooms nor selects under it. */
+.map-canvas-svg, .sideview-canvas, .slice-canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Build-height side-view canvas — fills its .svg-area; SideviewCanvas sizes the bitmap
    from this element's client box, so it must have real dimensions (no padding shrink surprises). */
 .sideview-canvas { width: 100%; height: 100%; display: block; }
