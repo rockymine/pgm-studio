@@ -1,3 +1,5 @@
+import { distance } from "../geometry/polyline.js";
+
 /** How far in screen px a finger may wander and still be a tap. */
 export const DRAG_SLOP = 10;
 
@@ -13,7 +15,7 @@ export const isPalm = (e) => e.pointerType === "touch" && pens.size > 0;
 
 /** The midpoint of two pointers and the distance between them. */
 export function pinchOf(a, b) {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.max(1, distance(a.x, a.y, b.x, b.y)) };
 }
 
 /** Follow the touches on `target`, telling when two are down, move or part; returns what stops it. */

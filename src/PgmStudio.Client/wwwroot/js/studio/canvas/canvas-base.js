@@ -8,6 +8,7 @@
  */
 
 import { toScreen } from "../geometry/transform.js";
+import { distance } from "../geometry/polyline.js";
 import { showLayers } from "../render/layer-stack.js";
 import { DRAG_SLOP, isPalm, pinchOf, trackTouches } from "../shared/touch.js";
 
@@ -405,7 +406,7 @@ export class CanvasBase {
     } else if (this.#isDragging && this.#dragAnchor) {
       const dx = e.clientX - this.#dragAnchor.x;
       const dy = e.clientY - this.#dragAnchor.y;
-      if (!this.#didDrag && Math.hypot(dx, dy) > (e.pointerType === "touch" ? DRAG_SLOP : 4)) this.#didDrag = true;
+      if (!this.#didDrag && distance(0, 0, dx, dy) > (e.pointerType === "touch" ? DRAG_SLOP : 4)) this.#didDrag = true;
       if (this.#didDrag && this.#moveState) {
         const world = this._toWorld(this._clientToSvg(e.clientX, e.clientY));
         if (world) {
@@ -499,7 +500,7 @@ export class CanvasBase {
     this.#onDocMove = (e) => {
       if (!e.isPrimary || this.#pinch || isPalm(e)) return;
       if (this.#held?.pointerId === e.pointerId) {
-        if (Math.hypot(e.clientX - this.#held.clientX, e.clientY - this.#held.clientY) <= DRAG_SLOP) return;
+        if (distance(this.#held.clientX, this.#held.clientY, e.clientX, e.clientY) <= DRAG_SLOP) return;
         this.#pressHeld();
       }
       this.#move(e);
