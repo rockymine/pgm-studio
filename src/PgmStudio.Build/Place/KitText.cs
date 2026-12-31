@@ -25,7 +25,7 @@ public static class KitText
 
     public static KitIntent? Read(string json) => JsonSerializer.Deserialize<KitIntent>(json, Options);
 
-    /// <summary>A stored row's kit, a field it no longer knows passed over.</summary>
+    /// <summary>A stored row's kit, any unknown field passed over.</summary>
     public static KitIntent? Stored(string json) => JsonSerializer.Deserialize<KitIntent>(json, JsonSerializerOptions.Web);
 
     public static string Write(KitIntent kit) => JsonSerializer.Serialize(kit, Options);
