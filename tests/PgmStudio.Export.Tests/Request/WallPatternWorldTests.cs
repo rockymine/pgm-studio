@@ -142,7 +142,7 @@ public sealed class WallPatternWorldTests
 
         var along = Enumerable.Range(8, 12).Select(x => (int)map.World.GetBlock(x, 11, 6).Data).ToList();
 
-        await Assert.That(along).IsEquivalentTo(Enumerable.Range(8, 12).Select(x => (x - 6) % 6 + 1).ToList());
+        await Assert.That(along).IsEquivalentTo(Enumerable.Range(8, 12).Select(x => (x - 6) % 6 + 1).ToList(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
