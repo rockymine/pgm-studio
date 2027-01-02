@@ -16,7 +16,8 @@ public static class CoreRecipe
         var lava = core.Parts.SelectMany(part => part.Cells).Where(cell => cell.Id != Blocks.Air)
             .ToLookup(cell => HeldLava.IsLava(cell.Id));
         return new Stamp([
-            StatedRecipe.Part(StampParts.Casing, StatedRecipe.Laid(lava[false]), core.Parts.SelectMany(stated => stated.Contents ?? [])),
+            StatedRecipe.Part(StampParts.Casing, StatedRecipe.Laid(lava[false]), core.Parts.SelectMany(stated => stated.Contents ?? []),
+                core.Parts.SelectMany(stated => stated.Stands ?? [])),
             StampPart.Of(StampParts.Lava, lava[true].Select(cell => cell.At), Blocks.StationaryLava),
         ]);
     }

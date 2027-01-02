@@ -33,6 +33,20 @@ public static class StageAnswers
             }
     }
 
+    /// <summary>The visible armour stands whose feet or chest are in a full block.</summary>
+    public static IEnumerable<Finding> FiguresInBlocks(VoxelWorld world) =>
+        from figure in Contents.Figures(world)
+        let shown = StandEntities.Shows(figure)
+        where shown is not null
+        let column = shown.Value.Column
+        let feet = shown.Value.Feet
+        let held = Enumerable.Range(feet, shown.Value.Head - feet + 1).Where(y => y is >= 0 and < VoxelWorld.MaxHeight
+            && BlockRead.Of(world, column.X, y, column.Z).Is(BlockTag.Full)).ToList()
+        where held.Count > 0
+        select new Finding(DressingRules.FigureInBlock,
+            $"an armour stand at ({column.X}, {feet}, {column.Z}) stands inside a full block", Severity.Complaint, Field: "stands")
+        { Blocks = FoundBlocks.Of([(column.X, held[0], column.Z)]) };
+
     /// <summary>The pieces of the sketch that share courses with a piece built on their columns.</summary>
     public static IEnumerable<Finding> PiecesInStamps(BuildSite site)
     {

@@ -20,14 +20,16 @@ public sealed record StatedForm(BlocksRecipe Recipe, IReadOnlyList<PaintRuleJson
     {
         var laid = StatedRecipe.Laid(Recipe.Blocks).ToList();
         var contents = Recipe.Parts.SelectMany(part => part.Contents ?? []).ToList();
+        var stands = Recipe.Parts.SelectMany(part => part.Stands ?? []).ToList();
         if (fromGround && laid.Count > 0 && laid.Min(block => block.Y) is var low)
         {
             laid = [.. laid.Select(block => block with { Y = block.Y - low })];
             contents = [.. contents.Select(held => held.Place is { } at ? held with { At = [at.X, at.Y - low, at.Z] } : held)];
+            stands = [.. stands.Select(stand => stand.At is [var x, var y, var z] ? stand with { At = [x, y - low, z] } : stand)];
         }
         var over = laid.Where(block => block.Y > top).ToList();
         return new([
-            StatedRecipe.Part(name, laid.Where(block => block.Y <= top), contents),
+            StatedRecipe.Part(name, laid.Where(block => block.Y <= top), contents, stands),
             .. over.Count > 0 ? [StatedRecipe.Part(StampParts.Body, over, contents) with { Masks = Placer.Into(Writes.Yield) }] : Array.Empty<StampPart>(),
         ]);
     }

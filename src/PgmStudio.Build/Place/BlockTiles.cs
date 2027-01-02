@@ -74,8 +74,14 @@ public static class BlockTiles
         var skull = Tile("Skull", x, y, z);
         skull.Add(new NbtByte("SkullType", 3));
         skull.Add(new NbtByte("Rot", (byte)((int)Math.Round(turn / 22.5) % 16)));
+        skull.Add(Owner("Owner", hash));
+        return skull;
+    }
+
+    private static NbtCompound Owner(string name, string hash)
+    {
         var texture = $"{{\"textures\":{{\"SKIN\":{{\"url\":\"http://textures.minecraft.net/texture/{hash}\"}}}}}}";
-        skull.Add(new NbtCompound("Owner")
+        return new NbtCompound(name)
         {
             new NbtString("Id", IdOfPicture(hash)),
             new NbtCompound("Properties")
@@ -85,8 +91,7 @@ public static class BlockTiles
                     new NbtCompound { new NbtString("Value", Convert.ToBase64String(Encoding.UTF8.GetBytes(texture))) },
                 },
             },
-        });
-        return skull;
+        };
     }
 
     private static string IdOfPicture(string hash)
@@ -117,11 +122,7 @@ public static class BlockTiles
         foreach (var item in items)
         {
             var slot = item.Slot ?? NextFree();
-            var id = item.Item.Contains(':') ? item.Item : $"minecraft:{item.Item}";
-            var enchanted = item.Enchantments.Select(enchantment => (Enchantments.IdOf(enchantment.Name)!.Value, enchantment.Level)).ToArray();
-            yield return (slot, enchanted.Length > 0
-                ? Enchanted(id, item.Count, item.Damage, enchanted)
-                : Item(id, item.Count, item.Damage));
+            yield return (slot, Stack(item));
         }
 
         int NextFree()
@@ -130,6 +131,37 @@ public static class BlockTiles
             taken.Add(next);
             return next;
         }
+    }
+
+    private const string PlayerHead = "skull";
+
+    private const int PlayerSkull = 3;
+
+    /// <summary>A stated stack as the game keeps it, with its enchantments, dye and head.</summary>
+    public static NbtCompound Stack(ChestItem item)
+    {
+        var id = item.Item.Contains(':') ? item.Item : $"minecraft:{item.Item}";
+        var enchanted = item.Enchantments.Select(enchantment => (Enchantments.IdOf(enchantment.Name)!.Value, enchantment.Level)).ToArray();
+        var damage = item.Head is not null && GameItems.Bare(item.Item) == PlayerHead ? PlayerSkull : item.Damage;
+        var stack = enchanted.Length > 0 ? Enchanted(id, item.Count, damage, enchanted) : Item(id, item.Count, damage);
+        if (item.Color is null && item.Head is null) return stack;
+        var tag = stack.Get<NbtCompound>("tag");
+        if (tag is null) stack.Add(tag = new NbtCompound("tag"));
+        if (item.Color is { } color)
+            tag.Add(new NbtCompound("display") { new NbtInt("color", color == Team ? TeamDye : Rgb(color)) });
+        if (item.Head is { } head) tag.Add(Owner("SkullOwner", head));
+        return stack;
+    }
+
+    private static int Rgb(string hex) => Convert.ToInt32(hex.TrimStart('#'), 16);
+
+    /// <summary>Whether a stack's leather still says <see cref="Team"/> for its dye.</summary>
+    public static bool SaysTeamDye(NbtCompound stack) => stack.Get<NbtCompound>("tag")?.Get<NbtCompound>("display")?.Get<NbtInt>("color")?.Value == TeamDye;
+
+    /// <summary>Dyes a stack that says <see cref="Team"/> in the colour of the wool <paramref name="dye"/>.</summary>
+    public static void Dye(NbtCompound stack, string dye)
+    {
+        if (SaysTeamDye(stack)) stack.Get<NbtCompound>("tag")!.Get<NbtCompound>("display")!.Get<NbtInt>("color")!.Value = Rgb(WoolColors.Swatch[dye]);
     }
 
     /// <summary>A stack for a chest slot, with its <c>tag</c> compound where it has one.</summary>
@@ -164,7 +196,8 @@ public static class BlockTiles
     public static bool SaysTeam(NbtCompound tile) =>
         tile.Get<NbtInt>("Base")?.Value == TeamDye
         || tile.Get<NbtList>("Patterns")?.Cast<NbtCompound>().Any(pattern => pattern.Get<NbtInt>("Color")?.Value == TeamDye) == true
-        || Lines(tile).Any(line => line.Value.Contains(TeamText));
+        || Lines(tile).Any(line => line.Value.Contains(TeamText))
+        || Stored(tile).Any(SaysTeamDye);
 
     /// <summary>Colours what says <see cref="Team"/> by the wool at <paramref name="damage"/>.</summary>
     /// <param name="tile">The tile to colour.</param>
@@ -176,7 +209,10 @@ public static class BlockTiles
             if (number.Value == TeamDye) number.Value = WoolColors.DyeDamageOf(dye);
         var chat = damage < 0 ? "" : $",\"color\":\"{SignRecipe.ChatColor(dye)}\"";
         foreach (var line in Lines(tile)) line.Value = line.Value.Replace(TeamText, chat);
+        foreach (var stack in Stored(tile)) Dye(stack, dye);
     }
+
+    private static IEnumerable<NbtCompound> Stored(NbtCompound tile) => tile.Get<NbtList>("Items")?.Cast<NbtCompound>() ?? [];
 
     private static IEnumerable<NbtInt> Dyes(NbtCompound tile) =>
         new[] { tile.Get<NbtInt>("Base") }.Concat(tile.Get<NbtList>("Patterns")?.Cast<NbtCompound>().Select(pattern => pattern.Get<NbtInt>("Color")) ?? [])

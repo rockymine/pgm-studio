@@ -16,13 +16,19 @@ internal static class TeamColouring
     public static IReadOnlySet<BlockPlace> Apply(BuildSite site, MapIntent intent)
     {
         var tiles = Contents.Tiles(site.World).Where(BlockTiles.SaysTeam).ToList();
-        if (tiles.Count == 0) return new HashSet<BlockPlace>();
+        var figures = Contents.Figures(site.World).Where(StandEntities.SaysTeam).ToList();
+        if (tiles.Count == 0 && figures.Count == 0) return new HashSet<BlockPlace>();
         var images = new Dictionary<(string Layer, int X, int Z), int>();
         var places = tiles.Select(tile => (Tile: tile, At: BlockTiles.PlaceOf(tile))).ToList();
         foreach (var (_, at) in places)
             if (site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece is { } piece) images[(Layer, at.X, at.Z)] = piece.Image;
         var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, intent, new HashSet<string> { Layer }, images);
         foreach (var (tile, at) in places) BlockTiles.Colour(tile, teamAt(Layer, at.X, at.Z));
+        foreach (var figure in figures)
+        {
+            var (x, z) = StandEntities.ColumnOf(figure);
+            StandEntities.Colour(figure, teamAt(Layer, x, z));
+        }
         return places.Select(place => place.At).ToHashSet();
     }
 }

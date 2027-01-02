@@ -20,6 +20,9 @@ public abstract record StampPiece(string Name);
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null) : StampPiece(Name)
 {
+    /// <summary>The armour stands it stands, as entities in the piece's own frame.</summary>
+    public IReadOnlyList<NbtCompound>? Figures { get; init; }
+
     /// <summary>What each block needs where it lands, in place of what its piece states; one without is left out.</summary>
     public IReadOnlyList<Mask> Masks { get; init; } = [];
 
@@ -40,6 +43,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
             BlockTiles.Turn(moved, frame.Turn);
             return moved;
         }).ToList(),
+        Figures = Figures?.Select(figure => StandEntities.At(figure, frame, floor)).ToList(),
     };
 }
 
@@ -172,16 +176,17 @@ public static class Placer
         {
             var of = laid.Skip(at).TakeWhile(owned => owned.Piece == laid[at].Piece).Select(owned => owned.Part).ToList();
             var tiles = of.SelectMany(part => part.Tiles ?? []);
+            var figures = of.SelectMany(part => part.Figures ?? []);
             var holder = laid[at].Piece == piece ? parent : piece;
-            if (!replaces || of.Any(part => part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, holder);
-            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder);
+            if (!replaces || of.Any(part => part.Masks.Count > 0)) LayMasked(world, record, operation, laid[at].Piece, of, placement.Writes, around, tiles, figures, holder);
+            else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder, figures: figures);
             at += of.Count;
         }
-        return replaces || record.Steps.Count > steps ? floor : null;
+        return replaces || record.Steps.Count > steps || laid.Any(owned => owned.Part.Figures is { Count: > 0 }) ? floor : null;
     }
 
     private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, Writes writes,
-        MaskSurroundings? around, IEnumerable<NbtCompound> tiles, PieceId? parent)
+        MaskSurroundings? around, IEnumerable<NbtCompound> tiles, IEnumerable<NbtCompound> figures, PieceId? parent)
     {
         var laying = new Laying(world);
         around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z), Record: record) : around with { World = laying };
@@ -191,6 +196,7 @@ public static class Placer
                 laying.Set(piece, x, y, z, id, data, part.Name);
             }
         laying.Lay(record, operation, tiles, parent);
+        foreach (var figure in figures) world.AddEntity(figure);
     }
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>
@@ -207,7 +213,9 @@ public static class Placer
                 return column => (GroundAt(column) ?? NoGround) + local.Difference;
             case Height.Area area:
                 var highest = int.MinValue;
-                foreach (var (x, z) in stamp.Walk(default).SelectMany(owned => owned.Part.Blocks).Where(block => block.Y >= 0).Select(block => (block.X, block.Z)).Distinct())
+                var parts = stamp.Walk(default).Select(owned => owned.Part).ToList();
+                var standing = parts.SelectMany(part => part.Figures ?? []).Select(StandEntities.ColumnOf).Select(column => (column.X, column.Z));
+                foreach (var (x, z) in parts.SelectMany(part => part.Blocks).Where(block => block.Y >= 0).Select(block => (block.X, block.Z)).Concat(standing).Distinct())
                 {
                     if (GroundAt(placement.Frame.ToMap((x, z))) is { } top) highest = Math.Max(highest, top);
                 }
