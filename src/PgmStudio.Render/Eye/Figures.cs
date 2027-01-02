@@ -241,7 +241,7 @@ internal static class Figures
         {
             if (Name(item) is not { } name) return;
             var model = textures.Items.GetValueOrDefault(name);
-            if (GameItems.BlockId(name) is { } id) HeldBlock(id, Damage(item), model ?? HeldBlockModel);
+            if (GameItems.BlockId(name) is { } id) HeldBlock(id, Damage(item), model is { InHand: true } ? model : HeldBlockModel);
             else if (model is { Texture: { } flat } && textures.Pictures.GetValueOrDefault($"items/{flat}") is { Width: > 0 } image)
                 Flat(EntitySprites.Square(image, null, sprites), model);
         }
@@ -250,7 +250,10 @@ internal static class Figures
             .Rotated('z', model.Rotation.Z).Rotated('x', model.Rotation.X).Rotated('y', model.Rotation.Y);
 
         private void HeldBlock(int id, int data, ItemModel model) =>
-            Cubes(id, data, corner => InHand(model.Translation + Turned(model, corner - Middle) * 8));
+            Cubes(id, data, corner => InItem(model, corner - Middle));
+
+        // Minecraft doubles every held item once before its model's steps, so the shift counts twice.
+        private Vec3 InItem(ItemModel model, Vec3 fromMiddle) => InHand(model.Translation * 2 + Turned(model, fromMiddle) * 16);
 
         private void Block(Part part, int id, int data, Vec3 middle, double edge) =>
             Cubes(id, data, corner => Placed(part, middle + (corner - Middle) * edge));
@@ -267,13 +270,12 @@ internal static class Figures
             }
         }
 
-        // Minecraft doubles a flat item before its model's steps, so its shift counts twice.
         private void Flat(BlockSprite sprite, ItemModel model)
         {
             const string texture = "item";
             _sprites[texture] = sprite;
             (double, double)[] uv = [(0, 0), (1, 0), (1, 1), (0, 1)];
-            var corners = uv.Select(cut => InHand(model.Translation * 2 + Turned(model, new Vec3(cut.Item1 - 0.5, 0.5 - cut.Item2, 0)) * 16)).ToArray();
+            var corners = uv.Select(cut => InItem(model, new Vec3(cut.Item1 - 0.5, 0.5 - cut.Item2, 0))).ToArray();
             foreach (var (points, cut) in new[] { (corners, uv), ([corners[1], corners[0], corners[3], corners[2]], [uv[1], uv[0], uv[3], uv[2]]) })
                 _quads.Add(new ModelQuad(points, cut, texture, false, false));
         }

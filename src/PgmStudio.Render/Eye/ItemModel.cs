@@ -9,7 +9,8 @@ namespace PgmStudio.Render.Eye;
 /// <param name="Rotation">Degrees by axis: z turns first, then x, y.</param>
 /// <param name="Translation">The shift in sixteenths of a block.</param>
 /// <param name="Scale">The size along each axis.</param>
-public sealed record ItemModel(string? Texture, Vec3 Rotation, Vec3 Translation, Vec3 Scale)
+/// <param name="InHand">Whether the model states how it lies in a hand.</param>
+public sealed record ItemModel(string? Texture, Vec3 Rotation, Vec3 Translation, Vec3 Scale, bool InHand = true)
 {
     private const string Prefix = "items/";
 
@@ -24,7 +25,8 @@ public sealed record ItemModel(string? Texture, Vec3 Rotation, Vec3 Translation,
             var texture = model?["textures"]?["layer0"]?.GetValue<string>();
             var hand = model?["display"]?["thirdperson"];
             return new(texture is null ? null : texture.StartsWith(Prefix, StringComparison.Ordinal) ? texture[Prefix.Length..] : texture,
-                Three(hand?["rotation"], 0, double.MaxValue), Three(hand?["translation"], 0, Reach), Three(hand?["scale"], 1, Largest));
+                Three(hand?["rotation"], 0, double.MaxValue), Three(hand?["translation"], 0, Reach), Three(hand?["scale"], 1, Largest),
+                hand is not null);
         }
         catch (Exception fault) when (fault is JsonException or InvalidOperationException or FormatException) { return null; }
     }

@@ -123,6 +123,30 @@ public sealed class FigureTests
     }
 
     [Test]
+    public async Task A_held_block_is_as_wide_as_its_model_says()
+    {
+        var set = BlockTextureSet.Of(new Dictionary<string, BlockSprite> { ["stone"] = new(1, [0, 0, 255, 255]) },
+            SmallModels.Set, items: new Dictionary<string, ItemModel>
+            {
+                ["stone"] = ItemModel.Read("""{"display":{"thirdperson":{"translation":[0,0,-4],"scale":[0.375,0.375,0.375]}}}"""u8.ToArray())!,
+            });
+        var figure = World(0).Chunks.Values.SelectMany(chunk => chunk.Entities).Single();
+        figure.Add(new NbtList("Equipment", new NbtTag[]
+        {
+            new NbtCompound { new NbtString("id", "minecraft:stone") }, new NbtCompound(), new NbtCompound(), new NbtCompound(), new NbtCompound(),
+        }));
+
+        var picture = EyeScene.Of(new VoxelWorld(), set, figures: [figure])
+            .Draw(new EyeCamera(16.5, Floor + 2, 12.5, Yaw: 0, Pitch: 0, Fov: 60), 320, 240, supersample: 1);
+        var columns = Enumerable.Range(0, picture.Width * picture.Height)
+            .Where(pixel => picture.Rgb[pixel * 3 + 2] > 100 && picture.Rgb[pixel * 3] < 30 && picture.Rgb[pixel * 3 + 1] < 30)
+            .Select(pixel => pixel % picture.Width).ToList();
+
+        // 0.375 of a block, seen from 3.4 blocks at this width, is 31 pixels; a sliver of one side adds a few.
+        await Assert.That(columns.Max() - columns.Min()).IsBetween(27, 37);
+    }
+
+    [Test]
     public async Task The_skin_of_a_head_a_figure_wears_is_asked_for()
     {
         const string hash = "0123456789abcdef0123456789abcdef";
