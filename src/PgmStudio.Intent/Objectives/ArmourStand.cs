@@ -11,7 +11,7 @@ public sealed record ArmourStand
     /// <summary>Which way it looks, in degrees clockwise with 0 south.</summary>
     public double Turn { get; init; }
 
-    /// <summary>Three angles in degrees for each limb it poses; an absent limb keeps the game's own.</summary>
+    /// <summary>Angles in degrees by limb: `head`, `body`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyDictionary<string, IReadOnlyList<double>>? Pose { get; init; }
 
