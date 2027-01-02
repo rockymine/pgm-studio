@@ -2339,6 +2339,15 @@ every block counts from the shape it belongs to: stripes, checker and noise star
 lowest x and z, and `inward`, `wallRun`, `wallDiagonal` and `wallFrame` run along that shape's own edge. One rule of a
 theme then lays the same pattern on every court that states it, and on each copy. Heights still count from the world.
 
+**`recipe` lays a block list into the walls in place of a `material`.** It has the form of a piece's recipe, `parts` of
+`blocks`, drawn as a wall that faces north: x runs along the wall, y up and z into it. On each other wall it is turned as
+a placed piece is turned. Places start every `every` blocks along a wall, the recipe's width where it is left out, and
+count from the shape's corner with `countsFrom` `"shape"`, else from the map. A place takes the whole list at the lowest
+height where it fits, or nothing: every face block has to pass the masks and stand open to the air, and every block has
+to be ground of the same shape. At a corner the wall that comes later in north, east, south, west takes the column, and a
+later rule lies over an earlier one. Rules of the map lay it; a theme and a house take none. A list with an air row is
+refused, and a recipe that fits whole on no wall is a complaint.
+
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.

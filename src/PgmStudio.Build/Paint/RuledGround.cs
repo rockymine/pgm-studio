@@ -105,6 +105,7 @@ public sealed class RuledGround
     /// <summary>The blocks <paramref name="rule"/> lays by the image they lie on, decided before one of them is laid.</summary>
     public ILookup<int, LaidBlock> Laid(PaintRule rule)
     {
+        if (rule.Pattern is { } pattern) return Patterned(rule, pattern);
         var laid = new List<(int Image, LaidBlock Block)>();
         var masksOn = Opened(rule);
         foreach (var (cell, column, courses) in rule.Grows ? OpenTo(rule) : columns.Select(column => (column.Key, column.Value, column.Value.For(rule))))
@@ -126,6 +127,40 @@ public sealed class RuledGround
             laid.RemoveAll(entry => !kept.Contains((entry.Block.X, entry.Block.Z)));
         }
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
+    }
+
+    private ILookup<int, LaidBlock> Patterned(PaintRule rule, WallPattern pattern)
+    {
+        var pieces = new Dictionary<(string Shape, int Image), (Column Start, Dictionary<Column, PatternColumn> Columns)>();
+        var masksOn = Opened(rule);
+        foreach (var (cell, column) in columns.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z))
+        {
+            var courses = column.For(rule);
+            if (courses.IsEmpty) continue;
+            var count = counts?.At(cell, column.Top);
+            var image = count?.Image ?? column.Image;
+            var (unit, start) = rule.FromShape && count is { } own ? (own.Shape, own.Start) : ("", default(Column));
+            var (sample, slope, takes) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top), default(CourseSet));
+            var masks = masksOn(cell, ImageOf(rule, cell, column.Image));
+            foreach (var y in courses.Courses())
+            {
+                var position = PositionOf(rule, cell, sample, column.Top, slope, y);
+                if (Mask.AllHold(masks, in position)) takes = takes.With(y);
+            }
+            if (!pieces.TryGetValue((unit, image), out var piece)) pieces[(unit, image)] = piece = (start, []);
+            piece.Columns[images[image].Inverse().ToMap(cell)] = new PatternColumn(cell, courses, takes);
+        }
+        var laid = new Dictionary<(int X, int Y, int Z), (int Image, LaidBlock Block)>();
+        foreach (var ((_, image), (start, drawn)) in pieces.OrderBy(piece => piece.Key.Image).ThenBy(piece => piece.Key.Shape, StringComparer.Ordinal))
+            foreach (var block in WallPatterns.Of(pattern, drawn, start, images[image].Turn, OpenToward))
+                laid[(block.X, block.Y, block.Z)] = (ImageOf(rule, new Column(block.X, block.Z)), block);
+        return laid.Values.ToLookup(entry => entry.Image, entry => entry.Block);
+    }
+
+    private bool OpenToward(Column cell, int y, (int X, int Z) side)
+    {
+        var beside = cell.Shifted(side.X, side.Z);
+        return !BlockRead.Of(around.World, beside.X, y, beside.Z).Is(BlockTag.Full);
     }
 
     private IEnumerable<(Column Cell, RuledColumn Column, CourseSet Courses)> OpenTo(PaintRule rule)

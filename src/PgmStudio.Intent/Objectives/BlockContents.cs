@@ -39,6 +39,10 @@ public sealed record BlockContents
 
 /// <summary>One formatted line of sign text: the string plus an optional colour (a chat-colour name, or
 /// <c>team</c>) and bold and italic flags.</summary>
+/// <param name="Text">What the line says.</param>
+/// <param name="Color">A chat colour name, or team; absent, black.</param>
+/// <param name="Bold">Whether it is bold.</param>
+/// <param name="Italic">Whether it is italic.</param>
 public readonly record struct SignLine(string Text, string? Color = null, bool Bold = false, bool Italic = false);
 
 /// <summary>One pattern of a banner.</summary>

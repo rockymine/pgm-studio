@@ -18,6 +18,9 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
+    /// <summary>The blocks it lays into walls, or null.</summary>
+    public WallPattern? Pattern { get; init; }
+
     /// <summary>Whether its patterns and rings count from the shape of each block.</summary>
     public bool FromShape { get; init; }
 
@@ -34,9 +37,9 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     public bool Grows { get; init; }
 
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
-    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }
+    public bool Beside => (Pattern is not null || Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }
         or BesideMask { Wanted.Not: false }
-        or BlockMask { Not: false, Side: MaskSides.At, Of: PieceKinds.Ground, Parts: not null }) && !Masks.Any(mask => mask is DepthMask);
+        or BlockMask { Not: false, Side: MaskSides.At, Of: PieceKinds.Ground, Parts: not null })) && !Masks.Any(mask => mask is DepthMask);
 
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();

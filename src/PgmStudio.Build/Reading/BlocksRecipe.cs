@@ -55,4 +55,9 @@ public sealed record BlocksRecipe : PieceRecipe
 }
 
 /// <summary>Where in a world a recipe was cut: the world's folder, its foot there, and when.</summary>
+/// <param name="World">The folder of the world.</param>
+/// <param name="X">The column of the foot, west to east.</param>
+/// <param name="Y">The course of the foot.</param>
+/// <param name="Z">The column of the foot, north to south.</param>
+/// <param name="At">When it was cut.</param>
 public sealed record WorldCut(string World, int X, int Y, int Z, DateTime? At = null);
