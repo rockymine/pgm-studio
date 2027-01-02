@@ -84,6 +84,16 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
             return nested.Piece is { } id ? within.Prepend(new Piece(id, new Placement(frame, new Height.Absolute(y)), parent)) : within;
         });
 
+    /// <summary>Whether it stands figures and no block.</summary>
+    public bool FiguresOnly
+    {
+        get
+        {
+            var parts = Walk(default).Select(owned => owned.Part).ToList();
+            return parts.All(part => part.Blocks.Count == 0) && parts.Any(part => part.Figures is { Count: > 0 });
+        }
+    }
+
     /// <summary>The columns its blocks stand in, in its own frame.</summary>
     public IEnumerable<Column> Footprint =>
         Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => new Column(block.X, block.Z)).Distinct();
@@ -182,8 +192,7 @@ public static class Placer
             else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder, figures: figures);
             at += of.Count;
         }
-        var bare = laid.All(owned => owned.Part.Blocks.Count == 0) && laid.Any(owned => owned.Part.Figures is { Count: > 0 });
-        return replaces || record.Steps.Count > steps || bare ? floor : null;
+        return replaces || record.Steps.Count > steps || stamp.FiguresOnly ? floor : null;
     }
 
     private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, Writes writes,

@@ -107,6 +107,14 @@ public sealed class ArmourStandTests
          "dressing":{"pieces":[{"kind":"object","id":"stall","x":8,"z":8,"recipe":"r"}],"recipes":{"r":RECIPE}}}
         """;
 
+    [Test]
+    public async Task A_built_map_stands_the_figure_of_a_recipe_with_no_block()
+    {
+        var built = WorldBuilder.Build(Plate.Replace("RECIPE", Recipe("""{"at":[0.5,0,0.5],"invisible":true}""", "[]")), new MapIntent());
+
+        await Assert.That(Contents.Figures(built.World).Count).IsEqualTo(1);
+    }
+
     private static MapIntent Teams() => new()
     {
         Symmetry = new Fold(FoldMode.Rot180),

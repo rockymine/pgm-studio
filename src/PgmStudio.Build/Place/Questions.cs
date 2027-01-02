@@ -59,7 +59,7 @@ public static class Questions
     private static bool PieceKeptOff(Placing asked)
     {
         var (site, seats, placed) = (asked.Site, asked.Seats, (PlacedPiece)asked.Settings!);
-        if (seats.All(seat => seat.Wanted.Count == 0)) return false;
+        if (seats.All(seat => seat.Wanted.Count == 0)) return seats.All(seat => seat.Ready.Stamp.FiguresOnly);
         var around = site.Around;
         var first = seats[0].Ready.Piece;
         var aloft = placed is IPointPlacement { Course: not null };
