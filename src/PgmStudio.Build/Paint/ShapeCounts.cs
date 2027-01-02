@@ -40,7 +40,7 @@ public sealed class ShapeCounts(WorldProvenance record, IReadOnlyList<DrawnShape
             for (var other = 1; other < images.Count; other++)
                 if (images[other].ToMap(half) == cell) image = other;
         var back = images[image].Inverse().ToMap(cell);
-        var local = new Column(back.X - start.X, back.Z - start.Z);
+        var local = back.Shifted(-start.X, -start.Z);
         return new ShapeCount(local, piece.Unit, images[image].Turn);
     }
 
@@ -63,7 +63,7 @@ public sealed class ShapeCounts(WorldProvenance record, IReadOnlyList<DrawnShape
     {
         if (edges.TryGetValue(shape, out var known)) return known;
         var start = starts[shape];
-        var cells = owned.Value[shape].Select(cell => new Column(cell.X - start.X, cell.Z - start.Z));
+        var cells = owned.Value[shape].Select(cell => cell.Shifted(-start.X, -start.Z));
         return edges[shape] = new GroundEdge(Columns.Of(cells), (x, z) => (x, z));
     }
 }
