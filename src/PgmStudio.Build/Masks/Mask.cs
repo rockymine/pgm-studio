@@ -55,8 +55,15 @@ public abstract record Mask
     /// <summary>The mask as a piece turned by <paramref name="turn"/> asks it.</summary>
     public virtual Mask Turned(Turn turn) => this;
 
+    /// <summary>What the mask looks for at a block, or null for one that looks at none.</summary>
+    public virtual BlockMask? Sought => null;
+
     /// <summary>The mask for one laying: what it looks for is read once, so a block laid meanwhile changes no answer.</summary>
     public virtual Mask Read(MaskSurroundings around) => this;
+
+    /// <summary>The masks of one laying on a piece turned by <paramref name="turn"/>.</summary>
+    public static IReadOnlyList<Mask> ForTurn(IReadOnlyList<Mask> masks, Turn turn, MaskSurroundings around) =>
+        [.. masks.Select(mask => mask.Turned(turn).Read(around))];
 
     /// <summary>Whether every one of <paramref name="masks"/> holds, which an empty list does.</summary>
     public static bool AllHold(IReadOnlyList<Mask> masks, in MaskPosition position)
@@ -121,7 +128,13 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public bool TakesAir => this is { Not: false, Side: MaskSides.At } && Blocks.Any(block => block.Id == Palette.Air);
 
     /// <summary>Whether the mask looks on one side for a block that is not air.</summary>
-    public bool FindsSupport => !Not && Of != PieceKinds.Void && Side is not (MaskSides.At or MaskSides.Across) && (Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air));
+    public bool FindsSupport => !Not && Of != PieceKinds.Void && Side is not (MaskSides.At or MaskSides.Across) && NamesSolid;
+
+    /// <summary>Whether what it looks for is something other than air.</summary>
+    public bool NamesSolid => Blocks.Count == 0 || Blocks.Any(block => block.Id != Palette.Air);
+
+    /// <inheritdoc/>
+    public override BlockMask Sought => this;
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch
@@ -155,6 +168,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
         public override bool Holds(in MaskPosition position)
         {
             var (world, cell) = (position.Around!.World, position.Cell);
+            if (Stated.Side == MaskSides.At) return IsVoid(world, cell) != Stated.Not;
             foreach (var beside in cell.Within((int)Stated.Within).CellsAlongZ())
                 if (beside != cell && beside.DistanceTo(cell) <= Stated.Within && IsVoid(world, beside)) return !Stated.Not;
             return Stated.Not;
@@ -235,18 +249,36 @@ public sealed record FieldMask(Func<int, int, int, double> Field, double? From =
 
 /// <summary>The block one step beside a position.</summary>
 /// <param name="Step">The step to it.</param>
-/// <param name="Blocks">The blocks that pass; one without data passes in every variant.</param>
-/// <param name="Not">Whether every other block passes instead.</param>
-public sealed record BesideMask(BlockStep Step, IReadOnlyList<(int Id, int? Data)> Blocks, bool Not = false) : Mask
+/// <param name="Wanted">What is asked of that block, read at its own place.</param>
+public sealed record BesideMask(BlockStep Step, BlockMask Wanted) : Mask
 {
-    private readonly BlockMask _beside = new(Blocks, Not: Not);
+    private Mask? Opened { get; init; }
+
+    /// <summary>The block beside, told by its blocks alone.</summary>
+    public BesideMask(BlockStep step, IReadOnlyList<(int Id, int? Data)> blocks, bool Not = false)
+        : this(step, new BlockMask(blocks, Not: Not))
+    {
+    }
+
+    /// <inheritdoc/>
+    public override BlockMask Sought => Wanted;
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position)
     {
         var (x, y, z) = Step.From(new BlockPlace(position.Cell.X, position.Y, position.Cell.Z));
-        return _beside.Holds(position with { There = BlockRead.Of(position.Around!.World, x, y, z).Block });
+        var world = position.Around!.World;
+        return (Opened ?? Wanted).Holds(position with
+        {
+            Cell = new Column(x, z),
+            Depth = position.Top - y,
+            There = BlockRead.Of(world, x, y, z).Block,
+            Below = BlockRead.Of(world, x, y - 1, z).Block,
+        });
     }
+
+    /// <inheritdoc/>
+    public override Mask Read(MaskSurroundings around) => this with { Opened = Wanted.Read(around) };
 
     /// <inheritdoc/>
     public override Mask Turned(Turn turn) => turn.Direction(Step.X, Step.Z) is var (x, z) ? this with { Step = Step with { X = x, Z = z } } : this;

@@ -32,14 +32,15 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
 
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
     public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not (MaskSides.At or MaskSides.Across) }
+        or BesideMask { Wanted.Not: false }
         or BlockMask { Not: false, Side: MaskSides.At, Of: PieceKinds.Ground, Parts: not null }) && !Masks.Any(mask => mask is DepthMask);
 
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();
 
     /// <summary>The rule without its masks for blocks, or null where one of them looks for a block it needs.</summary>
-    public PaintRule? OnDryGround => Masks.Any(mask => mask is BlockMask { Not: false }) ? null
-        : this with { Masks = [.. Masks.Where(mask => mask is not BlockMask)] };
+    public PaintRule? OnDryGround => Masks.Any(mask => mask.Sought is { Not: false }) ? null
+        : this with { Masks = [.. Masks.Where(mask => mask.Sought is null)] };
 
     /// <summary>The fewest connected columns the rule lays on; a smaller patch of it stays unpainted.</summary>
     public int PatchFloor { get; init; }

@@ -16,11 +16,12 @@ public readonly record struct ThemedBlock(int Y, int Id, int Data, string Rule);
 /// <param name="around">What the masks look at.</param>
 /// <param name="ground">What a height stack measures from, or null for world Y.</param>
 /// <param name="teamAt">The team colour of a cell, or -1; null for none anywhere.</param>
-public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground = null, Func<int, int, int>? teamAt = null)
+/// <param name="images">The frame of each image, or null for none.</param>
+public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground = null, Func<int, int, int>? teamAt = null, IReadOnlyList<Frame>? images = null)
 {
     private const string BedrockCourse = "bedrock";
 
-    private readonly Dictionary<ThemePaint, IReadOnlyList<ReadRule>> read = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Turn, Dictionary<ThemePaint, IReadOnlyList<ReadRule>>> read = [];
 
     private sealed record ReadRule(PaintRule Rule, IReadOnlyList<Mask> Masks, bool OnTop);
 
@@ -67,15 +68,19 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
 
     private ReadRule? At(Column cell, ColumnDecision decided, int y)
     {
-        var rules = Read(decided.Paint.Theme);
+        var rules = Read(decided.Paint.Theme, Facing.Of(around.Record, images, cell, decided.Paint.Image));
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
         for (var index = rules.Count - 1; index >= 0; index--)
             if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
         return null;
     }
 
-    private IReadOnlyList<ReadRule> Read(ThemePaint theme) => read.TryGetValue(theme, out var known) ? known
-        : read[theme] = [.. theme.Rules.Select(rule => new ReadRule(rule, [.. rule.Masks.Select(mask => mask.Read(around))], rule.Masks.Any(mask => mask is DepthMask)))];
+    private IReadOnlyList<ReadRule> Read(ThemePaint theme, Turn turn)
+    {
+        if (!read.TryGetValue(turn, out var turned)) read[turn] = turned = new(ReferenceEqualityComparer.Instance);
+        return turned.TryGetValue(theme, out var known) ? known
+            : turned[theme] = [.. theme.Rules.Select(rule => new ReadRule(rule, Mask.ForTurn(rule.Masks, turn, around), rule.Masks.Any(mask => mask is DepthMask)))];
+    }
 
     private MaterialContext Context(Column cell, ColumnDecision decided, ReadRule rule, int y, int depth, int height) =>
         new(cell.X, y, cell.Z, rule.OnTop, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, decided.Column.PerimeterArc, height,

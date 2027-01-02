@@ -68,7 +68,7 @@ public static class TerrainPainter
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt, sampleOf: sampleOf);
         var painted = new OrderedDictionary<PieceId, OrderedDictionary<string, List<LaidBlock>>>();
-        var themes = new ThemeColumns(new MaskSurroundings(world, sampleOf ?? ((x, z) => (x, z))), profile.Ground, team);
+        var themes = new ThemeColumns(new MaskSurroundings(world, sampleOf ?? ((x, z) => (x, z)), Record: record), profile.Ground, team, images);
         var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt, images);
         foreach (var (cell, whole) in Decide(profile, paintAt, themes, sampleOf, images))
         foreach (var (decided, from) in own.Split(cell, whole, themes))

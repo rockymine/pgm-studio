@@ -91,11 +91,12 @@ public sealed class RuledGround
     public ILookup<int, LaidBlock> Laid(PaintRule rule)
     {
         var laid = new List<(int Image, LaidBlock Block)>();
-        List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(around))];
+        var masksOn = Opened(rule);
         foreach (var (cell, column, courses) in rule.Grows ? OpenTo(rule) : columns.Select(column => (column.Key, column.Value, column.Value.For(rule))))
         {
             if (courses.IsEmpty) continue;
             var (sample, slope, kept) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top), default(CourseSet));
+            var masks = masksOn(cell, ImageOf(rule, cell, column.Image));
             foreach (var y in courses.Courses())
             {
                 var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
@@ -147,12 +148,13 @@ public sealed class RuledGround
     public IReadOnlyList<Column> Taking(PaintRule rule)
     {
         var taking = new List<Column>();
-        List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(around))];
+        var masksOn = Opened(rule);
         foreach (var (cell, column) in columns)
         {
             var reached = rule.Beside ? column.Courses
                 : column.Courses.Intersect(CourseSet.Span(Math.Max(0, column.Top - rule.Depth) + 1, column.Top));
             var (sample, slope) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top));
+            var masks = masksOn(cell, ImageOf(rule, cell, column.Image));
             foreach (var y in reached.Courses())
             {
                 var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
@@ -180,7 +182,7 @@ public sealed class RuledGround
         {
             var held = wanted.Where(entry => !Blocks.Is(BlockRead.Of(around.World, entry.Block.X, entry.Block.Y + 1, entry.Block.Z).Id, BlockTag.Liquid))
                 .Select(entry => new Column(entry.Block.X, entry.Block.Z)).ToHashSet();
-            List<Mask> masks = [.. rule.Masks.Where(mask => mask is not BlockMask)];
+            List<Mask> masks = [.. rule.Masks.Where(mask => mask.Sought is null)];
             foreach (var cell in rule.Areas.SelectMany(area => area.Ground).Distinct().Where(cell => !held.Contains(cell)))
                 if (surface.TryGetValue(cell, out var over) && over > 1
                     && Mask.AllHold(masks, new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), over - 1, Slope: SlopeAt(cell, over - 1), Around: around).At(over - 1)))
@@ -189,7 +191,20 @@ public sealed class RuledGround
         return wanted.ToLookup(entry => entry.Image, entry => entry.Block);
     }
 
-    private int ImageOf(PaintRule rule, Column cell) => (rule.Label is null ? null : rule.ImageOf(cell)) ?? columns.GetValueOrDefault(cell).Image;
+    private int ImageOf(PaintRule rule, Column cell) => ImageOf(rule, cell, columns.GetValueOrDefault(cell).Image);
+
+    private static int ImageOf(PaintRule rule, Column cell, int painted) => (rule.Label is null ? null : rule.ImageOf(cell)) ?? painted;
+
+    private Func<Column, int, IReadOnlyList<Mask>> Opened(PaintRule rule)
+    {
+        var opened = new Dictionary<Turn, IReadOnlyList<Mask>>();
+        var sided = rule.Masks.Any(mask => mask is BesideMask);
+        return (cell, image) =>
+        {
+            var turn = sided ? Facing.Of(around.Record, images, cell, image) : Turn.None;
+            return opened.TryGetValue(turn, out var masks) ? masks : opened[turn] = Mask.ForTurn(rule.Masks, turn, around);
+        };
+    }
 
     private LaidBlock Block(PaintRule rule, Column cell, int y, int top, int floor)
     {

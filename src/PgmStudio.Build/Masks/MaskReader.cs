@@ -3,6 +3,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Grids;
 using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -36,8 +37,10 @@ public static class MaskReader
             case MaskKinds.Height: return new HeightMask(from, to);
             case MaskKinds.Slope: return new SlopeMask(from, to);
             case MaskKinds.Blocks:
-                return new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
-                    mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
+                var toward = CompassStep(mask.Side);
+                var sought = new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
+                    mask.Of, toward is null ? mask.Side ?? MaskSides.At : MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
+                return toward is { } step ? new BesideMask(step, sought) : sought;
             case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? (mask.CellSize is null ? 0 : 100), mask.Warp ?? 0, rise).At, mask.From, mask.To);
             case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);
             case MaskKinds.Checker: return new FieldMask(new CheckerField(cellSize).At, mask.From, mask.To);
@@ -47,6 +50,19 @@ public static class MaskReader
             case MaskKinds.Electric: return Noise(PatternNoise.NoiseShape.Ridge);
             default: return null;
         }
+    }
+
+    private static BlockStep? CompassStep(string? side)
+    {
+        Side? toward = side switch
+        {
+            MaskSides.North => Side.North,
+            MaskSides.East => Side.East,
+            MaskSides.South => Side.South,
+            MaskSides.West => Side.West,
+            _ => null,
+        };
+        return toward?.Outward() is var (x, z) ? new BlockStep(x, 0, z) : null;
     }
 
     private static uint SeedOf(string owner, int index)

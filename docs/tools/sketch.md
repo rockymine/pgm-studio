@@ -2328,6 +2328,11 @@ too. `roof` is the ground over the slab. Without `parts` the rule takes all five
 finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in
 blocks, from middle to middle, 1 where it is left out: at most 8 `beside` and `around`, 16 `across` and 16 up or down.
 
+**`north`, `east`, `south` and `west` look at the one block that way.** North is toward low z, west toward low x. The word
+holds for the side the author draws, and each copy of the shape turns with it. A shape drawn once across the middle is
+turned on its other halves too. A wall that faces west is `{"kind": "blocks", "blocks": ["air"], "side": "west"}`. These
+words take no `within`, and a placement line takes none of them.
+
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.
@@ -2336,8 +2341,8 @@ asked block and no ground covers them.
 `[{"kind": "blocks", "of": "goal", "not": true}, {"kind": "blocks", "of": "wall", "not": true}]` passes where a block
 is neither.
 
-**`of` `void` finds a column that holds no block at all.** It takes the `side` `beside` and no names: `within` 1 is a wall
-over the void and 1.5 its corners too. `"blocks": ["air"]` with the same `side` also finds the air over lower ground.
+**`of` `void` finds a column that holds no block at all.** It takes the `side` `beside` or a compass word and no names:
+`within` 1 is a wall over the void and 1.5 its corners too. `"blocks": ["air"]` with the same `side` also finds the air over lower ground.
 
 **A mask that draws may leave out its `seed`.** It then draws by the id of its rule and its place among the masks, so
 two rules draw apart. A `cell` without a `cellSize` is one draw for each block.
