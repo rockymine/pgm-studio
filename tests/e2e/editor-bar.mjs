@@ -278,7 +278,7 @@ try {
     checks.add(`${tool} fits the width`, overflow <= 0, `${overflow}px over`);
   }
 } catch (e) {
-  page.faults.push(`editor bar: ${String(e).split("\n")[0]}`);
+  page.faults.push(`editor bar: ${String(e).split("\n").map(line => line.trim()).filter(Boolean).slice(0, 12).join(" ; ")}`);
 }
 const faults = page === wide ? wide.faults : [...wide.faults, ...page.faults];
 checks.add("and the checks raised nothing", faults.length === 0, faults.slice(0, 3).join(" | "));
