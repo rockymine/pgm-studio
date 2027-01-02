@@ -2802,6 +2802,10 @@ both too. A figure is written without gravity and base plate, unbreakable, with 
 turned or mirrored copy turns its place and look and keeps its pose. A visible figure inside a full block is complained
 of (`WE298`).
 
+**A picture from the eye shows each figure**, in `POST /api/preview` and of a stored map: the wooden frame, armour and
+dyed leather over it, a head with its skin, what the right hand holds and the name above. An invisible figure shows what
+it wears, holds and is called. Isometric views and plans show no figures.
+
 **A stated recipe that states `mirrors: false` stands once.** The placement says it, with the word and the meaning a
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
