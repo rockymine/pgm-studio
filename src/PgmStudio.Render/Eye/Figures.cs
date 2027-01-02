@@ -71,6 +71,16 @@ internal static class Figures
         new(Part.RightLeg, new(-3.9, 0, -2), new(4, 12, 4), 0, 16),
     ];
 
+    // Minecraft's held item layer: shoulder to hand, and a small figure's shift and tip of it.
+    private static readonly Vec3 HandOffset = new(-1, 7, 1), SmallHandShift = new(0, 10, 0);
+
+    private const double SmallHandTilt = 20;
+
+    private static readonly Vec3 Middle = new(0.5, 0.5, 0.5);
+
+    // Minecraft's usual pose of a block item, for one with no model file of its own.
+    private static readonly ItemModel HeldBlockModel = new(null, new(10, -45, 170), new(0, 1.5, -2.75), new(0.375, 0.375, 0.375));
+
     private const double OuterArmour = 1, InnerArmour = 0.5, HatGrown = 0.5;
 
     private const double Sixteenth = 16.0 / 64;
@@ -126,16 +136,35 @@ internal static class Figures
             return new Figure(body, feet, height, line, bounds);
         }
 
+        private Vec3 Angles(Part part)
+        {
+            var (_, key, unposed) = Joints[part];
+            return pose?.Get<NbtList>(key) is { Count: 3 } stated
+                ? new Vec3(stated.Get<NbtFloat>(0).Value, stated.Get<NbtFloat>(1).Value, stated.Get<NbtFloat>(2).Value) : unposed;
+        }
+
         private Vec3 Placed(Part part, Vec3 point)
         {
-            var (pivot, key, unposed) = Joints[part];
-            var angles = pose?.Get<NbtList>(key) is { Count: 3 } stated
-                ? new Vec3(stated.Get<NbtFloat>(0).Value, stated.Get<NbtFloat>(1).Value, stated.Get<NbtFloat>(2).Value) : unposed;
+            var pivot = Joints[part].Pivot;
+            var angles = Angles(part);
             var posed = part == Part.Still ? point
                 : pivot + (point - pivot).Rotated('x', angles.X).Rotated('y', -angles.Y).Rotated('z', -angles.Z);
             if (small)
                 posed = part == Part.Head ? new Vec3(0, 12, 0) + (posed - new Vec3(0, 24, 0)) * 0.75 : posed * 0.5;
-            return feet + (posed * (1.0 / 16)).Rotated('y', -yaw);
+            return InMap(posed);
+        }
+
+        private Vec3 InMap(Vec3 posed) => feet + (posed * (1.0 / 16)).Rotated('y', -yaw);
+
+        // Minecraft's model space has x as here, y down from 24 and z to the back.
+        private Vec3 InHand(Vec3 fromShoulder)
+        {
+            var pivot = Joints[Part.RightArm].Pivot;
+            var angles = Angles(Part.RightArm);
+            var point = new Vec3(pivot.X, 24 - pivot.Y, -pivot.Z)
+                + (HandOffset + fromShoulder).Rotated('x', angles.X).Rotated('y', angles.Y).Rotated('z', angles.Z);
+            if (small) point = SmallHandShift + (point * 0.5).Rotated('x', SmallHandTilt);
+            return InMap(new Vec3(point.X, 24 - point.Y, -point.Z));
         }
 
         private void Add(Part part, IEnumerable<ModelQuad> pixels, string texture) => _quads.AddRange(pixels.Select(quad =>
@@ -178,7 +207,7 @@ internal static class Figures
             var image = picture.StartsWith("skin/", StringComparison.Ordinal)
                 ? textures.Skins.TryGetValue(picture[5..], out var skin) ? skin : textures.Pictures.GetValueOrDefault("steve")
                 : textures.Pictures.GetValueOrDefault(picture);
-            return image is { } found ? EntitySprites.Square(found, tint, sprites) : null;
+            return image is { Width: > 0 } found ? EntitySprites.Square(found, tint, sprites) : null;
         }
 
         public void Armour(NbtCompound item, Cube[] cubes, int layer, double grown)
@@ -211,13 +240,22 @@ internal static class Figures
         public void Held(NbtCompound item)
         {
             if (Name(item) is not { } name) return;
-            var hand = new Vec3(-6, 12, 1);
-            if (GameItems.BlockId(name) is { } id) Block(Part.RightArm, id, Damage(item), hand + new Vec3(0, -1, 2.5), 6);
-            else if (textures.Items.GetValueOrDefault(name) is { } model && textures.Pictures.GetValueOrDefault($"items/{model.Texture}") is { } image)
-                Flat(hand, EntitySprites.Square(image, null, sprites), model.Scale * 16);
+            var model = textures.Items.GetValueOrDefault(name);
+            if (GameItems.BlockId(name) is { } id) HeldBlock(id, Damage(item), model ?? HeldBlockModel);
+            else if (model is { Texture: { } flat } && textures.Pictures.GetValueOrDefault($"items/{flat}") is { Width: > 0 } image)
+                Flat(EntitySprites.Square(image, null, sprites), model);
         }
 
-        private void Block(Part part, int id, int data, Vec3 middle, double edge)
+        private static Vec3 Turned(ItemModel model, Vec3 fromMiddle) => fromMiddle.Scaled(model.Scale)
+            .Rotated('z', model.Rotation.Z).Rotated('x', model.Rotation.X).Rotated('y', model.Rotation.Y);
+
+        private void HeldBlock(int id, int data, ItemModel model) =>
+            Cubes(id, data, corner => InHand(model.Translation + Turned(model, corner - Middle) * 8));
+
+        private void Block(Part part, int id, int data, Vec3 middle, double edge) =>
+            Cubes(id, data, corner => Placed(part, middle + (corner - Middle) * edge));
+
+        private void Cubes(int id, int data, Func<Vec3, Vec3> place)
         {
             if (sprites.Quads(id, data) is not { } quads) return;
             foreach (var quad in quads)
@@ -225,23 +263,19 @@ internal static class Figures
                 if (sprites.Get(quad.Texture, quad.Tinted ? BlockSprites.Tint(id, data, 1, 0, 0) : 0xFFFFFF) is not { } sprite) continue;
                 var texture = $"block/{id}:{data}/{quad.Texture}";
                 _sprites[texture] = sprite;
-                _quads.Add(quad with
-                {
-                    Corners = [.. quad.Corners.Select(corner => Placed(part, middle + (corner - new Vec3(0.5, 0.5, 0.5)) * edge))],
-                    Texture = texture,
-                });
+                _quads.Add(quad with { Corners = [.. quad.Corners.Select(place)], Texture = texture });
             }
         }
 
-        private void Flat(Vec3 hand, BlockSprite sprite, double edge)
+        // Minecraft doubles a flat item before its model's steps, so its shift counts twice.
+        private void Flat(BlockSprite sprite, ItemModel model)
         {
             const string texture = "item";
             _sprites[texture] = sprite;
-            var low = hand + new Vec3(0, -edge * 0.25, -edge * 0.15);
-            var corners = new[] { low + new Vec3(0, edge, 0), low + new Vec3(0, edge, edge), low + new Vec3(0, 0, edge), low };
             (double, double)[] uv = [(0, 0), (1, 0), (1, 1), (0, 1)];
+            var corners = uv.Select(cut => InHand(model.Translation * 2 + Turned(model, new Vec3(cut.Item1 - 0.5, 0.5 - cut.Item2, 0)) * 16)).ToArray();
             foreach (var (points, cut) in new[] { (corners, uv), ([corners[1], corners[0], corners[3], corners[2]], [uv[1], uv[0], uv[3], uv[2]]) })
-                _quads.Add(new ModelQuad([.. points.Select(point => Placed(Part.RightArm, point))], cut, texture, false, false));
+                _quads.Add(new ModelQuad(points, cut, texture, false, false));
         }
 
         private static string? Name(NbtCompound item) => item.Get<NbtString>("id") is { } id ? GameItems.Bare(id.Value) : null;

@@ -179,9 +179,10 @@ public sealed class BlockTextureSet
 
     /// <summary>A set built from sprites, models and pictures already in hand.</summary>
     public static BlockTextureSet Of(IReadOnlyDictionary<string, BlockSprite> sprites, BlockModelSet? models = null,
-                                     IReadOnlyDictionary<string, PngImage>? pictures = null) =>
+                                     IReadOnlyDictionary<string, PngImage>? pictures = null,
+                                     IReadOnlyDictionary<string, ItemModel>? items = null) =>
         new(new Dictionary<string, BlockSprite>(sprites, StringComparer.Ordinal), models ?? BlockModelSet.None,
-            pictures ?? new Dictionary<string, PngImage>());
+            pictures ?? new Dictionary<string, PngImage>()) { Items = items ?? new Dictionary<string, ItemModel>() };
 
     private static BlockSprite FirstFrame(PngImage image)
     {
