@@ -38,9 +38,9 @@ public sealed class FigureTests
         return world;
     }
 
-    private static HashSet<int> Red(VoxelWorld world)
+    private static HashSet<int> Red(VoxelWorld world, IEnumerable<NbtCompound>? figures = null)
     {
-        var picture = EyeScene.Of(world, Textures()).Draw(new EyeCamera(16.5, Floor + 2, 12.5, Yaw: 0, Pitch: 0, Fov: 60), 160, 120, supersample: 1);
+        var picture = EyeScene.Of(world, Textures(), figures: figures).Draw(new EyeCamera(16.5, Floor + 2, 12.5, Yaw: 0, Pitch: 0, Fov: 60), 160, 120, supersample: 1);
         return [.. Enumerable.Range(0, picture.Width * picture.Height)
             .Where(pixel => picture.Rgb[pixel * 3] > 100 && picture.Rgb[pixel * 3 + 1] < 30 && picture.Rgb[pixel * 3 + 2] < 30)];
     }
@@ -58,6 +58,14 @@ public sealed class FigureTests
     public async Task A_figure_behind_a_wall_is_not_seen()
     {
         await Assert.That(Red(World(0, walled: true))).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_figure_is_drawn_where_no_block_stands()
+    {
+        var figures = World(0).Chunks.Values.SelectMany(chunk => chunk.Entities).ToList();
+
+        await Assert.That(Red(new VoxelWorld(), figures).Count).IsGreaterThan(50);
     }
 
     [Test]

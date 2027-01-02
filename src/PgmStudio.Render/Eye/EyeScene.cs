@@ -587,10 +587,11 @@ public sealed class EyeScene
 
     private static (double At, int Colour, double Alpha)? Met(Vec3 origin, Vec3 ray, NameLine name)
     {
-        var facing = new Vec3(ray.X, 0, ray.Z).Normalized;
+        var line = name.At - origin;
+        var facing = new Vec3(line.X, 0, line.Z).Normalized;
         if (facing.Y > 0) return null;
         var along = (name.At - origin).Dot(facing) / ray.Dot(facing);
-        if (along <= 0) return null;
+        if (!(along > 0)) return null;
         var from = origin + ray * along - name.At;
         var across = from.Dot(facing.Turned(Turn.Clockwise)) / name.Wide + 0.5;
         var down = 0.5 - from.Y / name.High;

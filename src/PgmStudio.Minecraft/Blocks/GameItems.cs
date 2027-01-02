@@ -17,6 +17,9 @@ public static class GameItems
     /// <summary>The block id of an item that is a block, or null.</summary>
     public static int? BlockId(string name) => BlockItems.TryGetValue(Bare(name), out var id) ? id : null;
 
+    /// <summary>The block ids of every item that is a block.</summary>
+    public static IEnumerable<int> BlockIds => BlockItems.Values;
+
     private static readonly Dictionary<string, int> BlockItems = Read("""
         stone:1 grass:2 dirt:3 cobblestone:4 planks:5 sapling:6 bedrock:7 sand:12 gravel:13 gold_ore:14 iron_ore:15
         coal_ore:16 log:17 leaves:18 sponge:19 glass:20 lapis_ore:21 lapis_block:22 dispenser:23 sandstone:24

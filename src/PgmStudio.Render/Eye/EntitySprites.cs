@@ -109,6 +109,20 @@ internal static class EntitySprites
         }
     }
 
+    /// <summary>A picture in the corner of a square, clear elsewhere, multiplied by <paramref name="tint"/>.</summary>
+    public static BlockSprite Square(PngImage image, int? tint, BlockSprites sprites)
+    {
+        var size = Math.Max(image.Width, image.Height);
+        var rgba = new byte[size * size * 4];
+        for (var row = 0; row < image.Height; row++)
+            Array.Copy(image.Rgba, row * image.Width * 4, rgba, row * size * 4, image.Width * 4);
+        if (tint is { } rgb)
+            for (var at = 0; at < rgba.Length; at += 4)
+                for (var channel = 0; channel < 3; channel++)
+                    rgba[at + channel] = (byte)(rgba[at + channel] * ((rgb >> (16 - channel * 8)) & 0xFF) / 255);
+        return sprites.Own(new BlockSprite(size, rgba));
+    }
+
     private static BlockSprite Cut(PngImage picture, int left, int top, int wide, int high, int size)
     {
         var rgba = new byte[size * size * 4];

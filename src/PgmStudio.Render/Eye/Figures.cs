@@ -178,7 +178,7 @@ internal static class Figures
             var image = picture.StartsWith("skin/", StringComparison.Ordinal)
                 ? textures.Skins.TryGetValue(picture[5..], out var skin) ? skin : textures.Pictures.GetValueOrDefault("steve")
                 : textures.Pictures.GetValueOrDefault(picture);
-            return image is { } found ? NameText.Square(found, tint, sprites) : null;
+            return image is { } found ? EntitySprites.Square(found, tint, sprites) : null;
         }
 
         public void Armour(NbtCompound item, Cube[] cubes, int layer, double grown)
@@ -214,7 +214,7 @@ internal static class Figures
             var hand = new Vec3(-6, 12, 1);
             if (GameItems.BlockId(name) is { } id) Block(Part.RightArm, id, Damage(item), hand + new Vec3(0, -1, 2.5), 6);
             else if (textures.Items.GetValueOrDefault(name) is { } model && textures.Pictures.GetValueOrDefault($"items/{model.Texture}") is { } image)
-                Flat(hand, NameText.Square(image, null, sprites), model.Scale * 16);
+                Flat(hand, EntitySprites.Square(image, null, sprites), model.Scale * 16);
         }
 
         private void Block(Part part, int id, int data, Vec3 middle, double edge)
