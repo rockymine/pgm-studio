@@ -64,7 +64,7 @@ public static class PaintRuleReader
         var rows = recipe?.Blocks.ToList();
         if (rows is not { Count: > 0 } || rows.Any(row => row.Id == Blocks.Air)) return null;
         var pattern = new WallPattern(rows, 0);
-        return pattern with { Every = rule.Every ?? pattern.Width };
+        return pattern with { Every = rule.Every ?? pattern.Width, Cut = rule.Cut };
     }
 
     /// <summary>A list of masks asked on its own, checked as the masks of a paint rule are.</summary>

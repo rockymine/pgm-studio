@@ -11,6 +11,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Every">How far apart its places start along a wall.</param>
 public sealed record WallPattern(IReadOnlyList<BlockRow> Rows, int Every)
 {
+    /// <summary>Whether a place lays what the wall holds of it, hung from its top.</summary>
+    public bool Cut { get; init; }
+
     /// <summary>How many blocks of wall it spans.</summary>
     public int Width { get; } = Rows.Max(row => row.At.X) - Rows.Min(row => row.At.X) + 1;
 
@@ -37,7 +40,7 @@ public sealed record WallPattern(IReadOnlyList<BlockRow> Rows, int Every)
 /// <param name="Takes">The courses where the rule's masks hold.</param>
 public readonly record struct PatternColumn(Column Cell, CourseSet Ground, CourseSet Takes);
 
-/// <summary>Finds where a <see cref="WallPattern"/> lies whole on the walls of one piece of drawn ground.</summary>
+/// <summary>Finds where a <see cref="WallPattern"/> lies on the walls of one piece of drawn ground.</summary>
 public static class WallPatterns
 {
     private static readonly Side[] Faces = [Side.North, Side.East, Side.South, Side.West];
@@ -71,25 +74,55 @@ public static class WallPatterns
                 {
                     var first = from + place * pattern.Every + (quarters < 2 ? 0 : pattern.Width - 1);
                     var origin = alongX ? new Column(first, line.Key) : new Column(line.Key, first);
-                    if (Fit(origin) is not { } blocks) continue;
+                    if ((pattern.Cut ? Hang(origin) : Fit(origin)) is not { } blocks) continue;
                     foreach (var block in blocks) laid[(block.Cell, block.Y)] = (block.Id, block.Data);
                 }
             }
 
+            List<(BlockRow Row, Column At)> Spots(Column origin) => [.. pattern.FromCorner.Select(row =>
+            {
+                var (dx, dz) = facing.Direction(row.At.X, row.At.Z);
+                return (row, origin.Shifted(dx, dz));
+            })];
+
+            (Column Cell, int Y, int Id, int Data) Laid(BlockRow row, Column at, int floor) =>
+                (columns[at].Cell, floor + row.At.Y, row.Id, BlockGeometry.Turned(row.Id, row.Data, turn));
+
+            List<(Column Cell, int Y, int Id, int Data)>? Hang(Column origin)
+            {
+                var face = Enumerable.Range(0, pattern.Width).Select(x =>
+                {
+                    var (dx, dz) = facing.Direction(x, 0);
+                    return origin.Shifted(dx, dz);
+                }).ToList();
+                var highest = face.Where(columns.ContainsKey)
+                    .SelectMany(at => columns[at].Ground.Courses().Where(y => Holds(columns[at], y, true)))
+                    .DefaultIfEmpty(-1).Max();
+                if (highest < 0) return null;
+                var floor = highest - (pattern.Courses - 1);
+                return [.. Spots(origin)
+                    .Where(spot => columns.ContainsKey(spot.At) && Holds(columns[spot.At], floor + spot.Row.At.Y, spot.Row.At.Z == 0)
+                        && (spot.Row.At.Z == 0 || InFront(origin, spot.Row, floor)))
+                    .Select(spot => Laid(spot.Row, spot.At, floor))];
+            }
+
+            bool InFront(Column origin, BlockRow row, int floor)
+            {
+                var (dx, dz) = facing.Direction(row.At.X, 0);
+                var at = origin.Shifted(dx, dz);
+                return columns.ContainsKey(at) && Holds(columns[at], floor + row.At.Y, true);
+            }
+
             List<(Column Cell, int Y, int Id, int Data)>? Fit(Column origin)
             {
-                var spots = pattern.FromCorner.Select(row =>
-                {
-                    var (dx, dz) = facing.Direction(row.At.X, row.At.Z);
-                    return (Row: row, At: origin.Shifted(dx, dz));
-                }).ToList();
+                var spots = Spots(origin);
                 if (spots.Any(spot => !columns.ContainsKey(spot.At))) return null;
                 var anchor = spots[0];
                 foreach (var course in columns[anchor.At].Ground.Courses().Order())
                 {
                     var floor = course - anchor.Row.At.Y;
                     if (!spots.All(spot => Holds(columns[spot.At], floor + spot.Row.At.Y, spot.Row.At.Z == 0))) continue;
-                    return [.. spots.Select(spot => (columns[spot.At].Cell, floor + spot.Row.At.Y, spot.Row.Id, BlockGeometry.Turned(spot.Row.Id, spot.Row.Data, turn)))];
+                    return [.. spots.Select(spot => Laid(spot.Row, spot.At, floor))];
                 }
                 return null;
             }

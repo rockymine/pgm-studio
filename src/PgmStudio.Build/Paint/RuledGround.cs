@@ -152,7 +152,7 @@ public sealed class RuledGround
         }
         var laid = new Dictionary<(int X, int Y, int Z), (int Image, LaidBlock Block)>();
         foreach (var ((_, image), (start, drawn)) in pieces.OrderBy(piece => piece.Key.Image).ThenBy(piece => piece.Key.Shape, StringComparer.Ordinal))
-            foreach (var block in WallPatterns.Of(pattern, drawn, start, images[image].Turn, OpenToward))
+            foreach (var block in WallPatterns.Of(pattern, drawn, start, images[image].Turn, pattern.Cut ? (cell, y, side) => FreeToward(rule, cell, y, side) : OpenToward))
                 laid[(block.X, block.Y, block.Z)] = (ImageOf(rule, new Column(block.X, block.Z)), block);
         return laid.Values.ToLookup(entry => entry.Image, entry => entry.Block);
     }
@@ -161,6 +161,13 @@ public sealed class RuledGround
     {
         var beside = cell.Shifted(side.X, side.Z);
         return !BlockRead.Of(around.World, beside.X, y, beside.Z).Is(BlockTag.Full);
+    }
+
+    private bool FreeToward(PaintRule rule, Column cell, int y, (int X, int Z) side)
+    {
+        var beside = cell.Shifted(side.X, side.Z);
+        return OpenToward(cell, y, side)
+            && (BlockRead.Of(around.World, beside.X, y, beside.Z).IsAir || !(columns.TryGetValue(beside, out var ground) && ground.For(rule).Contains(y)));
     }
 
     private IEnumerable<(Column Cell, RuledColumn Column, CourseSet Courses)> OpenTo(PaintRule rule)

@@ -99,6 +99,8 @@ public static class PaintRuleFields
             rule => rule.Every is { } every && PaintRuleReader.PatternOf(rule) is { } pattern && every < pattern.Width ? $"{every}" : null),
         Said("every", RequestRules.Unread, Severity.Complaint, new TextThat("left out of a rule without a `recipe`", _ => false),
             rule => rule is { Recipe: null, Every: { } every } ? $"{every}" : null),
+        Said("cut", RequestRules.Unread, Severity.Complaint, new TextThat("left out of a rule without a `recipe`", _ => false),
+            rule => rule is { Recipe: null, Cut: true } ? "true" : null),
         Said("biome", RequestRules.Unread, Severity.Complaint, new TextThat("left out: a hall or a piece painted by its id takes no biome of its own, so name its ground with an `outline`", _ => false),
             rule => rule.Biome is null ? null : "biome", layout => Pieces(layout).Keys.Union(Halls(layout)).ToHashSet()),
         Said("label", RequestRules.Unread, Severity.Complaint, new TextThat("a rule with a `material`: a rule that only states a biome lays no ground to use", _ => false),
