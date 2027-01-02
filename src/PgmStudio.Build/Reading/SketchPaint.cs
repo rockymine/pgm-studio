@@ -53,6 +53,10 @@ public sealed class PaintRuleJson
     /// <summary>How far apart the places of its <c>recipe</c> start along a wall; absent, side by side.</summary>
     [JsonPropertyName("every"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Every { get; set; }
+
+    /// <summary>Whether its <c>recipe</c> is cut where a wall ends; else each place is whole or empty.</summary>
+    [JsonPropertyName("cut"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Cut { get; set; }
 }
 
 /// <summary>The ground a paint rule lays on, on every image.</summary>

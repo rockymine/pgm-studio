@@ -2344,9 +2344,16 @@ theme then lays the same pattern on every court that states it, and on each copy
 a placed piece is turned. Places start every `every` blocks along a wall, the recipe's width where it is left out, and
 count from the shape's corner with `countsFrom` `"shape"`, else from the map. A place takes the whole list at the lowest
 height where it fits, or nothing: every face block has to pass the masks and stand open to the air, and every block has
-to be ground of the same shape. At a corner the wall that comes later in north, east, south, west takes the column, and a
-later rule lies over an earlier one. Rules of the map lay it; a theme and a house take none. A list with an air row is
-refused, and a recipe that fits whole on no wall is a complaint.
+to be ground of the same shape.
+
+**`cut` lays what the wall holds of a place, like wallpaper.** It is `false` where left out. With `true` the list hangs
+from the highest face block at its place that passes the masks, and each block is laid on its own test: the end of a wall
+takes the first columns, a low wall the top courses. A stair or a slab of the ground beside a block is no open side for a
+cut list. A block behind the face is laid only where the face block in front of it is.
+
+At a corner the wall that comes later in north, east, south, west takes the column, and a later rule lies over an
+earlier one. Rules of the map lay it; a theme and a house take none. A list with an air row is refused, and a list that
+reaches no wall is a complaint.
 
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the

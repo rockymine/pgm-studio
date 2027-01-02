@@ -74,6 +74,85 @@ public sealed class WallPatternWorldTests
         await Assert.That(map.World.GetBlock(6, Low, 8).Id).IsEqualTo(Wool);
     }
 
+    private static string CutLayout(int maxX, int top, bool cut)
+    {
+        var rows = "[" + string.Join(',', from i in Enumerable.Range(0, 6) from j in Enumerable.Range(0, 7)
+            from k in Enumerable.Range(0, 2) select $"[{i},{j},{k},{Wool},{(k == 0 ? i + 1 : 9 + j)}]") + "]";
+        return """
+            {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+                {"id":"court","type":"rectangle","operation":"add","min_x":6,"min_z":6,"max_x":MAXX,"max_z":22,"floor":0,"height":12}],
+                "groups":[{"id":"half","mirrors":true,"shapeIds":["court"]}]}}],
+             "paint":[{"id":"paper","countsFrom":"shape",CUT"recipe":{"parts":[{"name":"bay","blocks":RECIPE}]},
+                "masks":[{"kind":"blocks","blocks":["air"],"side":"beside"},{"kind":"height","from":3,"to":TOP}]}]}
+            """.Replace("MAXX", $"{maxX}").Replace("TOP", $"{top}").Replace("CUT", cut ? "\"cut\":true," : "").Replace("RECIPE", rows);
+    }
+
+    [Test]
+    public async Task A_cut_bay_fills_a_wall_of_ten_to_its_end_and_leaves_the_back_rows_behind_it()
+    {
+        var map = Build(CutLayout(16, 9, true));
+
+        foreach (var x in Enumerable.Range(8, 6))
+        {
+            var (face, back) = (map.World.GetBlock(x, Low, 6), map.World.GetBlock(x, Low, 7));
+            await Assert.That((face.Id, (int)face.Data)).IsEqualTo((Wool, (x - 6) % 6 + 1));
+            await Assert.That((back.Id, (int)back.Data)).IsEqualTo((Wool, 9));
+        }
+        await Assert.That(map.World.GetBlock(16, Low, 6).Id).IsNotEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_wall_lower_than_the_bay_takes_its_top_courses()
+    {
+        var map = Build(CutLayout(22, 5, true));
+
+        for (var course = 0; course < 3; course++)
+            await Assert.That((int)map.World.GetBlock(8, Low + course, 7).Data).IsEqualTo(9 + 4 + course);
+        await Assert.That(map.World.GetBlock(8, Low + 3, 6).Id).IsNotEqualTo(Wool);
+        await Assert.That(map.World.GetBlock(8, Low - 1, 6).Id).IsNotEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_cut_bay_is_the_same_on_both_halves()
+    {
+        var map = Build(CutLayout(16, 5, true));
+
+        foreach (var x in Enumerable.Range(6, 10))
+            foreach (var z in Enumerable.Range(6, 16))
+                for (var y = Low; y < Low + 3; y++)
+                {
+                    var (block, copy) = (map.World.GetBlock(x, y, z), map.World.GetBlock(-x - 1, y, -z - 1));
+                    await Assert.That((copy.Id, copy.Data)).IsEqualTo((block.Id, block.Data));
+                }
+    }
+
+    [Test]
+    public async Task Without_cut_the_end_of_a_wall_and_a_low_wall_stay_plain()
+    {
+        await Assert.That(Build(CutLayout(16, 9, false)).World.GetBlock(13, Low, 6).Id).IsNotEqualTo(Wool);
+        await Assert.That(Build(CutLayout(22, 5, false)).World.GetBlock(8, Low, 6).Id).IsNotEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_stair_of_the_ground_beside_a_stair_is_no_wall_for_a_cut_bay()
+    {
+        const string Edge = """{"id":"edge","material":{"kind":"solid","id":53},"masks":[{"kind":"blocks","blocks":["air"],"side":"beside"},{"kind":"depth","to":1}]},""";
+        var map = Build(CutLayout(22, 12, true).Replace("\"paint\":[", "\"paint\":[" + Edge));
+
+        var along = Enumerable.Range(8, 12).Select(x => (int)map.World.GetBlock(x, 11, 6).Data).ToList();
+
+        await Assert.That(along).IsEquivalentTo(Enumerable.Range(8, 12).Select(x => (x - 6) % 6 + 1).ToList(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Cut_without_a_recipe_is_said()
+    {
+        var wrong = SketchLayoutCheck.Check("""{"paint":[{"id":"plain","cut":true,"material":{"kind":"solid","id":1}}]}""");
+
+        await Assert.That(wrong.Select(finding => finding.Field)).Contains("paint[0].cut");
+    }
+
     [Test]
     public async Task A_recipe_that_fits_on_no_wall_is_said_with_its_size()
     {
