@@ -106,6 +106,24 @@ public sealed class CompassSideWorldTests
     }
 
     [Test]
+    [Arguments(MaskSides.North, -3, -6)]
+    [Arguments(MaskSides.West, -6, -3)]
+    public async Task The_drawn_half_of_a_shape_drawn_once_is_the_one_toward_low_z(string side, int x, int z)
+    {
+        var once = """,{"id":"centre","type":"rectangle","operation":"add","min_x":-6,"min_z":-6,"max_x":6,"max_z":6,"floor":0,"height":12}""";
+        var map = Build(Layout(Wall("wall", Sandstone, side), shapes: once,
+            groups: """{"id":"half","mirrors":true,"shapeIds":["land"]},{"id":"mid","mirrors":false,"shapeIds":["centre"]}"""));
+
+        await Assert.That(At(map, x, z)).IsEqualTo(Sandstone);
+        await Assert.That(At(map, -x - 1, -z - 1)).IsEqualTo(Sandstone);
+        if (side == MaskSides.West)
+        {
+            await Assert.That(At(map, 5, -3)).IsNotEqualTo(Sandstone);
+            await Assert.That(At(map, -6, 2)).IsNotEqualTo(Sandstone);
+        }
+    }
+
+    [Test]
     public async Task A_side_with_a_within_and_a_side_on_a_placement_line_are_said()
     {
         var wide = SketchLayoutCheck.Check(Layout("""{"id":"w","material":{"kind":"solid","id":1},"masks":[{"kind":"blocks","blocks":["air"],"side":"west","within":3}]}"""));

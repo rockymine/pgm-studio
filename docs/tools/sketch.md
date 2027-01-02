@@ -2330,7 +2330,8 @@ blocks, from middle to middle, 1 where it is left out: at most 8 `beside` and `a
 
 **`north`, `east`, `south` and `west` look at the one block that way.** North is toward low z, west toward low x. The word
 holds for the side the author draws, and each copy of the shape turns with it. A shape drawn once across the middle is
-turned on its other halves too. A wall that faces west is `{"kind": "blocks", "blocks": ["air"], "side": "west"}`. These
+turned on its other halves too: the drawn half is the one toward low z, then low x. A wall that crosses the middle is
+split there, one half taking the word and the other its turned side. A wall that faces west is `{"kind": "blocks", "blocks": ["air"], "side": "west"}`. These
 words take no `within`, and a placement line takes none of them.
 
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column

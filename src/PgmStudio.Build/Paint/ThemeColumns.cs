@@ -68,7 +68,7 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
 
     private ReadRule? At(Column cell, ColumnDecision decided, int y)
     {
-        var rules = Read(decided.Paint.Theme, Facing.Of(around.Record, images, cell, decided.Paint.Image));
+        var rules = Read(decided.Paint.Theme, Facing.Of(around, images, cell, decided.Paint.Image));
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
         for (var index = rules.Count - 1; index >= 0; index--)
             if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];

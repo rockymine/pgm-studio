@@ -201,7 +201,7 @@ public sealed class RuledGround
         var sided = rule.Masks.Any(mask => mask is BesideMask);
         return (cell, image) =>
         {
-            var turn = sided ? Facing.Of(around.Record, images, cell, image) : Turn.None;
+            var turn = sided ? Facing.Of(around, images, cell, image) : Turn.None;
             return opened.TryGetValue(turn, out var masks) ? masks : opened[turn] = Mask.ForTurn(rule.Masks, turn, around);
         };
     }

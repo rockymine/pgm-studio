@@ -96,7 +96,7 @@ public static class PaintOperations
         {
             var sample = around.SampleOf(column.X, column.Z);
             var position = new MaskPosition(column, sample, 0, Around: around).At(0);
-            var turn = images.Count > 1 ? images.FirstOrDefault(image => image.ToMap(sample) == column, images[0]).Turn : Turn.None;
+            var turn = images.Count > 1 ? Facing.Across(images, sample, column, images[0].Turn) : Turn.None;
             if (!opened.TryGetValue(turn, out var rules))
                 opened[turn] = rules = [.. site.BiomeRules.Select(rule => (rule.Id, rule.Biome!, Mask.ForTurn(rule.Masks, turn, around)))];
             foreach (var rule in rules)
