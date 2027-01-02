@@ -18,6 +18,9 @@ public sealed record PaintRule(TerrainMaterial? Material, IReadOnlyList<Mask> Ma
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
+    /// <summary>Whether its patterns and rings count from the shape of each block.</summary>
+    public bool FromShape { get; init; }
+
     /// <summary>What the rule paints by its name, a hall or placed pieces, or null for the ground.</summary>
     public PaintTarget? Target { get; init; }
 

@@ -37,14 +37,15 @@ public static class TerrainPainter
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
         Func<int, int, Column>? sampleOf = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? floorByLayer = null,
-        IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null)
+        IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null,
+        IReadOnlyList<DrawnShape>? shapes = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => pieceLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, record, tops, (x, z) => paintAt(layer, x, z),
                   teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), sampleOf,
-                  floorByLayer?.GetValueOrDefault(layer), moves, images);
+                  floorByLayer?.GetValueOrDefault(layer), moves, images, shapes);
     }
 
     private static int Lowest(IReadOnlyDictionary<Column, int> tops) =>
@@ -60,15 +61,18 @@ public static class TerrainPainter
     /// <param name="floorAt">The lowest course of each column, 0 where null.</param>
     /// <param name="moves">What made the ground, in order.</param>
     /// <param name="images">The frame of each image.</param>
+    /// <param name="shapes">Every shape the ground was drawn with.</param>
     public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
         Func<int, int, Column>? sampleOf = null,
-        IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null)
+        IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null,
+        IReadOnlyList<DrawnShape>? shapes = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt, sampleOf: sampleOf);
         var painted = new OrderedDictionary<PieceId, OrderedDictionary<string, List<LaidBlock>>>();
-        var themes = new ThemeColumns(new MaskSurroundings(world, sampleOf ?? ((x, z) => (x, z)), Record: record), profile.Ground, team, images);
+        var themes = new ThemeColumns(new MaskSurroundings(world, sampleOf ?? ((x, z) => (x, z)), Record: record), profile.Ground, team, images,
+            shapes is null ? null : new ShapeCounts(record, shapes, images ?? [default], sampleOf ?? ((x, z) => (x, z))));
         var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt, images);
         foreach (var (cell, whole) in Decide(profile, paintAt, themes, sampleOf, images))
         foreach (var (decided, from) in own.Split(cell, whole, themes))

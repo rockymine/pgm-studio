@@ -16,8 +16,10 @@ public readonly record struct ThemedBlock(int Y, int Id, int Data, string Rule);
 /// <param name="around">What the masks look at.</param>
 /// <param name="ground">What a height stack measures from, or null for world Y.</param>
 /// <param name="teamAt">The team colour of a cell, or -1; null for none anywhere.</param>
-/// <param name="images">The frame of each image, or null for none.</param>
-public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground = null, Func<int, int, int>? teamAt = null, IReadOnlyList<Frame>? images = null)
+/// <param name="images">One frame for each team image, or null.</param>
+/// <param name="counts">The counts by shape, or null for none.</param>
+public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground = null, Func<int, int, int>? teamAt = null, IReadOnlyList<Frame>? images = null,
+    ShapeCounts? counts = null)
 {
     private const string BedrockCourse = "bedrock";
 
@@ -70,8 +72,13 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
     {
         var rules = Read(decided.Paint.Theme, Facing.Of(around, images, cell, decided.Paint.Image));
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
+        MaskPosition? counted = null;
         for (var index = rules.Count - 1; index >= 0; index--)
-            if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in position)) return rules[index];
+        {
+            var at = !rules[index].Rule.FromShape ? position
+                : counted ??= counts?.At(cell, y) is { } count ? position with { Sample = count.Local } : position;
+            if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in at)) return rules[index];
+        }
         return null;
     }
 
@@ -82,8 +89,12 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
             : turned[theme] = [.. theme.Rules.Select(rule => new ReadRule(rule, Mask.ForTurn(rule.Masks, turn, around), rule.Masks.Any(mask => mask is DepthMask)))];
     }
 
-    private MaterialContext Context(Column cell, ColumnDecision decided, ReadRule rule, int y, int depth, int height) =>
-        new(cell.X, y, cell.Z, rule.OnTop, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, decided.Column.PerimeterArc, height,
-            decided.Column.PerimeterTurn, decided.Column.PerimeterRun, decided.Column.Inset, decided.Column.Slope)
-        { Sample = decided.Sample, Ground = ground, Turn = decided.Turn };
+    private MaterialContext Context(Column cell, ColumnDecision decided, ReadRule rule, int y, int depth, int height)
+    {
+        var column = decided.Column;
+        var count = rule.Rule.FromShape ? counts?.At(cell, y) : null;
+        var place = count is { } own ? counts!.PlaceOf(own) : new EdgePlace(column.PerimeterArc, column.PerimeterTurn, column.PerimeterRun, column.Inset);
+        return new(cell.X, y, cell.Z, rule.OnTop, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, place.Arc, height, place.Turn, place.Run, place.Inset, column.Slope)
+        { Sample = count?.Local ?? decided.Sample, Stands = decided.Sample, Ground = ground, Turn = count?.Turn ?? decided.Turn };
+    }
 }

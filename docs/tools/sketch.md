@@ -2334,6 +2334,11 @@ turned on its other halves too: the drawn half is the one toward low z, then low
 split there, one half taking the word and the other its turned side. A wall that faces west is `{"kind": "blocks", "blocks": ["air"], "side": "west"}`. These
 words take no `within`, and a placement line takes none of them.
 
+**`countsFrom` says where a rule counts from.** It is a field of the rule, `"map"` where it is left out. With `"shape"`
+every block counts from the shape it belongs to: stripes, checker and noise start at the drawn shape's corner with the
+lowest x and z, and `inward`, `wallRun`, `wallDiagonal` and `wallFrame` run along that shape's own edge. One rule of a
+theme then lays the same pattern on every court that states it, and on each copy. Heights still count from the world.
+
 **`across` counts blocks over the ground, whatever the height.** A diagonal step is one block, and `within` 0 is the column
 itself. It names a thing in `of` and takes no `blocks`. A thing is found where it has blocks no higher than one over the
 asked block and no ground covers them.

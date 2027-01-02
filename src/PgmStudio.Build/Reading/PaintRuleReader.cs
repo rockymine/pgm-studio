@@ -45,7 +45,7 @@ public static class PaintRuleReader
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
+                PatchFloor = rule.PatchFloor ?? 0, FromShape = rule.CountsFrom == CountsFrom.Shape, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
                 Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, pieces, halls),
                 Label = material is not null && !grows && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
@@ -94,7 +94,7 @@ public static class PaintRuleReader
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(masksOf(rule), rule.Id)], rule.Id));
+            rules.Add(new PaintRule(material, [.. MaskReader.MasksOf(masksOf(rule), rule.Id)], rule.Id) { FromShape = rule.CountsFrom == CountsFrom.Shape });
         }
         return rules;
     }

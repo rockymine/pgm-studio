@@ -18,6 +18,7 @@ public static class HousePaintFields
         PaintListFields.Refused(Document, "paint[].masks[].of", "id", "left out: a house's rule paints its own house", mask => mask.Of),
         PaintListFields.Refused(Document, "paint[].masks[].side", "side", "left out: a house's rule reads its own blocks only", mask => mask.Side),
         PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a house's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
+        PaintListFields.RefusedRule(Document, "paint[].countsFrom", "field", "left out: a house counts from its own faces", rule => rule.CountsFrom),
         PaintListFields.RefusedRule(Document, "paint[].label", "label", "left out: a house is no path", rule => rule.Label),
         PaintListFields.RefusedRule(Document, "paint[].biome", "field", "left out: a house's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
         PaintListFields.RefusedRule(Document, "paint[].patchFloor", "number", "left out: a rule on a house is not held to a smallest patch", rule => rule.PatchFloor?.ToString()),
@@ -63,7 +64,7 @@ public static class HousePaintFields
     internal static PaintRuleJson Named(PaintRuleJson stated, string house)
     {
         var rule = JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(stated, Copying), Copying)!;
-        (rule.Outline, rule.Label, rule.PatchFloor) = (null, null, null);
+        (rule.Outline, rule.Label, rule.PatchFloor, rule.CountsFrom) = (null, null, null, null);
         foreach (var mask in (rule.Masks ?? []))
             (mask.Of, mask.Side) = (mask is { Kind: MaskKinds.Blocks, Parts: not null } ? house : null, null);
         rule.Masks = [.. rule.Masks ?? [], new MaskJson { Kind = MaskKinds.Blocks, Of = house }];

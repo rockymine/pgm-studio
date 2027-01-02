@@ -25,7 +25,8 @@ public static class PaintOperations
         TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
             site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
-            [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)]);
+            [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)],
+            site.Ground.Shapes);
     }
 
     /// <summary>Lays the paint rules one after the other, a later one over an earlier one.</summary>
@@ -49,7 +50,7 @@ public static class PaintOperations
                 site.BiomeGround.UnionWith(ground.Cells);
                 foreach (var column in ground.Taking(rule))
                 {
-                    site.RuledBiomes[column] = biome.At(site.Around.SampleOf(column.X, column.Z));
+                    site.RuledBiomes[column] = biome.At(ground.SampleFor(rule, column));
                     site.BiomeTaken.Add(rule.Id);
                 }
             }

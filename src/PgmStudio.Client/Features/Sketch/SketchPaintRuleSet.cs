@@ -14,7 +14,8 @@ public static class SketchPaintRuleSet
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
         PatchFloor = "patchFloor", Biome = "biome", Label = "label", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Parts = "parts", Of = "of",
         Side = "side", Within = "within", Not = "not", Seed = "seed", Angle = "angle", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
-        Scale = "scale", Octaves = "octaves", Rise = "rise";
+        Scale = "scale", Octaves = "octaves", Rise = "rise",
+        Counts = "countsFrom";
 
     /// <summary>The masks of a rule, in order.</summary>
     public static IReadOnlyList<JsonObject> MasksOf(JsonObject rule) => rule[Masks] is JsonArray masks ? [.. masks.OfType<JsonObject>()] : [];
