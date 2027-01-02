@@ -59,6 +59,9 @@ public static class PaintOperations
             if (rule.Target is { } named && laid.Count == 0)
                 site.Answers.Add(new Finding(SketchRules.DrawsNothing,
                     $"paint rule '{rule.Id}' paints nothing: hall '{named.Id}' has no block it can lay", Severity.Complaint, Subjects: [rule.Id]));
+            if (rule.Pattern is { } pattern && laid.Count == 0)
+                site.Answers.Add(new Finding(SketchRules.DrawsNothing,
+                    $"paint rule '{rule.Id}' paints nothing: its recipe, {pattern.Width} wide and {pattern.Courses} high, fits whole on no wall", Severity.Complaint, Subjects: [rule.Id]));
             if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],

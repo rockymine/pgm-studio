@@ -14,6 +14,9 @@ public sealed record WallPattern(IReadOnlyList<BlockRow> Rows, int Every)
     /// <summary>How many blocks of wall it spans.</summary>
     public int Width { get; } = Rows.Max(row => row.At.X) - Rows.Min(row => row.At.X) + 1;
 
+    /// <summary>How many courses it stands.</summary>
+    public int Courses { get; } = BlockRow.Courses(Rows);
+
     /// <summary>The rows from their own corner: 0, 0, 0 is the first block along, lowest and at the face.</summary>
     public IReadOnlyList<BlockRow> FromCorner { get; } = Cornered(Rows);
 

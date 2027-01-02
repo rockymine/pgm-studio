@@ -3,6 +3,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
 
@@ -71,6 +72,28 @@ public sealed class WallPatternWorldTests
 
         await Assert.That(Enumerable.Range(7, 2).Select(x => map.World.GetBlock(x, Low, 6).Id)).DoesNotContain(Wool);
         await Assert.That(map.World.GetBlock(6, Low, 8).Id).IsEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_recipe_that_fits_on_no_wall_is_said_with_its_size()
+    {
+        var none = Build("""
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+                {"id":"court","type":"rectangle","operation":"add","min_x":6,"min_z":6,"max_x":10,"max_z":10,"floor":0,"height":12}]}}],
+             "paint":[{"id":"panel","recipe":{"parts":[{"name":"panel","blocks":RECIPE}]},
+                "masks":[{"kind":"blocks","blocks":["air"],"side":"beside"}]}]}
+            """.Replace("RECIPE", Recipe));
+
+        await Assert.That(none.Declined!.Any(finding => finding.Rule == SketchRules.DrawsNothing && finding.Message.Contains("5 wide and 4 high"))).IsTrue();
+        await Assert.That(Build(Layout(6, 22)).Declined?.Any(finding => finding.Rule == SketchRules.DrawsNothing) ?? false).IsFalse();
+    }
+
+    [Test]
+    public async Task One_air_row_among_blocks_refuses_the_recipe()
+    {
+        var wrong = SketchLayoutCheck.Check("""{"paint":[{"id":"mixed","recipe":{"parts":[{"name":"p","blocks":[[0,0,0,35,1],[1,0,0,0,0]]}]}}]}""");
+
+        await Assert.That(wrong.Select(finding => finding.Field)).Contains("paint[0].recipe");
     }
 
     [Test]

@@ -61,8 +61,8 @@ public static class PaintRuleReader
         BlocksRecipe? recipe;
         try { recipe = System.Text.Json.JsonSerializer.Deserialize<BlocksRecipe>(stated.GetRawText(), DressingJson.Options); }
         catch (System.Text.Json.JsonException) { return null; }
-        var rows = recipe?.Blocks.Where(row => row.Id != Blocks.Air).ToList();
-        if (rows is not { Count: > 0 }) return null;
+        var rows = recipe?.Blocks.ToList();
+        if (rows is not { Count: > 0 } || rows.Any(row => row.Id == Blocks.Air)) return null;
         var pattern = new WallPattern(rows, 0);
         return pattern with { Every = rule.Every ?? pattern.Width };
     }
