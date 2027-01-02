@@ -1,3 +1,4 @@
+using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -50,10 +51,14 @@ public sealed class EyeScene
     private readonly BlockCuboid _box;
     private readonly Column _corner;
     private readonly IReadOnlyDictionary<Column, CourseSet> _floating;
+    private readonly IReadOnlyList<Figure> _figures;
+
+    private const int FigureSlot = -1;
 
     private EyeScene(ushort[] cells, Material[] materials, BlockCuboid box, Column corner,
-                     IReadOnlyDictionary<Column, CourseSet>? floating)
+                     IReadOnlyDictionary<Column, CourseSet>? floating, IReadOnlyList<Figure> figures)
     {
+        _figures = figures;
         _floating = floating ?? new Dictionary<Column, CourseSet>();
         _cells = cells; _materials = materials;
         _box = box; _corner = corner;
@@ -61,11 +66,12 @@ public sealed class EyeScene
 
     /// <summary>The world ready to be looked at, <paramref name="flat"/> in each sprite's mean colour.</summary>
     /// <param name="floating">Courses that are drawn and are no ground.</param>
+    /// <param name="figures">The armour stands drawn, where not those of <paramref name="world"/>.</param>
     public static EyeScene Of(VoxelWorld world, BlockTextureSet textures, bool flat = false,
-                              IReadOnlyDictionary<Column, CourseSet>? floating = null)
+                              IReadOnlyDictionary<Column, CourseSet>? floating = null, IEnumerable<NbtCompound>? figures = null)
     {
-        var read = SceneBlocks.Of(world, textures, flat);
-        return new EyeScene(read.Cells, read.Materials, read.Box, read.Corner, floating);
+        var read = SceneBlocks.Of(world, textures, flat, figures);
+        return new EyeScene(read.Cells, read.Materials, read.Box, read.Corner, floating, read.Figures);
     }
 
     private Column Local(Column onMap) => _corner.OffsetTo(onMap);
@@ -281,7 +287,7 @@ public sealed class EyeScene
             {
                 var (colour, slot, _) = Cast(origin, lens.Ray((column + firstOffset, row + firstOffset)));
                 first[row * pixelsWide + column] = colour;
-                if (slot > 0) rowHits[slot]++; else rowSky++;
+                if (slot > 0) rowHits[slot]++; else if (slot == 0) rowSky++;
             }
             lock (lockObject)
             {
@@ -485,10 +491,10 @@ public sealed class EyeScene
 
     private (int Colour, int Slot, BlockPlace Cell) Cast(Vec3 origin, Vec3 ray)
     {
-        if (_cells.Length == 0) return (SkyRgb, 0, default);
+        var met = _figures.Count == 0 ? null : Meet(origin, ray);
         // Start where the ray enters the world's box, for an eye standing outside it.
-        var entry = EnterBox(origin, ray);
-        if (entry is not { } start) return (SkyRgb, 0, default);
+        if (_cells.Length == 0 || EnterBox(origin, ray) is not { } start) return Beyond(origin, ray, met, new RayColour(), 0, default);
+        var next = 0;
         var position = origin + ray * start;
         int cellX = Math.Clamp(Column.AxisHolding(position.X), 0, _box.LastX);
         int cellY = Math.Clamp(Column.AxisHolding(position.Y), 0, _box.LastY);
@@ -509,13 +515,20 @@ public sealed class EyeScene
         int rowOn = stepZ * _box.Width, courseOn = stepY * _box.Footprint.Area;
         while (travelled - start < FarEnough)
         {
+            if (met is not null)
+            {
+                while (next < met.Count && met[next].At <= travelled)
+                    (seen, seenCell) = Lay(ref gathered, origin, ray, met[next++], (seen, seenCell));
+                if (gathered.Full) break;
+            }
+
             var slot = _cells[at];
             var material = slot > 0 ? _materials[slot] : null;
             var local = origin - new Vec3(cellX, cellY, cellZ);
             var joined = material is { Kind: not 0 } && material.Kind == kind
                 && (axis == 1 || (local + ray * travelled).Y <= top);
             if (material is not null && axis >= 0 && material.Mesh.Hit(local, ray, travelled, axis,
-                    Math.Min(nextX, Math.Min(nextY, nextZ)), joined, ref gathered))
+                    Until(met, next, Math.Min(nextX, Math.Min(nextY, nextZ))), joined, ref gathered))
             {
                 if (seen == 0) (seen, seenCell) = (slot, (cellX, cellY - material.Raised, cellZ));
                 if (gathered.Full) break;
@@ -529,7 +542,79 @@ public sealed class EyeScene
             if (!_box.Contains(cellX, cellY, cellZ)) break;
         }
 
-        return (gathered.Over(SkyRgb), seen, seenCell);
+        return Beyond(origin, ray, met, gathered, next, (seen, seenCell));
+    }
+
+    private (int Colour, int Slot, BlockPlace Cell) Beyond(Vec3 origin, Vec3 ray, List<(double At, int Colour, double Alpha)>? met,
+        RayColour gathered, int next, (int Slot, BlockPlace Cell) seen)
+    {
+        while (met is not null && next < met.Count && !gathered.Full)
+            seen = Lay(ref gathered, origin, ray, met[next++], seen);
+        return (gathered.Over(SkyRgb), seen.Slot, seen.Cell);
+    }
+
+    private static double Until(List<(double At, int Colour, double Alpha)>? met, int next, double leaves) =>
+        met is not null && next < met.Count ? Math.Min(leaves, met[next].At) : leaves;
+
+    private static (int Slot, BlockPlace Cell) Lay(ref RayColour gathered, Vec3 origin, Vec3 ray, (double At, int Colour, double Alpha) hit,
+        (int Slot, BlockPlace Cell) seen)
+    {
+        gathered.Add(hit.Colour, hit.Alpha);
+        if (seen.Slot != 0) return seen;
+        var point = origin + ray * hit.At;
+        return (FigureSlot, Column.BlockHolding(point.X, point.Y, point.Z));
+    }
+
+    private List<(double At, int Colour, double Alpha)>? Meet(Vec3 origin, Vec3 ray)
+    {
+        List<(double At, int Colour, double Alpha)>? found = null;
+        var onMap = origin + Offset;
+        foreach (var figure in _figures)
+        {
+            var from = 0.0;
+            if (Crosses(onMap, ray, figure.Bounds.Low, figure.Bounds.High))
+                while (figure.Body.Meet(onMap, ray, from, FarEnough) is { } hit)
+                {
+                    (found ??= []).Add(hit);
+                    if (hit.Alpha >= 1) break;
+                    from = hit.At + 1e-5;
+                }
+            if (figure.Name is { } name && Met(onMap, ray, name) is { } word) (found ??= []).Add(word);
+        }
+        found?.Sort((one, other) => one.At.CompareTo(other.At));
+        return found;
+    }
+
+    private static (double At, int Colour, double Alpha)? Met(Vec3 origin, Vec3 ray, NameLine name)
+    {
+        var facing = new Vec3(ray.X, 0, ray.Z).Normalized;
+        if (facing.Y > 0) return null;
+        var along = (name.At - origin).Dot(facing) / ray.Dot(facing);
+        if (along <= 0) return null;
+        var from = origin + ray * along - name.At;
+        var across = from.Dot(facing.Turned(Turn.Clockwise)) / name.Wide + 0.5;
+        var down = 0.5 - from.Y / name.High;
+        if (across is < 0 or >= 1 || down is < 0 or >= 1) return null;
+        var texel = name.Sprite.At(across * name.Share.Across, down * name.Share.Down);
+        return texel >> 24 == 0 ? null : (along, (int)(texel & 0xFFFFFF), (texel >> 24) / 255.0);
+    }
+
+    private static bool Crosses(Vec3 origin, Vec3 ray, Vec3 low, Vec3 high)
+    {
+        double near = 0, far = double.MaxValue;
+        foreach (var (start, direction, least, most) in (ReadOnlySpan<(double, double, double, double)>)
+                 [(origin.X, ray.X, low.X, high.X), (origin.Y, ray.Y, low.Y, high.Y), (origin.Z, ray.Z, low.Z, high.Z)])
+        {
+            if (Math.Abs(direction) < 1e-12)
+            {
+                if (start < least || start > most) return false;
+                continue;
+            }
+            var (one, other) = ((least - start) / direction, (most - start) / direction);
+            near = Math.Max(near, Math.Min(one, other));
+            far = Math.Min(far, Math.Max(one, other));
+        }
+        return near <= far;
     }
 
     private double? EnterBox(Vec3 origin, Vec3 ray)

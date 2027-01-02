@@ -1,3 +1,4 @@
+using PgmStudio.Build.Place;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
@@ -84,7 +85,9 @@ internal static class EyeRenders
 
     private static EyeScene SceneOf(Held held, BuiltWorld world, bool flat, BlockCuboid? only)
     {
-        if (only is { } box) return EyeScene.Of(world.World.Cut(box), held.Textures, flat);
+        if (only is { } box)
+            return EyeScene.Of(world.World.Cut(box), held.Textures, flat,
+                figures: Contents.Figures(world.World).Where(figure => box.Footprint.Contains(StandEntities.ColumnOf(figure))));
         var slot = flat ? 1 : 0;
         return held.Scenes[slot] ??= EyeScene.Of(world.World, held.Textures, flat,
             HeightDifference.Floating(world.Provenance, blocks: 1, without: PieceKinds.Objectives));

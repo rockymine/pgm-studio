@@ -71,9 +71,12 @@ public static class TileReads
     }
 
     /// <summary>The picture a head wears, as its hash on the texture server, or null.</summary>
-    public static string? SkinHash(NbtCompound tile)
+    public static string? SkinHash(NbtCompound tile) => OwnerSkin(tile.Get<NbtCompound>("Owner"));
+
+    /// <summary>The hash of the picture an owner's profile names, or null.</summary>
+    public static string? OwnerSkin(NbtCompound? owner)
     {
-        var value = tile.Get<NbtCompound>("Owner")?.Get<NbtCompound>("Properties")?.Get<NbtList>("textures")?
+        var value = owner?.Get<NbtCompound>("Properties")?.Get<NbtList>("textures")?
             .OfType<NbtCompound>().FirstOrDefault()?.Get<NbtString>("Value")?.Value;
         if (value is null) return null;
         try

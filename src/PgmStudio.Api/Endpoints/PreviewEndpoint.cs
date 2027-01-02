@@ -1,3 +1,5 @@
+using PgmStudio.Build.Place;
+using PgmStudio.Measures;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -85,6 +87,9 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
             : placed;
         var blocks = pieces.SelectMany(id => record.WholeOf(id)).GroupBy(column => column.Key)
             .ToDictionary(column => column.Key, column => column.Select(at => at.Value).Aggregate((one, two) => one.Union(two)));
+        var figures = Contents.Figures(built.World);
+        foreach (var (column, courses) in figures.Select(StandEntities.Standing))
+            blocks[column] = blocks.TryGetValue(column, out var held) ? held.Union(courses) : courses;
         if (blocks.Count == 0)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing stands", built.Declines.Count > 0 ? built.Declines
@@ -168,7 +173,8 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         BlockCuboid whole)
     {
         var scene = EyeScene.Of(built.World, set);
-        var alone = EyeScene.Of(built.World.Cut(blocks.Select(column => (column.Key, column.Value))), set);
+        var alone = EyeScene.Of(built.World.Cut(blocks.Select(column => (column.Key, column.Value))), set,
+            figures: Contents.Figures(built.World).Where(figure => blocks.ContainsKey(StandEntities.ColumnOf(figure))));
 
         DebugTile Of(EyeScene seen, double yaw, double pitch, string caption) =>
             new DebugImageTile(seen.Draw(EyeScene.Holding(whole, yaw, pitch, 50, Tile, Tile), Tile, Tile).Png(), caption);

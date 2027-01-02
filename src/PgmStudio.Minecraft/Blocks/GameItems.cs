@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PgmStudio.Minecraft.Palette;
 
 /// <summary>The items of Minecraft 1.8 by the names the game gives them, as the <c>minecraft-data</c> package lists them.</summary>
@@ -10,28 +12,35 @@ public static class GameItems
     public static bool Has(string name) => IsBlock(name) || Others.Contains(Bare(name));
 
     /// <summary>Whether the item of this name is a block.</summary>
-    public static bool IsBlock(string name) => BlockItems.Contains(Bare(name));
+    public static bool IsBlock(string name) => BlockItems.ContainsKey(Bare(name));
 
-    private static readonly HashSet<string> BlockItems = Read("""
-        stone grass dirt cobblestone planks sapling bedrock sand gravel gold_ore iron_ore coal_ore log leaves sponge
-        glass lapis_ore lapis_block dispenser sandstone noteblock golden_rail detector_rail sticky_piston web
-        tallgrass deadbush piston wool yellow_flower red_flower brown_mushroom red_mushroom gold_block iron_block
-        stone_slab brick_block tnt bookshelf mossy_cobblestone obsidian torch mob_spawner oak_stairs chest
-        diamond_ore diamond_block crafting_table farmland furnace ladder rail stone_stairs lever
-        stone_pressure_plate wooden_pressure_plate redstone_ore redstone_torch stone_button snow_layer ice snow
-        cactus clay jukebox fence pumpkin netherrack soul_sand glowstone lit_pumpkin stained_glass trapdoor
-        monster_egg stonebrick brown_mushroom_block red_mushroom_block iron_bars glass_pane melon_block vine
-        fence_gate brick_stairs stone_brick_stairs mycelium waterlily nether_brick nether_brick_fence
-        nether_brick_stairs enchanting_table end_portal_frame end_stone dragon_egg redstone_lamp wooden_slab
-        sandstone_stairs emerald_ore ender_chest tripwire_hook emerald_block spruce_stairs birch_stairs
-        jungle_stairs command_block beacon cobblestone_wall wooden_button anvil trapped_chest
-        light_weighted_pressure_plate heavy_weighted_pressure_plate daylight_detector redstone_block quartz_ore
-        hopper quartz_block quartz_stairs activator_rail dropper stained_hardened_clay stained_glass_pane leaves2
-        log2 acacia_stairs dark_oak_stairs slime barrier iron_trapdoor prismarine sea_lantern hay_block carpet
-        hardened_clay coal_block packed_ice double_plant red_sandstone red_sandstone_stairs stone_slab2
-        spruce_fence_gate birch_fence_gate jungle_fence_gate dark_oak_fence_gate acacia_fence_gate spruce_fence
-        birch_fence jungle_fence dark_oak_fence acacia_fence
-        """);
+    /// <summary>The block id of an item that is a block, or null.</summary>
+    public static int? BlockId(string name) => BlockItems.TryGetValue(Bare(name), out var id) ? id : null;
+
+    private static readonly Dictionary<string, int> BlockItems = Read("""
+        stone:1 grass:2 dirt:3 cobblestone:4 planks:5 sapling:6 bedrock:7 sand:12 gravel:13 gold_ore:14 iron_ore:15
+        coal_ore:16 log:17 leaves:18 sponge:19 glass:20 lapis_ore:21 lapis_block:22 dispenser:23 sandstone:24
+        noteblock:25 golden_rail:27 detector_rail:28 sticky_piston:29 web:30 tallgrass:31 deadbush:32 piston:33
+        wool:35 yellow_flower:37 red_flower:38 brown_mushroom:39 red_mushroom:40 gold_block:41 iron_block:42
+        stone_slab:44 brick_block:45 tnt:46 bookshelf:47 mossy_cobblestone:48 obsidian:49 torch:50 mob_spawner:52
+        oak_stairs:53 chest:54 diamond_ore:56 diamond_block:57 crafting_table:58 farmland:60 furnace:61 ladder:65
+        rail:66 stone_stairs:67 lever:69 stone_pressure_plate:70 wooden_pressure_plate:72 redstone_ore:73
+        redstone_torch:76 stone_button:77 snow_layer:78 ice:79 snow:80 cactus:81 clay:82 jukebox:84 fence:85
+        pumpkin:86 netherrack:87 soul_sand:88 glowstone:89 lit_pumpkin:91 stained_glass:95 trapdoor:96
+        monster_egg:97 stonebrick:98 brown_mushroom_block:99 red_mushroom_block:100 iron_bars:101 glass_pane:102
+        melon_block:103 vine:106 fence_gate:107 brick_stairs:108 stone_brick_stairs:109 mycelium:110 waterlily:111
+        nether_brick:112 nether_brick_fence:113 nether_brick_stairs:114 enchanting_table:116 end_portal_frame:120
+        end_stone:121 dragon_egg:122 redstone_lamp:123 wooden_slab:126 sandstone_stairs:128 emerald_ore:129
+        ender_chest:130 tripwire_hook:131 emerald_block:133 spruce_stairs:134 birch_stairs:135 jungle_stairs:136
+        command_block:137 beacon:138 cobblestone_wall:139 wooden_button:143 anvil:145 trapped_chest:146
+        light_weighted_pressure_plate:147 heavy_weighted_pressure_plate:148 daylight_detector:151 redstone_block:152
+        quartz_ore:153 hopper:154 quartz_block:155 quartz_stairs:156 activator_rail:157 dropper:158
+        stained_hardened_clay:159 stained_glass_pane:160 leaves2:161 log2:162 acacia_stairs:163 dark_oak_stairs:164
+        slime:165 barrier:166 iron_trapdoor:167 prismarine:168 sea_lantern:169 hay_block:170 carpet:171
+        hardened_clay:172 coal_block:173 packed_ice:174 double_plant:175 red_sandstone:179 red_sandstone_stairs:180
+        stone_slab2:182 spruce_fence_gate:183 birch_fence_gate:184 jungle_fence_gate:185 dark_oak_fence_gate:186
+        acacia_fence_gate:187 spruce_fence:188 birch_fence:189 jungle_fence:190 dark_oak_fence:191 acacia_fence:192
+        """).Select(pair => pair.Split(':')).ToDictionary(pair => pair[0], pair => int.Parse(pair[1], CultureInfo.InvariantCulture));
 
     private static readonly HashSet<string> Others = Read("""
         iron_shovel iron_pickaxe iron_axe flint_and_steel apple bow arrow coal diamond iron_ingot gold_ingot

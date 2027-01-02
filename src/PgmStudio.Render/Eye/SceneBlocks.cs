@@ -25,9 +25,12 @@ internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untexture
 /// <param name="Corner">The map column the box starts at.</param>
 internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCuboid Box, Column Corner)
 {
+    /// <summary>The armour stands drawn among the blocks.</summary>
+    public IReadOnlyList<Figure> Figures { get; init; } = [];
+
     /// <summary>The blocks of <paramref name="world"/>, each shape and sprite from <paramref name="textures"/>,
     /// <paramref name="flat"/> in each sprite's mean colour.</summary>
-    public static SceneBlocks Of(VoxelWorld world, BlockTextureSet textures, bool flat)
+    public static SceneBlocks Of(VoxelWorld world, BlockTextureSet textures, bool flat, IEnumerable<NbtCompound>? figures = null)
     {
         if (world.ChunkBounds is not { } bounds) return new SceneBlocks([], [null!], default, default);
         var topSection = world.Chunks.Values.Max(chunk => Array.FindLastIndex(chunk.Ids, section => section is not null));
@@ -76,7 +79,10 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
             }
         }
         Spill(cells, materials, box, reaches, spilling);
-        return new SceneBlocks(cells, [.. materials], box, corner);
+        return new SceneBlocks(cells, [.. materials], box, corner)
+        {
+            Figures = Eye.Figures.Of(figures ?? world.Chunks.Values.SelectMany(chunk => chunk.Entities), textures, sprites),
+        };
     }
 
     private static Dictionary<BlockPlace, NbtCompound>? Tiles(VoxelWorld.ChunkData chunk)

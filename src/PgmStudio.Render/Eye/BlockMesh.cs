@@ -115,6 +115,10 @@ internal sealed class BlockMesh
         return met;
     }
 
+    /// <summary>What a ray meets first between two distances, a colour and how much of it, or null.</summary>
+    public (double At, int Colour, double Alpha)? Meet(Vec3 local, Vec3 ray, double from, double to) =>
+        Nearest(local, ray, from, to) is var (at, texel, shade) ? (at, Shade(texel, shade), Alpha(texel)) : null;
+
     private (double At, uint Texel, double Shade)? Nearest(Vec3 local, Vec3 ray, double from, double to)
     {
         (double At, uint Texel, double Shade)? nearest = null;
