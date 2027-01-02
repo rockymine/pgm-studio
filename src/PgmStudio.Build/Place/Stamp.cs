@@ -103,6 +103,7 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     {
         get
         {
+            if (FiguresOnly) return [.. Walk(default).SelectMany(owned => owned.Part.Figures ?? []).Select(StandEntities.ColumnOf).Distinct()];
             var blocks = Walk(default).SelectMany(owned => owned.Part.Blocks).ToList();
             var lowest = blocks.Select(block => block.Y).DefaultIfEmpty().Min();
             return [.. blocks.Where(block => block.Y == lowest).Select(block => new Column(block.X, block.Z)).Distinct()];

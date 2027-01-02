@@ -112,7 +112,7 @@ public sealed class ArmourStandTests
     {
         var built = WorldBuilder.Build(Plate.Replace("RECIPE", Recipe("""{"at":[0.5,0,0.5],"invisible":true}""", "[]")), new MapIntent());
 
-        await Assert.That(Contents.Figures(built.World).Count).IsEqualTo(1);
+        await Assert.That(Place(Contents.Figures(built.World).Single())[1]).IsEqualTo(10d);
     }
 
     private static MapIntent Teams() => new()
