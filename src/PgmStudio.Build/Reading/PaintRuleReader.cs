@@ -28,7 +28,7 @@ public static class PaintRuleReader
             if (rule.Off) continue;
             var grows = PaintRuleFields.Grows(rule, pieces, halls);
             late |= !grows && (rule.Masks ?? []).Any(mask => mask?.Of is { } named && (named == PieceKinds.House || pieces.ContainsKey(named)));
-            if (rule.Material is null && rule.Biome is null) continue;
+            if (rule.Material is null && rule.Biome is null && rule.Recipe is null) continue;
             TerrainMaterial? material;
             BiomeField? biome;
             try
@@ -39,18 +39,32 @@ public static class PaintRuleReader
             catch (System.Text.Json.JsonException) { continue; }
             var target = PaintRuleFields.TargetOf(rule, pieces, halls);
             if (material is null && target is not null) continue;
+            var pattern = material is null && target is null && !grows ? PatternOf(rule) : null;
             List<Mask> masks = [.. MaskReader.MasksOf(rule.Masks, rule.Id)];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
             IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, FromShape = rule.CountsFrom == CountsFrom.Shape, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
-                Paints = material is null && target is null ? "biome" : PaintRuleFields.PaintsOf(rule, pieces, halls),
-                Label = material is not null && !grows && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
+                PatchFloor = rule.PatchFloor ?? 0, FromShape = rule.CountsFrom == CountsFrom.Shape, Pattern = pattern, Late = late, Target = target, Grows = grows, Biome = target is null && !grows ? biome : null, Outlined = rule.Outline is not null, Areas = areas,
+                Paints = material is null && target is null && pattern is null ? "biome" : PaintRuleFields.PaintsOf(rule, pieces, halls),
+                Label = (material is not null || pattern is not null) && !grows && PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }
         return rules;
+    }
+
+    /// <summary>The block list a rule lays into walls, or null where it states none that reads.</summary>
+    internal static WallPattern? PatternOf(PaintRuleJson rule)
+    {
+        if (rule.Recipe is not { ValueKind: System.Text.Json.JsonValueKind.Object } stated) return null;
+        BlocksRecipe? recipe;
+        try { recipe = System.Text.Json.JsonSerializer.Deserialize<BlocksRecipe>(stated.GetRawText(), DressingJson.Options); }
+        catch (System.Text.Json.JsonException) { return null; }
+        var rows = recipe?.Blocks.Where(row => row.Id != Blocks.Air).ToList();
+        if (rows is not { Count: > 0 }) return null;
+        var pattern = new WallPattern(rows, 0);
+        return pattern with { Every = rule.Every ?? pattern.Width };
     }
 
     /// <summary>A list of masks asked on its own, checked as the masks of a paint rule are.</summary>

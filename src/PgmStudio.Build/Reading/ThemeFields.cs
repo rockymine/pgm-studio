@@ -15,6 +15,7 @@ public static class ThemeFields
         PaintListFields.Refused(Document, "paint[].masks[].parts", "part", "left out: a theme paints ground without parts", mask => mask.Parts is null ? null : "parts"),
         PaintListFields.RefusedRule(Document, "paint[].masks", "masks", "masks that take ground: a theme lays nothing into the air", rule => PaintRuleFields.TakesAir(rule) ? "air" : null),
         PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a theme paints the ground of its shape or map", rule => rule.Outline is null ? null : "outline"),
+        PaintListFields.RefusedRule(Document, "paint[].recipe", "field", "left out: a block list is laid by a rule of the map", rule => rule.Recipe is null ? null : "recipe"),
         PaintListFields.RefusedRule(Document, "paint[].label", "label", "left out: a theme is no path", rule => rule.Label),
         PaintListFields.RefusedRule(Document, "paint[].biome", "field", "left out: a theme paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
         PaintListFields.RefusedRule(Document, "paint[].patchFloor", "number", "left out: a theme has one smallest patch for every rule", rule => rule.PatchFloor?.ToString()),

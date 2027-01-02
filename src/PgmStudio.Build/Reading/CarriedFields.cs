@@ -39,5 +39,6 @@ public static class CarriedFields
         new(typeof(RoomGround), nameof(RoomGround.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
         new(typeof(PaintRuleJson), nameof(PaintRuleJson.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
         new(typeof(PaintRuleJson), nameof(PaintRuleJson.Biome), CarriedForm.Whole, [typeof(BiomeField)]),
+        new(typeof(PaintRuleJson), nameof(PaintRuleJson.Recipe), CarriedForm.Whole, [typeof(BlocksRecipe)]),
     ];
 }

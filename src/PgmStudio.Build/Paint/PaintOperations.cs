@@ -54,7 +54,7 @@ public static class PaintOperations
                     site.BiomeTaken.Add(rule.Id);
                 }
             }
-            if (rule.Material is null) continue;
+            if (rule.Material is null && rule.Pattern is null) continue;
             var laid = rule.Target is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
             if (rule.Target is { } named && laid.Count == 0)
                 site.Answers.Add(new Finding(SketchRules.DrawsNothing,

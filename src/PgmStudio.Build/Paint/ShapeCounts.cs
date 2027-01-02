@@ -9,7 +9,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Local">Its column from the shape's corner, on the drawn side.</param>
 /// <param name="Shape">The id of the shape.</param>
 /// <param name="Turn">How its image turns a direction.</param>
-public readonly record struct ShapeCount(Column Local, string Shape, Turn Turn);
+/// <param name="Image">The number of that image.</param>
+/// <param name="Start">The shape's corner on the drawn side.</param>
+public readonly record struct ShapeCount(Column Local, string Shape, Turn Turn, int Image, Column Start);
 
 /// <summary>Counts the blocks of painted ground from the shape each belongs to.</summary>
 /// <param name="record">The record that names the shape of a block.</param>
@@ -41,7 +43,7 @@ public sealed class ShapeCounts(WorldProvenance record, IReadOnlyList<DrawnShape
                 if (images[other].ToMap(half) == cell) image = other;
         var back = images[image].Inverse().ToMap(cell);
         var local = back.Shifted(-start.X, -start.Z);
-        return new ShapeCount(local, piece.Unit, images[image].Turn);
+        return new ShapeCount(local, piece.Unit, images[image].Turn, image, start);
     }
 
     /// <summary>Where a counted block lies by its shape's edge.</summary>

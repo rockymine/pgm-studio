@@ -45,6 +45,14 @@ public sealed class PaintRuleJson
     /// <summary>Where its patterns and rings count from, a word of <c>CountsFrom</c>; absent, the map.</summary>
     [WordSet(typeof(CountsFrom)), JsonPropertyName("countsFrom"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CountsFrom { get; set; }
+
+    /// <summary>Blocks it lays into walls in place of a <c>material</c>, as a piece's recipe states them.</summary>
+    [JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Recipe { get; set; }
+
+    /// <summary>How far apart the places of its <c>recipe</c> start along a wall; absent, side by side.</summary>
+    [JsonPropertyName("every"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Every { get; set; }
 }
 
 /// <summary>The ground a paint rule lays on, on every image.</summary>

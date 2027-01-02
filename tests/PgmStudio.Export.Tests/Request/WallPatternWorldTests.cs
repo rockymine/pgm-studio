@@ -1,0 +1,91 @@
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Palette;
+
+namespace PgmStudio.Export.Tests;
+
+/// <summary>A paint rule with a recipe lays it whole into walls, turned with the side each wall faces.</summary>
+public sealed class WallPatternWorldTests
+{
+    private const int Wool = 35, Stairs = 53, Low = 3;
+
+    private static readonly string Recipe = "[" + string.Join(',', from i in Enumerable.Range(0, 5) from j in Enumerable.Range(0, 4)
+        select i == 2 && j == 1 ? $"[{i},{j},0,{Stairs},2]" : $"[{i},{j},0,{Wool},{i + 1}]") + "]";
+
+    private static string Layout(int minX, int maxX, string more = "") => """
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+            {"id":"court","type":"rectangle","operation":"add","min_x":MINX,"min_z":6,"max_x":MAXX,"max_z":22,"floor":0,"height":12}],
+            "groups":[{"id":"half","mirrors":true,"shapeIds":["court"]}]}}],
+         "paint":[{"id":"panel","countsFrom":"shape","every":10,"recipe":{"parts":[{"name":"panel","blocks":RECIPE}]},
+            "masks":[{"kind":"blocks","blocks":["air"],"side":"beside"},{"kind":"height","from":3,"to":6}]}MORE]}
+        """.Replace("MINX", $"{minX}").Replace("MAXX", $"{maxX}").Replace("RECIPE", Recipe).Replace("MORE", more);
+
+    private static BuiltWorld Build(string layout) =>
+        BuiltWorlds.Of(layout, new MapIntent { Symmetry = new Fold(FoldMode.Rot180) }, pastRefusals: true);
+
+    private static (int Id, int Data) Expected(int i, int j, Turn turn) =>
+        i == 2 && j == 1 ? (Stairs, BlockGeometry.Turned(Stairs, 2, turn)) : (Wool, i + 1);
+
+    [Test]
+    [Arguments(6, 6, 1, 0, Turn.None)]
+    [Arguments(21, 6, 0, 1, Turn.Clockwise)]
+    [Arguments(10, 21, -1, 0, Turn.HalfTurn)]
+    [Arguments(6, 10, 0, -1, Turn.Anticlockwise)]
+    public async Task Each_wall_takes_the_whole_recipe_turned_to_face_out_and_again_ten_on(int x, int z, int dx, int dz, Turn turn)
+    {
+        var map = Build(Layout(6, 22));
+        var step = Math.Abs(dx) * 10;
+        var across = Math.Abs(dz) * 10;
+
+        foreach (var (shiftX, shiftZ) in new[] { (0, 0), (step, across) })
+            for (var i = 0; i < 5; i++)
+                for (var j = 0; j < 4; j++)
+                {
+                    var (cellX, cellZ) = (x + shiftX + dx * i, z + shiftZ + dz * i);
+                    if (cellX is 6 or 21 && cellZ is 6 or 21) continue;
+                    var block = map.World.GetBlock(cellX, Low + j, cellZ);
+                    await Assert.That((block.Id, block.Data)).IsEqualTo(Expected(i, j, turn));
+                    var copy = map.World.GetBlock(-cellX - 1, Low + j, -cellZ - 1);
+                    var turned = turn.Then(Turn.HalfTurn);
+                    await Assert.That((copy.Id, copy.Data)).IsEqualTo(Expected(i, j, turned));
+                }
+    }
+
+    [Test]
+    public async Task A_corner_takes_the_wall_that_comes_later_and_the_gap_between_two_places_stays_plain()
+    {
+        var map = Build(Layout(6, 22));
+
+        await Assert.That((int)map.World.GetBlock(6, Low, 6).Data).IsEqualTo(5);
+        await Assert.That(map.World.GetBlock(13, Low, 6).Id).IsNotEqualTo(Wool);
+        await Assert.That(map.World.GetBlock(8, Low + 4, 6).Id).IsNotEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_wall_one_block_too_short_takes_none_of_it()
+    {
+        var map = Build(Layout(6, 10));
+
+        await Assert.That(Enumerable.Range(7, 2).Select(x => map.World.GetBlock(x, Low, 6).Id)).DoesNotContain(Wool);
+        await Assert.That(map.World.GetBlock(6, Low, 8).Id).IsEqualTo(Wool);
+    }
+
+    [Test]
+    public async Task A_recipe_with_air_a_material_beside_it_and_places_closer_than_it_is_wide_are_said()
+    {
+        var wrong = SketchLayoutCheck.Check("""
+            {"paint":[
+              {"id":"air","recipe":{"parts":[{"name":"p","blocks":[[0,0,0,0,0]]}]}},
+              {"id":"both","material":{"kind":"solid","id":1},"recipe":{"parts":[{"name":"p","blocks":[[0,0,0,1,0]]}]}},
+              {"id":"close","every":1,"recipe":{"parts":[{"name":"p","blocks":[[0,0,0,1,0],[1,0,0,1,0]]}]}}]}
+            """);
+        var said = wrong.Select(finding => finding.Field).ToList();
+
+        await Assert.That(said).Contains("paint[0].recipe");
+        await Assert.That(said).Contains("paint[1].recipe");
+        await Assert.That(said).Contains("paint[2].every");
+    }
+}

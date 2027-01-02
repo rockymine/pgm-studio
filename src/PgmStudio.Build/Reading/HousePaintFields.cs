@@ -18,6 +18,7 @@ public static class HousePaintFields
         PaintListFields.Refused(Document, "paint[].masks[].of", "id", "left out: a house's rule paints its own house", mask => mask.Of),
         PaintListFields.Refused(Document, "paint[].masks[].side", "side", "left out: a house's rule reads its own blocks only", mask => mask.Side),
         PaintListFields.RefusedRule(Document, "paint[].outline", "outline", "left out: a house's rule paints its own house", rule => rule.Outline is null ? null : "outline"),
+        PaintListFields.RefusedRule(Document, "paint[].recipe", "field", "left out: a block list is laid by a rule of the map", rule => rule.Recipe is null ? null : "recipe"),
         PaintListFields.RefusedRule(Document, "paint[].countsFrom", "field", "left out: a house counts from its own faces", rule => rule.CountsFrom),
         PaintListFields.RefusedRule(Document, "paint[].label", "label", "left out: a house is no path", rule => rule.Label),
         PaintListFields.RefusedRule(Document, "paint[].biome", "field", "left out: a house's rule paints blocks, not a biome", rule => rule.Biome is null ? null : "biome"),
