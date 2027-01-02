@@ -64,9 +64,9 @@ public static class WorldBuilder
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? new BlockPlace((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
             : SpawnOn(site.Terrain.Ground);
-        var colourless = StageAnswers.CapturePointsShowColour(world, standing).ToList();
-        List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
-            ? [.. built, .. dressed.Declines, .. colourless]
+        var finished = StageAnswers.CapturePointsShowColour(world, standing).Concat(StageAnswers.FiguresInBlocks(world)).ToList();
+        List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || finished.Count > 0
+            ? [.. built, .. dressed.Declines, .. finished]
             : null;
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
                               dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Regions) { Rules = site.Rules, TeamColoured = teamColoured };

@@ -13,7 +13,10 @@ public readonly record struct ForeignBlock(BlockPlace At, PieceId Piece);
 /// <summary>What chests and rooms hold, what a piece lacks, which step laid most blocks, and how many groups a part has.</summary>
 public static class Contents
 {
-    /// <summary>Every tile entity of the world, chunk by chunk.</summary>
+    /// <summary>Every entity the world holds, chunk by chunk.</summary>
+    public static IReadOnlyList<NbtCompound> Figures(VoxelWorld world) => [.. world.Chunks.Values.SelectMany(chunk => chunk.Entities)];
+
+    /// <summary>Every tile entity the world holds.</summary>
     public static IReadOnlyList<NbtCompound> Tiles(VoxelWorld world) => [.. world.Chunks.Values.SelectMany(chunk => chunk.TileEntities)];
 
     /// <summary>Every chest of the world with its item stacks, west to east.</summary>

@@ -18,6 +18,7 @@ public sealed class VoxelWorld : IBlockSource
         public readonly ushort[]?[] Ids = new ushort[16][];
         public readonly byte[]?[] Data = new byte[16][];
         public readonly List<NbtCompound> TileEntities = [];
+        public readonly List<NbtCompound> Entities = [];
         public byte[]? Biomes;
     }
 
@@ -91,6 +92,7 @@ public sealed class VoxelWorld : IBlockSource
             from?.Ids.CopyTo(copy.Ids, 0);
             from?.Data.CopyTo(copy.Data, 0);
             copy.TileEntities.AddRange(from?.TileEntities ?? []);
+            copy.Entities.AddRange(from?.Entities ?? []);
             return copy;
         }
     }
@@ -218,13 +220,22 @@ public sealed class VoxelWorld : IBlockSource
         chunk.TileEntities.Add(tile);
     }
 
+    /// <summary>Stands an entity in the chunk its <c>Pos</c> lies in.</summary>
+    public void AddEntity(NbtCompound entity)
+    {
+        var position = entity.Get<NbtList>("Pos")!;
+        var (x, z) = ((int)Math.Floor(position.Get<NbtDouble>(0).Value), (int)Math.Floor(position.Get<NbtDouble>(2).Value));
+        ChunkAt(x, z, create: true)!.Entities.Add(entity);
+    }
+
     /// <summary>Gives the chunks this world holds the biomes of <paramref name="other"/>, and its tile entities where the same block stands.</summary>
-    public void Furnish(VoxelWorld other)
+    public void Furnish(VoxelWorld other, bool entities = false)
     {
         foreach (var (key, chunk) in _chunks)
         {
             if (!other._chunks.TryGetValue(key, out var from)) continue;
             chunk.Biomes = (byte[]?)from.Biomes?.Clone();
+            if (entities) chunk.Entities.AddRange(from.Entities.Select(entity => (NbtCompound)entity.Clone()));
             foreach (var tile in from.TileEntities)
             {
                 var (x, y, z) = (tile["x"]!.IntValue, tile["y"]!.IntValue, tile["z"]!.IntValue);

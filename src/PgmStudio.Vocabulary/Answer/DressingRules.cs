@@ -177,4 +177,9 @@ public static class DressingRules
     /// <remarks>Either set the <c>text</c> the finding names to at most 90 pixels, or add the rest of it to <c>lines</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, Name = "sign line fits", Group = CriteriaGroups.Blocks)]
     public const string SignLineWide = "WE297";
+
+    /// <summary>A visible armour stand overlaps a full block.</summary>
+    /// <remarks>Either move the <c>at</c> of the stand the finding names into air, or set its <c>invisible</c> to <c>true</c>.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, Name = "figure in the open", Group = CriteriaGroups.Blocks)]
+    public const string FigureInBlock = "WE298";
 }

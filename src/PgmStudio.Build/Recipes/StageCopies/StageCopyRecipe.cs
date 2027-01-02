@@ -22,7 +22,7 @@ public static class StageCopyRecipe
     {
         var body = StatedRecipe.Part(StampParts.Body, WorldColumns.Of(copy.World).SelectMany(column => column.Runs.SelectMany(run =>
                 Enumerable.Range(run.YBottom, run.YTopCourse - run.YBottom + 1).Select(y => new LaidBlock(column.X, y, column.Z, run.BlockId, run.BlockData)))))
-            with { Tiles = Contents.Tiles(copy.World) };
+            with { Tiles = Contents.Tiles(copy.World), Figures = Contents.Figures(copy.World) };
         if (copy.World.ChunkBounds is not { } bounds) return new Stamp([body]);
 
         var signs = Signs(copy.Number, copy.Stage);

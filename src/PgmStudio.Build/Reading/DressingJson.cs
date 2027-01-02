@@ -365,6 +365,8 @@ public static class DressingJson
                 throw new DressingParseException(subject, $"{field}.slot", $"is {slot}, not between 0 and {ChestItem.Slots - 1}");
             if (item.Slot is { } stated && !slots.Add(stated))
                 throw new DressingParseException(subject, $"{field}.slot", $"is {stated}, the same slot as another stack");
+            if (ContentsCheck.Fault(item) is var (tail, problem))
+                throw new DressingParseException(subject, field + tail, problem);
             for (var at = 0; at < item.Enchantments.Count; at++)
             {
                 var enchantment = item.Enchantments[at];

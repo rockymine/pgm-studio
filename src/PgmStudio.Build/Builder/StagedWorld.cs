@@ -78,7 +78,7 @@ public static class StagedWorld
         if (stage == BuildStages.Populate && !wool) return built;
 
         var world = built.Provenance.Played(through);
-        world.Furnish(built.World);
+        world.Furnish(built.World, entities: stage == BuildStages.Populate);
         var record = through > 0 ? built.Provenance.After(built.Provenance.Steps[through - 1]) : new WorldProvenance();
         var standing = new Standing(built.Intent, record)
         {

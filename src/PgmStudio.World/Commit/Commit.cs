@@ -21,11 +21,13 @@ public static class Commit
     /// <param name="tiles">The tile entities of the blocks laid.</param>
     /// <param name="parent">The piece it belongs to, whose inside it may fill, or null.</param>
     /// <param name="move">The ground move the step is laid by, or null.</param>
+    /// <param name="figures">The entities of the piece, stood where its blocks are written.</param>
     /// <returns>Whether the blocks were written.</returns>
     public static bool Write(VoxelWorld world, WorldProvenance record, string operation, PieceId piece,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null,
-        IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null, string? move = null)
+        IEnumerable<NbtCompound>? tiles = null, PieceId? parent = null, string? move = null,
+        IEnumerable<NbtCompound>? figures = null)
     {
         coloured ??= [];
         laid = [.. laid.Select(part => (part.Part, (IReadOnlyList<LaidBlock>)[.. part.Blocks.Where(block => !Spares(record, piece, parent, part.Part, block))]))];
@@ -41,6 +43,7 @@ public static class Commit
             var (x, y, z) = (tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value, tile.Get<NbtInt>("z")!.Value);
             if (record.BlockAt(x, y, z)?.Piece == piece) world.AddTileEntity(x, z, tile);
         }
+        foreach (var figure in figures ?? []) world.AddEntity(figure);
         return true;
     }
 

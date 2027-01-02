@@ -68,6 +68,14 @@ public sealed record ChestItem
     /// <summary>The item's damage value, which names a variant for blocks.</summary>
     public int Damage { get; init; }
 
+    /// <summary>The dye of a piece of leather, <c>#rrggbb</c> or <c>team</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Color { get; init; }
+
+    /// <summary>The picture of a player's head, the hash of its name on Minecraft's texture server.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Head { get; init; }
+
     /// <summary>The enchantments the stack carries.</summary>
     public IReadOnlyList<Enchantment> Enchantments { get; init; } = [];
 }

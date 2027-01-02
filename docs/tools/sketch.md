@@ -2786,6 +2786,22 @@ A copy on another side turns a floor head with its block, and a mirrored copy mi
 
 A sign line wider than the 90 pixels a sign holds is complained of (`WE297`). A block that something later takes loses what it held. The text of `POST /api/preview?format=text` lists what every block holds.
 
+**A part stands armour stands in `stands`.** Each entry states `at`, the `[x, y, z]` of its feet in the part's frame with
+fractions, so `[0.5, 0, 0.5]` is the middle of block 0, 0, 0. `turn` is free, with 0 south. A part may stand figures and
+state no block.
+
+| Field | What it states |
+|---|---|
+| `pose` | three angles in degrees for `head`, `body`, `leftArm`, `rightArm`, `leftLeg` and `rightLeg`; a limb not stated keeps the game's own |
+| `hand`, `head`, `chest`, `legs`, `feet` | an item as a chest states it, without `slot` and `count`; `head` takes a helmet, a `skull` or a block |
+| `name` | one line as a sign states it, shown over the figure |
+| `small`, `invisible` | half as high; only what it wears, holds and is called shows |
+
+A piece of leather takes `color`, `#rrggbb` or `team`, and a `skull` takes `head`, the hash of a picture; a chest takes
+both too. A figure is written without gravity and base plate, unbreakable, with its arms shown and its slots locked. A
+turned or mirrored copy turns its place and look and keeps its pose. A visible figure inside a full block is complained
+of (`WE298`).
+
 **A stated recipe that states `mirrors: false` stands once.** The placement says it, with the word and the meaning a
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.

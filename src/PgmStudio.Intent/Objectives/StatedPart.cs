@@ -12,6 +12,10 @@ public sealed record StatedPart(string Name, IReadOnlyList<int[]> Blocks)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<BlockContents>? Contents { get; init; }
 
+    /// <summary>The armour stands it stands.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ArmourStand>? Stands { get; init; }
+
     /// <summary>The rows as blocks.</summary>
     [JsonIgnore] public IEnumerable<BlockRow> Cells => BlockRow.Of(Blocks);
 }

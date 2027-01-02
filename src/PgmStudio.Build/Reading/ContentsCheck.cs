@@ -1,11 +1,12 @@
 using System.Text.RegularExpressions;
+using PgmStudio.Build.Place;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>Refuses contents no block of a recipe can hold.</summary>
+/// <summary>Refuses contents no block of a recipe can hold, and figures the game cannot stand.</summary>
 public static partial class ContentsCheck
 {
     /// <summary>The pattern codes a banner takes.</summary>
@@ -31,6 +32,26 @@ public static partial class ContentsCheck
     private static string? DyeFault(string? color) => color is not null && (color == Team || WoolColors.IsColor(color))
         ? null : $"is '{color}', not {Team} or one of {string.Join(", ", WoolColors.All)}";
 
+    /// <summary>The field of a stack's dye or head its item cannot take and what is wrong with it, or null.</summary>
+    public static (string Field, string Problem)? Fault(ChestItem item)
+    {
+        var name = GameItems.Bare(item.Item);
+        if (item.Color is { } color)
+        {
+            if (!name.StartsWith("leather_", StringComparison.Ordinal)) return (".color", $"is stated on '{name}', and only leather is dyed");
+            if (color != Team && !HexColour().IsMatch(color)) return (".color", $"is '{color}', not {Team} or a colour as #rrggbb");
+        }
+        if (item.Head is { } head)
+        {
+            if (name != "skull") return (".head", $"is stated on '{name}', and only a `skull` takes a picture");
+            if (!IsPicture(head)) return (".head", "is not the hash of a picture on Minecraft's texture server");
+        }
+        return null;
+    }
+
+    [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
+    private static partial Regex HexColour();
+
     /// <summary>Throws <see cref="DressingParseException"/> naming the entry and the block it does not fit.</summary>
     public static void Check(BlocksRecipe recipe, string subject)
     {
@@ -53,7 +74,49 @@ public static partial class ContentsCheck
                     throw new DressingParseException(subject, $"{field}.at", $"is {named}, the block of another entry");
                 Fits(held, row, named, field, subject);
             }
+            for (var at = 0; at < (part.Stands?.Count ?? 0); at++)
+                Stand(part.Stands![at], $"parts[{index}].stands[{at}]", subject);
         }
+    }
+
+    private static void Stand(ArmourStand? stand, string field, string subject)
+    {
+        if (stand is null) throw new DressingParseException(subject, field, "is null");
+        if (!Triple(stand.At))
+            throw new DressingParseException(subject, $"{field}.at", "states no place as [x, y, z]");
+        foreach (var (limb, angles) in stand.Pose ?? new Dictionary<string, IReadOnlyList<double>>())
+        {
+            if (!StandEntities.Limbs.Any(one => one.Stated == limb))
+                throw new DressingParseException(subject, $"{field}.pose.{limb}",
+                    $"is no limb, not one of {string.Join(", ", StandEntities.Limbs.Select(one => one.Stated))}");
+            if (!Triple(angles)) throw new DressingParseException(subject, $"{field}.pose.{limb}", "states no three angles in degrees");
+        }
+        if (stand.Name is { } name) Line(name, $"{field}.name", subject);
+        foreach (var (slot, item) in new[] { ("hand", stand.Hand), ("head", stand.Head), ("chest", stand.Chest), ("legs", stand.Legs), ("feet", stand.Feet) })
+            if (item is not null) Worn(item, slot, $"{field}.{slot}", subject);
+    }
+
+    private static bool Triple(IReadOnlyList<double>? numbers) => numbers is { Count: 3 } && numbers.All(double.IsFinite);
+
+    private static void Worn(ChestItem item, string slot, string field, string subject)
+    {
+        if (!GameItems.Has(item.Item))
+            throw new DressingParseException(subject, $"{field}.item", $"is '{item.Item}', which is no item of the game");
+        var name = GameItems.Bare(item.Item);
+        var fits = slot switch
+        {
+            "head" => name.EndsWith("_helmet", StringComparison.Ordinal) || name == "skull" || GameItems.IsBlock(name),
+            "chest" => name.EndsWith("_chestplate", StringComparison.Ordinal),
+            "legs" => name.EndsWith("_leggings", StringComparison.Ordinal),
+            "feet" => name.EndsWith("_boots", StringComparison.Ordinal),
+            _ => true,
+        };
+        if (!fits) throw new DressingParseException(subject, $"{field}.item", $"is '{name}', which does not fit the slot");
+        if (item.Slot is not null) throw new DressingParseException(subject, $"{field}.slot", "is stated, and only a chest has slots");
+        if (item.Count != 1) throw new DressingParseException(subject, $"{field}.count", "is stated, and a figure takes one");
+        if (item.Enchantments.Any(one => Enchantments.IdOf(one.Name) is null || one.Level < 1))
+            throw new DressingParseException(subject, $"{field}.enchantments", "names no enchantment of the game at a level of 1 or more");
+        if (Fault(item) is var (tail, problem)) throw new DressingParseException(subject, field + tail, problem);
     }
 
     private static void Fits(BlockContents held, BlockRow row, string named, string field, string subject)
@@ -94,13 +157,14 @@ public static partial class ContentsCheck
     {
         if (held.Lines is not { } lines) throw new DressingParseException(subject, $"{field}.lines", "is not stated");
         if (lines.Count > 4) throw new DressingParseException(subject, $"{field}.lines", $"holds {lines.Count} lines, and a sign holds 4");
-        for (var at = 0; at < lines.Count; at++)
-        {
-            if (lines[at].Text is null) throw new DressingParseException(subject, $"{field}.lines[{at}].text", "is not stated");
-            if (lines[at].Color is { } color && color != Team && !ChatColors.Contains(color.Replace(' ', '_')))
-                throw new DressingParseException(subject, $"{field}.lines[{at}].color",
-                    $"is '{color}', not {Team} or one of {string.Join(", ", ChatColors)}");
-        }
+        for (var at = 0; at < lines.Count; at++) Line(lines[at], $"{field}.lines[{at}]", subject);
+    }
+
+    private static void Line(SignLine line, string field, string subject)
+    {
+        if (line.Text is null) throw new DressingParseException(subject, $"{field}.text", "is not stated");
+        if (line.Color is { } color && color != Team && !ChatColors.Contains(color.Replace(' ', '_')))
+            throw new DressingParseException(subject, $"{field}.color", $"is '{color}', not {Team} or one of {string.Join(", ", ChatColors)}");
     }
 
     private static void Head(BlockContents held, BlockRow row, string named, string field, string subject)
