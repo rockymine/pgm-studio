@@ -31,7 +31,8 @@ public static class TerrainPreview
     /// <summary>The top block of every column as the export paints it, none where nothing is drawn.</summary>
     public static SketchPaint SketchPaintCells(string layoutJson, MapIntent intent, string? placesJson = null)
     {
-        var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
+        var history = SketchRasterizer.GroundHistory(layoutJson);
+        var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson), history: history);
         var surface = terrain.SurfaceTop;
         if (surface.Count == 0) return new SketchPaint([], (_, _) => Biome.Plains, []);
 
@@ -42,7 +43,8 @@ public static class TerrainPreview
 
         // A top-down preview shows what a board looks like from above, so each cell resolves its theme on the
         // layer whose surface is the one being seen — the highest that reaches this cell's top.
-        var themes = new ThemeColumns(new MaskSurroundings(terrain.World, fold.Canonical), profile.Ground, teamAt);
+        var counts = new ShapeCounts(terrain.Record, [.. history.SelectMany(move => move.Drawn)], paint.Images, fold.Canonical);
+        var themes = new ThemeColumns(new MaskSurroundings(terrain.World, fold.Canonical, Record: terrain.Record), profile.Ground, teamAt, paint.Images, counts);
         var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
             profile, (x, z) => paint.At(terrain.LayerAt((x, z), surface[(x, z)]) ?? "", x, z), themes, fold.Canonical, paint.Images));
 
@@ -64,7 +66,7 @@ public static class TerrainPreview
         }
 
         var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical, Record: terrain.Record), paint.Images,
-            new(() => terrain.EdgeByLayer(fold.Canonical)));
+            new(() => terrain.EdgeByLayer(fold.Canonical)), counts);
         var laid = new List<(string Rule, Columns? Columns)>();
         var taken = new List<(string Rule, Columns? Columns)>();
         var biomes = new Dictionary<Column, byte>();
@@ -75,7 +77,7 @@ public static class TerrainPreview
             if (dry.Biome is { } field)
             {
                 var columns = ruled.Taking(dry);
-                foreach (var cell in columns) biomes[cell] = field.At(fold.Canonical(cell.X, cell.Z));
+                foreach (var cell in columns) biomes[cell] = field.At(ruled.SampleFor(dry, cell));
                 if (dry.Material is null) taken.Add((rule.Id, Columns.Of(columns)));
             }
             if (dry.Material is null) continue;

@@ -105,11 +105,11 @@ public sealed record BuiltTerrain(
 public static class TerrainBuilder
 {
     /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="pieceLayers"/> kept out of its ground.</summary>
-    public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? pieceLayers = null)
+    public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? history = null)
     {
         var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
         var (world, log) = (new VoxelWorld(), new WorldProvenance());
-        GroundOperations.Lay(world, log, GroundPieces.Split(runs, [], []));
+        GroundOperations.Lay(world, log, GroundPieces.Split(runs, history ?? [], []));
         return Read(world, log, runs, pieceLayers);
     }
 

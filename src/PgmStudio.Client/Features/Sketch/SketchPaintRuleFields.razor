@@ -28,6 +28,12 @@
         <SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(rule).StyleId" Block="@SlotOf(rule).Block"
                     Unbound="@(rule[Material] is null ? "Choose a material" : "Custom")" ValueChanged="Fill" />
       </Field>
+      @if (Subject != PaintSubject.House)
+      {
+      <Field Label="Counts from">
+        <Select Options="CountOptions" Value="@(Text(rule, Counts) ?? CountsFrom.Map)" ValueChanged="from => Edit(edited => edited.SetOrRemove(Counts, from == CountsFrom.Map ? null : from))" />
+      </Field>
+      }
       @if (Subject == PaintSubject.Map)
       {
       <Field Label="Biome">
@@ -203,6 +209,8 @@
     private static readonly IReadOnlyList<SelectOption> GroundSides = [.. SideOptions.Where(option => option.Value != MaskSides.Across)];
 
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
+
+    private static readonly IReadOnlyList<SelectOption> CountOptions = [new(CountsFrom.Map, "The map"), new(CountsFrom.Shape, "Each shape")];
 
     private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
 

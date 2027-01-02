@@ -41,6 +41,10 @@ public sealed class PaintRuleJson
     /// <summary>The fewest connected columns it lays on: a smaller patch of it stays unpainted; absent, it keeps every patch.</summary>
     [JsonPropertyName("patchFloor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? PatchFloor { get; set; }
+
+    /// <summary>Where its patterns and rings count from, a word of <c>CountsFrom</c>; absent, the map.</summary>
+    [WordSet(typeof(CountsFrom)), JsonPropertyName("countsFrom"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CountsFrom { get; set; }
 }
 
 /// <summary>The ground a paint rule lays on, on every image.</summary>

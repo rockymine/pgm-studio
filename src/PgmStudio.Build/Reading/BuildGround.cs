@@ -17,6 +17,9 @@ public sealed record BuildGround(
     IReadOnlyList<Finding> Raised, IReadOnlyList<Enclosure> Enclosures,
     IReadOnlyDictionary<(string Layer, int X, int Z), int> PieceImages)
 {
+    /// <summary>Every shape the layers draw, with its images.</summary>
+    public IReadOnlyList<Lay.DrawnShape> Shapes { get; init; } = [];
+
     /// <summary>Solid runs no sketch drew.</summary>
     public static BuildGround Of(IReadOnlyList<ColumnSegment> columns) =>
         new(columns, [], GroundPieces.Split(columns, [], []), [], [], new Dictionary<(string Layer, int X, int Z), int>());
@@ -50,9 +53,11 @@ public sealed record BuildGround(
         var pieces = SketchRasterizer.DrawnPieces(sketch);
         var enclosures = SketchRasterizer.Enclosures(sketch);
         var columns = SketchRasterizer.RasterizeColumns(sketch);
-        return new BuildGround(columns, pieces, GroundPieces.Split(columns, SketchRasterizer.GroundHistory(sketch), pieces),
+        var history = SketchRasterizer.GroundHistory(sketch);
+        return new BuildGround(columns, pieces, GroundPieces.Split(columns, history, pieces),
             [.. SketchRasterizer.GroundStages(sketch).SelectMany(GroundChecks.Of)], enclosures,
-            ImagesOf(sketch, pieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal), enclosures));
+            ImagesOf(sketch, pieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal), enclosures))
+        { Shapes = [.. history.SelectMany(move => move.Drawn)] };
     }
 
     private static Dictionary<(string Layer, int X, int Z), int> ImagesOf(

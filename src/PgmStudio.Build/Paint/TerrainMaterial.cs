@@ -35,6 +35,15 @@ public readonly record struct MaterialContext(int X, int Y, int Z, bool OnTop, i
         init => sample = value;
     }
 
+    private readonly Column? stands;
+
+    /// <summary>The column the ground a stack follows is read at: <see cref="Sample"/> unless stated.</summary>
+    public Column Stands
+    {
+        get => stands ?? Sample;
+        init => stands = value;
+    }
+
     /// <summary>The averaged ground a following height stack counts from, or null without terrain.</summary>
     public SmoothedGround? Ground { get; init; }
 
@@ -207,7 +216,7 @@ public sealed record BandedMaterial(
         var lift = 0.0;
         var follow = Math.Clamp(Follow, 0, 100);
         if (follow > 0 && ctx.Ground is { } ground
-            && ground.Height(x, z, Math.Clamp(Reach ?? DefaultReach, 1, MaxReach)) is { } height)
+            && ground.Height(ctx.Stands.X, ctx.Stands.Z, Math.Clamp(Reach ?? DefaultReach, 1, MaxReach)) is { } height)
             lift = height * follow / 100.0;
         if (Dip is { } dip) lift += dip.LiftAt(x, z);
         if (Fold > 0)
