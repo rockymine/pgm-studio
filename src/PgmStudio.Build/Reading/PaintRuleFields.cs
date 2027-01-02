@@ -130,10 +130,13 @@ public static class PaintRuleFields
             NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat("a place read `across`, as `side: across`", _ => false),
                 (_, mask) => mask.Of is { } word && mask.Side != MaskSides.Across && word != PlayRegions.Goal && PieceKinds.PaintedPlace(word) ? [word] : []),
             NamesAt(path, of, "of", "word", SketchRules.NamesNothing, new TextThat(standing ? "a piece or a kind: only a paint rule looks for the void"
-                    : "the void with `side: beside` and no blocks, groups or parts: it is a column that holds no block", _ => false),
-                (_, mask) => mask.Of == PieceKinds.Void && (standing || mask is not { Side: MaskSides.Beside, Blocks: null or { Count: 0 }, Groups: null or { Count: 0 }, Parts: null }) ? [mask.Of] : []),
+                    : "the void with `side: beside` or a compass side and no blocks, groups or parts: it is a column that holds no block", _ => false),
+                (_, mask) => mask.Of == PieceKinds.Void && (standing || !(mask.Side == MaskSides.Beside || MaskSides.Compass.Contains(mask.Side))
+                    || mask is not { Blocks: null or { Count: 0 }, Groups: null or { Count: 0 }, Parts: null }) ? [mask.Of] : []),
             .. standing
-                ? (FieldRow<SketchLayout>[])[NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new StatedId(),
+                ? (FieldRow<SketchLayout>[])[NamesAt(path, of, "side", "side", RequestRules.Unreadable, new TextThat("another side: a compass side turns with each copy of a painted block, and where a thing stands nothing turns", _ => false),
+                    (_, mask) => MaskSides.Compass.Contains(mask.Side) ? [mask.Side] : []),
+                    NamesAt(path, of, "of", "id", SketchRules.NamesNothing, new StatedId(),
                     (layout, mask) => mask.Of is { } id && !PieceKinds.Listed(id) && id != PieceKinds.OtherPieces ? [id] : [], StandingIds),
                     NamesAt(path, of, "side", "side", RequestRules.Unreadable, new TextThat("left out: a painted ground owns no block to look across at", _ => false),
                         (layout, mask) => mask.Side == MaskSides.Across && mask.Of is { } id && PaintRuleIds(layout).Contains(id) ? [mask.Side] : [])]
@@ -162,8 +165,8 @@ public static class PaintRuleFields
             NumberAt(path, of, "within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestAcross), mask => mask.Side is MaskSides.Beside or MaskSides.Around ? mask.Within : null),
             NumberAt(path, of, "within", "distance", new NumberIn("blocks", Least: 0, Most: FarthestOver), mask => mask.Side == MaskSides.Across ? mask.Within : null),
             NumberAt(path, of, "within", "distance", new NumberIn("blocks", Least: 1, Most: FarthestUpright), mask => MaskSides.Upright.Contains(mask.Side) ? mask.Within : null),
-            new FieldRow<SketchLayout, string?>(Layout, $"{path}.within", "distance", RequestRules.Unread, Severity.Complaint, new TextThat("the farthest block on a `side`", _ => false),
-                layout => of(layout).Where(entry => entry.Mask is { Kind: MaskKinds.Blocks, Within: not null, Side: null or MaskSides.At })
+            new FieldRow<SketchLayout, string?>(Layout, $"{path}.within", "distance", RequestRules.Unread, Severity.Complaint, new TextThat("the farthest block on a `side`; a compass side is the one block next to the place", _ => false),
+                layout => of(layout).Where(entry => entry.Mask is { Kind: MaskKinds.Blocks, Within: not null } && (entry.Mask.Side is null or MaskSides.At || MaskSides.Compass.Contains(entry.Mask.Side)))
                     .Select(entry => new FieldPlace<string?>($"{entry.Where}.within", $"{entry.Mask.Within}", $"a mask of {entry.Named}", entry.Subjects))),
             .. new (string Field, Func<MaskJson, double?> Read)[] { ("from", mask => mask.From), ("to", mask => mask.To) }.SelectMany(bound => new[]
             {
@@ -381,7 +384,7 @@ public static class PaintRuleFields
         return
         [
             Row("masks", "masks", RequestRules.Unreadable, Severity.Refusal, "a `blocks` mask with a `side` that names what the block grows on or hangs from, as `\"blocks\": [\"grass block\"], \"side\": \"below\"`",
-                (_, rule) => MaskReader.MasksOf(rule.Masks, rule.Id).Any(mask => mask is BlockMask { FindsSupport: true }) ? [] : [("masks", "none")]),
+                (_, rule) => MaskReader.MasksOf(rule.Masks, rule.Id).Any(mask => mask is BlockMask { FindsSupport: true } or BesideMask { Wanted: { Not: false, Of: not PieceKinds.Void, NamesSolid: true } }) ? [] : [("masks", "none")]),
             Row("masks[].kind", "kind", RequestRules.Unreadable, Severity.Refusal, "left out: a depth counts from the top of the ground, and the air has none",
                 (_, rule) => (rule.Masks ?? []).Index().Where(mask => mask.Item?.Kind == MaskKinds.Depth).Select(mask => ($"masks[{mask.Index}].kind", MaskKinds.Depth))),
             Row("label", "label", RequestRules.Unreadable, Severity.Refusal, "left out: a path is laid on the ground",

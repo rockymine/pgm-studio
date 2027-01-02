@@ -103,9 +103,12 @@
               <Field Label="Side" Half>
                 <Select Options="@(Subject == PaintSubject.Theme ? GroundSides : SideOptions)" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
               </Field>
+              @if (!MaskSides.Compass.Contains(Text(mask, Side)))
+              {
               <Field Label="Within" Unit="blocks" Half>
                 <NumberField Value="@(Number(mask, Within) ?? 1)" Min="@(Text(mask, Side) == MaskSides.Across ? 0 : 1)" Max="16" Step="0.5" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
               </Field>
+              }
               }
               <Field Label="Finds" Half>
                 <Select Options="FindOptions" Value="@(mask[Not]?.GetValue<bool>() == true ? Not : "")" ValueChanged="found => EditMask(at, edited => edited.SetOrRemove(Not, found == Not ? true : null))" />
@@ -195,7 +198,7 @@
         [.. KindOptions.Where(option => option.Value is not (MaskKinds.Slope or MaskKinds.Depth))];
 
     private static readonly IReadOnlyList<SelectOption> SideOptions =
-        [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it"), new(MaskSides.Across, "Across the ground")];
+        [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it"), new(MaskSides.North, "North of it"), new(MaskSides.East, "East of it"), new(MaskSides.South, "South of it"), new(MaskSides.West, "West of it"), new(MaskSides.Across, "Across the ground")];
 
     private static readonly IReadOnlyList<SelectOption> GroundSides = [.. SideOptions.Where(option => option.Value != MaskSides.Across)];
 

@@ -63,7 +63,7 @@ public static class TerrainPreview
                 painted[cell] = (standing.Id, standing.Data);
         }
 
-        var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical), paint.Images,
+        var ruled = new RuledGround(ground, new MaskSurroundings(terrain.World, fold.Canonical, Record: terrain.Record), paint.Images,
             new(() => terrain.EdgeByLayer(fold.Canonical)));
         var laid = new List<(string Rule, Columns? Columns)>();
         var taken = new List<(string Rule, Columns? Columns)>();

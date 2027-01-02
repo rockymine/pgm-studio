@@ -90,11 +90,15 @@ public static class PaintOperations
     {
         if (site.BiomeRules.Count == 0) return;
         var around = site.Around;
-        var rules = site.BiomeRules.Select(rule => (rule.Id, Field: rule.Biome!, Masks: (IReadOnlyList<Mask>)[.. rule.Masks.Select(mask => mask.Read(around))])).ToList();
+        var images = site.Map.Options.Paint.Images;
+        var opened = new Dictionary<Turn, List<(string Id, BiomeField Field, IReadOnlyList<Mask> Masks)>>();
         foreach (var column in site.World.Columns.Where(column => !site.BiomeGround.Contains(column)))
         {
             var sample = around.SampleOf(column.X, column.Z);
             var position = new MaskPosition(column, sample, 0, Around: around).At(0);
+            var turn = images.Count > 1 ? Facing.Across(images, sample, column, images[0].Turn) : Turn.None;
+            if (!opened.TryGetValue(turn, out var rules))
+                opened[turn] = rules = [.. site.BiomeRules.Select(rule => (rule.Id, rule.Biome!, Mask.ForTurn(rule.Masks, turn, around)))];
             foreach (var rule in rules)
             {
                 if (!Mask.AllHold(rule.Masks, in position)) continue;

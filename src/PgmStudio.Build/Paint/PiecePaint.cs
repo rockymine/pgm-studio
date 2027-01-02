@@ -99,7 +99,7 @@ public static class PiecePaint
     private static List<LaidBlock> Over(VoxelWorld world, WorldProvenance log, MaskSurroundings around, PaintRule rule, Piece copy, StatedHouse? house,
         Frame carry, Func<int, int, int> teamAt)
     {
-        List<Mask> masks = [.. rule.Masks.Select(mask => mask is HeightMask height && house is not null ? height.Over(house.FloorY) : mask.Read(around))];
+        List<Mask> masks = [.. rule.Masks.Select(mask => mask is HeightMask height && house is not null ? height.Over(house.FloorY) : mask.Turned(carry.Turn).Read(around))];
         var design = house is null ? null : new HouseDesign(house);
         var back = carry.Inverse();
         var blocks = new List<LaidBlock>();
