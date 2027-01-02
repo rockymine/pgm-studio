@@ -9,7 +9,7 @@ namespace PgmStudio.Build.Paint;
 public static class Facing
 {
     /// <summary>The turn of a column's image, by half across the middle.</summary>
-    /// <param name="around">The record that names the shape of a column, and the drawn half of the map.</param>
+    /// <param name="around">Names the shape of a column and the drawn half.</param>
     /// <param name="images">The frame of each image, or null for none.</param>
     /// <param name="cell">The column.</param>
     /// <param name="painted">The image it is painted on.</param>
