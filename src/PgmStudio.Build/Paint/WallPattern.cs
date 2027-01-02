@@ -102,9 +102,15 @@ public static class WallPatterns
                 var floor = highest - (pattern.Courses - 1);
                 return [.. Spots(origin)
                     .Where(spot => columns.ContainsKey(spot.At) && Holds(columns[spot.At], floor + spot.Row.At.Y, spot.Row.At.Z == 0)
-                        && (spot.Row.At.Z == 0 || InFront(origin, spot.Row, floor)))
+                        && (spot.Row.At.Z == 0 || InFront(origin, spot.Row, floor) && Buried(columns[spot.At].Cell, floor + spot.Row.At.Y)))
                     .Select(spot => Laid(spot.Row, spot.At, floor))];
             }
+
+            bool Buried(Column cell, int y) => Faces.All(side =>
+            {
+                var step = side.Outward();
+                return !open(cell, y, image.Direction(step.X, step.Z));
+            });
 
             bool InFront(Column origin, BlockRow row, int floor)
             {

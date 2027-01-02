@@ -74,9 +74,9 @@ public sealed class WallPatternWorldTests
         await Assert.That(map.World.GetBlock(6, Low, 8).Id).IsEqualTo(Wool);
     }
 
-    private static string CutLayout(int maxX, int top, bool cut)
+    private static string CutLayout(int maxX, int top, bool cut, string? bay = null)
     {
-        var rows = "[" + string.Join(',', from i in Enumerable.Range(0, 6) from j in Enumerable.Range(0, 7)
+        var rows = bay ?? "[" + string.Join(',', from i in Enumerable.Range(0, 6) from j in Enumerable.Range(0, 7)
             from k in Enumerable.Range(0, 2) select $"[{i},{j},{k},{Wool},{(k == 0 ? i + 1 : 9 + j)}]") + "]";
         return """
             {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
@@ -143,6 +143,25 @@ public sealed class WallPatternWorldTests
         var along = Enumerable.Range(8, 12).Select(x => (int)map.World.GetBlock(x, 11, 6).Data).ToList();
 
         await Assert.That(along).IsEquivalentTo(Enumerable.Range(8, 12).Select(x => (x - 6) % 6 + 1).ToList(), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task No_block_behind_the_face_of_a_cut_bay_stands_open_to_the_air()
+    {
+        var bay = "[" + string.Join(',', from j in Enumerable.Range(0, 3) from i in Enumerable.Range(0, 6)
+            from k in Enumerable.Range(0, 2) where i > 0 || k == 0 select $"[{i},{j},{k},{Wool},{(k == 0 ? 1 : 2)}]") + "]";
+        var map = Build(CutLayout(14, 12, true, bay).Replace("\"max_z\":22", "\"max_z\":12"));
+
+        var shown = new List<(int, int, int)>();
+        foreach (var x in Enumerable.Range(6, 8))
+            foreach (var z in Enumerable.Range(6, 6))
+                for (var y = 9; y < 12; y++)
+                    if (map.World.GetBlock(x, y, z) is { Id: Wool, Data: 2 }
+                        && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => map.World.GetBlock(x + step.Item1, y, z + step.Item2).Id == 0))
+                        shown.Add((x, y, z));
+
+        await Assert.That(shown).IsEmpty();
+        await Assert.That(Enumerable.Range(6, 8).Any(x => map.World.GetBlock(x, 9, 7) is { Id: Wool, Data: 2 })).IsTrue();
     }
 
     [Test]
