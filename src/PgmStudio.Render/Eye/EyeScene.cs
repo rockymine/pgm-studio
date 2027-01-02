@@ -285,7 +285,7 @@ public sealed class EyeScene
             var rowSky = 0;
             for (var column = 0; column < pixelsWide; column++)
             {
-                var (colour, slot, _) = Cast(origin, lens.Ray((column + firstOffset, row + firstOffset)));
+                var (colour, slot, _) = Cast(origin, lens.Ray((column + firstOffset, row + firstOffset)), lens);
                 first[row * pixelsWide + column] = colour;
                 if (slot > 0) rowHits[slot]++; else if (slot == 0) rowSky++;
             }
@@ -309,7 +309,7 @@ public sealed class EyeScene
                         {
                             if (sx == 0 && sy == 0) continue;
                             var (sample, _, _) = Cast(origin,
-                                lens.Ray((column + (sx + 0.5) / supersample, row + (sy + 0.5) / supersample)));
+                                lens.Ray((column + (sx + 0.5) / supersample, row + (sy + 0.5) / supersample)), lens);
                             red += (sample >> 16) & 0xFF; green += (sample >> 8) & 0xFF; blue += sample & 0xFF;
                         }
                     var samples = supersample * supersample;
@@ -358,7 +358,8 @@ public sealed class EyeScene
     public EyeHit? Pick(EyeCamera camera, int pixelsWide, int pixelsHigh, int px, int py)
     {
         var origin = new Vec3(camera.X, camera.Y, camera.Z) - Offset;
-        var (_, slot, cell) = Cast(origin, Lens.Of(camera, pixelsWide, pixelsHigh).Ray((px + 0.5, py + 0.5)));
+        var lens = Lens.Of(camera, pixelsWide, pixelsHigh);
+        var (_, slot, cell) = Cast(origin, lens.Ray((px + 0.5, py + 0.5)), lens);
         if (slot == 0) return null;
         BlockPlace? ground = null;
         var column = OnMap(cell.Column);
@@ -387,7 +388,7 @@ public sealed class EyeScene
             {
                 var (px, py) = pixels[i];
                 var ray = lens.Ray((px + 0.5, py + 0.5));
-                var (_, slot, cell) = Cast(origin, ray);
+                var (_, slot, cell) = Cast(origin, ray, lens);
                 if (slot == 0) { skyward.Add(ray); continue; }
                 var key = OnMap(cell.Column);
                 if (!found.TryGetValue(key, out var y) || cell.Y > y) found[key] = cell.Y;
@@ -489,9 +490,9 @@ public sealed class EyeScene
         }
     }
 
-    private (int Colour, int Slot, BlockPlace Cell) Cast(Vec3 origin, Vec3 ray)
+    private (int Colour, int Slot, BlockPlace Cell) Cast(Vec3 origin, Vec3 ray, in Lens lens)
     {
-        var met = _figures.Count == 0 ? null : Meet(origin, ray);
+        var met = _figures.Count == 0 ? null : Meet(origin, ray, lens);
         // Start where the ray enters the world's box, for an eye standing outside it.
         if (_cells.Length == 0 || EnterBox(origin, ray) is not { } start) return Beyond(origin, ray, met, new RayColour(), 0, default);
         var next = 0;
@@ -565,7 +566,7 @@ public sealed class EyeScene
         return (FigureSlot, Column.BlockHolding(point.X, point.Y, point.Z));
     }
 
-    private List<(double At, int Colour, double Alpha)>? Meet(Vec3 origin, Vec3 ray)
+    private List<(double At, int Colour, double Alpha)>? Meet(Vec3 origin, Vec3 ray, Lens lens)
     {
         List<(double At, int Colour, double Alpha)>? found = null;
         var onMap = origin + Offset;
@@ -579,22 +580,19 @@ public sealed class EyeScene
                     if (hit.Alpha >= 1) break;
                     from = hit.At + 1e-5;
                 }
-            if (figure.Name is { } name && Met(onMap, ray, name) is { } word) (found ??= []).Add(word);
+            if (figure.Name is { } name && Met(onMap, ray, name, lens) is { } word) (found ??= []).Add(word);
         }
         found?.Sort((one, other) => one.At.CompareTo(other.At));
         return found;
     }
 
-    private static (double At, int Colour, double Alpha)? Met(Vec3 origin, Vec3 ray, NameLine name)
+    private static (double At, int Colour, double Alpha)? Met(Vec3 origin, Vec3 ray, NameLine name, in Lens lens)
     {
-        var line = name.At - origin;
-        var facing = new Vec3(line.X, 0, line.Z).Normalized;
-        if (facing.Y > 0) return null;
-        var along = (name.At - origin).Dot(facing) / ray.Dot(facing);
+        var along = (name.At - origin).Dot(lens.Forward) / ray.Dot(lens.Forward);
         if (!(along > 0)) return null;
         var from = origin + ray * along - name.At;
-        var across = from.Dot(facing.Turned(Turn.Clockwise)) / name.Wide + 0.5;
-        var down = 0.5 - from.Y / name.High;
+        var across = from.Dot(lens.Right) / name.Wide + 0.5;
+        var down = 0.5 - from.Dot(lens.Up) / name.High;
         if (across is < 0 or >= 1 || down is < 0 or >= 1) return null;
         var texel = name.Sprite.At(across * name.Share.Across, down * name.Share.Down);
         return texel >> 24 == 0 ? null : (along, (int)(texel & 0xFFFFFF), (texel >> 24) / 255.0);
