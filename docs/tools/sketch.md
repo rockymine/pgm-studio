@@ -2349,7 +2349,8 @@ to be ground of the same shape.
 **`cut` lays what the wall holds of a place, like wallpaper.** It is `false` where left out. With `true` the list hangs
 from the highest face block at its place that passes the masks, and each block is laid on its own test: the end of a wall
 takes the first columns, a low wall the top courses. A stair or a slab of the ground beside a block is no open side for a
-cut list. A block behind the face is laid only where the face block in front of it is.
+cut list. A block behind the face is laid only where the face block in front of it is, and where no side of its
+own is open.
 
 At a corner the wall that comes later in north, east, south, west takes the column, and a later rule lies over an
 earlier one. Rules of the map lay it; a theme and a house take none. A list with an air row is refused, and a list that
