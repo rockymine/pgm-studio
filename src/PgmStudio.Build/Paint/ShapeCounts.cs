@@ -7,9 +7,9 @@ namespace PgmStudio.Build.Paint;
 
 /// <summary>A block as its own shape counts it.</summary>
 /// <param name="Local">Its column from the shape's corner, on the drawn side.</param>
-/// <param name="Place">Where it lies by the shape's edge.</param>
+/// <param name="Shape">The id of the shape.</param>
 /// <param name="Turn">How its image turns a direction.</param>
-public readonly record struct ShapeCount(Column Local, EdgePlace Place, Turn Turn);
+public readonly record struct ShapeCount(Column Local, string Shape, Turn Turn);
 
 /// <summary>Counts the blocks of painted ground from the shape each belongs to.</summary>
 /// <param name="record">The record that names the shape of a block.</param>
@@ -41,8 +41,11 @@ public sealed class ShapeCounts(WorldProvenance record, IReadOnlyList<DrawnShape
                 if (images[other].ToMap(half) == cell) image = other;
         var back = images[image].Inverse().ToMap(cell);
         var local = new Column(back.X - start.X, back.Z - start.Z);
-        return new ShapeCount(local, Edge(piece.Unit, start).At(local), images[image].Turn);
+        return new ShapeCount(local, piece.Unit, images[image].Turn);
     }
+
+    /// <summary>Where a counted block lies by its shape's edge.</summary>
+    public EdgePlace PlaceOf(ShapeCount count) => Edge(count.Shape).At(count.Local);
 
     private PieceId? ShapeAt(Column cell, int y)
     {
@@ -56,9 +59,10 @@ public sealed class ShapeCounts(WorldProvenance record, IReadOnlyList<DrawnShape
         return last;
     }
 
-    private GroundEdge Edge(string shape, Column start)
+    private GroundEdge Edge(string shape)
     {
         if (edges.TryGetValue(shape, out var known)) return known;
+        var start = starts[shape];
         var cells = owned.Value[shape].Select(cell => new Column(cell.X - start.X, cell.Z - start.Z));
         return edges[shape] = new GroundEdge(Columns.Of(cells), (x, z) => (x, z));
     }

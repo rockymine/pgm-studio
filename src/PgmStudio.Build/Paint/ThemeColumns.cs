@@ -72,10 +72,11 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
     {
         var rules = Read(decided.Paint.Theme, Facing.Of(around, images, cell, decided.Paint.Image));
         var position = new MaskPosition(cell, decided.Sample, decided.Column.SurfaceTop - 1, Slope: decided.Column.Slope, Around: around).At(y);
-        var counted = counts?.At(cell, y) is { } count ? position with { Sample = count.Local } : position;
+        MaskPosition? counted = null;
         for (var index = rules.Count - 1; index >= 0; index--)
         {
-            var at = rules[index].Rule.FromShape ? counted : position;
+            var at = !rules[index].Rule.FromShape ? position
+                : counted ??= counts?.At(cell, y) is { } count ? position with { Sample = count.Local } : position;
             if (!(rules[index].OnTop && decided.Column.Covered) && Mask.AllHold(rules[index].Masks, in at)) return rules[index];
         }
         return null;
@@ -92,7 +93,7 @@ public sealed class ThemeColumns(MaskSurroundings around, SmoothedGround? ground
     {
         var column = decided.Column;
         var count = rule.Rule.FromShape ? counts?.At(cell, y) : null;
-        var place = count?.Place ?? new EdgePlace(column.PerimeterArc, column.PerimeterTurn, column.PerimeterRun, column.Inset);
+        var place = count is { } own ? counts!.PlaceOf(own) : new EdgePlace(column.PerimeterArc, column.PerimeterTurn, column.PerimeterRun, column.Inset);
         return new(cell.X, y, cell.Z, rule.OnTop, depth, teamAt?.Invoke(cell.X, cell.Z) ?? -1, place.Arc, height, place.Turn, place.Run, place.Inset, column.Slope)
         { Sample = count?.Local ?? decided.Sample, Stands = decided.Sample, Ground = ground, Turn = count?.Turn ?? decided.Turn };
     }
