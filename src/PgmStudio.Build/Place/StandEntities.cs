@@ -3,6 +3,7 @@ using fNbt;
 using PgmStudio.Build.Recipes.Signs;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Place;
@@ -85,6 +86,13 @@ public static class StandEntities
     {
         var position = figure.Get<NbtList>("Pos")!;
         return new((int)Math.Floor(position.Get<NbtDouble>(0).Value), (int)Math.Floor(position.Get<NbtDouble>(2).Value));
+    }
+
+    /// <summary>The column a figure stands in and the three courses from its feet up.</summary>
+    public static (Column Column, CourseSet Courses) Standing(NbtCompound figure)
+    {
+        var feet = Math.Clamp((int)Math.Floor(figure.Get<NbtList>("Pos")!.Get<NbtDouble>(1).Value), 0, VoxelWorld.MaxHeight - 3);
+        return (ColumnOf(figure), CourseSet.Span(feet, feet + 2));
     }
 
     /// <summary>The courses a visible figure fills, at its column, or null for an invisible one.</summary>

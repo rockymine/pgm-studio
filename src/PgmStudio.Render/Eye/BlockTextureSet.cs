@@ -35,6 +35,10 @@ public sealed class BlockTextureSet
 
     private const string FontFile = "assets/minecraft/textures/font/ascii.png";
 
+    private const string ArmourFolder = "assets/minecraft/textures/models/armor/", ItemFolder = "assets/minecraft/textures/items/";
+
+    private const string ItemModelFolder = "assets/minecraft/models/item/";
+
     private static readonly string[] ChestKinds = ["normal", "trapped", "ender"];
 
     /// <summary>How wide a chest texture is at the game's own resolution, in texels.</summary>
@@ -55,13 +59,18 @@ public sealed class BlockTextureSet
     /// <summary>Players' skins by the hash of their picture, added as they are fetched.</summary>
     public ConcurrentDictionary<string, PngImage> Skins { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>How the pack's items lie in a hand, by model name.</summary>
+    public IReadOnlyDictionary<string, ItemModel> Items { get; init; } = new Dictionary<string, ItemModel>();
+
     /// <summary>The block models the pack holds.</summary>
     public BlockModelSet Models { get; }
 
     /// <summary>The pictures the heads of <paramref name="world"/> wear that <see cref="Skins"/> lacks.</summary>
     public IEnumerable<string> SkinsLacking(VoxelWorld world) =>
         world.Chunks.Values.SelectMany(chunk => chunk.TileEntities)
-            .Select(TileReads.SkinHash).OfType<string>().Distinct().Where(hash => !Skins.ContainsKey(hash));
+            .Select(TileReads.SkinHash)
+            .Concat(world.Chunks.Values.SelectMany(chunk => chunk.Entities).SelectMany(Figures.Heads))
+            .OfType<string>().Distinct().Where(hash => !Skins.ContainsKey(hash));
 
     /// <summary>How many sprites the set holds.</summary>
     public int Count => _sprites.Count;
@@ -75,9 +84,16 @@ public sealed class BlockTextureSet
         using var archive = new ZipArchive(jar, ZipArchiveMode.Read, leaveOpen: true);
         var sprites = new Dictionary<string, BlockSprite>(StringComparer.Ordinal);
         var pictures = new Dictionary<string, PngImage>(StringComparer.Ordinal);
+        var itemModels = new Dictionary<string, ItemModel>(StringComparer.Ordinal);
         foreach (var entry in archive.Entries)
         {
             if (entry.FullName == FontFile) pictures["font/ascii"] = PngReader.Decode(Bytes(entry));
+            if (entry.FullName.StartsWith(ArmourFolder, StringComparison.Ordinal) && entry.FullName.EndsWith(".png", StringComparison.Ordinal))
+                pictures[$"armor/{entry.FullName[ArmourFolder.Length..^4]}"] = PngReader.Decode(Bytes(entry));
+            if (entry.FullName.StartsWith(ItemFolder, StringComparison.Ordinal) && entry.FullName.EndsWith(".png", StringComparison.Ordinal))
+                pictures[$"items/{entry.FullName[ItemFolder.Length..^4]}"] = PngReader.Decode(Bytes(entry));
+            if (entry.FullName.StartsWith(ItemModelFolder, StringComparison.Ordinal) && ItemModel.Read(Bytes(entry)) is { } held)
+                itemModels[entry.FullName[ItemModelFolder.Length..^5]] = held;
             if (entry.FullName.StartsWith(EntityFolder, StringComparison.Ordinal) && Wanted(entry.FullName[EntityFolder.Length..]))
                 pictures[entry.FullName[EntityFolder.Length..^4]] = PngReader.Decode(Bytes(entry));
             if (entry.FullName.StartsWith(ChestFolder, StringComparison.Ordinal)
@@ -93,12 +109,13 @@ public sealed class BlockTextureSet
             if (name.Contains('/')) continue;
             sprites[name] = FirstFrame(PngReader.Decode(Bytes(entry)));
         }
-        return new BlockTextureSet(sprites, BlockModelSet.FromJar(archive), pictures);
+        return new BlockTextureSet(sprites, BlockModelSet.FromJar(archive), pictures) { Items = itemModels };
     }
 
     private static bool Wanted(string name) => name.EndsWith(".png", StringComparison.Ordinal)
         && (name is "sign.png" or "steve.png" or "banner_base.png" or "skeleton/skeleton.png"
                 or "skeleton/wither_skeleton.png" or "zombie/zombie.png" or "creeper/creeper.png"
+                or "armorstand/wood.png"
             || name.StartsWith("banner/", StringComparison.Ordinal));
 
     private static byte[] Bytes(ZipArchiveEntry entry)

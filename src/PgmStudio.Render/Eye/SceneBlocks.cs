@@ -25,11 +25,16 @@ internal sealed record Material(int Id, int Data, BlockMesh Mesh, bool Untexture
 /// <param name="Corner">The map column the box starts at.</param>
 internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCuboid Box, Column Corner)
 {
+    /// <summary>The armour stands drawn among the blocks.</summary>
+    public IReadOnlyList<Figure> Figures { get; init; } = [];
+
     /// <summary>The blocks of <paramref name="world"/>, each shape and sprite from <paramref name="textures"/>,
     /// <paramref name="flat"/> in each sprite's mean colour.</summary>
-    public static SceneBlocks Of(VoxelWorld world, BlockTextureSet textures, bool flat)
+    public static SceneBlocks Of(VoxelWorld world, BlockTextureSet textures, bool flat, IEnumerable<NbtCompound>? figures = null)
     {
-        if (world.ChunkBounds is not { } bounds) return new SceneBlocks([], [null!], default, default);
+        var sprites = new BlockSprites(textures, flat);
+        var drawn = Eye.Figures.Of(figures ?? world.Chunks.Values.SelectMany(chunk => chunk.Entities), textures, sprites);
+        if (world.ChunkBounds is not { } bounds) return new SceneBlocks([], [null!], default, default) { Figures = drawn };
         var topSection = world.Chunks.Values.Max(chunk => Array.FindLastIndex(chunk.Ids, section => section is not null));
         var corner = new Column(bounds.MinX, bounds.MinZ);
         var box = new BlockCuboid(0, 0, 0, bounds.Width, Math.Min(VoxelWorld.MaxHeight, (topSection + 1) * 16 + 16), bounds.Depth);
@@ -39,7 +44,6 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
         var index = new Dictionary<(int Id, int Data, uint Tint, string Around, string Held), ushort>();
         var reaches = new Dictionary<ushort, (BlockMesh? Over, BlockMesh? Under)>();
         var spilling = new List<(int At, ushort Slot)>();
-        var sprites = new BlockSprites(textures, flat);
 
         foreach (var ((chunkX, chunkZ), chunk) in world.Chunks)
         {
@@ -76,7 +80,10 @@ internal sealed record SceneBlocks(ushort[] Cells, Material[] Materials, BlockCu
             }
         }
         Spill(cells, materials, box, reaches, spilling);
-        return new SceneBlocks(cells, [.. materials], box, corner);
+        return new SceneBlocks(cells, [.. materials], box, corner)
+        {
+            Figures = drawn,
+        };
     }
 
     private static Dictionary<BlockPlace, NbtCompound>? Tiles(VoxelWorld.ChunkData chunk)

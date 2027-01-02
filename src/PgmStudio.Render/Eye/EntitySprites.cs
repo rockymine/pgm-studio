@@ -109,6 +109,20 @@ internal static class EntitySprites
         }
     }
 
+    /// <summary>A picture in the corner of a square, clear elsewhere, multiplied by <paramref name="tint"/>.</summary>
+    public static BlockSprite Square(PngImage image, int? tint, BlockSprites sprites)
+    {
+        var size = Math.Max(image.Width, image.Height);
+        var rgba = new byte[size * size * 4];
+        for (var row = 0; row < image.Height; row++)
+            Array.Copy(image.Rgba, row * image.Width * 4, rgba, row * size * 4, image.Width * 4);
+        if (tint is { } rgb)
+            for (var at = 0; at < rgba.Length; at += 4)
+                for (var channel = 0; channel < 3; channel++)
+                    rgba[at + channel] = (byte)(rgba[at + channel] * ((rgb >> (16 - channel * 8)) & 0xFF) / 255);
+        return sprites.Own(new BlockSprite(size, rgba));
+    }
+
     private static BlockSprite Cut(PngImage picture, int left, int top, int wide, int high, int size)
     {
         var rgba = new byte[size * size * 4];
@@ -182,7 +196,7 @@ internal static class EntitySprites
 
     private static char Printed(char letter) => letter is >= ' ' and <= '~' ? letter : '?';
 
-    private static int Advance(PngImage font, char letter, bool bold)
+    internal static int Advance(PngImage font, char letter, bool bold)
     {
         var shown = Printed(letter);
         var wide = 2;
@@ -196,7 +210,11 @@ internal static class EntitySprites
         return wide + 1 + (bold ? 1 : 0);
     }
 
-    private static void Stamp(byte[] rgba, PngImage font, char letter, SignRun run, int left, int top)
+    private static void Stamp(byte[] rgba, PngImage font, char letter, SignRun run, int left, int top) =>
+        Glyph(font, letter, run, (column, row, rgb) => Ink(rgba, left + column, (top + row) * 2, rgb));
+
+    /// <summary>Calls <paramref name="ink"/> for each pixel of a letter as <paramref name="run"/> writes it.</summary>
+    internal static void Glyph(PngImage font, char letter, SignRun run, Action<int, int, uint> ink)
     {
         var rgb = (uint)(ChatColorWords.RgbOf(run.Color) ?? 0);
         var shown = Printed(letter);
@@ -204,9 +222,9 @@ internal static class EntitySprites
             for (var column = 0; column < GlyphPixels; column++)
             {
                 if (!Inked(font, shown, column, row)) continue;
-                var across = left + column + (run.Italic ? (GlyphPixels - 1 - row) / 4 : 0);
+                var across = column + (run.Italic ? (GlyphPixels - 1 - row) / 4 : 0);
                 for (var thick = 0; thick <= (run.Bold ? 1 : 0); thick++)
-                    Ink(rgba, across + thick, (top + row) * 2, rgb);
+                    ink(across + thick, row, rgb);
             }
     }
 
