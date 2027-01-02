@@ -182,7 +182,8 @@ public static class Placer
             else Commit.Write(world, record, operation, laid[at].Piece, [.. of.Select(part => ((string?)part.Name, part.Blocks))], tiles: tiles, parent: holder, figures: figures);
             at += of.Count;
         }
-        return replaces || record.Steps.Count > steps || laid.Any(owned => owned.Part.Figures is { Count: > 0 }) ? floor : null;
+        var bare = laid.All(owned => owned.Part.Blocks.Count == 0) && laid.Any(owned => owned.Part.Figures is { Count: > 0 });
+        return replaces || record.Steps.Count > steps || bare ? floor : null;
     }
 
     private static void LayMasked(VoxelWorld world, WorldProvenance record, string operation, PieceId piece, IReadOnlyList<StampPart> parts, Writes writes,
@@ -195,8 +196,10 @@ public static class Placer
             {
                 laying.Set(piece, x, y, z, id, data, part.Name);
             }
+        var steps = record.Steps.Count;
         laying.Lay(record, operation, tiles, parent);
-        foreach (var figure in figures) world.AddEntity(figure);
+        if (record.Steps.Count > steps || parts.All(part => part.Blocks.Count == 0))
+            foreach (var figure in figures) world.AddEntity(figure);
     }
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>

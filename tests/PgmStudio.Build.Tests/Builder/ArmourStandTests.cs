@@ -86,6 +86,20 @@ public sealed class ArmourStandTests
         await Assert.That(Contents.Figures(Placed(Turn.None, recipe)).Count).IsEqualTo(1);
     }
 
+    [Test]
+    public async Task A_yielding_piece_whose_place_is_taken_leaves_no_figure()
+    {
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        var stamp = StatedRecipe.Build(((ObjectPiece)Doc(Recipe()).Pieces[0]).Blocks!);
+        var at = new Placement(default, new Height.Absolute(20), Writes.Yield);
+        Commit.Write(world, record, BuildOperations.Place, new PieceId(PieceKinds.Object, "first", 0), [(null, [new LaidBlock(0, 20, 0, Blocks.Stone, 0)])]);
+
+        Placer.Place(world, record, stamp, new Piece(new PieceId(PieceKinds.Object, "stall", 0), at));
+
+        await Assert.That(Contents.Figures(world)).IsEmpty();
+        await Assert.That(record.Pieces.Any(piece => piece.Id.Unit == "stall")).IsFalse();
+    }
+
     private const string Plate = """
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":0,"max_x":20,"max_z":20,"height":10,"floor":0}],
